@@ -167,6 +167,8 @@ export interface Book {
   id: number;
   title: string;
   authors: string[];
+  /** Matches `authors` by position. Older servers omit it. */
+  author_ids?: number[];
   series: string | null;
   /** First associated series ID, for direct navigation from book cards. */
   series_id?: number | null;

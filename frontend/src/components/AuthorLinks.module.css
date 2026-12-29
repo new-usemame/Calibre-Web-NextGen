@@ -1,0 +1,4 @@
+/* Padded to a fingertip's 25px; the lines around it lie on whole pixels. */
+.link { display: inline-block; line-height: 17px; padding-block: 4px; color: inherit; text-decoration: none; }
+.link:hover { text-decoration: underline; }
+.link:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: -2px; border-radius: var(--r-sm); }

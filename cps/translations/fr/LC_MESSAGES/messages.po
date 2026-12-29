@@ -26070,6 +26070,9 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
 
+msgid "Number {n} is the next one in this series. You can change it."
+msgstr "Le numéro {n} est le suivant dans cette série. Vous pouvez le modifier."
+
 #~ msgid ""
 #~ "A new catalog is added switched off. Test it first, then make it "
 #~ "available."

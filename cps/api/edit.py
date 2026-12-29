@@ -9,10 +9,12 @@ series/language parsing, activity logging, commit/rollback). The SPA edit form
 presents all fields together; we apply each changed field through that core.
 """
 import json
+import math
 from datetime import datetime
 
 from flask import jsonify, request, Response
 from flask_babel import get_locale
+from sqlalchemy import func
 
 from . import api_v1
 from .serializers import serialize_book_detail, cover_url_for
@@ -830,3 +832,22 @@ def set_cover(book_id):
     # SPA's optimistic preview and the next detail fetch agree on one URL.
     return jsonify({"ok": True, "cover_url": cover_url_for(book, "md") or
                     "/cover/%d/md?t=%d" % (book_id, int(time.time()))})
+
+
+@api_v1.route("/metadata/next-series-index")
+@login_required_if_no_ano
+def next_series_index():
+    """The number after the highest one in a series, or null when no other book
+    is in it. ``book`` is the one being edited, which doesn't count (#3440)."""
+    guard = _require_edit()
+    if guard:
+        return guard
+    name = (request.args.get("series") or "").strip()
+    if not name:
+        return jsonify({"next": None})
+    highest = (calibre_db.session.query(func.max(db.Books.series_index))
+               .join(db.Books.series)
+               .filter(func.lower(db.Series.name) == name.lower(),
+                       db.Books.id != request.args.get("book", 0, type=int))
+               .scalar())
+    return jsonify({"next": None if highest is None else math.floor(float(highest)) + 1})

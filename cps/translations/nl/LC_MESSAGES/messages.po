@@ -7883,7 +7883,7 @@ msgstr "Het lettertype kon niet worden verwijderd."
 
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Could not remove this book from Currently Reading."
-msgstr "Dit boek kon niet uit Momenteel aan het lezen worden verwijderd."
+msgstr "Dit boek kon niet uit ‘Nu aan het lezen’ worden verwijderd."
 
 #: cps/spa_strings.py
 msgid "Could not remove this book from the device."
@@ -8217,7 +8217,7 @@ msgstr "Huidig wachtwoord"
 #: cps/spa_strings.py cps/templates/detail.html cps/templates/image.html
 #: cps/templates/index.html cps/templates/search_form.html
 msgid "Currently reading"
-msgstr "Momenteel aan het lezen"
+msgstr "Nu aan het lezen"
 
 #: cps/spa_strings.py
 msgid "Custom"
@@ -12125,7 +12125,7 @@ msgstr "Lettertype verwijderen"
 
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Remove from Currently Reading"
-msgstr "Verwijderen uit Momenteel aan het lezen"
+msgstr "Verwijderen uit ‘Nu aan het lezen’"
 
 #: cps/spa_strings.py
 msgid "Remove from device"
@@ -12222,7 +12222,7 @@ msgstr "Verwijderde apparaten"
 
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Removed from Currently Reading."
-msgstr "Verwijderd uit Momenteel aan het lezen."
+msgstr "Verwijderd uit ‘Nu aan het lezen’."
 
 #: cps/spa_strings.py
 msgid "Removed from this device."
@@ -25646,6 +25646,9 @@ msgstr "Geselecteerde boekenplanken via OPDS tonen"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Sectie Gelezen/Ongelezen tonen"
+
+msgid "Number {n} is the next one in this series. You can change it."
+msgstr "Nummer {n} is het volgende in deze serie. Je kunt het aanpassen."
 
 #~ msgid ""
 #~ "A new catalog is added switched off. Test it first, then make it "

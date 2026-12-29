@@ -350,8 +350,13 @@ test('book-card destinations are sibling tab stops; selection remains one toggle
   await expect(bookLink.locator('a, button, [tabindex]:not([tabindex="-1"])')).toHaveCount(0);
   const card = bookLink.locator('xpath=..');
   const seriesLink = card.locator('a[data-testid="book-card-series"]');
+  const authorLinks = card.locator('a[href*="/authors/"]');
+  await bookLink.focus();
+  for (const link of await authorLinks.all()) {
+    await page.keyboard.press('Tab');
+    await expect(link).toBeFocused();
+  }
   if (await seriesLink.count()) {
-    await bookLink.focus();
     await page.keyboard.press('Tab');
     await expect(seriesLink).toBeFocused();
   }

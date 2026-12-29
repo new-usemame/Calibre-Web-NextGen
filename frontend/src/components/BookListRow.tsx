@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { Check, EyeOff, List, Star } from 'lucide-react';
 import { Link } from 'wouter';
 import type { Book, ListCustomColumnDefinition } from '../lib/api';
+import { AuthorLinks } from './AuthorLinks';
 import { formatAuthors } from '../lib/authors';
 import { customFieldLines } from '../lib/customFieldLines';
 import { useI18n, useT } from '../lib/i18n';
@@ -71,7 +72,7 @@ function BookListRowInner({
             {book.title}
           </Link>
         )}
-        <span className={styles.line} dir="auto">{formatAuthors(book.authors)}</span>
+        <span className={styles.line} dir="auto">{selectable ? formatAuthors(book.authors) : <AuthorLinks book={book} />}</span>
         {fields.map((field) => (
           <span key={field.id} className={styles.line} dir="auto" title={field.text}>{field.text}</span>
         ))}

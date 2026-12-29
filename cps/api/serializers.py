@@ -205,6 +205,8 @@ def serialize_book_list_item(book, read=False, archived=False, hidden=False,
         # ("William H. Keith, Jr." → "William H. Keith| Jr."); un-escape it so the
         # SPA cards show a comma, not a pipe (#730). Matches web.py / api/browse.py.
         "authors": [a.name.replace("|", ",") for a in book.authors] if getattr(book, "authors", None) else [],
+        # Same order as "authors", so a card can link each name to its page.
+        "author_ids": [getattr(a, "id", None) for a in book.authors] if getattr(book, "authors", None) else [],
         "series": series,
         "series_id": series_id,
         "series_index": book.series_index,

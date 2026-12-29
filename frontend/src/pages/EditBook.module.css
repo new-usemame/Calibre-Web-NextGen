@@ -355,3 +355,5 @@
   .reviewActions { flex: 1; }
   .reviewActions button[type='submit'] { margin-left: auto; }
 }
+
+.seriesNote { margin: calc(-1 * var(--sp-2)) 0 0; color: var(--text-muted); font-size: var(--fs-sm); }

@@ -1,4 +1,5 @@
 import { Fragment, useState, useEffect, useRef, useId, cloneElement, isValidElement, type ReactElement } from 'react';
+import { apiGet } from '../lib/api';
 import { createPortal } from 'react-dom';
 import { Link, useLocation, useSearch } from 'wouter';
 import { ChevronLeft, Save, Trash2, Image as ImageIcon, Sparkles, Search, Plus, X, MoreHorizontal } from 'lucide-react';
@@ -190,7 +191,32 @@ export function EditBook({ id }: { id: string }) {
       custom: customValuesForForm(meta.custom_columns || []),
       hardcover: meta.hardcover_exclusions ?? {},
     });
+    indexChosen.current = false;
+    setNextIndex(null);
   }, [meta]);
+
+  // A book put into a series takes the number after the last one there, until
+  // somebody picks a number (#3440).
+  const indexChosen = useRef(false);
+  const [nextIndex, setNextIndex] = useState<string | null>(null);
+  const seriesName = form?.series.trim();
+  useEffect(() => {
+    if (!meta || seriesName === undefined || indexChosen.current) return;
+    const own = meta.series_index != null ? String(meta.series_index) : '';
+    const fill = (value: string | null) => {
+      if (indexChosen.current) return;
+      setNextIndex(value);
+      setForm((f) => (f && f.series.trim() === seriesName ? { ...f, series_index: value ?? own } : f));
+    };
+    if (!seriesName || seriesName.toLowerCase() === (meta.series ?? '').trim().toLowerCase()) { fill(null); return; }
+    let current = true;
+    const timer = setTimeout(() => {
+      apiGet<{ next: number | null }>(`/api/v1/metadata/next-series-index?${new URLSearchParams({ series: seriesName, book: String(id) })}`)
+        .then(({ next }) => { if (current) fill(next == null ? null : String(next)); })
+        .catch(() => { /* the field keeps its number */ });
+    }, 350);
+    return () => { current = false; clearTimeout(timer); };
+  }, [seriesName, meta, id]);
 
   const layout = {
     width: 'text', title: t('Edit metadata'), icon: PAGE_ICONS.editBook,
@@ -248,7 +274,7 @@ export function EditBook({ id }: { id: string }) {
       if (sel.has('pages') && r.page_count && pagesKey) next.custom = { ...f.custom, [pagesKey]: String(r.page_count) };
       if (sel.has('series') && r.series) {
         next.series = r.series;
-        if (r.series_index) next.series_index = String(r.series_index);
+        if (r.series_index) { next.series_index = String(r.series_index); indexChosen.current = true; setNextIndex(null); }
       }
       if (sel.has('rating') && r.rating) next.rating = String(Math.round(r.rating));
       if (sel.has('description') && r.description) next.comments = r.description;
@@ -381,9 +407,12 @@ export function EditBook({ id }: { id: string }) {
           </Field>
           <Field label={t('Series index')} error={fieldErrors.series_index} grow={false}>
             <input className={styles.inputNarrow} type="number" name="series_index" step="any" value={form.series_index}
-              onChange={(e) => set('series_index', e.target.value)} />
+              onChange={(e) => { indexChosen.current = true; setNextIndex(null); set('series_index', e.target.value); }} />
           </Field>
         </div>
+        {nextIndex !== null && (
+          <p className={styles.seriesNote} role="status">{t('Number {n} is the next one in this series. You can change it.', { n: nextIndex })}</p>
+        )}
 
         <Field label={t('Tags (comma separated)')} error={fieldErrors.tags}>
           <MetadataTypeahead field="tags" multi inputClassName={styles.input}

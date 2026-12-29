@@ -6,6 +6,7 @@ import { useT, useI18n } from '../lib/i18n';
 import { BookCover } from './BookCover';
 import { BookStatusBadge } from './BookStatusBadge';
 import { getPrimaryReadTarget } from '../lib/readerTarget';
+import { AuthorLinks } from './AuthorLinks';
 import { formatAuthors } from '../lib/authors';
 import { customFieldLines } from '../lib/customFieldLines';
 import { useTouchInput } from '../lib/useMediaQuery';
@@ -249,16 +250,16 @@ function BookCardInner({
   // way round. A single card-level or book-level flag has to be wrong about one
   // of them, and keying off the book's language metadata would miss the many
   // libraries that leave language unset — which is the case in the report.
-  const info = (
-    <div className={styles.info}>
-      <p className={styles.title} dir="auto">{book.title}</p>
-      {/* The link and the toggle are named after the title alone; this is read after it. */}
-      <div id={aboutId} className={styles.info}>
-        <p className={styles.author} dir="auto">{authorStr}</p>
-        {fieldLines.map((field) => (
-          <p key={field.id} className={styles.customField} dir="auto" title={field.text}>{field.text}</p>
-        ))}
-      </div>
+  const title = <p className={styles.title} dir="auto">{book.title}</p>;
+  // The link and the toggle are named after the title alone; this is read after it.
+  const about = (linked: boolean) => (
+    <div id={aboutId} className={styles.info}>
+      <p className={styles.author} dir="auto">
+        {linked ? <AuthorLinks book={book} /> : authorStr}
+      </p>
+      {fieldLines.map((field) => (
+        <p key={field.id} className={styles.customField} dir="auto" title={field.text}>{field.text}</p>
+      ))}
     </div>
   );
 
@@ -300,7 +301,7 @@ function BookCardInner({
           onClick={(e) => onToggleSelect?.(book, e.shiftKey)}
         >
           {cover}
-          {info}
+          <div className={styles.info}>{title}{about(false)}</div>
           {seriesLine}
         </button>
         {shelfDraggable && <div className={styles.coverCorner}>
@@ -310,8 +311,8 @@ function BookCardInner({
     );
   }
 
-  // The cover, title and author open the book; the series line keeps its own
-  // sibling destination. The cover actions live inside the cover's aspect-ratio
+  // The cover and title open the book; authors and series keep their own
+  // sibling destinations. The cover actions live inside the cover's aspect-ratio
   // area, with the disclosure panel portaled outside a clipped book rail.
   const hasAddAction = !!onAddToLibrary;
 
@@ -319,11 +320,12 @@ function BookCardInner({
     <div className={styles.wrap} style={style} data-book-id={book.id}>
       {detailsEnabled ? (
         <Link href={`/book/${book.id}`} draggable={shelfDraggable && !selectionDisabled && !shelfDrag?.busy} onDragStart={event => shelfDrag?.nativeStart(book, event)} onDragEnd={() => shelfDrag?.cancel()} className={styles.card} aria-label={t('Open details for {title}', { title: book.title })} aria-describedby={aboutId}>
-          {cover}{info}
+          {cover}{title}
         </Link>
       ) : (
-        <div className={styles.card} aria-label={book.title}>{cover}{info}</div>
+        <div className={styles.card} aria-label={book.title}>{cover}{title}</div>
       )}
+      {about(detailsEnabled)}
       {seriesLine && (detailsEnabled && book.series_id != null ? (
         <Link href={`/series/${book.series_id}`} className={`${styles.series} ${styles.seriesLink}`}
           dir="auto" data-testid="book-card-series" title={seriesTitle!}>

@@ -165,6 +165,11 @@ export function Login() {
           </form>
         )}
 
+        {/* No form and nothing else to offer: say where the way in is. */}
+        {mode === 'login' && standardDisabled && !cfg?.remote_login && providers.length === 0 && (
+          <p className={styles.tagline}>{t('Password sign-in is off here. Open the library at its usual address, so your proxy can sign you in.')}</p>
+        )}
+
         {/* Every configured passwordless/federated method shares one compact,
             wrapping group. Provider labels come from the server's configured
             human-facing names, never internal ids such as "generic". */}

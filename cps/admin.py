@@ -66,7 +66,9 @@ from .services import cover_flag_repair
 from .services.calibre_db_lock import metadata_db_write_lock
 from .services.sidebar_links import validate_links_text
 from .services.support_policy import validate_support_settings
-from .usermanagement import keep_admin_signed_in_locally, user_login_required
+from .usermanagement import (
+    keep_admin_signed_in_locally, proxy_only_sign_in_problem, proxy_sign_in_settings, user_login_required,
+)
 from .ui_themes import config_theme_code
 from .ui_font_preferences import seed_new_user_ui_font_defaults, validate_default_font_updates
 from .cw_babel import (get_available_locale,
@@ -3771,6 +3773,7 @@ def _configuration_update_helper(changes=None):
         _config_int(to_save, "config_updatechannel")
 
         # Reverse proxy login configuration
+        proxy_before = proxy_sign_in_settings()
         _config_checkbox(to_save, "config_allow_reverse_proxy_header_login")
         _config_string(to_save, "config_reverse_proxy_login_header_name")
         _config_checkbox(to_save, "config_reverse_proxy_auto_create_users")
@@ -3782,6 +3785,13 @@ def _configuration_update_helper(changes=None):
             return _configuration_result(access_error)
         _config_string(to_save, "config_reverse_proxy_access_team_domain")
         _config_string(to_save, "config_reverse_proxy_access_aud")
+        # Header login off takes "proxy only" with it, so it can't come back by surprise.
+        if not config.config_allow_reverse_proxy_header_login:
+            to_save["config_reverse_proxy_only_sign_in"] = "off"
+        _config_checkbox(to_save, "config_reverse_proxy_only_sign_in")
+        proxy_problem = proxy_only_sign_in_problem(request, proxy_before, proxy_sign_in_settings())
+        if proxy_problem:
+            return _configuration_result(proxy_problem)
 
         # Validate reverse proxy configuration
         if config.config_reverse_proxy_auto_create_users and not config.config_allow_reverse_proxy_header_login:

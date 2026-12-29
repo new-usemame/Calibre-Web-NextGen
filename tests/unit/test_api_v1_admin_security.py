@@ -54,6 +54,7 @@ def _fake_config(**over):
         config_remote_login=True,
         config_allow_reverse_proxy_header_login=False,
         config_reverse_proxy_login_header_name="", config_reverse_proxy_auto_create_users=False,
+        config_reverse_proxy_only_sign_in=False,
         config_reverse_proxy_access_team_domain="", config_reverse_proxy_access_aud="",
     )
     base.update(over)

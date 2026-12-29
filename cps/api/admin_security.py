@@ -39,7 +39,10 @@ from flask import current_app, jsonify, request
 from . import api_v1
 from .. import ub, config, constants, logger, oauth_config
 from ..cw_login import current_user
-from ..usermanagement import keep_admin_signed_in_locally, login_required_if_no_ano
+from ..usermanagement import (
+    keep_admin_signed_in_locally, login_required_if_no_ano, proxy_only_sign_in_problem,
+    proxy_sign_in_settings,
+)
 from .admin import _require_admin, _err
 from ..admin import (
     _config_int, _config_string, _config_checkbox,
@@ -174,6 +177,7 @@ def _security_payload():
             "enabled": bool(config.config_allow_reverse_proxy_header_login),
             "header_name": config.config_reverse_proxy_login_header_name or "",
             "auto_create_users": bool(config.config_reverse_proxy_auto_create_users),
+            "only_sign_in": bool(config.config_reverse_proxy_only_sign_in),
             "access_team_domain": config.config_reverse_proxy_access_team_domain or "",
             "access_aud": config.config_reverse_proxy_access_aud or "",
         },
@@ -260,6 +264,13 @@ def admin_update_security():
         access_error = _cloudflare_access_error(access) if access else None
         if access_error:
             return _err("invalid_request", str(access_error), 400)
+        before = proxy_sign_in_settings()
+        after = proxy_sign_in_settings(**access, **{field: rp[key] for key, field in (
+            ("enabled", "config_allow_reverse_proxy_header_login"),
+            ("only_sign_in", "config_reverse_proxy_only_sign_in"),
+            ("header_name", "config_reverse_proxy_login_header_name")) if key in rp})
+        if problem := proxy_only_sign_in_problem(request, before, after):
+            return _err("proxy_admin_needed", str(problem), 400)
 
     # --- LDAP (only when LDAP is the target login type) ---------------------
     if target_lt == constants.LOGIN_LDAP:
@@ -411,6 +422,10 @@ def admin_update_security():
         if eff_auto and not eff_header:
             return _err("invalid_request",
                         "Auto-creating reverse-proxy users requires a header name", 400)
+        # Header login off takes "proxy only" with it, so it can't come back by surprise.
+        put_bool("config_reverse_proxy_only_sign_in", eff_enabled and bool(
+            rp.get("only_sign_in", config.config_reverse_proxy_only_sign_in)))
+        _config_checkbox(to_save, "config_reverse_proxy_only_sign_in")
         put_bool("config_allow_reverse_proxy_header_login", rp.get("enabled"))
         for field, value in access.items():
             to_save[field] = value

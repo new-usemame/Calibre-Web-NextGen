@@ -74,6 +74,7 @@
 .field select { white-space: normal; }
 
 .fieldHint { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); }
+.fieldHint + .newRow { margin-top: 0.75rem; }
 
 .newActions {
   display: flex;

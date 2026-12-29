@@ -26223,6 +26223,17 @@ msgstr "Supprimé."
 
 msgid "Delete: {text}"
 msgstr "Supprimer : {text}"
+msgid "Turn off password sign-in"
+msgstr "Désactiver la connexion par mot de passe"
+
+msgid "With password sign-in off, everyone signs in through your proxy. E-readers and apps can still use their passwords. If the proxy ever stops working, start the server with CWNG_ALLOW_PASSWORD_SIGN_IN=1 to get back in."
+msgstr "Une fois la connexion par mot de passe désactivée, tout le monde se connecte via votre proxy. Les liseuses et les applications peuvent toujours utiliser leurs mots de passe. Si le proxy cesse un jour de fonctionner, démarrez le serveur avec CWNG_ALLOW_PASSWORD_SIGN_IN=1 pour pouvoir vous reconnecter."
+
+msgid "Password sign-in is off here. Open the library at its usual address, so your proxy can sign you in."
+msgstr "La connexion par mot de passe est désactivée ici. Ouvrez la bibliothèque à son adresse habituelle pour que votre proxy puisse vous connecter."
+
+msgid "Password sign-in can only be off when your proxy signs this browser in as an admin. Nothing was saved."
+msgstr "La connexion par mot de passe ne peut être désactivée que si votre proxy connecte ce navigateur en tant qu’administrateur. Rien n’a été enregistré."
 
 #~ msgid ""
 #~ "Browse the catalogs your administrator has added. A book you pick is "

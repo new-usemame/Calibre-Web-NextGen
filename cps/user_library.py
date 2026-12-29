@@ -6,6 +6,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 import os
 import threading
+import time
 from weakref import WeakKeyDictionary
 from datetime import datetime, timezone
 import json as _json
@@ -99,6 +100,7 @@ def mode_payload(user):
             getattr(user, "user_library_seeded", False)
         ),
         "auto_add_new_books": auto_adds_new_books(user),
+        "library_rule": bool(getattr(user, "library_rule", None)),
         "show_my_library_intro": (
             not bool(getattr(user, "is_anonymous", False))
             and not bool(getattr(user, "my_library_intro_dismissed", False))
@@ -143,9 +145,204 @@ def set_auto_add(user, enabled, *, cdb=None):
     """Turn the option on from now, or off. The caller commits."""
     if bool(enabled) != auto_adds_new_books(user):
         user.library_auto_add_after = _highest_book_id(cdb) if enabled else None
+    if enabled:
+        end_rule(user)
 
 
-def add_new_books(*, app_session=None, cdb=None):
+def end_rule(user):
+    """Stop filling My Library by a rule; its books stay. The caller commits."""
+    user.library_rule = None
+
+
+# One at a time: two requests that both read the matches of a moment ago would
+# bring back a book its owner took out in between.
+_rule_lock = threading.Lock()
+# What the library file and the rule were when each account's rule was last
+# followed, and when that was.
+_rules_followed = {}
+RULE_RECHECK_SECONDS = 600   # "in the past 30 days" and reading status change without a new file
+RULE_QUIET_SECONDS = 10      # an import writes the book first and its folder's values a moment later
+
+
+def _ids(query):
+    return {book_id for (book_id,) in query}
+
+
+def _rule_changes(user_id, rule, *, app_session, cdb):
+    """``(matching, newly matching, no longer matching, to add, to take out)`` as sets
+    of book ids, or None when the rule can't be used, for example because its column
+    was deleted. A book the library file doesn't hold just now hasn't changed."""
+    from . import magic_shelf
+    predicate = magic_shelf.build_strict_query(rule["rules"], user_id=user_id)
+    if predicate is None:
+        return None
+    books = _ids(cdb.session.query(db.Books.id))
+    matching = _ids(cdb.session.query(db.Books.id).filter(predicate))
+    before = _ids(app_session.query(ub.UserLibraryRuleMatch.book_id)
+                  .filter(ub.UserLibraryRuleMatch.user_id == user_id))
+    chosen = _ids(app_session.query(ub.UserLibraryBook.book_id)
+                  .filter(ub.UserLibraryBook.user_id == user_id))
+    fresh, ended = matching - before, (before - matching) & books
+    return matching, fresh, ended, fresh - chosen, ended & chosen if rule.get("removes") else set()
+
+
+def _in_chunks(book_ids):
+    book_ids = sorted(book_ids)
+    for start in range(0, len(book_ids), SEED_CHUNK_SIZE):
+        yield book_ids[start:start + SEED_CHUNK_SIZE]
+
+
+def _follow_rule(user_id, rule, *, app_session, cdb):
+    """Bring one account's My Library in line with its rule. The caller commits."""
+    changes = _rule_changes(user_id, rule, app_session=app_session, cdb=cdb)
+    if changes is None:
+        log.warning("The My Library rule of account %s can't be used; its library stays as it is", user_id)
+        return False
+    _matching, fresh, ended, joining, leaving = changes
+    now = datetime.now(timezone.utc)
+    for chunk in _in_chunks(joining):
+        app_session.execute(
+            sqlite_insert(ub.UserLibraryBook)
+            .values([{"user_id": user_id, "book_id": book_id, "added_at": now} for book_id in chunk])
+            .on_conflict_do_nothing(index_elements=["user_id", "book_id"]))
+    own_shelves = [shelf_id for (shelf_id,) in app_session.query(ub.Shelf.id).filter(
+        ub.Shelf.user_id == user_id)] if leaving else []
+    for chunk in _in_chunks(leaving):  # what remove_book() does for one book
+        app_session.query(ub.UserLibraryBook).filter(
+            ub.UserLibraryBook.user_id == user_id,
+            ub.UserLibraryBook.book_id.in_(chunk)).delete(synchronize_session=False)
+        app_session.query(ub.BookShelf).filter(
+            ub.BookShelf.shelf.in_(own_shelves),
+            ub.BookShelf.book_id.in_(chunk)).delete(synchronize_session=False)
+    for chunk in _in_chunks(ended):
+        app_session.query(ub.UserLibraryRuleMatch).filter(
+            ub.UserLibraryRuleMatch.user_id == user_id,
+            ub.UserLibraryRuleMatch.book_id.in_(chunk)).delete(synchronize_session=False)
+    for chunk in _in_chunks(fresh):
+        app_session.execute(ub.UserLibraryRuleMatch.__table__.insert(),
+                            [{"user_id": user_id, "book_id": book_id} for book_id in chunk])
+    return True
+
+
+def follow_rules(*, app_session=None, cdb=None, after_import=False):
+    """Fill the libraries that follow a rule (#3271).
+
+    Cheap to call for every request: a rule is only looked at when the library
+    file changed, and only once that has been quiet for a moment.
+    """
+    from . import magic_shelf
+    app_session = _session(app_session)
+    cdb = cdb or calibre_db
+    rules = (app_session.query(ub.User.id, ub.User.library_rule)
+             .filter(ub.User.has_own_library.is_(True), ub.User.library_rule.isnot(None)).all())
+    if not rules or not _rule_lock.acquire(blocking=after_import):
+        return
+    try:
+        signature = magic_shelf._file_signature(getattr(cdb, "_metadata_db_path", None))
+        if signature and not after_import:
+            written = max(part[3] for part in signature if part) / 1e9  # the file or its WAL
+            if 0 <= time.time() - written < RULE_QUIET_SECONDS:
+                return
+        for user_id, rule in rules:
+            seen = _rules_followed.get(user_id)
+            if (seen and signature and seen[:2] == (signature, rule)
+                    and time.monotonic() - seen[2] < RULE_RECHECK_SECONDS):
+                continue
+            try:
+                _follow_rule(user_id, rule, app_session=app_session, cdb=cdb)
+                app_session.commit()
+                invalidate_request_cache(user_id)
+            except Exception:
+                log.warning("Could not follow the My Library rule of account %s", user_id, exc_info=True)
+                app_session.rollback()
+            # A rule that fails is tried again when the library changes, not on every page.
+            _rules_followed[user_id] = (signature, rule, time.monotonic())
+    finally:
+        _rule_lock.release()
+
+
+def set_rule(user, rule, *, app_session=None, cdb=None):
+    """Fill My Library by ``rule`` from now on, or stop with None. Commits.
+
+    Turning a rule on adds every book it matches. Changing it keeps what the
+    old one knew, so a book taken out by hand stays out. Stopping leaves the
+    library as it is.
+    """
+    app_session = _session(app_session)
+    with _rule_lock:
+        if not user.library_rule or not rule:  # a rule starts knowing nothing
+            app_session.query(ub.UserLibraryRuleMatch).filter(
+                ub.UserLibraryRuleMatch.user_id == user.id).delete(synchronize_session=False)
+        user.library_rule = rule
+        if rule:
+            user.library_auto_add_after = None
+            app_session.flush()
+            if not _follow_rule(user.id, rule, app_session=app_session, cdb=cdb or calibre_db):
+                app_session.rollback()
+                raise UserLibraryError("This rule can't be used.")
+        app_session.commit()
+        _rules_followed.pop(user.id, None)
+    invalidate_request_cache(user.id)
+
+
+def rule_value(rules, *, cdb=None):
+    """``(field, value)`` when a rule is only "this column is that value", for a column
+    that holds several values so that other accounts' values can stay; else None (#3330)."""
+    only = rules["rules"][0] if len(rules.get("rules") or ()) == 1 else {}
+    field, value = str(only.get("id")), only.get("value")
+    if (only.get("operator") != "equal" or not isinstance(value, str)
+            or not value.strip() or "," in value or "|" in value):
+        return None
+    if field.startswith("custom_column_"):
+        column = (cdb or calibre_db).session.get(db.CustomColumns, int(field[len("custom_column_"):]))
+        if column is None or column.datatype != "text" or not column.is_multiple:
+            return None
+    elif field != "tag":
+        return None
+    return field, value.strip()
+
+
+def _write_rule_value(user, book_id, chosen, *, cdb=None):
+    """A book added or taken out by hand gets or loses the rule's value, when the
+    account's rule says so (#3330). What the rule itself does writes nothing."""
+    rule = getattr(user, "library_rule", None) or {}
+    if not rule.get("writes") or not (rule.get("by_admin") or user.role_edit()):
+        return
+    cdb = cdb or calibre_db
+    try:
+        from .editbooks import change_book_param
+        field, value = rule_value(rule["rules"], cdb=cdb) or (None, None)
+        book = cdb.session.get(db.Books, int(book_id)) if field else None
+        if book is None:
+            return
+        values = [tag.name for tag in book.tags] if field == "tag" else [row.value for row in getattr(book, field)]
+        others = [other for other in values if other.casefold() != value.casefold()]
+        if chosen != (len(others) == len(values)):
+            return  # it is there already, or already gone
+        change_book_param("tags" if field == "tag" else field,
+                          {"pk": book.id, "value": ", ".join([*others, value] if chosen else others)})
+    except Exception:
+        # The book did join or leave My Library; only the column is behind.
+        log.warning("Could not set the My Library value of book %s", book_id, exc_info=True)
+
+
+def preview_rule(user, rule, *, app_session=None, cdb=None, titles=5):
+    """What saving ``rule`` would do, counting only books the account may see."""
+    cdb = cdb or calibre_db
+    changes = _rule_changes(user.id, rule, app_session=_session(app_session), cdb=cdb)
+    if changes is None:
+        return None
+    visible = dict(cdb.session.query(db.Books.id, db.Books.title).filter(
+        cdb.common_filters(allow_show_global=True, user=user)).order_by(db.Books.sort).all())
+
+    def described(ids):
+        shown = [title for book_id, title in visible.items() if book_id in ids]
+        return {"count": len(shown), "titles": shown[:titles]}
+    matching, _fresh, _ended, joining, leaving = changes
+    return {"matches": described(matching), "adds": described(joining), "takes_out": described(leaving)}
+
+
+def add_new_books(*, app_session=None, cdb=None, after_import=False):
     """Add books that arrived since the last call for everyone who asked for it.
 
     Called after an import and where a person or an e-reader asks for their
@@ -156,6 +353,7 @@ def add_new_books(*, app_session=None, cdb=None):
     """
     app_session = _session(app_session)
     try:
+        follow_rules(app_session=app_session, cdb=cdb, after_import=after_import)
         waiting = (app_session.query(ub.User.id, ub.User.library_auto_add_after)
                    .filter(ub.User.has_own_library.is_(True),
                            ub.User.library_auto_add_after.isnot(None)).all())
@@ -712,7 +910,10 @@ def _add_visible_book(user, book_id, *, require_global_browse,
     )
     app_session.commit()
     invalidate_request_cache(user.id)
-    return book, max(0, mutation.rowcount or 0) > 0
+    changed = max(0, mutation.rowcount or 0) > 0
+    if changed:
+        _write_rule_value(user, book_id, True, cdb=cdb)
+    return book, changed
 
 
 def add_book(user, book_id, *, app_session=None, cdb=None,
@@ -802,6 +1003,7 @@ def remove_book(user, book_id, *, app_session=None, return_result=False):
                      synchronize_session=False))
     app_session.commit()
     invalidate_request_cache(user.id)
+    _write_rule_value(user, book_id, False)
     result = MembershipMutationResult(
         changed=True,
         affected_shelves=tuple(shelf_names),

@@ -10,6 +10,8 @@ from urllib.parse import unquote, urlsplit
 
 LOCAL_LOGIN_PARAMETER = "local"
 LOCAL_LOGIN_VALUE = "1"
+# Back to the reverse proxy's sign-in after ``local=1`` (#3289).
+LOCAL_LOGIN_OFF_VALUE = "0"
 AUTO_REDIRECT_PARAMETER = "_oauth_auto"
 AUTO_REDIRECT_VALUE = "1"
 AUTO_REDIRECT_STATES_KEY = "_oauth_auto_redirect_states"

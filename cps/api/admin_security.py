@@ -39,11 +39,11 @@ from flask import current_app, jsonify, request
 from . import api_v1
 from .. import ub, config, constants, logger, oauth_config
 from ..cw_login import current_user
-from ..usermanagement import login_required_if_no_ano
+from ..usermanagement import keep_admin_signed_in_locally, login_required_if_no_ano
 from .admin import _require_admin, _err
 from ..admin import (
     _config_int, _config_string, _config_checkbox,
-    _configuration_ldap_helper, _configuration_oauth_helper,
+    _configuration_ldap_helper, _configuration_oauth_helper, _cloudflare_access_error,
 )
 from .. import apply_https_runtime_config
 
@@ -174,8 +174,14 @@ def _security_payload():
             "enabled": bool(config.config_allow_reverse_proxy_header_login),
             "header_name": config.config_reverse_proxy_login_header_name or "",
             "auto_create_users": bool(config.config_reverse_proxy_auto_create_users),
+            "access_team_domain": config.config_reverse_proxy_access_team_domain or "",
+            "access_aud": config.config_reverse_proxy_access_aud or "",
         },
     }
+
+
+ACCESS_FIELDS = (("access_team_domain", "config_reverse_proxy_access_team_domain"),
+                 ("access_aud", "config_reverse_proxy_access_aud"))
 
 
 @api_v1.route("/admin/security")
@@ -245,6 +251,16 @@ def admin_update_security():
         if target_lt not in {o["id"] for o in _LOGIN_TYPES}:
             return _err("invalid_request", "Unknown login type", 400)
 
+    # Checked before anything below changes config: the new UI sends every section
+    # at once, and a refused save here does not reload the stored settings.
+    access = {}
+    if "reverse_proxy" in data:
+        rp = data.get("reverse_proxy") or {}
+        access = {field: str(rp[key] or "") for key, field in ACCESS_FIELDS if key in rp}
+        access_error = _cloudflare_access_error(access) if access else None
+        if access_error:
+            return _err("invalid_request", str(access_error), 400)
+
     # --- LDAP (only when LDAP is the target login type) ---------------------
     if target_lt == constants.LOGIN_LDAP:
         ldap = data.get("ldap") or {}
@@ -288,8 +304,8 @@ def admin_update_security():
         put_bool("config_remote_login", data.get("remote_login"))
         _config_checkbox(to_save, "config_remote_login")
         if not config.config_remote_login:
-            # Mirror legacy: drop outstanding remote-auth tokens when disabling.
-            ub.session.query(ub.RemoteAuthToken).filter(ub.RemoteAuthToken.token_type == 0).delete()
+            from ..services import browser_sign_in
+            browser_sign_in.drop_all()
 
     # --- OAuth (only when OAuth is the active login type) --------------------
     oauth = data.get("oauth") or {}
@@ -396,6 +412,9 @@ def admin_update_security():
             return _err("invalid_request",
                         "Auto-creating reverse-proxy users requires a header name", 400)
         put_bool("config_allow_reverse_proxy_header_login", rp.get("enabled"))
+        for field, value in access.items():
+            to_save[field] = value
+            _config_string(to_save, field)
         if "header_name" in rp:
             to_save["config_reverse_proxy_login_header_name"] = str(rp["header_name"] or "")
             _config_string(to_save, "config_reverse_proxy_login_header_name")
@@ -421,5 +440,7 @@ def admin_update_security():
             log.warning("apply_https_runtime_config failed after SPA security update: %s", ex)
 
     payload = _security_payload()
+    payload["kept_from_proxy_account"] = (
+        keep_admin_signed_in_locally() if "reverse_proxy" in data else None)
     payload["reboot_required"] = bool(reboot_required)
     return jsonify(payload)

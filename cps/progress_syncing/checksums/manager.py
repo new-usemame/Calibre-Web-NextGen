@@ -41,13 +41,14 @@ def store_checksum(
     book_format: str,
     checksum: str,
     version: str = CHECKSUM_VERSION,
-    db_connection=None
+    db_connection=None,
+    *, text_fingerprint=None,
 ) -> bool:
     """
     Store a checksum in the database with history tracking.
 
-    Simply inserts the checksum without checking for duplicates or superseding old entries.
-    All checksums are kept for historical lookup.
+    Keep every distinct checksum. A fresh download can supply the missing
+    spine fingerprint of an existing binary EPUB row.
 
     Args:
         book_id: Calibre book ID
@@ -82,51 +83,39 @@ def store_checksum(
         is_sqlalchemy = hasattr(db_connection, 'execute') and hasattr(db_connection.execute.__self__, 'dialect')
 
         try:
-            # Check if this exact checksum already exists to avoid duplicates
-            if is_sqlalchemy:
-                existing = db_connection.execute(text('''
-                    SELECT id FROM book_format_checksums
-                    WHERE book = :book_id
-                    AND format = :format
-                    AND checksum = :checksum
-                '''), {
-                    'book_id': book_id,
-                    'format': book_format.upper(),
-                    'checksum': checksum
-                }).fetchone()
-            else:
-                cursor = db_connection.execute('''
-                    SELECT id FROM book_format_checksums
-                    WHERE book = ?
-                    AND format = ?
-                    AND checksum = ?
-                ''', (book_id, book_format.upper(), checksum))
-                existing = cursor.fetchone()
+            def execute(sql, params):
+                return db_connection.execute(text(sql) if is_sqlalchemy else sql, params)
 
+            params = dict(book=book_id, format=book_format.upper(), checksum=checksum,
+                          version=version, created=datetime.now(timezone.utc).isoformat())
+            result = execute("""
+                SELECT * FROM book_format_checksums
+                WHERE book=:book AND format=:format AND checksum=:checksum
+            """, params)
+            # Read the schema from this lookup so legacy tables still work.
+            columns = list(result.keys()) if is_sqlalchemy else [c[0] for c in result.description]
+            existing = result.fetchone()
+            proof = (text_fingerprint if version == CHECKSUM_VERSION
+                     and params["format"] == "EPUB" and "text_fingerprint" in columns else None)
             if existing:
-                return True
-
-            # Insert new checksum
-            timestamp = datetime.now(timezone.utc).isoformat()
-            if is_sqlalchemy:
-                db_connection.execute(text('''
+                if not proof or existing[columns.index("text_fingerprint")] is not None:
+                    return True
+                execute("""
+                    UPDATE book_format_checksums SET text_fingerprint=:fingerprint
+                    WHERE book=:book AND format=:format AND checksum=:checksum
+                    AND version=:version AND text_fingerprint IS NULL
+                """, dict(params, fingerprint=proof))
+            elif proof:
+                execute("""
                     INSERT INTO book_format_checksums
-                    (book, format, checksum, version, created)
-                    VALUES (:book_id, :format, :checksum, :version, :created)
-                '''), {
-                    'book_id': book_id,
-                    'format': book_format.upper(),
-                    'checksum': checksum,
-                    'version': version,
-                    'created': timestamp
-                })
+                        (book, format, checksum, version, created, text_fingerprint)
+                    VALUES (:book, :format, :checksum, :version, :created, :fingerprint)
+                """, dict(params, fingerprint=proof))
             else:
-                db_connection.execute('''
-                    INSERT INTO book_format_checksums
-                    (book, format, checksum, version, created)
-                    VALUES (?, ?, ?, ?, ?)
-                ''', (book_id, book_format.upper(), checksum, version, timestamp))
-
+                execute("""
+                    INSERT INTO book_format_checksums (book, format, checksum, version, created)
+                    VALUES (:book, :format, :checksum, :version, :created)
+                """, params)
             db_connection.commit()
             return True
 
@@ -196,6 +185,32 @@ def store_filename_checksums(names, db_connection=None) -> int:
     return len(missing)
 
 
+def file_checksums(path, book_format):
+    """Read both identifiers from one stable file, outside the request hub."""
+    if book_format.upper() != "EPUB":
+        return calculate_koreader_partial_md5(path), None
+    from ...services.parallel import run_blocking
+
+    def read():
+        before = os.stat(path)
+        checksum = calculate_koreader_partial_md5(path)
+        try:
+            from ...services.epub_fingerprint import text_fingerprint
+            fingerprint = text_fingerprint(path)
+        except Exception:
+            fingerprint = None
+        after = os.stat(path)
+        if (not os.path.samestat(before, after) or before.st_size != after.st_size
+                or before.st_mtime_ns != after.st_mtime_ns):
+            return None, None
+        return checksum, fingerprint
+
+    try:
+        return run_blocking(read)
+    except OSError:
+        return None, None
+
+
 def calculate_and_store_checksum(
     book_id: int,
     book_format: str,
@@ -227,7 +242,7 @@ def calculate_and_store_checksum(
     if not os.path.exists(file_path):
         return None
 
-    checksum = calculate_koreader_partial_md5(file_path)
+    checksum, fingerprint = file_checksums(file_path, book_format)
     if not checksum:
         return None
 
@@ -236,7 +251,8 @@ def calculate_and_store_checksum(
         book_format=book_format,
         checksum=checksum,
         version=CHECKSUM_VERSION,
-        db_connection=db_connection
+        db_connection=db_connection,
+        **({"text_fingerprint": fingerprint} if fingerprint else {}),
     )
 
     # Also register the filename-matching digest of the served basename so

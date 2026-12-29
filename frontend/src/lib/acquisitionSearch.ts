@@ -4,10 +4,16 @@ export type CatalogSearchResult = {
   connection: AcquisitionConnection;
   state: 'ready' | 'browse-only' | 'failed';
   catalog?: AcquisitionCatalog;
+  /** The source was still working on the search when the server stopped waiting. */
+  tooSlow?: true;
 };
 export type CatalogReader = (connection: string, options?: {
   selection?: string; query?: string; signal?: AbortSignal;
 }) => Promise<AcquisitionCatalog>;
+export function isTooSlow(error: unknown): boolean {
+  return (error as { detail?: { code?: unknown } } | null)?.detail?.code === 'transfer_timeout';
+}
+
 export async function searchCatalogBatch(
   connections: AcquisitionConnection[], query: string, read: CatalogReader,
   signal: AbortSignal, finished: (result: CatalogSearchResult) => void,
@@ -28,10 +34,10 @@ export async function searchCatalogBatch(
             selection, query: query.trim(), signal,
           }) }
         : { connection, state: 'browse-only' };
-    } catch {
+    } catch (error) {
       // Dependency errors may contain credentials. No upstream exception text
-      // enters component state, logs or an announcement.
-      result = { connection, state: 'failed' };
+      // enters component state, logs or an announcement; only our own code does.
+      result = { connection, state: 'failed', ...(isTooSlow(error) && { tooSlow: true }) };
     }
     if (!signal.aborted) finished(result);
   }));

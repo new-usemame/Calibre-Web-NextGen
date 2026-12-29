@@ -8,7 +8,7 @@ import sys
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
-from sqlalchemy import MetaData, create_engine
+from sqlalchemy import MetaData, create_engine, event
 
 path = Path(__file__).resolve().parents[2] / 'cps/services/acquisition'
 spec = importlib.util.spec_from_file_location('_acquisition_catalog_tests', path / '__init__.py', submodule_search_locations=[str(path)])
@@ -256,3 +256,74 @@ def test_an_opted_in_catalog_can_still_be_switched_on_later():
     assert c.connection_config(stored) == stored
     for network in stored['private_networks']:
         c.home_networks([network])
+
+
+def test_a_full_catalog_page_is_saved_in_one_write(tmp_path):
+    # On a slow disk each commit can take half a second and blocks other
+    # writers, so a page that commits per link leaves the reader on a spinner.
+    engine = create_engine('sqlite:///' + str(tmp_path / 'app.db'))
+    metadata = MetaData(); tables = s.define_tables(metadata); metadata.create_all(engine)
+    repo = s.Repository(engine, tables, k.SecretBox(b'x' * 32))
+    connection = repo.create_connection('Catalog', 'opds', c.connection_config(
+        {'endpoint': 'https://example.org/catalog', 'auth_kind': 'none'}), enabled=True)
+    root = {'metadata': {'title': 'Books'}, 'links': [
+        {'rel': 'next', 'href': '/page2', 'type': 'application/opds+json'}],
+        'publications': [{'metadata': {'title': f'Book {i}'}, 'links': [
+            {'rel': 'download', 'href': f'/{i}.epub', 'type': 'application/epub+zip'}]} for i in range(40)]}
+    service = c.CatalogService(repo, transfer=lambda url, policy, **_: h.FetchedDocument(
+        json.dumps(root).encode(), url, 'application/opds+json'))
+    commits = []
+    event.listen(engine, 'commit', commits.append)
+    page = service.browse(1, connection.id)
+    assert len(commits) == 1
+    titles = [repo.offer_payload(1, book['offers'][0]['offer_id'], connection.id).offer['title']
+              for book in page['publications']]
+    assert titles == [f'Book {i}' for i in range(40)]
+    service.browse(1, connection.id, selection=page['pagination'][0]['selection'])
+    engine.dispose()
+
+
+GUTENBERG = b'''<feed xmlns="http://www.w3.org/2005/Atom"><title>Books</title>
+<link rel="search" type="application/opensearchdescription+xml" href="https://www.gutenberg.org/catalog/osd-books.xml"/>
+<entry><title>Pride and Prejudice</title><content type="text">Jane Austen</content>
+<link rel="subsection" type="application/atom+xml;profile=opds-catalog" href="/ebooks/1342.opds"/></entry>
+<entry><title>Pride and Prejudice</title><author><name>Austen, Jane</name></author>
+<link rel="subsection" type="application/atom+xml;profile=opds-catalog" href="/ebooks/42671.opds"/></entry></feed>'''
+
+
+def gutenberg(tmp_path, endpoint='https://www.gutenberg.org/ebooks/search.opds/', feed=GUTENBERG):
+    engine = create_engine('sqlite:///' + str(tmp_path / 'app.db'))
+    metadata = MetaData(); tables = s.define_tables(metadata); metadata.create_all(engine)
+    repo = s.Repository(engine, tables, k.SecretBox(b'x' * 32))
+    connection = repo.create_connection('Free books', 'opds', c.connection_config(
+        {'endpoint': endpoint, 'auth_kind': 'none'}), enabled=True)
+    requested = []
+    def transfer(url, policy, **_):
+        requested.append(url)
+        if url.endswith('.xml'):
+            raise h.TransportError('source_http_error')
+        return h.FetchedDocument(feed, url, 'application/atom+xml')
+    return c.CatalogService(repo, transfer=transfer), connection, requested
+
+
+def test_gutenberg_search_works_although_its_search_description_is_gone(tmp_path):
+    service, connection, requested = gutenberg(tmp_path)
+    search = service.browse(1, connection.id)['searches'][0]['selection']
+    service.browse(1, connection.id, selection=search, query='pride & prejudice')
+    parsed = urlsplit(requested[-1])
+    assert (parsed.hostname, parsed.path) == ('www.gutenberg.org', '/ebooks/search.opds/')
+    assert parse_qs(parsed.query) == {'query': ['pride & prejudice']}
+
+
+def test_another_catalogs_missing_search_description_is_still_reported(tmp_path):
+    service, connection, _ = gutenberg(tmp_path, 'https://books.example/opds',
+        GUTENBERG.replace(b'www.gutenberg.org', b'books.example'))
+    search = service.browse(1, connection.id)['searches'][0]['selection']
+    with pytest.raises(h.TransportError, match='source_http_error'):
+        service.browse(1, connection.id, selection=search, query='pride')
+
+
+def test_books_listed_as_links_keep_the_author_that_tells_them_apart(tmp_path):
+    service, connection, _ = gutenberg(tmp_path)
+    assert [(nav['title'], nav['detail']) for nav in service.browse(1, connection.id)['navigation']] == [
+        ('Pride and Prejudice', 'Jane Austen'), ('Pride and Prejudice', 'Austen, Jane')]

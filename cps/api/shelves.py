@@ -16,7 +16,8 @@ from sqlalchemy.exc import InvalidRequestError, OperationalError
 
 from . import api_v1
 from .serializers import serialize_shelf, cover_url_for
-from .books import MAX_SELECT_ALL_BOOKS, _rows_to_items, _selection_response, _list_custom_column_data
+from .books import (MAX_SELECT_ALL_BOOKS, _rows_to_items, _selection_response,
+                    _list_custom_column_data, _mark_missing_from_library)
 from .. import calibre_db, config, db, ub, user_library
 from ..cw_login import current_user
 from ..services import ereader_scope, user_cover
@@ -157,7 +158,7 @@ def shelf_detail(shelf_id):
     body = serialize_shelf(shelf, pagination.total_count, is_owner=(shelf.user_id == _uid()))
     custom_column_definitions, _custom_values = _list_custom_column_data([])
     body.update({
-        "items": _rows_to_items(entries),
+        "items": _mark_missing_from_library(_rows_to_items(entries), shelf, readable=True),
         "custom_column_definitions": custom_column_definitions,
         "page": pagination.page,
         "per_page": pagination.per_page,

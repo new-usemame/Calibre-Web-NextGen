@@ -15,6 +15,7 @@ from pathlib import Path
 import app_paths
 import library_paths
 import service_user
+import unfinished_first_start
 
 
 # The tables Calibre-Web reads while starting up. Calibre creates both with the
@@ -256,6 +257,7 @@ class AutoLibrary:
         # handle aligned in every branch so update_calibre_web_db() never hands
         # None to sqlite3.connect().
         self.app_db = self.DEFAULT_APPDB_PATH
+        unfinished_first_start.set_aside(self.DEFAULT_APPDB_PATH)
         # Fast path: the common case is app.db already at its default location.
         # Skip the full os.walk() of config_dir when it's there (#1022). Use
         # isfile(), not exists(): the walk fallback only ever matched regular

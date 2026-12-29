@@ -38,14 +38,14 @@ SIDEBAR_VISIBILITY_BITS = {
 
 # Fork #585 v2: the entries the SPA lets a user reorder in the Customize panel —
 # the browse-by + discovery nav items (each backed by a visibility bit) plus the
-# ``shelves`` block (always visible, only movable). Library / Upload / Admin /
-# Table / Duplicates / Smart-shelves / Tasks / About keep fixed structural
+# ``shelves`` block (always visible, only movable) and the ``smart_shelves``
+# block. Library / Upload / Admin / Table / Duplicates / Tasks / About keep fixed
 # positions and are intentionally NOT reorderable. Order values POSTed to
 # ``/account/sidebar`` are validated against this set.
 ORDERABLE_SIDEBAR_KEYS = [
     "author", "series", "category", "publisher", "language", "rating", "format",
     "favorites", "hot", "random", "best_rated", "archived",
-    "shelves",
+    "shelves", "smart_shelves",
 ]
 
 
@@ -56,23 +56,31 @@ def serialize_sidebar_visibility(user):
     and never over-hides on an unexpected shape)."""
     check = getattr(user, "check_visibility", None)
     if not callable(check):
-        return {key: True for key in SIDEBAR_VISIBILITY_BITS}
-    return {key: bool(check(bit)) for key, bit in SIDEBAR_VISIBILITY_BITS.items()}
+        visible = {key: True for key in SIDEBAR_VISIBILITY_BITS}
+    else:
+        visible = {key: bool(check(bit)) for key, bit in SIDEBAR_VISIBILITY_BITS.items()}
+    # Classic has no such section to switch off, so it has no bit either.
+    visible["smart_shelves"] = _sidebar_property(user, "hide_smart_shelves") is not True
+    return visible
+
+
+def _sidebar_property(user, name):
+    getter = getattr(user, "get_view_property", None)
+    if not callable(getter):
+        return None
+    try:
+        return getter("sidebar", name)
+    except Exception:
+        # view_settings not yet a usable dict (fresh/unmigrated row). The
+        # serializer must never 500 on a read.
+        return None
 
 
 def serialize_sidebar_order(user):
     """Return the user's saved sidebar order (list of keys), or [] when unset.
     Reads ``view_settings['sidebar']['order']`` via ``get_view_property``; stays
     tolerant of objects without the helper (returns [])."""
-    getter = getattr(user, "get_view_property", None)
-    if not callable(getter):
-        return []
-    try:
-        order = getter("sidebar", "order")
-    except Exception:
-        # view_settings not yet a usable dict (fresh/unmigrated row) → default
-        # order. The serializer must never 500 on a read.
-        return []
+    order = _sidebar_property(user, "order")
     return order if isinstance(order, list) else []
 
 

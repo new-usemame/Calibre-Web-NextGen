@@ -91,7 +91,7 @@ for (const kind of ['shelf', 'magic'] as const) {
         localStorage.setItem(kind === 'shelf' ? `cwng:shelf-sort-v1:${shelfId}` : `cwng:magic-shelf-sort:${shelfId}`, 'abc');
       }, { kind, shelfId });
       await page.goto(`/app/${kind}/${shelfId}`);
-      await expect(page.getByRole('heading', { name: kind === 'magic' ? `📚 ${name}` : name, exact: true })).toBeVisible();
+      await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
       const select = page.getByRole('button', { name: 'Select', exact: true });
       await expect(select).toHaveAttribute('aria-pressed', 'false');
       await select.click();
@@ -181,6 +181,7 @@ test('shelf: bulk read, reorder, route reuse and reversible per-card removal coe
     const bar = page.getByRole('region', { name: '2 selected', exact: true });
     await expect(bar.getByRole('button', { name: 'Remove from my library' })).toHaveCount(0);
     await expectBulkActionsReachable(page);
+    page.once('dialog', dialog => dialog.accept());
     await bar.getByRole('button', { name: 'Mark read', exact: true }).click();
     await expect(page.locator('[aria-live="polite"]')).toHaveText('2 marked as read.');
     await expect(page.getByRole('img', { name: 'Read', exact: true })).toHaveCount(2);
@@ -191,6 +192,7 @@ test('shelf: bulk read, reorder, route reuse and reversible per-card removal coe
     // leave the accumulator empty through structural sharing.
     await page.getByRole('button', { name: 'Select', exact: true }).click();
     for (const book of books.slice(0, 2)) await page.getByRole('button', { name: `Select ${book.title}`, exact: true }).click();
+    page.once('dialog', dialog => dialog.accept());
     await bar.getByRole('button', { name: 'Mark read', exact: true }).click();
     await expect(page.getByRole('img', { name: 'Read', exact: true })).toHaveCount(2);
     await expect(page.getByRole('button', { name: `Select ${books[0].title}`, exact: true })).toBeVisible();

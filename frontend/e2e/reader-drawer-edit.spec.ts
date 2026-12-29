@@ -57,8 +57,9 @@ test('drawer edits unresolved highlights with keyboard focus, accessible targets
   await expect(edit).toBeVisible();
   await expect(edit).toHaveAccessibleDescription(/Unresolved native passage/);
   const bounds = await edit.boundingBox();
-  expect(bounds!.width).toBeGreaterThanOrEqual(44);
-  expect(bounds!.height).toBeGreaterThanOrEqual(44);
+  // WebKit can report 43.99998 for a 44px button.
+  expect(Math.round(bounds!.width)).toBeGreaterThanOrEqual(44);
+  expect(Math.round(bounds!.height)).toBeGreaterThanOrEqual(44);
   const audit = await new AxeBuilder({ page }).include('nav[aria-label="Highlights and notes"]').analyze();
   expect(audit.violations.filter(v => ['serious', 'critical'].includes(v.impact ?? ''))).toEqual([]);
   await edit.focus();

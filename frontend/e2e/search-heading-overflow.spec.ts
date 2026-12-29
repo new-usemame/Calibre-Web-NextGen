@@ -1,5 +1,8 @@
 import { test, expect } from '@playwright/test';
 
+// The next page of books may still be loading when a test ends.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }));
+
 const query = 'a search text much wider than a phone '.repeat(3) + 'x'.repeat(80);
 
 for (const found of [true, false]) {

@@ -1,17 +1,21 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Link } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, ChevronLeft, Download, Highlighter, MoreHorizontal, Upload as UploadIcon } from 'lucide-react';
+import { AlertTriangle, Download, MoreHorizontal, Upload as UploadIcon } from 'lucide-react';
 import { apiGet, apiPatch, apiPost, apiUrl } from '../lib/api';
 import { useBook, useMe, useKoboTwoWayAnnotations, selectKoboTwoWayBook } from '../lib/queries';
 import { useAnnouncer } from '../lib/a11y/announcer';
 import { authorityLabel, opaqueLabel } from '../lib/koboTwoWay';
-import { assignmentOverride, effectiveDevice, annotationDeviceLabel, assignmentToastReducer, type AssignmentToast } from '../lib/annotationDevices';
+import { assignmentOverride, effectiveDevice, annotationDeviceLabel, annotationSourceLabel, assignmentToastReducer, type AssignmentToast } from '../lib/annotationDevices';
 import { SpinnerCentered } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
 import { BulkSelectionBar } from '../components/BulkBar';
 import { VirtualizedList } from '../components/VirtualizedList';
 import { useT } from '../lib/i18n';
+import { PageLayout } from '../components/PageLayout';
+import { PAGE_ICONS } from '../lib/pageIcons';
+import { SPA_ROUTES } from '../lib/routes';
+import { highlightHref, isInBook } from '../lib/annotationDevices';
 import styles from './Annotations.module.css';
 
 interface Annotation {
@@ -190,7 +194,11 @@ export function Annotations({ id }: { id: string }) {
     setToast(null); setSelected(new Set()); setFailed(new Set());
   };
 
-  if (isLoading) return <SpinnerCentered size={40} />;
+  const layout = {
+    width: 'text', title: `${t('Highlights and notes')}${book ? ` — ${book.title}` : ''}`,
+    icon: PAGE_ICONS.annotations, back: { href: `/book/${id}`, label: t('Back to book') },
+  } as const;
+  if (isLoading) return <PageLayout {...layout}><SpinnerCentered size={40} /></PageLayout>;
   /* A colour we cannot name is announced as unknown, never as a specific one.
    * Two shapes reach here: null (the column is empty, or the device's colour
    * code was one we cannot resolve) and a non-null token this palette has no
@@ -202,7 +210,8 @@ export function Annotations({ id }: { id: string }) {
     ? ({ yellow: t('Yellow'), red: t('Red'), green: t('Green'), blue: t('Blue'),
          pink: t('Pink'), grey: t('Grey') } as Record<string, string>)[color] || t('Unknown color')
     : t('Unknown color'));
-  const sourceLabel = (source: string | null) => source === 'kobo' ? t('Kobo') : source === 'koreader' ? t('KOReader') : source === 'webreader' ? t('Web reader') : source === 'textquote' ? t('Reading app') : source === 'crosspoint' ? t('CrossPoint') : source === 'calibre' ? t('Calibre') : t('Unknown source');
+  const sourceLabel = (source: string | null) => annotationSourceLabel(source, t);
+  const readable = !!book?.formats?.some((entry) => ['EPUB', 'KEPUB'].includes(entry.format.toUpperCase()));
   const toggle = (annotationId: string) => setSelected((current) => {
     const next = new Set(current); if (next.has(annotationId)) next.delete(annotationId); else next.add(annotationId); return next;
   });
@@ -223,16 +232,14 @@ export function Annotations({ id }: { id: string }) {
   };
 
   return (
-    <main className={styles.container}>
-      <Link href={`/book/${id}`} className={styles.back}><ChevronLeft size={16} aria-hidden="true" /> {t('Back to book')}</Link>
-      <div className={styles.header}><Highlighter size={22} aria-hidden="true" /><h1>{t('Highlights and notes')}{book ? ` — ${book.title}` : ''}</h1><span>{annotations.length}</span></div>
+    <PageLayout {...layout} count={annotations.length}>
       {/* Stage 0 per-book two-way state, surfaced honestly (a toggle alone
           would look broken: opted-in ≠ synced). Only shown when the user has
           opted in and this book has pipeline state. */}
       {twoWay.data?.enabled && twoWayBook && (
         <p className={styles.twoWayChip}>
           <Link href="/account">
-            {t('Kobo two-way sync: {state}', { state: authorityLabel(t, twoWayBook, twoWay.data.scope) })}
+            {t('Kobo highlight restore: {state}', { state: authorityLabel(t, twoWayBook, twoWay.data.scope) })}
           </Link>
           {opaqueLabel(t, twoWayBook) && <span className={styles.twoWayBlocked}>{opaqueLabel(t, twoWayBook)}</span>}
         </p>
@@ -265,12 +272,12 @@ export function Annotations({ id }: { id: string }) {
           <details className={styles.desktopDataAction}><summary><Download size={14} aria-hidden="true" /> {t('Export')}</summary><div className={styles.exportMenu}>
             {['md', 'csv', 'json'].map((format) => <a key={format} href={apiUrl(`/annotations/${id}/export.${format}`)} download target="_blank" rel="noopener">{format === 'md' ? 'Markdown' : format.toUpperCase()}</a>)}
           </div></details>
-          <a className={styles.desktopDataAction} href={apiUrl('/annotations/import')}><UploadIcon size={14} aria-hidden="true" /> {t('Import')}</a>
+          <Link className={styles.desktopDataAction} href={`${SPA_ROUTES.importHighlights}?book=${id}`}><UploadIcon size={14} aria-hidden="true" /> {t('Import')}</Link>
           <details className={styles.mobileDataAction}><summary role="button" aria-label={t('Import and export')}><MoreHorizontal aria-hidden="true" /></summary>
             <div className={styles.exportMenu}>
               <strong>{t('Export')}</strong>
               {['md', 'csv', 'json'].map((format) => <a key={format} href={apiUrl(`/annotations/${id}/export.${format}`)} download target="_blank" rel="noopener">{format === 'md' ? 'Markdown' : format.toUpperCase()}</a>)}
-              <a href={apiUrl('/annotations/import')}><UploadIcon size={14} aria-hidden="true" /> {t('Import')}</a>
+              <Link href={`${SPA_ROUTES.importHighlights}?book=${id}`}><UploadIcon size={14} aria-hidden="true" /> {t('Import')}</Link>
             </div>
           </details>
         </div>
@@ -332,9 +339,11 @@ export function Annotations({ id }: { id: string }) {
                     {current && !activeDevices.some((device) => device.public_id === current) && overrideOf(row) !== null && <option value={current} disabled>{deviceLabel(current)}</option>}
                     {activeDevices.map((device) => <option key={device.public_id} value={device.public_id}>{device.type === 'webreader' && device.label === 'Browser' ? t('Browser') : device.label} — {device.model}</option>)}</select>}
                   {row.chapter_progress != null && <><span aria-hidden="true">·</span><span>{Math.round(row.chapter_progress * 100)}%</span></>}
-                  {row.anchor_status === 'unresolved' && <><span aria-hidden="true">·</span><span className={styles.anchorWarning}
+                  {/* The reader looks for the words themselves, and says so when they aren't there. */}
+                  {row.anchor_status === 'unresolved' && !!book && !(readable && row.highlighted_text) && <><span aria-hidden="true">·</span><span className={styles.anchorWarning}
                     title={t("Warning: the saved highlight could not be located in the current book. Its text is preserved.")} aria-label={t("Warning: the saved highlight could not be located in the current book. Its text is preserved.")}><AlertTriangle size={13} aria-hidden="true" focusable={false} />{t('Location unavailable')}</span></>}
                   {failed.has(row.annotation_id) && <span className={styles.failure}>{t('Not assigned')}</span>}
+                  {readable && !selecting && isInBook(row.position_type) && <Link className={styles.openInBook} href={highlightHref(id, row.annotation_id)}>{t('Open in book')}</Link>}
                 </div>
               </div>
             </div>;
@@ -344,6 +353,6 @@ export function Annotations({ id }: { id: string }) {
         {toast.undo && Object.keys(toast.undo).length > 0 && <button type="button" onClick={() => void undo()}>{t('Undo')}</button>}
         {toast.failed ? <button type="button" onClick={() => void applyBulk(toast.target ?? null)}>{t('Retry')}</button> : null}
       </div>}
-    </main>
+    </PageLayout>
   );
 }

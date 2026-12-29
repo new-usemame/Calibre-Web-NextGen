@@ -1,0 +1,102 @@
+[
+ {
+  "imageUrl": "https://i.example/nophoto/book/111x148._SX50_.png",
+  "bookId": "901",
+  "workId": "906",
+  "bookUrl": "/book/show/901-reader-copy?from_search=true",
+  "rank": 1,
+  "title": "The Salt Lantern by Ada Quill - sprayed edges",
+  "bookTitleBare": "The Salt Lantern by Ada Quill - sprayed edges",
+  "numPages": null,
+  "avgRating": 0.0,
+  "ratingsCount": 0,
+  "author": {
+   "id": 7,
+   "name": "Unknown Author"
+  },
+  "description": {
+   "html": "The lamp went out, and…",
+   "truncated": true
+  }
+ },
+ {
+  "imageUrl": "https://i.example/books/1700000000i/902._SY75_.jpg",
+  "bookId": "902",
+  "workId": "907",
+  "bookUrl": "/book/show/902-study-notes?from_search=true",
+  "rank": 1,
+  "title": "The Salt Lantern (Study Notes)",
+  "bookTitleBare": "The Salt Lantern (Study Notes)",
+  "numPages": null,
+  "avgRating": "4.12",
+  "ratingsCount": 60,
+  "author": {
+   "id": 7,
+   "name": "Crib House"
+  },
+  "description": {
+   "html": "The lamp went out, and…",
+   "truncated": true
+  }
+ },
+ {
+  "imageUrl": "https://i.example/books/1700000000i/903._SY75_.jpg",
+  "bookId": "903",
+  "workId": "908",
+  "bookUrl": "/book/show/903-reader-copy-2?from_search=true",
+  "rank": 1,
+  "title": "The Salt Lantern: Ada Quill",
+  "bookTitleBare": "The Salt Lantern: Ada Quill",
+  "numPages": null,
+  "avgRating": "4.12",
+  "ratingsCount": 0,
+  "author": {
+   "id": 7,
+   "name": "Unknown Author"
+  },
+  "description": {
+   "html": "The lamp went out, and…",
+   "truncated": true
+  }
+ },
+ {
+  "imageUrl": "https://i.example/books/1700000000i/904._SY75_.jpg",
+  "bookId": "904",
+  "workId": "909",
+  "bookUrl": "/book/show/904-the-salt-lantern?from_search=true",
+  "rank": 1,
+  "title": "The Salt Lantern (Harbour Lights, #2)",
+  "bookTitleBare": "The Salt Lantern",
+  "numPages": null,
+  "avgRating": "4.12",
+  "ratingsCount": 44580,
+  "author": {
+   "id": 7,
+   "name": "Ada Quill"
+  },
+  "description": {
+   "html": "The lamp went out, and…",
+   "truncated": true
+  }
+ },
+ {
+  "imageUrl": "https://i.example/books/1700000000i/905._SY75_.jpg",
+  "bookId": "905",
+  "workId": "910",
+  "bookUrl": "/book/show/905-set?from_search=true",
+  "rank": 1,
+  "title": "Harbour Lights Collection",
+  "bookTitleBare": "Harbour Lights Collection",
+  "numPages": null,
+  "avgRating": "4.12",
+  "ratingsCount": 6,
+  "author": {
+   "id": 7,
+   "name": "Ada Quill"
+  },
+  "description": {
+   "html": "The lamp went out, and…",
+   "truncated": true
+  }
+ }
+]

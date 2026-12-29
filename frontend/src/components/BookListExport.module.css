@@ -3,21 +3,3 @@
 .actions button { min-height: 44px; white-space: normal; }
 .hint, .status { font-size: var(--fs-sm); color: var(--text-muted); margin: var(--sp-1) 0 0; }
 .error { font-size: var(--fs-sm); color: var(--danger-text); margin: var(--sp-1) 0 0; }
-
-.menu { position: relative; }
-.trigger {
-  display: inline-flex; align-items: center; gap: var(--sp-2);
-  min-height: 38px; padding: var(--sp-2) var(--sp-3);
-  color: var(--text-muted); background: var(--surface-3);
-  border: 1px solid var(--border); border-radius: var(--r-md);
-  font-size: var(--fs-sm); cursor: pointer;
-  transition: color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
-}
-.trigger:hover, .trigger[aria-expanded='true'] { color: var(--text); border-color: var(--border-strong, var(--accent)); }
-.trigger:disabled { cursor: default; opacity: 0.6; }
-.panel {
-  position: absolute; top: calc(100% + 8px); z-index: var(--z-overlay, 50);
-  width: max-content; max-width: min(320px, calc(100vw - 16px)); padding: var(--sp-3);
-  background: var(--surface-2); border: 1px solid var(--border);
-  border-radius: var(--r-md); box-shadow: var(--elev-2);
-}

@@ -1,22 +1,3 @@
-.container {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: var(--sp-6) var(--sp-5);
-}
-
-.back {
-  display: inline-block;
-  color: var(--text-muted);
-  font-size: var(--fs-sm);
-  text-decoration: none;
-  margin-bottom: var(--sp-5);
-  transition: color var(--dur-fast) var(--ease);
-}
-
-.back:hover {
-  color: var(--text);
-}
-
 /* Two-column layout: cover left, info right */
 .layout {
   display: grid;
@@ -164,40 +145,8 @@
   margin: var(--sp-2) 0 0;
 }
 
-/* Sync-driven "currently reading" marker (fork #634) — an accent-tinted inline
-   pill, distinct from the read/unread toggle. */
-.currentlyReading {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-1);
-  margin: var(--sp-2) 0 0;
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent-text);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  line-height: 1.6;
-}
-
-/* Passive "already read" badge — sits beside the currently-reading marker. */
-.readState {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-1);
-  margin: var(--sp-2) 0 0;
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  color: var(--text-muted);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  line-height: 1.6;
-}
-
-.readProgressWrap { max-width: 360px; }
 .readProgress {
+  max-width: 360px;
   height: 8px;
   margin-top: var(--sp-1);
   overflow: hidden;
@@ -302,7 +251,6 @@
   font-size: var(--fs-sm, 0.85rem);
   min-width: 8rem;
 }
-
 
 /* Actions row — leads the page under the back link, above the cover/title
    block (operator ruling 2026-09-14), spanning the container width. */
@@ -466,6 +414,12 @@
   color: var(--text);
   cursor: pointer;
   transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.highlights { position: relative; }
+.highlights span {
+  position: absolute; top: -7px; inset-inline-end: -7px; min-width: 19px; padding: 0 5px;
+  border-radius: 10px; background: var(--accent); color: var(--on-accent);
+  font-size: 11px; font-weight: 700; line-height: 19px; text-align: center;
 }
 .actionIcon:hover:not(:disabled) { background: var(--surface-2); border-color: var(--border-strong); }
 .actionIconOn { color: var(--accent-hover); border-color: var(--accent); background: var(--accent-soft); }
@@ -696,13 +650,13 @@
 
 /* Mobile adjustments */
 @media (max-width: 700px) {
-  .container { padding: var(--sp-4) var(--sp-3); }
   .layout { grid-template-columns: minmax(105px, 34vw) minmax(0, 1fr); gap: var(--sp-4); }
   .infoCol { display: contents; }
   .infoCol > :first-child { grid-column: 2; }
   .infoCol > :not(:first-child) { grid-column: 1 / -1; }
+  /* Beside the cover a larger size breaks a word like "Metamorphosis" in two. */
   .title {
-    font-size: var(--fs-xl);
+    font-size: var(--fs-lg);
   }
 
   /* #1828 chip compression: the action row keeps 34px chips with tighter gaps
@@ -904,6 +858,7 @@
   margin: calc(-1 * var(--sp-2)) 0 var(--sp-4);
   max-width: 70ch;
 }
+.fileNote a { color: var(--accent-text); text-decoration: underline; }
 
 .convertForm {
   display: flex;
@@ -972,10 +927,7 @@
   border-color: var(--accent);
 }
 
-.fileMsgOk { color: var(--success); font-size: var(--fs-sm); }
-.fileMsgErr { color: var(--danger); font-size: var(--fs-sm); }
+.fileMsgOk, .fileMsgErr { font-size: var(--fs-sm); margin: calc(-1 * var(--sp-2)) 0 var(--sp-4); }
+.fileMsgOk { color: var(--success); }
+.fileMsgErr { color: var(--danger); }
 
-.readingStatusControl { display:flex; flex-direction:column; gap:6px; margin-block:12px; max-width:26rem; }
-.readingStatusControl select { height:44px; min-height:44px; max-width:100%; padding:8px; color:var(--text); background:var(--surface-1); border:1px solid var(--border); border-radius:6px; font:inherit; }
-.readingStatusControl select:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-.readingStatusControl p { margin:0; font-size:var(--fs-sm); }

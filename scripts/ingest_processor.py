@@ -26,6 +26,7 @@ from datetime import datetime
 from pathlib import Path
 
 import app_paths
+import ingest_archives
 import ingest_results
 from ingest_owned_folders import owning_folder
 from library_copy import copy_file as _copy_file
@@ -855,10 +856,11 @@ _ACSM_PLUGIN_RAN_GUIDANCE = (
     "ACSM_NOTICE: '{filename}' is an Adobe ACSM fulfillment ticket, not an ebook. "
     "An ACSM-capable Calibre plugin is installed and did run, so this is not a "
     "missing-plugin problem — the plugin itself reported: \"{reason}\". Fix that "
-    "and the ticket will fulfill; a broken or missing Adobe Digital Editions "
-    "authorization is the usual cause, and the plugin needs its own account data "
-    "copied over (for DeACSM that is the 'account' folder inside its plugin "
-    "directory), not just the plugin zip. Alternatively, open the .acsm in Adobe "
+    "and the ticket will fulfill; a broken or missing activation is the usual "
+    "cause, and the plugin needs its own account data copied over (the 'account' "
+    "folder inside plugins/ACSMInput, or plugins/DeACSM for the old DeACSM "
+    "plugin), not just the plugin zip. Versions before 0.1.1 stop working after "
+    "June 2027. Alternatively, open the .acsm in Adobe "
     "Digital Editions or Calibre desktop to download the actual book, then drop "
     "the downloaded EPUB/PDF into the ingest folder instead. The original file "
     "has been moved to the failed books folder (processed_books/failed)."
@@ -875,9 +877,10 @@ _ACSM_TICKET_RETURNED_GUIDANCE = (
     "'Registered Calibre plugin' for it, and a zip added after the first batch "
     "registered needs: docker exec -e HOME=/config <container> "
     "/opt/calibre/calibre-customize -a \"/config/.config/calibre/plugins/<plugin file>.zip\". "
-    "(2) DeACSM has a completed Adobe activation: without one it hands the ticket "
-    "back unchanged. Create the activation in Calibre desktop and copy its files "
-    "into the container's plugins/DeACSM folder, then restart. Details: "
+    "(2) the ACSM Input plugin (formerly DeACSM) has a completed activation: "
+    "without one it hands the ticket back unchanged. Create the activation in "
+    "Calibre desktop and copy its files into the container's plugins/ACSMInput "
+    "folder (plugins/DeACSM for the old DeACSM plugin), then restart. Details: "
     "docs/calibre-plugins.md. The original file has been moved to the failed "
     "books folder (processed_books/failed)."
 )
@@ -1315,6 +1318,37 @@ def _keep_unconverted_input(processor) -> None:
     _remove_completed_import_manifest(processor.filepath)
 
 
+def _unpack_archive(processor, filepath) -> None:
+    """Put an archive's books in its folder; the watcher imports each of them."""
+    manifest = Path(f"{filepath}.cwa.json")
+
+    def hand_over_upload(book) -> None:
+        # Each book of an uploaded archive belongs to its uploader and gets the tags.
+        if not manifest.exists():
+            return
+        details = json.loads(manifest.read_text(encoding="utf-8"))
+        details["original_filename"] = book.name
+        Path(f"{book}.cwa.json").write_text(json.dumps(details), encoding="utf-8")
+
+    formats = ((processor.supported_book_formats | processor.supported_audiobook_formats | set(processor.extra_formats))
+               - set(processor.ingest_ignored_formats) - set(ingest_archives.ARCHIVE_FORMATS))
+    try:
+        books, some_left_out = ingest_archives.unpack(
+            filepath, formats, processor.staging_dir, before_landing=hand_over_upload,
+            target=processor.target_format if processor.auto_convert_on else None,
+            convert_ignored=processor.convert_ignored_formats)
+    except ingest_archives.ArchiveError as error:
+        print(f"[ingest-processor]: {processor.filename}: {error}", flush=True)
+        _set_aside_as_failed(processor, str(error))
+        return
+    saved_to = None
+    if some_left_out and processor.cwa_settings.get("auto_backup_imports"):
+        saved_to = processor.backup(filepath, backup_type="imported") or None
+    print(f"[ingest-processor]: Unpacked {processor.filename}: {', '.join(book.name for book in books)}", flush=True)
+    processor.ingest_result = {"result": ingest_results.UNPACKED, "saved_to": saved_to,
+                               "detail": ", ".join(book.name for book in books)}
+
+
 def _record_ingest_result(processor) -> None:
     """Store what became of the file. Runs during cleanup, so it never raises."""
     result = getattr(processor, "ingest_result", None)
@@ -1377,6 +1411,10 @@ class NewBookProcessor:
         for tmp_ext in ("crdownload", "download", "part", "uploading", "temp"):
             if tmp_ext not in self.ingest_ignored_formats:
                 self.ingest_ignored_formats.append(tmp_ext)
+
+        _ensure_project_root_on_path()
+        from cps.services.ingest_extra_formats import EXTRA_FORMATS_SETTING, parse_extra_formats
+        self.extra_formats = parse_extra_formats(self.cwa_settings.get(EXTRA_FORMATS_SETTING, ""))[0]
 
         self.convert_ignored_formats = _normalize_format_list(self.cwa_settings['auto_convert_ignored_formats'])
         self.convert_retained_formats = _normalize_format_list(self.cwa_settings.get('auto_convert_retained_formats', []))
@@ -1516,6 +1554,17 @@ class NewBookProcessor:
             print(f"[ingest-processor] WARN: Could not register title_sort function: {e}", flush=True)
             return False
 
+    def _calibre_may_make_up_cover(self) -> bool:
+        """Whether a book without a cover may get the one Calibre invents (#1664)."""
+        try:
+            if _CPS_ROOT not in sys.path:
+                sys.path.insert(0, _CPS_ROOT)
+            from cps.services import cover_generator
+            return cover_generator.settings_from_app_db(str(app_paths.app_db_path())).calibre_may_make_up_covers
+        except Exception as error:
+            print(f"[ingest-processor] WARN: could not read the cover settings: {error}", flush=True)
+            return True
+
     def generate_missing_cover_if_enabled(self, book_id) -> bool:
         """Design a cover for an imported book that arrived without one.
 
@@ -1600,6 +1649,9 @@ class NewBookProcessor:
         CWA's web-UI edit/save path already calls get_valid_filename_shared() and
         preserves Unicode. This method applies the same logic immediately after
         calibredb add so ingest and the web UI produce consistent paths.
+
+        It is also what renames a book after a metadata fetch changed its title
+        or author (#3287).
         """
         try:
             _ensure_project_root_on_path()
@@ -1618,7 +1670,7 @@ class NewBookProcessor:
             print(f"[ingest-processor] WARN: Could not read unicode_filename setting; skipping path fix: {e}", flush=True)
             return
 
-        if unicode_filename:
+        if unicode_filename and book_id != getattr(self, "metadata_fetched_book_id", None):
             return  # user wants ASCII filenames; calibredb already produced them
 
         try:
@@ -1641,11 +1693,11 @@ class NewBookProcessor:
                 first_author = first_author or "Unknown"
 
                 try:
-                    author_dir = get_valid_filename_shared(first_author, chars=96)
-                    title_dir  = get_valid_filename_shared(title, chars=96)
-                    new_name   = (get_valid_filename_shared(title, chars=42)
+                    author_dir = get_valid_filename_shared(first_author, chars=96, unicode_filename=unicode_filename)
+                    title_dir  = get_valid_filename_shared(title, chars=96, unicode_filename=unicode_filename)
+                    new_name   = (get_valid_filename_shared(title, chars=42, unicode_filename=unicode_filename)
                                   + " - "
-                                  + get_valid_filename_shared(first_author, chars=42))
+                                  + get_valid_filename_shared(first_author, chars=42, unicode_filename=unicode_filename))
                 except ValueError as e:
                     print(f"[ingest-processor] WARN: Skipping path fix for book {book_id}: invalid filename: {e}", flush=True)
                     return
@@ -1664,6 +1716,10 @@ class NewBookProcessor:
                 if os.path.exists(old_abs):
                     os.makedirs(os.path.dirname(new_abs), exist_ok=True)
                     shutil.move(old_abs, new_abs)
+                    try:
+                        os.rmdir(os.path.dirname(old_abs))
+                    except OSError:
+                        pass  # other books are still in the old author's folder
                 elif not os.path.exists(new_abs):
                     print(f"[ingest-processor] WARN: Path fix skipped for book {book_id}: directory not found at {old_abs!r}", flush=True)
                     return
@@ -2128,7 +2184,10 @@ class NewBookProcessor:
         target_filepath = f"{self.tmp_conversion_dir}{Path(presented).stem}.{end_format}"
         try:
             t_convert_book_start = time.time()
-            _run_converter_streaming(['ebook-convert', input_path, target_filepath],
+            command = ['ebook-convert', input_path, target_filepath]
+            if end_format == "epub" and not self._calibre_may_make_up_cover():
+                command.append('--no-default-epub-cover')
+            _run_converter_streaming(command,
                                      env=self.calibre_env,
                                      timeout=conversion_budget_remaining())
             t_convert_book_end = time.time()
@@ -2360,6 +2419,18 @@ class NewBookProcessor:
         return args
 
 
+    def _metadata_from_filename(self) -> dict:
+        """Title, author and ISBN from the file name, for the formats an admin
+        chose (#3215). It is the format that arrived which counts, not the one
+        it was converted to."""
+        name = Path(str(getattr(self, "original_filename", None) or self.filepath).replace("\\", "/")).name
+        stem, extension = os.path.splitext(name)
+        chosen = self.cwa_settings.get("auto_ingest_filename_formats") or []
+        if extension.lstrip(".").lower() not in chosen:
+            return {}
+        from cps.services.filename_metadata import from_filename
+        return from_filename(stem, self.cwa_settings.get("auto_ingest_filename_order"))
+
     @staticmethod
     def _metadata_args_to_override(metadata_args) -> dict:
         result = {}
@@ -2407,6 +2478,8 @@ class NewBookProcessor:
         ]
         if getattr(self, "acquisition_intent", None):
             command.append("--acquisition")
+        if not self._calibre_may_make_up_cover():
+            command.append("--no-made-up-cover")
         database_override = self.calibre_env.get("CALIBRE_OVERRIDE_DATABASE_PATH")
         if database_override:
             command.extend(["--database-path", database_override])
@@ -2943,6 +3016,9 @@ class NewBookProcessor:
                 if identifiers:
                     metadata_override["identifiers"] = identifiers
 
+            if not acquisition:
+                metadata_override.update(self._metadata_from_filename())
+
             if folder_label_data is not None:
                 metadata_override["ingest_folder_labels"] = folder_label_data
 
@@ -3375,6 +3451,7 @@ class NewBookProcessor:
 
             # Fetch and apply metadata (now admin-controlled only)
             if fetch_and_apply_metadata(book_id):
+                self.metadata_fetched_book_id = book_id
                 print(f"[ingest-processor] Successfully fetched and applied metadata for: {actual_title}", flush=True)
             else:
                 print(f"[ingest-processor] No metadata improvements found for: {actual_title}", flush=True)
@@ -3812,7 +3889,15 @@ def main(filepath=None):
             skip_delete = True
             return 0
 
-        if nbp.input_format == "acsm":
+        is_archive = nbp.input_format in ingest_archives.ARCHIVE_FORMATS and not nbp.acquisition_required
+        if is_archive and nbp.cwa_settings.get("auto_ingest_unpack_archives"):
+            _unpack_archive(nbp, filepath)
+        elif is_archive and nbp.input_format not in getattr(nbp, "extra_formats", ()):
+            # The watcher can hold on to the setting for a while after it was switched off.
+            print(f"[ingest-processor]: Unpacking archives is off, leaving {nbp.filename} where it is", flush=True)
+            skip_delete = True
+            return 0
+        elif nbp.input_format == "acsm":
             try:
                 nbp.ingest_acsm()
             except (PreserveIngestSourceError, RetryIngestSourceError,
@@ -3833,6 +3918,9 @@ def main(filepath=None):
         elif nbp.is_supported_audiobook():
             print(f"\n[ingest-processor]: No conversion needed for {nbp.filename}, is audiobook, importing now...", flush=True)
             nbp.add_book_to_library(filepath, False, Path(nbp.filename).suffix)
+        elif not nbp.can_convert and nbp.input_format in getattr(nbp, "extra_formats", ()):
+            print(f"\n[ingest-processor]: {nbp.input_format.upper()} is one of your extra file extensions, importing {nbp.filename} unchanged...", flush=True)
+            nbp.add_book_to_library(filepath)
         else:
             fulfilment_ticket = not is_a_book_format(nbp.input_format)
             if nbp.can_convert and (nbp.auto_convert_on or fulfilment_ticket): # File can be converted, or must be fulfilled because the original is not a book
@@ -3855,6 +3943,10 @@ def main(filepath=None):
                 elif _is_heavy_scan(filepath):
                     print(f"\n[ingest-processor]: {nbp.filename} is a scan whose page images are too large to convert in a reasonable time, so it is imported as a PDF.", flush=True)
                     nbp.add_book_to_library(filepath)
+                    if getattr(nbp, "ingest_result", None) is None and getattr(nbp, "last_added_book_ids", None):
+                        nbp.ingest_result = {
+                            "result": ingest_results.IMPORTED_LARGE_SCAN, "book_id": nbp.last_added_book_ids[-1],
+                        }
                     convert_successful = False
                 elif nbp.target_format == "kepub": # File is not in the convert ignore list and target is kepub, so we start the kepub conversion process
                     # A ticket takes this route too: convert_to_kepub() first fulfils

@@ -90,7 +90,7 @@ def _request(client, method, path, user_agent):
 
 
 @pytest.mark.unit
-def test_same_user_agent_logout_invalidates_both_server_sessions(session_app):
+def test_logging_out_leaves_the_same_browser_elsewhere_signed_in(session_app):
     app, db_session = session_app
     first = app.test_client()
     second = app.test_client()
@@ -103,8 +103,9 @@ def test_same_user_agent_logout_invalidates_both_server_sessions(session_app):
     assert len({row.random for row in rows}) == 2
     assert len({row.session_key for row in rows}) == 1
     assert _request(first, "post", "/logout", SEEDED_USER_AGENT).status_code == 204
-    assert db_session.query(ub.User_Sessions).count() == 0
-    assert _request(second, "get", "/protected", SEEDED_USER_AGENT).status_code == 401
+    assert db_session.query(ub.User_Sessions).count() == 1
+    assert _request(first, "get", "/protected", SEEDED_USER_AGENT).status_code == 401
+    assert _request(second, "get", "/protected", SEEDED_USER_AGENT).status_code == 200
 
 
 @pytest.mark.unit

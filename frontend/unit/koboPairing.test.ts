@@ -75,7 +75,7 @@ test('KOReader setup stays discoverable without stock Kobo or a token', () => {
 
 test('disabled Kobo sync points admins to the prefixed setting, even with an existing token', () => {
   for (const configured of [false, true]) {
-    assert.equal(pairingVisibility(false, configured, true).disabledSettingsUrl, '/books/admin/config#config_kobo_sync');
+    assert.equal(pairingVisibility(false, configured, true).disabledSettingsUrl, '/admin/server#config_kobo_sync');
     assert.equal(pairingVisibility(false, configured, false).disabledSettingsUrl, null);
     assert.equal(pairingVisibility(true, configured, true).disabledSettingsUrl, null);
   }

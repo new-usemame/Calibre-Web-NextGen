@@ -80,6 +80,7 @@ class TestTaskEmailHtmlAlternative:
         msg = task.prepare_message()
         plain = msg.get_body(preferencelist=("plain",))
         assert plain is not None
+        assert plain.get_content_charset() == "utf-8"   # else "é" can arrive as "Ã©"
         payload = plain.get_payload(decode=True).decode("utf-8")
         assert "Plain body" in payload
 

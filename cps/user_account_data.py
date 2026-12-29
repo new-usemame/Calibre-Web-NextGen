@@ -76,6 +76,7 @@ USER_ACCOUNT_MODELS = (
     # Credentials, sessions and sign-in links.
     "UserAppPassword",
     "KOReaderPairing",
+    "BrowserSignIn",
     "RemoteAuthToken",
     "User_Sessions",
     "OAuth",
@@ -145,14 +146,18 @@ def purge_user_account(user_id, session=None):
     # Magic shelves. A public one is deleted too, exactly as a regular public
     # shelf always has been: it is the owner's content, and other users only
     # held a view of it. Their rows that point at it (hide records, OPDS
-    # exposure, cached results) go with it so a recycled id cannot inherit
-    # them.
+    # exposure, cached results) and its place in their saved order go with it
+    # so a recycled id cannot inherit them.
     magic_ids = session.query(ub.MagicShelf.id).filter(
         ub.MagicShelf.user_id == user_id).scalar_subquery()
     for model in (ub.MagicShelfCache, ub.HiddenMagicShelfTemplate,
                   ub.OpdsMagicShelfExposure):
         _delete(session, model,
                 (model.user_id == user_id) | model.shelf_id.in_(magic_ids))
+    from . import magic_shelf
+    magic_shelf.forget_in_saved_orders(
+        [row.id for row in session.query(ub.MagicShelf.id).filter(
+            ub.MagicShelf.user_id == user_id)], session=session)
     _delete(session, ub.MagicShelf, ub.MagicShelf.user_id == user_id)
 
     # Regular shelves, their book links and OPDS exposure (the owner's and
@@ -172,6 +177,7 @@ def purge_user_account(user_id, session=None):
     koreader_pairing.forget_user(user_id, session=session)
     _delete(session, ub.UserAppPassword, ub.UserAppPassword.user_id == user_id)
     _delete(session, ub.RemoteAuthToken, ub.RemoteAuthToken.user_id == user_id)
+    _delete(session, ub.BrowserSignIn, ub.BrowserSignIn.user_id == user_id)
     _delete(session, ub.User_Sessions, ub.User_Sessions.user_id == user_id)
     oauth = getattr(ub, "OAuth", None)  # absent without flask-dance
     if oauth is not None:

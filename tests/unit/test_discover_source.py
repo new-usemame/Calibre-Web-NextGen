@@ -70,21 +70,20 @@ def test_source_record_is_owner_or_public_only(source_owner, is_public, viewer_i
 def test_smart_source_rejects_partial_or_empty_invalid_rule_trees():
     """One unsupported branch cannot be silently skipped into a broader feed."""
     from cps import db, magic_shelf
-    from cps.services import discover_source
 
     valid = {"id": "title", "operator": "contains", "value": "paper"}
     invalid = {"id": "missing_field", "operator": "equal", "value": "x"}
 
     with patch.object(magic_shelf, "build_filter_from_rule", side_effect=[db.Books.id > 0, None]):
-        assert discover_source._strict_smart_shelf_filter(
+        assert magic_shelf.build_strict_query(
             {"condition": "AND", "rules": [valid, invalid]}, user_id=7
         ) is None
 
     with patch.object(magic_shelf, "build_filter_from_rule", return_value=db.Books.id > 0):
-        assert discover_source._strict_smart_shelf_filter(
+        assert magic_shelf.build_strict_query(
             {"condition": "XOR", "rules": [valid]}, user_id=7
         ) is None
-        assert discover_source._strict_smart_shelf_filter(
+        assert magic_shelf.build_strict_query(
             {"condition": "AND", "rules": []}, user_id=7
         ) is None
 
@@ -92,9 +91,9 @@ def test_smart_source_rejects_partial_or_empty_invalid_rule_trees():
 @pytest.mark.unit
 def test_real_smart_rule_builder_invalid_branch_cannot_widen_source():
     """An unsupported saved rule is rejected alongside a valid rule."""
-    from cps.services import discover_source
+    from cps import magic_shelf
 
-    predicate = discover_source._strict_smart_shelf_filter(
+    predicate = magic_shelf.build_strict_query(
         {
             "condition": "OR",
             "rules": [

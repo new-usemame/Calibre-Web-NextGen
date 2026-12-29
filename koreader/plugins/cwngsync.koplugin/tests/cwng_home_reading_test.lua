@@ -43,6 +43,13 @@ end
 local ReadHistory = { hist = {} }
 
 local stubs = {
+    ["libs/libkoreader-lfs"] = { attributes = function() return "file" end },
+    ["ui/network/manager"] = {},
+    ["apps/filemanager/filemanagerutil"] = {
+        genStatusButtonsRow = function() return {} end,
+        genBookInformationButton = function() return { enabled = true } end,
+        genBookDescriptionButton = function() return { enabled = false } end,
+    },
     ["ui/widget/booklist"] = BookList,
     ["docsettings"] = DocSettings,
     ["readhistory"] = ReadHistory,
@@ -105,5 +112,149 @@ local function testResetBookLeavesReadingAndAReadBookStays()
         "a reset book the server says is being read stays")
 end
 
+-- #2530: the menu offers to download the books of the list on screen that are
+-- not on the device yet, and only those.
+local function testTheMenuDownloadsTheCloudBooksOfTheList()
+    local dialog, asked, started
+    package.loaded["ui/widget/buttondialog"].new = function(_, o) dialog = o return o end
+    local cloud = { [ROOT .. "/B.epub"] = true, [ROOT .. "/C.epub"] = true }
+    local plugin = { settings = { username = "ann" } }
+    function plugin:libraryPlaceholdersIn(paths)
+        asked = table.concat(paths, "|")
+        local out = {}
+        for _, p in ipairs(paths) do if cloud[p] then out[#out + 1] = { path = p } end end
+        return out
+    end
+    function plugin:downloadLibraryBooks(books) started = #books end
+    local home = setmetatable({ plugin = plugin, item_table = {
+        { text = "A", path = ROOT .. "/A.epub", book = {} },
+        { text = "Shelf", path = nil },
+        { text = "B", path = ROOT .. "/B.epub", book = {} },
+        { text = "C", path = ROOT .. "/C.epub", book = {} },
+    } }, { __index = Home })
+    home:showHomeMenu()
+    assertEqual(asked, ROOT .. "/A.epub|" .. ROOT .. "/B.epub|" .. ROOT .. "/C.epub", "every book of the list is considered")
+    local row = dialog.buttons[2][1]
+    assertEqual(#dialog.buttons, 5, "a row is added for the two not on the device") -- its text is checked on KOReader
+    row.callback()
+    assertEqual(started, 2, "and downloaded together")
+    cloud = {}
+    home:showHomeMenu()
+    assertEqual(#dialog.buttons, 4, "with nothing to download there is no row")
+end
+
 testResetBookLeavesReadingAndAReadBookStays()
+testTheMenuDownloadsTheCloudBooksOfTheList()
+
+local function testDescriptions()
+    local dialog, reply, shown, local_text, timeout
+    local manager = require("ui/uimanager")
+    manager.scheduleIn = function(_, seconds, callback)
+        assert(seconds <= 3)
+        timeout = callback
+    end
+    manager.unschedule = function(_, callback)
+        if timeout == callback then timeout = nil end
+    end
+    local online, calls, views = true, 0, 0
+    stubs["ui/network/manager"].isConnected = function() return online end
+    stubs["ui/widget/buttondialog"].new = function(_, o) dialog = o return o end
+    BookList.hasBookBeenOpened = function() return false end
+    local cache = { title = "Book" }
+    local client = { get_book_description = function(_, user, password, device, id, book_id, callback)
+        assertEqual(book_id, 42, "requested book")
+        calls, reply = calls + 1, callback
+    end }
+    local custom, reached = nil, 0
+    package.loaded["server_reach"] = { tryNow = function() reached = reached + 1 end }
+    local info = {
+        getCustomProp = function(prop) return prop == "description" and custom or nil end,
+        extendProps = function(props) return { title = props.title, description = props.description } end,
+        getDocProps = function() return { title = "Book", description = local_text } end,
+        onShowBookDescription = function(_, text, file)
+            assertEqual(file, "book.epub", "native fallback file")
+            shown, views = text or local_text or "none", views + 1
+        end,
+        show = function(_, file, props)
+            assertEqual(props.title, "Book", "keep title")
+            shown, views = props.description, views + 1
+        end,
+    }
+    local home = setmetatable({
+        plugin = { settings = {}, newSyncClient = function() return client end },
+        ui = { bookinfo = info, coverbrowser = { getBookInfo = function() return cache end } },
+    }, { __index = Home })
+    local function tap(index, downloaded)
+        local before = calls
+        home:onMenuHold{ path = "book.epub", book = {
+            title = "Book", authors = {}, book_id = 42, downloaded = downloaded,
+        } }
+        assertEqual(calls, before, "no request on hold")
+        local button = dialog.buttons[3][index]
+        assert(button.enabled, "description enabled even with incomplete cover cache")
+        shown = nil
+        button.callback()
+        button.callback()
+        assertEqual(calls, before + (online and 1 or 0), "at most one request")
+    end
+    tap(2, false)
+    reply(true, { description = "<p>海</p>" })
+    assertEqual(shown, "<p>海</p>", "library description")
+    local_text = "file"
+    tap(1, true)
+    reply(true, { description = "library" })
+    assertEqual(shown, "library", "information prefers library")
+    assertEqual(cache.description, nil, "cache unchanged")
+    tap(2, true)
+    reply(false, nil, "HTTP 404")
+    assertEqual(shown, "file", "older server")
+    online = false
+    tap(1, true)
+    assertEqual(shown, "file", "offline information")
+    tap(2, true)
+    assertEqual(shown, "file", "offline description")
+    online = true
+    tap(2, true)
+    timeout()
+    reply(true, { description = "late" })
+    assertEqual(shown, "file", "timeout ignores late reply")
+    local_text = nil
+    tap(2, false)
+    reply(true, {})
+    assertEqual(shown, "none", "native empty state")
+    assertEqual(views, 7, "double taps only open one view")
+    assertEqual(reached, 7, "a tap asks at once, even during the pause after a failed sync")
+    custom = "my own words"
+    for index = 1, 2 do
+        local before = calls
+        home:onMenuHold{ path = "book.epub", book = { title = "Book", authors = {}, book_id = 42 } }
+        dialog.buttons[3][index].callback()
+        assertEqual(calls, before, "no request when the reader wrote their own")
+        assertEqual(shown, custom, "a description written in KOReader is not replaced")
+    end
+    custom = nil
+
+    -- A downloaded book without a description keeps the one it was shown.
+    local kept, from_library, redrawn = {}, false, 0
+    local Descriptions = require("cwng_descriptions")
+    Descriptions.save = function(file, text) kept[#kept + 1] = file .. ": " .. text return true end
+    Descriptions.isFromLibrary = function() return from_library end
+    home.plugin.refreshLibraryViews = function(_, files) redrawn = redrawn + #files end
+    tap(2, false)
+    reply(true, { description = "library" })
+    assertEqual(#kept, 0, "a cover needs none")
+    tap(2, true)
+    reply(true, { description = "library" })
+    assertEqual(kept[1], "book.epub: library", "kept for KOReader's file browser")
+    assertEqual(redrawn, 1, "which shows it at once")
+    custom, from_library = "older text", true
+    tap(2, true)
+    reply(true, { description = "newer text" })
+    assertEqual(shown, "newer text", "a kept description does not hide the library's newer one")
+    custom = nil
+    home:onMenuHold{ path = "local.epub", book = { book_id = -1, authors = {}, title = "Local" } }
+    assertEqual(dialog.buttons[3][2].enabled, false, "local file keeps native button")
+end
+
+testDescriptions()
 print("cwng_home_reading_test.lua: all tests passed")

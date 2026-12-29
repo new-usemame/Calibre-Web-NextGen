@@ -7,6 +7,7 @@ app password) and the same admin switch as progress sync. What the manifest
 means is documented in ``cps/services/koreader_library.py``.
 
     GET /kosync/syncs/library                          the manifest, paged
+    GET /kosync/syncs/library/books/<id>/description   library comments
     GET /kosync/syncs/library/books/<id>/placeholder   placeholder EPUB
     GET /kosync/syncs/library/books/<id>/file          the book itself
     PUT /kosync/syncs/read_status                      explicit read status
@@ -23,6 +24,7 @@ from flask_babel import gettext as _
 from sqlalchemy.exc import SQLAlchemyError
 
 from ... import config, csrf, logger, ub, user_library
+from ...clean_html import clean_string
 from ...services import device_registry, koreader_library, koreader_placeholder, kosync_place
 from ...services.place_arbiter import Report
 from ...services.share_place import gates_enforced
@@ -88,7 +90,8 @@ def _observe_device(user, body=None):
     try:
         from ...services.device_registry import register_koreader_device_best_effort
         register_koreader_device_best_effort(
-            user_id=user.id, device_id=identity[1], device_name=identity[0])
+            user_id=user.id, device_id=identity[1], device_name=identity[0],
+            header_seen=bool(request.headers.get("X-CWNG-Plugin-Version")))
     except Exception:
         log.warning("Best-effort KOReader device registration from the library "
                     "failed", exc_info=True)
@@ -139,8 +142,9 @@ def get_library():
     _observe_device(user)
     target, identified, _raw_id = kosync_place.request_device(user.id)
     # Older cwngsync versions already send library headers, but cannot name
-    # their progress GETs. Only a progress/status header observation enables
-    # the control, preserving those versions' existing library behavior.
+    # their progress GETs. A progress, status or sleep screen request, or the
+    # plugin version newer ones send here, enables the control; those older
+    # versions keep their existing library behavior.
     private = (gates_enforced(user.id) and identified
                and device_registry.place_control(target) == "per_device"
                and not target.share_place)
@@ -240,6 +244,29 @@ def _placeholder_language():
         return "en"
 
 
+def _description(book):
+    if book.comments:
+        return clean_string(book.comments[0].text, book.id).strip() or None
+    return None
+
+
+@csrf.exempt
+@kosync.route("/kosync/syncs/library/books/<int:book_id>/description",
+              methods=["GET"])
+def get_library_description(book_id):
+    """The library's description: the file on the reader may have none (#3232)."""
+    blocked = _require_kosync_enabled()
+    if blocked:
+        return blocked
+    user = _device_user()
+    if user is None:
+        return _error("Unauthorized", 401, "unauthorized")
+    book = _visible_book(user, book_id)
+    if book is None:
+        return _error("Book not found", 404, "not_found")
+    return jsonify({"description": _description(book)})
+
+
 @csrf.exempt
 @kosync.route("/kosync/syncs/library/books/<int:book_id>/placeholder",
               methods=["GET"])
@@ -274,6 +301,7 @@ def get_library_placeholder(book_id):
         authors=entry["authors"],
         series=entry["series"],
         series_index=entry["series_index"],
+        description=_description(book),
         tags=koreader_library.tag_order(tag.name for tag in book.tags),
         cover_path=_cover_path(book),
         language=language,

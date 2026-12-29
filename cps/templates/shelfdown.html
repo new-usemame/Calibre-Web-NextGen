@@ -33,8 +33,8 @@
     <div class="col-sm-3 col-lg-2 col-xs-6 book">
 
       <div class="meta">
-        <p title="{{entry.Books.title}}" class="title">{{entry.Books.title|shortentitle}}</p>
-        <p class="author">
+        <p title="{{entry.Books.title}}" class="title" dir="auto">{{entry.Books.title|shortentitle}}</p>
+        <p class="author" dir="auto">
           {% for author in entry.Books.authors %}
             <a href="{{url_for('web.books_list',  data='author', sort_param='stored', book_id=author.id) }}">{{author.name.replace('|',',')}}</a>
             {% if not loop.last %}
@@ -43,7 +43,7 @@
           {% endfor %}
         </p>
         {% if entry.Books.series.__len__() > 0 %}
-        <p class="series">
+        <p class="series" dir="auto">
           <a href="{{url_for('web.books_list', data='series', sort_param='stored', book_id=entry.Books.series[0].id )}}">
             {{entry.Books.series[0].name}}
           </a>

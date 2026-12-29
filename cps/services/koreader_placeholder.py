@@ -212,7 +212,7 @@ def cover_jpeg(cover_path, title, authors):
 
 
 def _opf(*, book_id, title, authors, series, series_index, language, modified,
-         tags=()):
+         tags=(), description=None):
     creators = "\n".join(
         '    <dc:creator id="creator%d">%s</dc:creator>' % (index, escape(name))
         for index, name in enumerate(authors or (), start=1))
@@ -236,7 +236,7 @@ def _opf(*, book_id, title, authors, series, series_index, language, modified,
     <dc:identifier id="bookid">urn:cwng:book:%(id)d</dc:identifier>
     <dc:title>%(title)s</dc:title>
 %(creators)s
-    <dc:language>%(lang_text)s</dc:language>%(subjects)s
+    <dc:language>%(lang_text)s</dc:language>%(subjects)s%(description)s
     <meta property="dcterms:modified">%(modified)s</meta>
     <meta name="cover" content="cover-image"/>
     <meta name="cwng:placeholder" content="%(id)d"/>%(series)s
@@ -261,6 +261,9 @@ def _opf(*, book_id, title, authors, series, series_index, language, modified,
         "lang": quoteattr(language), "lang_text": escape(language),
         "modified": escape(modified), "series": series_meta,
         "subjects": subjects,
+        # Limit metadata in each cloud book without splitting Unicode characters.
+        "description": ("\n    <dc:description>%s</dc:description>"
+                        % escape(description[:16384])) if description else "",
     }
 
 
@@ -337,7 +340,7 @@ def _page(*, title, authors, language, heading, lines):
 
 
 def build(*, book_id, rev, title, authors, series, series_index, cover_path,
-          language, modified, heading, lines, tags=()):
+          language, modified, heading, lines, tags=(), description=None):
     """Return the placeholder EPUB for one book as bytes."""
     book_id = int(book_id)
     language = language or "en"
@@ -349,7 +352,7 @@ def build(*, book_id, rev, title, authors, series, series_index, cover_path,
         ("OEBPS/content.opf", _opf(
             book_id=book_id, title=title, authors=authors, series=series,
             series_index=series_index, language=language,
-            modified=modified, tags=tags).encode("utf-8"), zipfile.ZIP_DEFLATED),
+            modified=modified, tags=tags, description=description).encode("utf-8"), zipfile.ZIP_DEFLATED),
         ("OEBPS/nav.xhtml", _nav(title, language).encode("utf-8"), zipfile.ZIP_DEFLATED),
         ("OEBPS/toc.ncx", _ncx(book_id, title).encode("utf-8"), zipfile.ZIP_DEFLATED),
         ("OEBPS/cover.xhtml", _cover_page(title, language).encode("utf-8"),

@@ -279,10 +279,13 @@ jobs:
             printf 'DOCKER_BUILD_OUTPUTS<<EOF\n%s\nEOF\n' "$GHCR_LINE" >> "$GITHUB_ENV"
           fi
 
+      # GitHub's registry now and then refuses a base image (429). Layers already
+      # fetched or built are kept, so the second try repeats only what failed.
       - name: Build and push by digest
-        id: build
+        id: image_build_1_first
+        continue-on-error: true
         uses: docker/build-push-action@v7
-        with:
+        with: &image_build_1
           provenance: false
           context: .
           file: ./Dockerfile
@@ -304,11 +307,21 @@ jobs:
             VERSION=DEV_BUILD-${{ env.IMAGE_TAG }}-${{ vars.CURRENT_DEV_BUILD_NUM }}
             PBS_SOURCE=${{ github.event.pull_request.head.repo.fork == true && 'upstream' || 'ghcr' }}
 
+      - name: Wait before the second try
+        if: steps.image_build_1_first.outcome == 'failure'
+        run: sleep 90
+
+      - name: Build and push by digest, second try
+        id: build
+        if: steps.image_build_1_first.outcome == 'failure'
+        uses: docker/build-push-action@v7
+        with: *image_build_1
+
       # --- 4. Export Digest for Merge Job ---
       - name: Export digest
         run: |
           mkdir -p /tmp/digests
-          digest="${{ steps.build.outputs.digest }}"
+          digest="${{ steps.build.outputs.digest || steps.image_build_1_first.outputs.digest }}"
           touch "/tmp/digests/${digest#sha256:}"
 
       - name: Upload digest
@@ -433,10 +446,13 @@ jobs:
             printf 'DOCKER_BUILD_OUTPUTS<<EOF\n%s\nEOF\n' "$GHCR_LINE" >> "$GITHUB_ENV"
           fi
 
+      # GitHub's registry now and then refuses a base image (429). Layers already
+      # fetched or built are kept, so the second try repeats only what failed.
       - name: Build and push by digest
-        id: build
+        id: image_build_2_first
+        continue-on-error: true
         uses: docker/build-push-action@v7
-        with:
+        with: &image_build_2
           provenance: false
           context: .
           file: ./Dockerfile
@@ -459,6 +475,16 @@ jobs:
             VERSION=DEV_BUILD-${{ env.IMAGE_TAG }}-${{ vars.CURRENT_DEV_BUILD_NUM }}
             PBS_SOURCE=${{ github.event.pull_request.head.repo.fork == true && 'upstream' || 'ghcr' }}
 
+      - name: Wait before the second try
+        if: steps.image_build_2_first.outcome == 'failure'
+        run: sleep 90
+
+      - name: Build and push by digest, second try
+        id: build
+        if: steps.image_build_2_first.outcome == 'failure'
+        uses: docker/build-push-action@v7
+        with: *image_build_2
+
       # --- 4. Rotate Cache (Prevent Infinite Growth) ---
       - name: Move cache
         run: |
@@ -470,7 +496,7 @@ jobs:
         run: |
           rm -rf /tmp/digests
           mkdir -p /tmp/digests
-          digest="${{ steps.build.outputs.digest }}"
+          digest="${{ steps.build.outputs.digest || steps.image_build_2_first.outputs.digest }}"
           touch "/tmp/digests/${digest#sha256:}"
 
       - name: Upload digest

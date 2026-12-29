@@ -159,7 +159,7 @@ def test_populated_historical_database_reaches_current_schema_in_one_quiet_boot(
         "has_own_library",
         "user_library_seeded",
         "my_library_intro_dismissed",
-        "library_auto_add_after",
+        "library_auto_add_after", "library_rule",
     }.isdisjoint(before["user"])
     with sqlite3.connect(db_path) as connection:
         assert connection.execute("SELECT count(*) FROM user").fetchone()[0] == 10
@@ -502,7 +502,7 @@ def test_user_library_rollback_removes_only_its_own_schema_and_re_migrates(
             "has_own_library",
             "user_library_seeded",
             "my_library_intro_dismissed",
-            "library_auto_add_after",
+            "library_auto_add_after", "library_rule",
         }.isdisjoint(schema["user"])
 
         # 2. The permission bit is stripped, so older code cannot misread the
@@ -526,7 +526,7 @@ def test_user_library_rollback_removes_only_its_own_schema_and_re_migrates(
         # leave the counts identical.  `user` is excluded here because the
         # downgrade genuinely owns part of it (three columns and one role bit);
         # what it must NOT touch there is asserted column-by-column below.
-        owned = {"user_library_book", "user"}
+        owned = {"user_library_book", "user_library_rule_match", "user"}
         changed = {
             name: (populated[name], after.get(name))
             for name in set(populated) - owned
@@ -573,7 +573,7 @@ def test_user_library_rollback_removes_only_its_own_schema_and_re_migrates(
                 "has_own_library",
                 "user_library_seeded",
                 "my_library_intro_dismissed",
-                "library_auto_add_after",
+                "library_auto_add_after", "library_rule",
             }.isdisjoint(recovered["user"]), (
                 "rollback did not finish from the partial state {}".format(present)
             )
@@ -592,7 +592,7 @@ def test_user_library_rollback_removes_only_its_own_schema_and_re_migrates(
         "has_own_library",
         "user_library_seeded",
         "my_library_intro_dismissed",
-        "library_auto_add_after",
+        "library_auto_add_after", "library_rule",
     } <= schema["user"]
     with sqlite3.connect(db_path) as connection:
         # Membership was discarded by design and is not resurrected, and every

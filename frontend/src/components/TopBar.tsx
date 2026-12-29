@@ -1,13 +1,15 @@
 import { useState, useRef, useEffect, useCallback, type MouseEvent, type ReactNode } from 'react';
-import { BookMarked, LogIn, LogOut, Menu, Search, ChevronDown, User, Bug, BookOpen, Sparkles, Shield, UploadCloud, LifeBuoy, FileArchive } from 'lucide-react';
+import { BookMarked, CircleAlert, BookPlus, KeyRound, LogIn, LogOut, Menu, Search, ChevronDown, User, Bug, BookOpen, Shield, LifeBuoy, FileArchive } from 'lucide-react';
+import { PAGE_ICONS } from '../lib/pageIcons';
 import { Link, useLocation, useSearch } from 'wouter';
 import { GithubMark, DiscordMark } from './BrandIcons';
-import { KofiMark, KOFI_URL } from './KofiMark';
+import { KofiMark, SUPPORT_URL } from './KofiMark';
 import { BrandName } from './BrandName';
 import { Avatar } from './Avatar';
 import { Spinner } from './Spinner';
+import { useSearchSuggestions } from '../lib/useSearchSuggestions';
 import { useMe } from '../lib/queries';
-import { AUTH_ROUTES } from '../lib/routes';
+import { AUTH_ROUTES, SPA_ROUTES } from '../lib/routes';
 import { useT } from '../lib/i18n';
 import { collectContext, reportTarget } from '../lib/reportBuilder';
 import { useWhatsNewUnread } from '../lib/whatsNew';
@@ -15,6 +17,8 @@ import styles from './TopBar.module.css';
 import { canDownloadSupportPack, canUploadBooks, showsProjectSupport, SUPPORT_PACK_URL } from '../lib/permissions';
 import { usePackDownload, type PackStatus } from '../lib/usePackDownload';
 import { apiUrl } from '../lib/api';
+import { useKeptBooks } from '../lib/keptBooks';
+import { useReproduceMode } from '../lib/useReproduceMode';
 import { useAnnouncer } from '../lib/a11y/announcer';
 
 interface TopBarProps {
@@ -238,7 +242,7 @@ function HelpMenu() {
           <div className={`${styles.panel} ${styles.panelHelp}`}>
             <p className={styles.panelHead}>{t('Help & support')}</p>
             <MenuItem
-              icon={<Sparkles size={15} />}
+              icon={<PAGE_ICONS.whatsNew size={15} />}
               label={t("What's new")}
               to="/whats-new"
               trailing={unread ? <span className={styles.itemDot} aria-hidden="true" /> : undefined}
@@ -270,7 +274,7 @@ function HelpMenu() {
               </p>
             )}
             <MenuItem icon={<BookOpen size={15} />} label={t('Documentation')} href={HELP_LINKS.docs} onSelect={close} />
-            {showProjectLinks && <MenuItem icon={<KofiMark size={16} />} label={t('Support on Ko-fi →')} href={KOFI_URL} onSelect={close} />}
+            {showProjectLinks && <MenuItem icon={<KofiMark size={16} />} label={t('Support Calibre-Web NextGen')} href={SUPPORT_URL} onSelect={close} />}
           </div>
         )}
       </div>
@@ -311,6 +315,10 @@ function UserMenu({ userName, onLogout }: { userName: string; onLogout: () => vo
   // Gated on the role AND the admin's "Enable Uploads" switch, exactly as
   // layout.html gates the classic button.
   const canUpload = canUploadBooks(me);
+  // People's book requests stand still until an administrator decides, so say so here.
+  const requestsWaiting = me?.book_requests_waiting ?? 0;
+  const requestsLabel = t('Book requests to approve: {count}', { count: requestsWaiting });
+  const keptBooks = useKeptBooks().length;
   return (
     <div className={styles.menu} {...wrapperProps}>
       <button
@@ -320,38 +328,71 @@ function UserMenu({ userName, onLogout }: { userName: string; onLogout: () => vo
         aria-haspopup="true"
         aria-expanded={open}
         // The visible userName label is display:none <420px; keep a stable name.
-        aria-label={t('Account: {name}', { name: userName })}
+        aria-label={requestsWaiting
+          ? `${t('Account: {name}', { name: userName })}. ${requestsLabel}`
+          : t('Account: {name}', { name: userName })}
         onClick={onTriggerClick}
       >
         <Avatar src={avatar} size={20} className={styles.triggerLeadIcon} />
         <span className={styles.triggerLabel}>{userName}</span>
         <ChevronDown size={15} className={`${styles.chevron} ${open ? styles.chevronOpen : ''}`} aria-hidden="true" focusable={false} />
+        {requestsWaiting > 0 && <span className={styles.triggerDot} aria-hidden="true" />}
       </button>
       {open && (
         <div className={styles.panel}>
+          {requestsWaiting > 0 && (
+            <MenuItem icon={<BookPlus size={15} />} label={requestsLabel} to="/admin/acquisition"
+              trailing={<span className={styles.itemDot} aria-hidden="true" />} onSelect={close} />
+          )}
           {!isGuest && (
-            <MenuItem icon={<User size={15} />} label={t('My account')} to="/account" onSelect={close} />
+            <MenuItem icon={<PAGE_ICONS.account size={15} />} label={t('My account')} to="/account" onSelect={close} />
+          )}
+          {!isGuest && (
+            <MenuItem icon={<PAGE_ICONS.readingYear size={15} />} label={t('Your year in books')} to={SPA_ROUTES.readingYear} onSelect={close} />
+          )}
+          {keptBooks > 0 && (
+            <MenuItem icon={<PAGE_ICONS.keptBooks size={15} />} label={t('Books on this device')} to={SPA_ROUTES.keptBooks} onSelect={close} />
           )}
           {canUpload && (
-            <MenuItem icon={<UploadCloud size={15} />} label={t('Upload books')} to="/upload" onSelect={close} />
+            <MenuItem icon={<PAGE_ICONS.upload size={15} />} label={t('Upload books')} to="/upload" onSelect={close} />
           )}
           {isAdmin && (
             <MenuItem icon={<Shield size={15} />} label={t('Admin')} to="/admin" onSelect={close} />
           )}
           {isGuest ? (
             <MenuItem icon={<LogIn size={15} />} label={t('Sign in')} to={AUTH_ROUTES.login} onSelect={close} />
-          ) : (
+          ) : (<>
+            {/* The proxy signs every request in, so Sign out alone never reaches the form (#3289). */}
+            {me?.can_choose_local_sign_in && (
+              <MenuItem icon={<KeyRound size={15} />} label={t('Sign in with a password')}
+                href={apiUrl('/login?local=1')} sameTab onSelect={close} />
+            )}
             <MenuItem icon={<LogOut size={15} />} label={t('Sign out')} danger onClick={onLogout} onSelect={close} />
-          )}
+          </>)}
         </div>
       )}
     </div>
   );
 }
 
+/** Shown to administrators on every page while reproduce mode is on. */
+function ReproduceNotice() {
+  const t = useT();
+  const active = useReproduceMode(!!useMe().data?.role?.admin)?.active;
+  if (!active) return null;
+  return (
+    <Link href="/admin/tools" className={styles.reproduce} title={t('Reproduce mode enabled')}
+      aria-label={t('Reproduce mode enabled')}>
+      <CircleAlert size={15} aria-hidden="true" focusable={false} />
+      <span className={styles.reproduceLong}>{t('Reproduce mode enabled')}</span>
+      <span className={styles.reproduceShort} aria-hidden="true">DEBUG</span>
+    </Link>
+  );
+}
+
 export function TopBar({ userName, instanceName, onLogout, onMenu }: TopBarProps) {
   const t = useT();
-  const [, setLocation] = useLocation();
+  const [location, setLocation] = useLocation();
   const rawSearch = useSearch();
   const urlQ = new URLSearchParams(rawSearch).get('q') || '';
   const [q, setQ] = useState(urlQ);
@@ -360,13 +401,52 @@ export function TopBar({ userName, instanceName, onLogout, onMenu }: TopBarProps
   // overlay row so mobile users can still search (Tier-3 gap).
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const onSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    const term = q.trim();
+  const searchToggleRef = useRef<HTMLButtonElement>(null);
+  const listId = 'library-search-suggestions';
+  const [suggesting, setSuggesting] = useState(false);
+  const suggestions = useSearchSuggestions(suggesting ? q : '');
+  // A new result set (including library changes) starts unselected.
+  const [choice, setChoice] = useState<(typeof suggestions)[number]>();
+  const active = choice ? suggestions.indexOf(choice) : -1;
+  const selected = suggestions[active];
+  const dismiss = () => {
+    setSuggesting(false);
+    setChoice(undefined);
+  };
+  const search = (term: string) => {
+    dismiss();
+    setQ(term);
     setLocation(term ? `/?q=${encodeURIComponent(term)}` : '/');
     setMobileSearchOpen(false);
   };
+  const onSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    search(selected?.label ?? q.trim());
+  };
+  const onSearchKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.nativeEvent.isComposing) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      if (e.repeat) return;
+      if (!suggestions.length && q) {
+        setQ('');
+      } else if (!suggestions.length && mobileSearchOpen) {
+        setMobileSearchOpen(false);
+        searchToggleRef.current?.focus();
+      }
+      dismiss();
+    } else if (suggestions.length && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+      e.preventDefault();
+      const last = suggestions.length - 1;
+      const next = e.key === 'ArrowDown'
+        ? (active === last ? -1 : active + 1)
+        : (active < 0 ? last : active - 1);
+      setChoice(suggestions[next]);
+      document.getElementById(`${listId}-${next}`)?.scrollIntoView({ block: 'nearest' });
+    }
+  };
   const toggleMobileSearch = () => {
+    dismiss();
     setMobileSearchOpen((open) => {
       const next = !open;
       if (next) setTimeout(() => searchInputRef.current?.focus(), 0);
@@ -394,20 +474,57 @@ export function TopBar({ userName, instanceName, onLogout, onMenu }: TopBarProps
         role="search"
       >
         <Search size={16} className={styles.searchIcon} aria-hidden="true" focusable={false} />
+        {suggestions.length > 0 && (
+          <ul className={styles.suggestions} id={listId} role="listbox" aria-label={t('Search the library')}>
+            {suggestions.map(({ label, kind }, index) => (
+              <li
+                key={label}
+                id={`${listId}-${index}`}
+                role="option"
+                aria-selected={active === index}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => search(label)}
+              >
+                {kind === 'author' ? <User size={16} aria-hidden /> : <BookOpen size={16} aria-hidden />}
+                <span>{label}</span>
+              </li>
+            ))}
+          </ul>
+        )}
         <input
           ref={searchInputRef}
           type="search"
+          enterKeyHint="search"
+          autoComplete="off"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={suggestions.length > 0}
+          aria-controls={suggestions.length ? listId : undefined}
+          aria-activedescendant={selected ? `${listId}-${active}` : undefined}
           className={styles.searchInput}
           placeholder={t('Search title, author…')}
           value={q}
-          onChange={(e) => setQ(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Escape') setMobileSearchOpen(false); }}
+          onChange={(e) => {
+            setQ(e.target.value);
+            setChoice(undefined);
+            setSuggesting(true);
+          }}
+          onBlur={dismiss}
+          onKeyDown={onSearchKey}
           aria-label={t('Search the library')}
         />
+        {/* Global Library already has a shortcut scoped to its current filter. */}
+        {location !== SPA_ROUTES.global && (
+          <Link href="/search" className={styles.advancedLink} onClick={() => setMobileSearchOpen(false)}
+            title={t('Advanced search')} aria-label={t('Advanced search')}>
+            <PAGE_ICONS.search size={18} aria-hidden="true" />
+          </Link>
+        )}
       </form>
       <div className={styles.right}>
         <button
           type="button"
+          ref={searchToggleRef}
           className={styles.mobileSearchBtn}
           onClick={toggleMobileSearch}
           aria-label={t('Search the library')}
@@ -415,6 +532,7 @@ export function TopBar({ userName, instanceName, onLogout, onMenu }: TopBarProps
         >
           <Search size={20} aria-hidden="true" focusable={false} />
         </button>
+        <ReproduceNotice />
         <HelpMenu />
         <UserMenu userName={userName} onLogout={onLogout} />
       </div>

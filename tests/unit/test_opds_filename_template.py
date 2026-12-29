@@ -232,7 +232,6 @@ def test_opds_route_passes_template_without_changing_client(monkeypatch, agent, 
 @pytest.fixture
 def admin_config(monkeypatch):
     from cps import admin
-    from cps.api import admin as api_admin
 
     class Config(NS):
         def set_from_dictionary(self, values, key, convert, default=None):
@@ -248,12 +247,6 @@ def admin_config(monkeypatch):
         config_server_announcement='', save=Mock(),
     )
     monkeypatch.setattr(admin, 'config', config)
-    monkeypatch.setattr(api_admin, 'config', config)
-    monkeypatch.setattr(api_admin, 'current_user', NS(
-        is_authenticated=True, is_anonymous=False, role_admin=lambda: True,
-    ))
-    monkeypatch.setattr(api_admin, 'locale_options', lambda: [])
-    monkeypatch.setattr(api_admin, 'book_language_options', lambda: [])
     monkeypatch.setattr(admin, 'persist_configured_columns', lambda *args: None)
     monkeypatch.setattr(admin, 'load_eligible_columns', lambda: [])
     monkeypatch.setattr(admin, 'check_valid_read_column', lambda value: True)
@@ -263,26 +256,21 @@ def admin_config(monkeypatch):
     monkeypatch.setattr(admin, 'flash', Mock())
     monkeypatch.setattr(admin, '_', lambda message, **kw: message % kw if kw else message)
     monkeypatch.setattr(names, '_', lambda message, **kw: message % kw if kw else message)
-    return config, admin, api_admin
+    return config, admin
 
 
 @pytest.mark.parametrize('value', ['{authors} - {title}', ''])
-def test_both_admin_editors_save_and_reset_template(admin_config, value):
-    config, classic, api = admin_config
+def test_the_admin_page_saves_and_resets_template(admin_config, value):
+    config, classic = admin_config
     app = Flask(__name__)
     with app.test_request_context('/admin/viewconfig', method='POST', data={'config_opds_filename_template': value}):
         assert inspect.unwrap(classic.update_view_configuration)() == 'configuration page'
     assert config.config_opds_filename_template == value
     config.save.assert_called_once()
-    config.save.reset_mock()
-    with app.test_request_context('/api/v1/admin/config', method='POST', json={'config_opds_filename_template': value}):
-        response = inspect.unwrap(api.admin_update_config)()
-        assert response.json['config_opds_filename_template'] == value
-    config.save.assert_called_once()
 
 
 def test_invalid_template_does_not_partially_change_configuration(admin_config):
-    config, classic, api = admin_config
+    config, classic = admin_config
     app = Flask(__name__)
     data = {'config_opds_filename_template': '{title.__class__}', 'config_calibre_web_title': 'Changed'}
     with app.test_request_context('/admin/viewconfig', method='POST', data=data):
@@ -290,46 +278,15 @@ def test_invalid_template_does_not_partially_change_configuration(admin_config):
     assert config.config_opds_filename_template == '{title}'
     assert config.config_calibre_web_title == 'Library'
     classic.flash.assert_not_called()
-    with app.test_request_context('/api/v1/admin/config', method='POST', json=data):
-        response, status = inspect.unwrap(api.admin_update_config)()
-        assert status == 400 and response.json['error']['code'] == 'invalid_opds_filename_template'
-    assert config.config_opds_filename_template == '{title}'
-    assert config.config_calibre_web_title == 'Library'
-    config.save.assert_not_called()
-
-
-def test_unencodable_json_template_is_rejected_before_config_mutation(admin_config):
-    """JSON can carry a lone surrogate that SQLite cannot store; reject before writes."""
-    config, classic, api = admin_config
-    app = Flask(__name__)
-    with app.test_request_context(method='POST', json={
-        'config_opds_filename_template': '\ud800',
-        'config_books_per_page': 45, 'config_calibre_web_title': 'Changed',
-    }):
-        response, status = inspect.unwrap(api.admin_update_config)()
-    assert status == 400 and response.json['error']['code'] == 'invalid_opds_filename_template'
-    assert config.config_opds_filename_template == '{title}'
-    assert config.config_calibre_web_title == 'Library'
     config.save.assert_not_called()
 
 
 def test_old_forms_do_not_reset_template(admin_config):
-    config, classic, api = admin_config
+    config, classic = admin_config
     app = Flask(__name__)
     with app.test_request_context(method='POST', data={}):
         inspect.unwrap(classic.update_view_configuration)()
-    with app.test_request_context(method='POST', json={}):
-        inspect.unwrap(api.admin_update_config)()
     assert config.config_opds_filename_template == '{title}'
-
-
-def test_non_admin_cannot_change_template(admin_config, monkeypatch):
-    config, classic, api = admin_config
-    monkeypatch.setattr(api.current_user, 'role_admin', lambda: False)
-    with Flask(__name__).test_request_context(method='POST', json={'config_opds_filename_template': '{id}'}):
-        response, status = inspect.unwrap(api.admin_update_config)()
-        assert status == 403
-    config.save.assert_not_called()
 
 
 def test_rendered_classic_field_round_trips_through_the_editor(admin_config):
@@ -339,7 +296,7 @@ def test_rendered_classic_field_round_trips_through_the_editor(admin_config):
         def handle_starttag(self,tag,attrs):
             attrs=dict(attrs)
             if tag=='input' and 'name' in attrs:self.values[attrs['name']]=attrs.get('value','')
-    config,classic,_=admin_config
+    config,classic=admin_config
     config.config_opds_filename_template='{title} "quoted" & {#custom_field}'
     class RenderConfig:
         def __getattr__(self,key):
@@ -456,7 +413,7 @@ def test_deep_composite_does_not_poison_later_shallow_field(book, custom_session
 
 
 def test_invalid_classic_template_remains_available_for_correction(admin_config, monkeypatch):
-    config, classic, _ = admin_config
+    config, classic = admin_config
     render = Mock(return_value='invalid form')
     monkeypatch.setattr(classic, 'view_configuration', render)
     with Flask(__name__).test_request_context(method='POST', data={'config_opds_filename_template': '{title:03}'}):
@@ -479,14 +436,11 @@ def test_middle_composites_are_not_cached_after_a_depth_cutoff(book, custom_sess
 
 
 @pytest.mark.parametrize('value', [' ', '  \t  '])
-def test_both_admin_editors_treat_whitespace_as_blank(admin_config, value):
-    config, classic, api = admin_config
+def test_the_admin_page_treats_whitespace_as_blank(admin_config, value):
+    config, classic = admin_config
     app = Flask(__name__)
     with app.test_request_context(method='POST', data={'config_opds_filename_template': value}):
         inspect.unwrap(classic.update_view_configuration)()
-    assert config.config_opds_filename_template == ''
-    with app.test_request_context(method='POST', json={'config_opds_filename_template': value}):
-        inspect.unwrap(api.admin_update_config)()
     assert config.config_opds_filename_template == ''
 
 
@@ -524,7 +478,7 @@ def test_optional_template_metadata_read_failure_keeps_the_download_available(do
 
 
 def test_invalid_template_keeps_other_classic_drafts_without_persisting(admin_config, monkeypatch):
-    config, classic, _ = admin_config
+    config, classic = admin_config
     render = Mock(return_value='invalid form')
     monkeypatch.setattr(classic, 'view_configuration', render)
     with Flask(__name__).test_request_context(method='POST', data={
@@ -561,16 +515,6 @@ def test_classic_draft_does_not_share_the_live_config_dirty_queue(monkeypatch):
     assert config.config_books_per_page == 30
     assert config.dirty == []
     assert draft.dirty is not config.dirty
-
-
-@pytest.mark.parametrize('value', ['\u200b', '\ufeff', None])
-def test_api_blank_template_matches_classic_and_legacy_download(admin_config, download, value):
-    config, _, api = admin_config
-    with Flask(__name__).test_request_context(method='POST', json={'config_opds_filename_template': value}):
-        response = inspect.unwrap(api.admin_update_config)()
-    assert response.json['config_opds_filename_template'] == ''
-    response = download.get_download_link(42, 'epub', '', filename_template=value or '')
-    assert parse_options_header(response.headers['Content-Disposition'])[1]['filename'] == 'The Book - Ann Writer.epub'
 
 
 def test_composite_fanout_has_bounded_work_without_losing_shallow_values(book, custom_session, monkeypatch):
@@ -641,7 +585,7 @@ def test_reserved_device_names_with_zero_or_space_before_extension(book, title):
 
 
 def test_other_classic_validation_errors_preserve_template_and_title(admin_config, monkeypatch):
-    config, classic, _ = admin_config
+    config, classic = admin_config
     render = Mock(return_value='invalid form')
     monkeypatch.setattr(classic, 'view_configuration', render)
     with Flask(__name__).test_request_context(method='POST', data={
@@ -677,7 +621,7 @@ def test_global_custom_budget_stops_distinct_lookups_but_keeps_builtin_metadata(
 
 
 def test_classic_draft_restriction_controls_follow_selected_draft_column(admin_config, monkeypatch):
-    config, classic, _ = admin_config
+    config, classic = admin_config
     config.config_restricted_column = 1
     draft = NS(config_restricted_column=3)
     query = Mock()
@@ -724,25 +668,3 @@ def test_blank_preference_keeps_empty_first_author_legacy_name(download, book):
 def test_filename_preserves_meaningful_script_and_emoji_joiners(book, title):
     book.title = book.sort = title
     assert names.render_filename('{title}', book, None) == title
-
-
-@pytest.mark.parametrize('bad', [{'config_theme': 'bogus'}, {'config_random_books': 'bogus'}])
-def test_api_invalid_later_field_cannot_change_any_configuration(admin_config, bad):
-    config, _, api = admin_config
-    with Flask(__name__).test_request_context(method='POST', json={'config_books_per_page': 5, 'config_opds_filename_template': '{id}', **bad}):
-        response, status = inspect.unwrap(api.admin_update_config)()
-    assert status == 400
-    assert config.config_books_per_page == 30
-    assert config.config_opds_filename_template == '{title}'
-    config.save.assert_not_called()
-
-
-@pytest.mark.parametrize('value', [float('inf'), 2 ** 100, -(2 ** 100)])
-def test_api_numeric_overflow_cannot_leak_changes_into_live_config(admin_config, value):
-    config, _, api = admin_config
-    with Flask(__name__).test_request_context(method='POST', json={'config_books_per_page': value, 'config_opds_filename_template': '{id}'}):
-        response, status = inspect.unwrap(api.admin_update_config)()
-    assert status == 400
-    assert config.config_books_per_page == 30
-    assert config.config_opds_filename_template == '{title}'
-    config.save.assert_not_called()

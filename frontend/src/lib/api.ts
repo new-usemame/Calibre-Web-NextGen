@@ -1,4 +1,5 @@
 /* Typed fetch helpers — same-origin, credentials included. */
+import { noteConnection } from './connection';
 
 declare global {
   interface Window { __CWNG_PREFIX__?: string; }
@@ -115,6 +116,8 @@ export interface Me {
    *  because the mark does nothing until it is on. Absent on older servers →
    *  stay quiet rather than warn wrongly. */
   kobo_only_shelves_sync?: boolean;
+  /** Signed in by the reverse proxy, with a password form to switch to (#3289). */
+  can_choose_local_sign_in?: boolean;
   opds_only_shelves_sync?: boolean;
   features?: ServerFeatures;
   instance_name?: string;
@@ -125,6 +128,8 @@ export interface Me {
     show_project_links: boolean;
     url: string | null;
     label: string | null;
+    /** This administrator has run the app for a month and hasn't been asked for support yet. */
+    ask?: boolean;
   };
   display?: {
     books_per_page: number;
@@ -150,6 +155,8 @@ export interface Me {
    *  nav gate never has to reason about role bits. Absent on older servers →
    *  the entry stays hidden, which is the correct default-off behaviour. */
   acquisition_access?: boolean;
+  /** Administrators only: book requests waiting for a decision. */
+  book_requests_waiting?: number;
 }
 
 export type ReadingStatus = 'unread' | 'finished' | 'in_progress' | 'did_not_finish' | 'on_hold';
@@ -174,6 +181,8 @@ export interface Book {
   read?: boolean;
   /** Caller-owned favorite state, resolved in bulk for every list page. */
   favorited?: boolean | null;
+  /** How far this account is in the browser's reader (0–100). Older servers omit it. */
+  web_progress?: number | null;
   read_status?: ReadingStatus;
   /** Sync-driven tri-state marker for library cards; absent on older servers. */
   in_progress?: boolean;
@@ -183,9 +192,13 @@ export interface Book {
   /** Shelves the viewer can see that hold this book, in their shelf order
    *  (#1254). Absent on older servers → no shelf tags. */
   shelves?: { id: number; name: string }[];
-  /** Global-library lists only. Absent means the server predates My Library and
-   * the book is treated as part of the whole library. */
+  /** Lists that reach past the reader's own library: the Global Library, and a
+   * shared shelf holding books they don't have. Absent means the book is treated
+   * as part of the library. */
   in_my_library?: boolean;
+  /** Sent with `in_my_library` on a shared shelf: the book can be opened and
+   *  downloaded from there without adding it. */
+  accessible_via_public_shelf?: boolean;
   /** Compact list-field values keyed by Calibre custom-column id. Definitions
    * arrive once on the surrounding page response. */
   custom_columns?: Record<string, CustomColumnValue[]>;
@@ -334,6 +347,8 @@ export interface BookDetail {
    *  Kobo reports the book as in progress (read_status IN_PROGRESS) and it isn't
    *  marked read. Distinct from `read`; matches the classic detail page marker. */
   in_progress: boolean;
+  /** How far this account is in the browser's reader (0–100). Older servers omit it. */
+  web_progress?: number | null;
   /** KOReader/Kobo synced reading progress as a percentage (0–100), or null when
    *  not synced. */
   kosync_progress: number | null;
@@ -559,6 +574,17 @@ export interface AppPassword {
   last_used_at: string | null;
 }
 
+/** One browser the account is signed in with (GET /account/sign-ins). */
+export interface SignIn {
+  id: number;
+  browser: string | null;
+  system: string | null;
+  way: 'password' | 'link' | 'sso' | null;
+  created_at: string | null;
+  last_used_at: string;
+  current: boolean;
+}
+
 /** Mirrors the server-side valid_password() settings. */
 export interface PasswordPolicy {
   enabled: boolean;
@@ -589,6 +615,8 @@ export interface Account {
   role: Record<string, boolean>;
   can_change_password: boolean;
   password_policy: PasswordPolicy;
+  /** False for an account with no password yet (reverse-proxy auto-create, #2572). */
+  has_password: boolean;
   locales: { id: string; name: string }[];
   languages: { id: string; name: string }[];
   app_passwords: AppPassword[];
@@ -598,6 +626,8 @@ export interface Account {
   my_library_seeded: boolean;
   /** New books join My Library by themselves (#2791). */
   auto_add_new_books: boolean;
+  /** Books that match a rule join it instead (#3271). */
+  library_rule: boolean;
   show_my_library_intro: boolean;
   can_switch_library_mode: boolean;
   library_mode_managed: boolean;
@@ -759,6 +789,8 @@ export interface AdminUser {
   my_library_seeded: boolean;
   /** New books join My Library by themselves (#2791). */
   auto_add_new_books: boolean;
+  /** Books that match a rule join it instead (#3271). */
+  library_rule: boolean;
   show_my_library_intro: boolean;
   can_switch_library_mode: boolean;
   library_mode_managed: boolean;
@@ -769,6 +801,8 @@ export interface LibraryModePayload {
   my_library_seeded: boolean;
   /** New books join My Library by themselves (#2791). */
   auto_add_new_books: boolean;
+  /** Books that match a rule join it instead (#3271). */
+  library_rule: boolean;
   show_my_library_intro: boolean;
   can_switch_library_mode: boolean;
   library_mode_managed: boolean;
@@ -810,6 +844,8 @@ export interface AuthConfig {
   oauth_providers: OAuthProvider[];
   remote_login: boolean;
   remote_login_url: string;
+  /** The reverse proxy's account, while this browser chose the password sign-in (#3289). */
+  proxy_account?: string | null;
 }
 
 export interface AboutInfo {
@@ -872,8 +908,9 @@ export class ApiError extends Error {
  *  every verb surfaces structured error fields identically. */
 async function readApiError(res: Response): Promise<{ message: string; detail?: Record<string, unknown> }> {
   try {
-    const d = await res.json() as { error?: string | Record<string, unknown> };
-    if (typeof d.error === 'string') return { message: d.error };
+    const d = await res.json() as { error?: string | Record<string, unknown>; message?: unknown };
+    // Older routes send a code in `error` and the sentence beside it.
+    if (typeof d.error === 'string') return { message: typeof d.message === 'string' && d.message ? d.message : d.error };
     if (d.error && typeof d.error === 'object') {
       const message = typeof d.error.message === 'string' ? d.error.message : res.statusText;
       return { message, detail: d.error };
@@ -1052,6 +1089,8 @@ async function classifiedFetch(
     }
     throw error;
   }
+
+  if (path === '/api/v1/auth/me') noteConnection(response);
 
   // Do not inspect Location or response.url. The only navigation target is the
   // app-owned /logout route above, regardless of what an intermediary returned.

@@ -1,6 +1,6 @@
 /*
  * Relative "last seen" formatting shared by the device pages. Kept tiny and
- * locale-aware: under 48h it speaks in hours, then switches to days. A missing
+ * locale-aware: minutes within the hour, hours under 48h, then days. A missing
  * timestamp renders an em dash — the honest "we do not know" marker.
  */
 const API_ISO_INSTANT = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,6}))?(Z|[+-]\d{2}:\d{2})?$/;
@@ -53,7 +53,16 @@ export function relativeWhen(value: string | null): string {
   if (timestamp === null) return '—';
   const elapsed = timestamp - Date.now();
   const formatter = new Intl.RelativeTimeFormat(document.documentElement.lang || undefined, { numeric: 'auto' });
+  const minutes = Math.round(elapsed / 60_000);
+  if (Math.abs(minutes) < 60) return formatter.format(minutes, 'minute');
   const hours = Math.round(elapsed / 3_600_000);
   if (Math.abs(hours) < 48) return formatter.format(hours, 'hour');
   return formatter.format(Math.round(hours / 24), 'day');
+}
+
+/** The day of an API timestamp in the reader's language, or null when unknown. */
+export function formatDay(value: string | null): string | null {
+  const timestamp = value ? parseApiTimestamp(value) : null;
+  return timestamp === null ? null
+    : new Date(timestamp).toLocaleDateString(document.documentElement.lang || undefined, { dateStyle: 'medium' });
 }

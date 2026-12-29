@@ -1,4 +1,4 @@
-import { BookListExportMenu } from '../components/BookListExport';
+import { CardDisplayToggles, DensityChoice, ViewSettingsMenu } from '../components/ViewSettingsMenu';
 import { useEffect, useRef, useState } from 'react';
 import { Search, SlidersHorizontal } from 'lucide-react';
 import { Link, useLocation, useSearch } from 'wouter';
@@ -7,15 +7,16 @@ import { SelectControls, SelectionBar, useBookSelection } from '../components/Bo
 import { EmptyState } from '../components/EmptyState';
 import { Spinner, SpinnerCentered } from '../components/Spinner';
 import { apiGet, ApiError, type Book } from '../lib/api';
-import { useAnnouncer } from '../lib/a11y/announcer';
-import { useAddToMyLibrary, useGlobalLibrary, useMe } from '../lib/queries';
+import { useGlobalLibrary, useMe } from '../lib/queries';
+import { useAddBookToLibrary } from '../lib/useAddBookToLibrary';
 import { usePersistentBool } from '../lib/usePersistentBool';
 import { useCatalogDensity } from '../lib/catalogDensity';
-import { useCardActionsHidden } from '../lib/useCardActionsHidden';
-import { useReadingTagsHidden } from '../lib/useReadingTagsHidden';
-import { useShelfBadgesHidden } from '../lib/useShelfBadgesHidden';
+import { useCardDisplay } from '../lib/useCardDisplay';
+import { useStickyToolbar } from '../lib/useStickyToolbar';
 import { selectedCustomColumns } from '../lib/customColumnDisplay';
 import { useT } from '../lib/i18n';
+import { PageLayout } from '../components/PageLayout';
+import { PAGE_ICONS } from '../lib/pageIcons';
 import catalogStyles from './Catalog.module.css';
 import styles from './GlobalLibrary.module.css';
 
@@ -27,7 +28,6 @@ function appendUnique(previous: Book[], incoming: Book[]) {
 
 export function GlobalLibrary() {
   const t = useT();
-  const announce = useAnnouncer();
   const me = useMe().data;
   const [, navigate] = useLocation();
   const rawSearch = useSearch();
@@ -37,15 +37,14 @@ export function GlobalLibrary() {
   const [query, setQuery] = useState(initial.get('q') ?? '');
   const [search, setSearch] = useState(initial.get('q') ?? '');
   const [sort, setSort] = useState('new');
-  const [density] = useCatalogDensity();
-  const [cardActionsHidden] = useCardActionsHidden();
-  const [readingTagsHidden] = useReadingTagsHidden();
-  const [shelfBadgesHidden] = useShelfBadgesHidden();
+  const [density, setDensity] = useCatalogDensity();
+  const cardDisplay = useCardDisplay();
+  const { markerRef, toolbarRef } = useStickyToolbar();
   const [page, setPage] = useState(1);
   const [books, setBooks] = useState<Book[]>([]);
   const filter = onlyMissing ? 'not_in_my_library' : 'all';
   const listing = useGlobalLibrary({ page, search, sort, filter });
-  const add = useAddToMyLibrary();
+  const addProps = useAddBookToLibrary(setBooks);
   // Bumped after a bulk action: start again from the first page, even when that
   // page comes back unchanged.
   const [revision, setRevision] = useState(0);
@@ -84,7 +83,8 @@ export function GlobalLibrary() {
     setSort(listing.data.sort);
   }, [listing.data, listing.isPlaceholderData, sort]);
 
-  if (me?.library_mode === 'monolibrary') return <SpinnerCentered size={40} />;
+  const layout = { title: t('Global Library'), icon: PAGE_ICONS.globalLibrary };
+  if (me?.library_mode === 'monolibrary') return <PageLayout {...layout}><SpinnerCentered size={40} /></PageLayout>;
 
   const denied = listing.error instanceof ApiError && listing.error.status === 403;
   const total = listing.data?.total ?? 0;
@@ -102,27 +102,15 @@ export function GlobalLibrary() {
     ...(listing.data?.custom_sort_options ?? []),
   ];
 
-  const addBook = (book: Book) => add.mutate(book.id, {
-    onSuccess: () => {
-      // The refetch that follows covers only the last page loaded.
-      setBooks((current) => current.map((item) => item.id === book.id ? { ...item, in_my_library: true } : item));
-      announce(t('Added to your library'));
-    },
-    onError: () => announce(t('Could not add the book. Please try again.'), { assertive: true }),
-  });
-
   return (
-    <main className={`${catalogStyles.container} ${selection.active ? catalogStyles.containerBulkActive : ''}`}
-      data-testid="global-library-page">
-      <div className={catalogStyles.header}>
-        <h1 className={catalogStyles.title}>{t('Global Library')}</h1>
-        {total > 0 && <span className={catalogStyles.count} role="status">{total === 1
-          ? t('{count} book', { count: total })
-          : t('{count} books', { count: total })}</span>}
-      </div>
-      <p className={styles.intro}>{t('The whole archive. Add books to your library from here.')}</p>
+    <PageLayout {...layout} data-testid="global-library-page" bulkBarOpen={selection.active}
+      count={total > 0 && <span className={catalogStyles.count} role="status">{total === 1
+        ? t('{count} book', { count: total })
+        : t('{count} books', { count: total })}</span>}
+      hint={t('The whole archive. Add books to your library from here.')}>
 
-      <div className={catalogStyles.toolbar}>
+      <div ref={markerRef} aria-hidden="true" />
+      <div ref={toolbarRef} className={catalogStyles.toolbar}>
         <div className={styles.scope} role="group" aria-label={t('Library scope')}>
           <button type="button" aria-pressed={!onlyMissing} onClick={() => setOnlyMissing(false)}>{t('All')}</button>
           <button type="button" aria-pressed={onlyMissing} onClick={() => setOnlyMissing(true)}>{t('Not in your library')}</button>
@@ -134,17 +122,22 @@ export function GlobalLibrary() {
             value={query} onChange={(event) => setQuery(event.target.value)}
             placeholder={t('Search title, author…')} />
         </form>
-        <select className={catalogStyles.sortSelect} value={sort} onChange={(event) => setSort(event.target.value)}
+        <select className={catalogStyles.sortSelect} data-sticky-from value={sort} onChange={(event) => setSort(event.target.value)}
           aria-label={t('Sort order')}>
           {sortOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
         </select>
-        <Link href={`/search?scope=${onlyMissing ? 'unowned' : 'global'}`} className={catalogStyles.advancedLink}>
-          <SlidersHorizontal size={15} aria-hidden="true" focusable={false} /> {t('Advanced search')}
+        <Link href={`/search?scope=${onlyMissing ? 'unowned' : 'global'}`} className={catalogStyles.advancedLink}
+          title={t('Advanced search')} aria-label={t('Advanced search')}>
+          <SlidersHorizontal size={15} aria-hidden="true" focusable={false} />
+          <span className={catalogStyles.selectLabel}>{t('Advanced search')}</span>
         </Link>
         {(total > 0 || selection.selecting) && <SelectControls selection={selection} total={total}
           disabled={listing.isFetching} />}
-        {total > 0 && <BookListExportMenu disabled={listing.isLoading || listing.isPlaceholderData || !!listing.error}
-          source={{ source: 'global', params: { search, sort, filter } }} />}
+        {total > 0 && <ViewSettingsMenu exportDisabled={listing.isLoading || listing.isPlaceholderData || !!listing.error}
+          exportSource={{ source: 'global', params: { search, sort, filter } }}
+          toggles={<CardDisplayToggles display={cardDisplay} />}>
+          <DensityChoice density={density} onChange={setDensity} />
+        </ViewSettingsMenu>}
       </div>
 
       {selection.error && <p className={catalogStyles.refreshStatusError}>{selection.error}</p>}
@@ -169,12 +162,11 @@ export function GlobalLibrary() {
                 selectable={selection.selecting} selected={selection.selected.has(book.id)}
                 selectionDisabled={selection.locked} onToggleSelect={selection.toggle}
                 canRead={owned && !!me?.role?.viewer}
-                hideActions={cardActionsHidden}
-                hideReadingTags={readingTagsHidden}
-                hideShelfTags={shelfBadgesHidden}
+                hideActions={cardDisplay.actionsHidden}
+                hideReadingTags={cardDisplay.readingTagsHidden}
+                hideShelfTags={cardDisplay.shelfTagsHidden}
                 customColumnDefinitions={customColumns}
-                onAddToLibrary={owned ? undefined : addBook}
-                addPending={add.isPending && add.variables === book.id} />;
+                {...addProps(book)} />;
             })}
           </div>
           {hasMore && <div className={catalogStyles.loadMore}>
@@ -187,6 +179,6 @@ export function GlobalLibrary() {
       <SelectionBar selection={selection} books={books}
         onChanged={() => { setPage(1); setRevision((value) => value + 1); }} />
       <Link href="/" className={styles.back}>{t('My Library')}</Link>
-    </main>
+    </PageLayout>
   );
 }

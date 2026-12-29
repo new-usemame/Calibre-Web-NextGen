@@ -246,6 +246,7 @@ def _get_login(client, web_mod, *args, login_type=0,
     anonymous.is_authenticated = False
     with patch.object(web_mod, "current_user", anonymous), \
          patch.object(web_mod, "render_login", return_value="CLASSIC LOGIN"), \
+         patch.object(web_mod.config, "db_configured", True, create=True), \
          patch.object(web_mod.config, "config_login_type", login_type, create=True), \
          patch.object(web_mod.config, "config_allow_reverse_proxy_header_login",
                       reverse_proxy_login, create=True), \
@@ -974,6 +975,7 @@ def test_real_unauthorized_login_redirect_drains_classic_flash(tmp_path):
     app, web_mod, monkey = _unauthorized_login_app(tmp_path)
     try:
         with patch.object(web_mod.config, "config_login_type", 0, create=True), \
+             patch.object(web_mod.config, "db_configured", True, create=True), \
              patch.object(web_mod.config,
                           "config_allow_reverse_proxy_header_login", False,
                           create=True), \

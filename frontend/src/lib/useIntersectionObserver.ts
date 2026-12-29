@@ -38,7 +38,8 @@ export function useIntersectionObserver({
   onIntersect,
   enabled,
   threshold = 0.1,
-  rootMargin = '200px',
+  // One screen ahead, so the next books are there before you reach them (#628).
+  rootMargin = '100% 0px',
 }: UseIntersectionObserverProps) {
   const [sentinel, setSentinel] = useState<HTMLDivElement | null>(null);
 

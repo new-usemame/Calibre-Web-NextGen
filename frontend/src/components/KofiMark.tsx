@@ -1,6 +1,7 @@
 import styles from './KofiMark.module.css';
 
-export const KOFI_URL = 'https://ko-fi.com/calibrewebnextgen';
+/** Our own page with both ways to support the project: GitHub Sponsors and Ko-fi. */
+export const SUPPORT_URL = 'https://calibrewebnextgen.com/support?from=app';
 
 export function KofiMark({ size = 16 }: { size?: number }) {
   return (

@@ -418,3 +418,13 @@ def test_unknown_locale_does_not_crash_the_validator():
     )
     assert out == ["deu", "eng"]
     assert remainder == ["zzz"]
+
+
+@pytest.mark.parametrize("locale,code,name", [("en", "cie", "Cineni"), ("en", "dgh", "Dghwede"), ("gl", "ell", None)])
+def test_a_language_without_a_translation_survives_an_edit(locale, code, name):
+    """#3403: the editors send back the name they were shown; it has to lead to the same code."""
+    shown = isoLanguages.get_language_name(locale, code)
+    assert shown != "Unknown" and name in (None, shown)
+    unknown = []
+    assert isoLanguages.get_language_code_from_name(locale, [shown], unknown) == [code]
+    assert unknown == []

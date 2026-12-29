@@ -3,8 +3,12 @@
 """Canonical validation and defaults for per-user web-reader appearance."""
 
 READER_THEMES = {"lightTheme", "darkTheme", "sepiaTheme", "blackTheme"}
-READER_FONTS = {"default", "Yahei", "SimSun", "KaiTi", "Arial", "Literata"}
+READER_FONTS = {"default", "Yahei", "SimSun", "KaiTi", "Arial", "Literata",
+                "Bitter", "EB Garamond", "Atkinson Hyperlegible Next", "OpenDyslexic"}
 READER_SPREADS = {"spread", "nonespread"}
+READER_LINE_WIDTHS = {"comfortable", "full"}
+READER_FLOWS = {"pages", "scroll"}
+READER_ALIGNMENTS = {"book", "left", "justify"}
 
 READER_DEFAULTS = {
     "theme": "lightTheme",
@@ -12,7 +16,11 @@ READER_DEFAULTS = {
     "fontSize": 100,
     "margin": 16,
     "lineHeight": 150,
-    "spread": "nonespread",
+    # Two pages need a wide window; a narrower one shows one page whatever this says.
+    "spread": "spread",
+    "lineWidth": "comfortable",
+    "flow": "pages",
+    "align": "book",
     "reflow": True,
 }
 
@@ -40,6 +48,12 @@ def sanitize_reader_settings(payload, custom_font_ids=None):
         out["font"] = font
     if payload.get("spread") in READER_SPREADS:
         out["spread"] = payload["spread"]
+    if payload.get("lineWidth") in READER_LINE_WIDTHS:
+        out["lineWidth"] = payload["lineWidth"]
+    if payload.get("flow") in READER_FLOWS:
+        out["flow"] = payload["flow"]
+    if payload.get("align") in READER_ALIGNMENTS:
+        out["align"] = payload["align"]
     for key, lo, hi in (
         ("fontSize", 75, 200),
         ("margin", 0, 80),

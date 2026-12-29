@@ -18,6 +18,8 @@ interface Props {
   placeholder?: string;
   id?: string;
   'aria-label'?: string;
+  'aria-describedby'?: string;
+  maxLength?: number;
   /** Values to keep out of the suggestion list regardless of what is typed.
    *  A host that already holds the chosen values elsewhere (chips, pills) needs
    *  this: `multi={false}` parses no tokens out of the field, so without it the
@@ -222,6 +224,8 @@ export function MetadataTypeahead(props: Props) {
         aria-autocomplete="list"
         aria-activedescendant={activeDescendant}
         aria-label={props['aria-label']}
+        aria-describedby={props['aria-describedby']}
+        maxLength={props.maxLength}
         placeholder={placeholder}
         autoComplete="off"
         autoFocus={autoFocus}

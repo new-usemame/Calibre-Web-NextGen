@@ -15,7 +15,8 @@ from sqlalchemy import or_
 from sqlalchemy.exc import SQLAlchemyError
 
 from . import api_v1
-from .books import MAX_SELECT_ALL_BOOKS, _rows_to_items, _selection_response, _list_custom_column_data
+from .books import (MAX_SELECT_ALL_BOOKS, _rows_to_items, _selection_response,
+                    _list_custom_column_data, _mark_missing_from_library)
 from .. import ub, config, db, calibre_db, logger, magic_shelf
 from ..cw_login import current_user
 from ..services import ereader_scope
@@ -61,6 +62,7 @@ def _shelf_item(shelf, viewer):
         "is_owner": is_owner,
         "is_system": bool(getattr(shelf, "is_system", False)),
         "kobo_sync": bool(getattr(shelf, "kobo_sync", False)),
+        "default_sort": getattr(shelf, "default_sort", None),
         "can_edit": magic_shelf.can_edit_magic_shelf(shelf, viewer),
         "can_delete": magic_shelf.can_delete_magic_shelf(shelf, viewer),
         "can_duplicate": magic_shelf.can_duplicate_magic_shelf(shelf, viewer),
@@ -73,28 +75,6 @@ def _shelf_item(shelf, viewer):
     }
 
 
-def _sort_for_navigation(shelves, viewer):
-    """Order the sidebar list the way the classic sidebar does (#2824).
-
-    The classic sidebar (cps/__init__.py) sorts with the user's saved Smart
-    shelves "Order Mode" (manual drag order, name, book count, created,
-    modified).  The SPA used to hard-code A->Z, so every mode other than
-    name_asc was ignored in the new UI.
-    """
-    try:
-        settings = (getattr(viewer, 'view_settings', None) or {}).get('magic_shelves') or {}
-        if settings.get('order_mode') in ('book_count_asc', 'book_count_desc'):
-            # The count modes sort on shelf.book_count, which the classic
-            # sidebar fills in before sorting; do the same.
-            for shelf in shelves:
-                shelf.book_count = magic_shelf.cached_book_count_for_magic_shelf(
-                    viewer.id, shelf.id)
-        magic_shelf.sort_magic_shelves_for_user(shelves, viewer)
-    except Exception as e:
-        log.warning("Failed to sort magic shelves for user %s: %s", viewer.id, e)
-        shelves.sort(key=lambda s: (s.name or "").casefold())
-
-
 @api_v1.route("/magicshelves")
 @login_required_if_no_ano
 def list_magic_shelves():
@@ -105,31 +85,79 @@ def list_magic_shelves():
     honours the same hidden_magic_shelf_templates filtering the classic sidebar
     (cps/__init__.py) and OPDS already apply — one source of truth. Anonymous
     callers have no user row to hide against, so they get the public shelves.
+
+    ``?manage=1`` is the Smart shelves page: hidden shelves too, in the same
+    saved order as the sidebar, because dragging there sets both (#3281).
     """
+    order_mode = magic_shelf.DEFAULT_MAGIC_SHELF_ORDER_MODE
     uid = _uid()
     if uid is not None:
         shelves = magic_shelf.get_visible_magic_shelves_for_user(uid)
         visible_ids = {shelf.id for shelf in shelves}
         if request.args.get('manage') == '1':
-            shelves = ub.session.query(ub.MagicShelf).filter(or_(
-                ub.MagicShelf.user_id == uid, ub.MagicShelf.is_public == 1)).all()
-            shelves.sort(key=lambda s: (s.name or "").casefold())
-        else:
-            _sort_for_navigation(shelves, current_user)
+            shelves = _accessible_shelves(uid)
+        magic_shelf.sort_for_viewer(shelves, current_user)
+        order_mode = magic_shelf.saved_order_mode(current_user)
     else:
         shelves = ub.session.query(ub.MagicShelf).filter(
             ub.MagicShelf.is_public == 1).order_by(ub.MagicShelf.name).all()
     items = [{**_shelf_item(s, current_user),
               "is_hidden": uid is not None and s.id not in visible_ids}
              for s in shelves]
-    return jsonify({"items": items})
+    return jsonify({"items": items, "order_mode": order_mode})
+
+
+def _accessible_shelves(uid):
+    """Every smart shelf this user may open, hidden from navigation or not."""
+    return ub.session.query(ub.MagicShelf).filter(or_(
+        ub.MagicShelf.user_id == uid, ub.MagicShelf.is_public == 1)).all()
+
+
+@api_v1.route("/magicshelves/order", methods=["POST"])
+@user_login_required
+def set_magic_shelf_order():
+    """Save the caller's own smart-shelf order (#3281).
+
+    Body: ``{"order": [shelf_id, ...]}`` for a manual order, or
+    ``{"order": null}`` to go back to A to Z. It is the preference behind
+    "Order Mode" on the classic profile page, so both sidebars follow it.
+
+    Ids the caller cannot open are dropped without a word, whether the shelf
+    was deleted, unshared, never existed or is somebody else's private one:
+    a list loaded a minute ago must still save, and the answer must not tell
+    those cases apart. Shelves missing from the list go after the listed ones.
+    """
+    if current_user.is_anonymous:
+        # Guests share one user row, so nobody may set an order on it.
+        return _err("unauthorized", "You must be signed in", 401)
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or "order" not in data:
+        return _err("invalid_request", "order is required", 400)
+    order = data["order"]
+    if order is not None and (not isinstance(order, list)
+                              or any(type(item) is not int for item in order)):
+        return _err("invalid_request", "order must be a list of shelf ids", 400)
+    try:
+        shelves = _accessible_shelves(_uid())
+        if order is not None:
+            order = magic_shelf.normalize_magic_shelf_order(order, [s.id for s in shelves])
+        magic_shelf.save_order(current_user, order)
+        magic_shelf.sort_for_viewer(shelves, current_user)
+        saved = [s.id for s in shelves]
+        ub.session.commit()
+    except SQLAlchemyError:
+        ub.session.rollback()
+        log.exception("Could not save smart-shelf order")
+        return _err("db_error", _("Could not update shelf."), 500)
+    return jsonify({"order": saved, "order_mode": magic_shelf.saved_order_mode(current_user)})
 
 
 @api_v1.route("/magicshelves/rule-schema")
 @user_login_required
 def magic_shelf_rule_schema():
     """The engine-owned field/operator contract consumed by both editors."""
-    return jsonify(magic_shelf.build_rule_schema_for_locale(get_locale()))
+    return jsonify({**magic_shelf.build_rule_schema_for_locale(get_locale()),
+                    "custom_sort_options": custom_sort_options(config)})
 
 
 @api_v1.route("/magicshelf/<int:shelf_id>")
@@ -154,12 +182,14 @@ def magic_shelf_books(shelf_id):
     ))))
     configured_sort_columns = load_configured_columns(config)
     resolved_sort = resolve_magic_shelf_sort(
-        request.args.get("sort", "new"), config, configured_sort_columns
+        request.args.get("sort") or shelf.default_sort or "new", config, configured_sort_columns
     )
     sort_options = custom_sort_options(config, configured_sort_columns)
 
     try:
-        query_filter = magic_shelf.build_query_from_rules(shelf.rules, user_id=uid)
+        # "Currently reading" on a shared shelf is what its owner is reading,
+        # as in the classic view (#2719).
+        query_filter = magic_shelf.build_query_from_rules(shelf.rules, user_id=shelf.user_id)
     except Exception:
         log.error("Bad magic-shelf rules for shelf %s", shelf_id, exc_info=True)
         query_filter = None
@@ -179,7 +209,8 @@ def magic_shelf_books(shelf_id):
     entries, _random, pagination = calibre_db.fill_indexpage(
         page, per_page, db.Books, query_filter, list(resolved_sort.order_by),
         True, config.config_read_column, *series_join, *resolved_sort.join,
-        ids_only=select_all)
+        ids_only=select_all,
+        allow_show_global=magic_shelf.shows_whole_library(shelf, current_user))
     if select_all:
         return _selection_response(entries, pagination.total_count)
     custom_column_definitions, _custom_values = _list_custom_column_data([])
@@ -187,7 +218,7 @@ def magic_shelf_books(shelf_id):
         **shelf_item,
         # rules included so the builder can load this shelf for editing
         "rules": shelf.rules or {"condition": "AND", "rules": []},
-        "items": _rows_to_items(entries),
+        "items": _mark_missing_from_library(_rows_to_items(entries), shelf),
         "custom_column_definitions": custom_column_definitions,
         "sort": resolved_sort.key,
         "sort_persistable": resolved_sort.persistable,

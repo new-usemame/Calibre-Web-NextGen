@@ -14,6 +14,8 @@ import { BulkBar } from '../components/BulkBar';
 import { useRangeSelection } from '../lib/useRangeSelection';
 import { useLibraryRevision } from '../lib/libraryRevision';
 import { useAnnouncer } from '../lib/a11y/announcer';
+import { PageLayout } from '../components/PageLayout';
+import { PAGE_ICONS } from '../lib/pageIcons';
 import styles from './Table.module.css';
 
 // Column key -> the API sort tokens for ascending / descending.
@@ -238,10 +240,8 @@ function TableContents() {
   const visible = allColumns.filter((c) => !hidden.has(c.key));
 
   return (
-    <main className={`${styles.container} ${selecting && selected.size ? styles.bulkActive : ''}`}>
-      <div className={styles.header}>
-        <h1 className={styles.title}>{t('Table view')}</h1>
-        <span className={styles.count}>{total ? `${total}` : ''}</span>
+    <PageLayout width="full" title={t('Table view')} icon={PAGE_ICONS.table} count={total || undefined}
+      bulkBarOpen={selecting && selected.size > 0} actions={<>
         {me && !me.role.anonymous && <button ref={selectButton} type="button" className={styles.colBtn}
           aria-pressed={selecting} title={t('Select multiple')} disabled={bulkBusy}
           onClick={() => {
@@ -277,7 +277,7 @@ function TableContents() {
             </div>
           )}
         </div>
-      </div>
+      </>}>
       {selectAllError && <p className={styles.selectionError}>{selectAllError}</p>}
 
       {error ? (
@@ -373,6 +373,6 @@ function TableContents() {
           setPage(1);
           setRefreshRevision((current) => current + 1);
         }} />}
-    </main>
+    </PageLayout>
   );
 }

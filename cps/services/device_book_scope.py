@@ -100,14 +100,18 @@ def resolve(user, device, *, session=None):
 
 
 def choices(user, session):
-    from .. import config
+    from .. import config, magic_shelf
     from . import ereader_scope
+    smart = (session.query(ub.MagicShelf).filter(ub.MagicShelf.user_id == user.id)
+             .order_by(ub.MagicShelf.name, ub.MagicShelf.id).all())
+    if magic_shelf.saved_order_mode(user) != magic_shelf.DEFAULT_MAGIC_SHELF_ORDER_MODE:
+        # Unplaced shelves go last by id, as in the sidebar.
+        smart.sort(key=lambda row: row.id)
+        magic_shelf.sort_for_viewer(smart, user)
     return {
         "shelves": [{"id": row.id, "name": row.name} for row in session.query(ub.Shelf)
                     .filter(ub.Shelf.user_id == user.id).order_by(ub.Shelf.name, ub.Shelf.id)],
-        "magic_shelves": [{"id": row.id, "name": row.name} for row in session.query(ub.MagicShelf)
-                          .filter(ub.MagicShelf.user_id == user.id)
-                          .order_by(ub.MagicShelf.name, ub.MagicShelf.id)],
+        "magic_shelves": [{"id": row.id, "name": row.name} for row in smart],
         "my_library": ereader_scope.personal_library(user),
         "magic_shelves_sync": bool(getattr(config, "config_kobo_sync_magic_shelves", False)),
     }

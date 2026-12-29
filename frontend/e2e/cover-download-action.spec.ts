@@ -2,6 +2,9 @@ import { test, expect } from './fixtures';
 import type { Page } from '@playwright/test';
 import { libraryCards } from './utils';
 
+// The next page of books may still be loading when a test ends.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }));
+
 /* Upstream #757 and #1412: download a book from its cover without opening it. */
 const cards = 'a[aria-label^="Open details for"]';
 

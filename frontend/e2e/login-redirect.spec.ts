@@ -36,6 +36,19 @@ test.describe('SPA post-auth destination', () => {
     }
   });
 
+  test('signing in from a book link opens that book', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'one real password login is sufficient for this redirect contract');
+    await page.goto('/app');
+    const bookHref = await page.locator('a[href*="/app/book/"]').first().getAttribute('href');
+    await page.context().clearCookies();
+    await page.goto(bookHref!);
+    await page.locator('input[autocomplete="username"]').fill(process.env.E2E_USER || 'admin');
+    await page.locator('input[autocomplete="current-password"]').fill(process.env.E2E_PASS || 'admin123');
+    await page.getByRole('button', { name: /sign in/i }).click();
+    await expect(page.locator('main h1')).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe(bookHref);
+  });
+
   test('password login at /app/login?next=%2F lands on the library, not the in-app 404', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop', 'one real password login is sufficient for this redirect contract');
     await page.context().clearCookies();
@@ -107,16 +120,28 @@ test.describe('SPA post-auth destination', () => {
     await page.goto(`/app/magic-link?next=${encodeURIComponent(bookHref!)}`);
     const started = await startResponse;
     expect(started.ok()).toBeTruthy();
-    const { verify_url: verifyUrl } = await started.json() as { verify_url: string };
+    const { verify_url: verifyUrl, user_code: userCode } = await started.json() as { verify_url: string; user_code: string };
     expect(verifyUrl).toBeTruthy();
 
     await verifierPage.goto(verifyUrl);
+    await expect(verifierPage.getByText(userCode)).toBeVisible();
+    await verifierPage.getByRole('button', { name: 'Yes, let it in' }).click();
 
     await expect(page).toHaveURL(new RegExp(`${bookHref!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/?$`), { timeout: 20_000 });
     await page.waitForTimeout(700);
     await expect(page).toHaveURL(new RegExp(`${bookHref!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/?$`));
     await expect(page.locator('main h1')).toBeVisible();
+
     await verifierContext.close();
+
+    // The account's other browsers are told until one answers; the one that let it in is not.
+    const otherContext = await browser.newContext({ baseURL, storageState: STORAGE });
+    const otherPage = await otherContext.newPage();
+    await otherPage.goto('/app');
+    const notice = otherPage.getByRole('region', { name: /^New device: / });
+    await notice.getByRole('button', { name: "It's mine" }).click();
+    await expect(notice).toHaveCount(0);
+    await otherContext.close();
   });
 
   test('magic-link polling retries a 5xx, then stops visibly on a 429', async ({ page }, testInfo) => {

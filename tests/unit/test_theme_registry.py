@@ -33,34 +33,6 @@ def test_theme_defaults_and_round_trips():
         assert theme_slug(theme_code(slug)) == slug
 
 
-def test_admin_theme_picker_renders_the_shared_registry_not_its_own_numbering():
-    """#736: the admin form used to hardcode <option value="0">Light</option> /
-    <option value="1">Dark</option> — its own Light=0/Dark=1 numbering, which
-    matched neither THEME_CODES (1=dark, 2=light) nor the slugs the SPA stores.
-    Picking Light wrote config_theme=0, which reads back as dark, so the form
-    reported "Settings saved." and nothing changed. The picker must render from
-    the shared registry so it cannot invent a numbering again."""
-    admin_source = (REPO_ROOT / "frontend/src/pages/Admin.tsx").read_text(encoding="utf-8")
-
-    # Anchor on the <select> element itself, not on the first "config_theme"
-    # anywhere in the file — that also appears in the form-state object, from
-    # which a `.*?</select>` run would land on whichever picker happens to come
-    # next in the JSX and assert against the wrong one.
-    theme_selects = [block for block in re.findall(r"<select[\s\S]*?</select>", admin_source)
-                     if "config_theme" in block]
-    assert len(theme_selects) == 1, (
-        "expected exactly one <select> bound to config_theme, found %d — did the "
-        "admin theme picker move or get duplicated?" % len(theme_selects)
-    )
-    block = theme_selects[0]
-
-    # It must map the shared registry, and hold no hand-written <option> values.
-    assert "THEMES.map" in block
-    assert not re.search(r"<option\s+value=\"\d", block), (
-        "admin theme picker hardcodes numeric option values again: %s" % block
-    )
-
-
 def test_config_theme_reads_the_legacy_light_code_as_light():
     """A 0 in config_theme is not an unmigrated anomaly like it is in User.theme
     — it is what the pre-#736 admin form actively stored for "Light". Reading it

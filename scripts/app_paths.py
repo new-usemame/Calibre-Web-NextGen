@@ -137,17 +137,26 @@ def _validated_runtime_dir(value, source):
     """
     configured = value.strip()
     path = Path(configured)
-    normalised = posixpath.normpath(
-        "/" + configured.lstrip("/") if path.is_absolute() else configured
-    )
+    if os.name == "nt":
+        # posixpath would turn C:\Books into /C:\Books. A path without a drive,
+        # such as the container defaults, is on the current drive.
+        absolute = bool(path.root)
+        normalised = os.path.abspath(configured) if absolute else configured
+        is_root = Path(normalised).parent == Path(normalised)
+    else:
+        absolute = path.is_absolute()
+        normalised = posixpath.normpath(
+            "/" + configured.lstrip("/") if absolute else configured
+        )
+        is_root = normalised == "/"
     if (
         not configured
         or "\x00" in configured
         or "\n" in configured
         or "\r" in configured
-        or not path.is_absolute()
+        or not absolute
         or ".." in path.parts
-        or normalised == "/"
+        or is_root
     ):
         raise RuntimePathError(
             f"{source} must be a non-root absolute path without '..' components; "

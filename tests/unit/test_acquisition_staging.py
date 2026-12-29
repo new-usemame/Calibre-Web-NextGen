@@ -5,6 +5,8 @@ import importlib.util
 import json
 from pathlib import Path
 import secrets
+import shutil
+import subprocess
 import sys
 import zipfile
 from types import SimpleNamespace
@@ -61,6 +63,26 @@ def test_token_and_publication_replay_never_overwrite_another_intent(tmp_path):
     result.write_bytes(b'existing content')
     with pytest.raises(s.StagingError): s.publish(source, directory, permit, 'epub')
     assert result.read_bytes() == b'existing content'
+
+
+@pytest.mark.skipif(not shutil.which('inotifywait'), reason='needs inotify-tools, as in the image')
+def test_a_busy_ingest_service_still_learns_the_book_is_complete(tmp_path):
+    """After its temporary second link is gone, a book must still be announced as written."""
+    source = tmp_path / 'source.part'; epub(source)
+    directory = tmp_path / 'ingest'; directory.mkdir()
+    permit = SimpleNamespace(job_id='request', staging_key='owned', token=secrets.token_urlsafe(32), source_sha256=s.digest(source))
+    watch = subprocess.Popen(['inotifywait', '-m', '-e', 'close_write', '-e', 'delete', '--format', '%e %f', str(directory)],
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    try:
+        while 'Watches established' not in watch.stderr.readline(): pass
+        result = s.publish(source, directory, permit, 'epub')
+        (directory / 'end').write_text('')
+        seen = []
+        while not seen or not seen[-1].endswith(' end'): seen.append(watch.stdout.readline().strip())
+    finally:
+        watch.kill(); watch.communicate()
+    gone = next(n for n, line in enumerate(seen) if line.startswith('DELETE') and '.cwng-publication-' in line)
+    assert 'CLOSE_WRITE,CLOSE ' + result.name in seen[gone:]
 
 
 def test_crash_between_manifest_and_book_recovers_same_publication(tmp_path):

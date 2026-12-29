@@ -179,7 +179,7 @@ def test_feed_magic_shelf_filters_books_with_central_opds_filter(monkeypatch):
     user = DummyUser(restricted=True)
     # A real ub.MagicShelf always carries a ``name`` column (the feed is now
     # titled after it per #750); mirror that in the mock.
-    shelf = types.SimpleNamespace(id=9, user_id=99, is_public=1, name="Restricted Magic")
+    shelf = types.SimpleNamespace(id=9, user_id=99, is_public=1, name="Restricted Magic", default_sort=None)
     book_two = types.SimpleNamespace(id=2)
     book_three = types.SimpleNamespace(id=3)
 
@@ -309,6 +309,7 @@ def test_feed_search_passes_opds_filter_to_search_results(monkeypatch):
     monkeypatch.setattr(opds.auth, "current_user", lambda: basic_user)
     monkeypatch.setattr(opds, "render_xml_template", lambda *_args, **kwargs: kwargs)
     monkeypatch.setattr(opds.config, "config_books_per_page", 60, raising=False)
+    monkeypatch.setattr(opds, "_", lambda text: text)  # translations may not be set up yet
 
     with app.test_request_context("/opds/search?query=space"):
         result = opds.feed_search("space")

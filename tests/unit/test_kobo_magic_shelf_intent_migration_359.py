@@ -143,6 +143,7 @@ class TestIntentMigration:
         assert _flag(db) == 1
         assert (tmp_path / ".cwa_migrations" / MARKER_NAME).is_file()
 
+    @pytest.mark.skipif(os.geteuid() == 0, reason="root can write to a read-only folder")
     def test_marker_unwritable_aborts_flip_then_recovers(self, tmp_path, monkeypatch):
         """Greptile P1 on PR #372: if the marker can't be written, the flag
         flip must NOT commit — otherwise a persistent filesystem problem

@@ -28,6 +28,7 @@ class Link:
     media_type: str | None = None
     title: str | None = None
     templated: bool = False
+    summary: str | None = None
 
 
 @dataclass(frozen=True)

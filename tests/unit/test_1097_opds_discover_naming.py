@@ -11,7 +11,7 @@ then pointed out that the two UIs are not the whole story — OPDS is a third
 surface. It is, and for this pair OPDS was the only one that disagreed:
 
 * classic sidebar  — ``_('Discover')``            (``cps/render_template.py``)
-* classic heading  — ``_('Discover (Random Books)')`` (``cps/templates/index.html``)
+* classic heading  — ``_('Discover')``            (``cps/templates/index.html``)
 * new UI           — ``_("Discover")``            (``cps/spa_strings.py``)
 * OPDS feed title  — ``N_('Random Books')``       (``cps/opds.py``)  <-- odd one out
 

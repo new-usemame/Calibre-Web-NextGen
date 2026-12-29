@@ -18,28 +18,47 @@ end
 
 -- The reader's sidecars, by book path: { data = {...}, custom_cover = bool }.
 local sidecars, sidecars_deleted = {}, {}
+-- KOReader's own details for a book (custom_metadata.lua), by book path.
+local details = {}
+local function openDetails(data)
+    return {
+        readSetting = function(_, key) return data[key] end,
+        saveSetting = function(_, key, value) data[key] = value end,
+        flushCustomMetadata = function(_, path) details[path] = data return true end,
+    }
+end
 local reader = { instance = nil }
 
 stub("ui/widget/booklist", { resetBookInfoCache = function() end })
 stub("datastorage", { getSettingsDir = function() return "/tmp" end, getDataDir = function() return "/tmp" end })
 stub("device", { model = "Kindle" })
+local function copy(value)
+    if type(value) ~= "table" then return value end
+    local out = {}
+    for k, v in pairs(value) do out[k] = copy(v) end
+    return out
+end
 stub("docsettings", {
     hasSidecarFile = function(_, path) return sidecars[path] ~= nil end,
     findCustomCoverFile = function(_, path) return sidecars[path] and sidecars[path].custom_cover or nil end,
-    findCustomMetadataFile = function() return nil end,
+    findCustomMetadataFile = function(_, path) return details[path] and path or nil end,
+    openSettingsFile = function(path) return openDetails(path and details[path] or {}) end,
     open = function(_, path)
         local data = {}
         for k, v in pairs((sidecars[path] or {}).data or {}) do data[k] = v end
         data.doc_path = path
         return { data = data, flush = function(self)
+            if sidecars.battery_dies then error("no power") end
             sidecars[path] = sidecars[path] or {}
-            sidecars[path].data = self.data
+            sidecars[path].data = copy(self.data)
         end }
     end,
     findSidecarFile = function(_, path)
         if sidecars[path] then return path .. ".sdr/metadata.epub.lua", sidecars[path].location or "doc" end
     end,
     updateLocation = function(path, new_path)
+        if new_path then details[new_path] = details[path] end
+        details[path] = nil
         if new_path == nil then
             sidecars_deleted[path] = true
             sidecars[path] = nil
@@ -54,10 +73,11 @@ stub("json", { encode = function(identity)
     local out = {}
     for i = 1, 5 do out[i] = tostring(identity[i]) end
     return table.concat(out, "|")
-end })
+end, decode = function(body) return { description = body:match('"description": "(.*)"') } end })
 stub("ffi/sha2", { md5 = function(text) return "<" .. text .. ">" end })
 stub("kobo_sqlite_provider", {})
--- An EPUB here is a file reading "spine: a b c", with those documents in it.
+-- An EPUB here is a file reading "spine: a b c", with those documents in it;
+-- "b~new" is document b with other words.
 stub("ffi/archiver", { Reader = { new = function()
     local names
     return {
@@ -72,9 +92,12 @@ stub("ffi/archiver", { Reader = { new = function()
             if name == "META-INF/container.xml" then
                 return '<container><rootfile full-path="OEBPS/content.opf"/></container>'
             end
+            for document in names:gmatch("%S+") do
+                if name == "OEBPS/" .. document:gsub("~.*", "") .. ".xhtml" then return document end
+            end
             assert(name == "OEBPS/content.opf", "the package the container names")
             local items, refs = {}, {}
-            for document in names:gmatch("%S+") do
+            for document in names:gsub("~%S*", ""):gmatch("%S+") do
                 items[#items + 1] = '<item href="' .. document .. '.xhtml" id="' .. document .. '"/>'
                 refs[#refs + 1] = '<itemref idref="' .. document .. '"/>'
             end
@@ -87,12 +110,6 @@ end } })
 -- KOReader's settings files: each flush keeps a copy of what it wrote, and a
 -- restart reads only those copies.
 local settings_files = {}
-local function copy(value)
-    if type(value) ~= "table" then return value end
-    local out = {}
-    for k, v in pairs(value) do out[k] = copy(v) end
-    return out
-end
 stub("luasettings", { open = function(_, path)
     local file = settings_files[path] or { written = {}, flushes = 0 }
     settings_files[path] = file
@@ -183,8 +200,11 @@ end, template = function(text, ...)
     local args = { ... }
     return (text:gsub("%%(%d)", function(n) return tostring(args[tonumber(n)]) end))
 end })
-stub("gettext", function(text) return text end)
+stub("gettext", setmetatable({
+    ngettext = function(one, many, n) return n == 1 and one or many end,
+}, { __call = function(_, text) return text end }))
 
+stub("CWNGSyncClient", { plainReason = function(reason) return tostring(reason) end })
 local Runtime = require("cwng_library_runtime")
 
 local function assertEqual(actual, expected, message)
@@ -224,7 +244,7 @@ local function sync(answer, real_apply, fetch, root, broken, blocking, automatic
         end,
     }
     local runtime = setmetatable({
-        settings = { username = "reader", password = "secret" },
+        settings = { username = "reader", password = "secret", show_library_sync = automatic == "shown" },
         device_id = "device",
     }, { __index = Runtime })
     function runtime:libraryEnabled() return true end
@@ -513,8 +533,8 @@ local function testTheReaderCanTapWhileTheListArrives()
         "the list is asked for in pages small enough for a cold server disk, got " .. tostring(outcome.limit))
 end
 
-local function testAFirstFillShowsHowFarItHasGot()
-    -- #2329: the only sign of a first fill was a 3-second "Adding N books…".
+-- What the screen showed while a library of 60 books arrived in three pages.
+local function noticesOfABigSync(automatic)
     local before = #shown
     notices.open = 0
     local outcome = sync(function(cursor)
@@ -525,15 +545,30 @@ local function testAFirstFillShowsHowFarItHasGot()
             list[i] = { book_id = id, filename = id .. ".epub", title = "Book " .. id, rev = "1" }
         end
         return { books = list, next_cursor = page < 3 and page or nil, revision = "r1", total = 60 }
-    end, true, function() return true, { size = 1, mtime = 1 } end)
+    end, true, function() return true, { size = 1, mtime = 1 } end, nil, nil, nil, automatic)
     assertEqual(outcome.ok, true, "the sync finishes")
+    assertEqual(outcome.fetched, 60, "every cover arrives")
+    assertEqual(notices.open, 0, "no progress notice is left on screen once the sync ends")
     local seen = {}
     for i = before + 1, #shown do seen[shown[i]] = true end
+    return seen, #shown - before
+end
+
+local function testAFirstFillShowsHowFarItHasGot()
+    -- #2329: the only sign of a first fill was a 3-second "Adding N books…".
+    local seen = noticesOfABigSync()
     assert(seen["Getting your library list: 20 of 60 books"], "the list's progress is shown")
     assert(seen["Adding 60 books to your library…"], "the fill is announced")
     assert(seen["Adding books to your library: 18 of 60"], "the fill's progress is shown")
     assert(seen["Adding books to your library: 54 of 60"], "and kept up to date")
-    assertEqual(notices.open, 0, "no progress notice is left on screen once the sync ends")
+
+    -- #2708: nobody asked for an automatic sync, and an e-ink screen flashes
+    -- with every notice.
+    local _, count = noticesOfABigSync(true)
+    assertEqual(count, 0, "an automatic sync shows nothing")
+    seen = noticesOfABigSync("shown")
+    assert(seen["Getting your library list: 20 of 60 books"] and seen["Adding books to your library: 18 of 60"],
+        "unless the reader wants to see it")
 end
 
 local function testTheHomeListsCoversAsAFirstFillAddsThem()
@@ -1295,6 +1330,73 @@ local function testTheFolderCanBeChosenBeforeTheFirstSync()
     d.close()
 end
 
+-- #3232: the library's description goes beside a downloaded book whose file
+-- has none, where KOReader's own file browser reads it.
+local function testABookWithoutADescriptionGetsTheLibrarys()
+    local d = deviceWithBooksFolder()
+    local function path(id) return d.library .. "/" .. d.name(id) end
+    local function shown(id) return details[path(id)] and details[path(id)].custom_props.description end
+    local in_file, asked, answers = {}, 0, true
+    stub("document/documentregistry", {
+        hasProvider = function() return true end,
+        openDocument = function(_, file)
+            return {
+                loadDocument = function(_, full) return full == false end,
+                getProps = function() return { title = "Title", description = in_file[d.read(file)] } end,
+                close = function() end,
+            }
+        end,
+    })
+    local client = d.runtime:newSyncClient()
+    local download = client.download_file
+    local library = "Of the sea"
+    client.download_file = function(self, user, password, model, device, url, temp)
+        if not url:match("/description$") then return download(self, user, password, model, device, url, temp) end
+        asked = asked + 1
+        if not answers then return false, nil, nil, "HTTP 404", 404 end
+        d.write(temp, '{"description": "' .. library .. '"}')
+        return true
+    end
+
+    d.sync({ 1, 2, 3, 4, 5 })
+    d.runtime:downloadLibraryBook(1, path(1))
+    assertEqual(shown(1), "Of the sea", "a book without a description shows the library's")
+    assertEqual(d.read(path(1)), "book 1", "and its file is the library's, unchanged")
+    assertEqual(details[path(1)].doc_props.title, "Title", "KOReader keeps what the file itself says")
+
+    in_file["book 2"] = "From the publisher"
+    d.runtime:downloadLibraryBook(2, path(2))
+    assertEqual(shown(2), nil, "a file with a description of its own keeps it")
+    assertEqual(asked, 1, "and the server is not asked for one")
+
+    details[path(3)] = { custom_props = { description = "My own words" }, doc_props = {} }
+    d.runtime:downloadLibraryBook(3, path(3))
+    assertEqual(shown(3), "My own words", "what the reader wrote is not replaced")
+
+    answers = false
+    assertEqual(d.runtime:downloadLibraryBook(4, path(4)), true, "a server without descriptions still gives the book")
+    assertEqual(shown(4), nil, "which then has none")
+
+    -- Downloaded again after the description changed in the library.
+    answers, library = true, "Of the deep sea"
+    d.runtime:downloadLibraryBook(1, path(1))
+    assertEqual(shown(1), "Of the deep sea", "the library's newer text replaces its older one")
+    d.write(path(5), "book 5")
+    d.runtime:noteDelivered({ path = path(5), checksum = "book 5" })
+    assertEqual(shown(5), "Of the deep sea", "a book sent from the website gets it too")
+
+    -- Back to covers, and then out of the library.
+    for id = 1, 3 do os.remove(path(id)) end
+    details[path(2)] = { custom_props = { description = "x", title = "My title" }, cwng_description = "x" }
+    d.sync({ 1, 2, 3 })
+    d.sync({})
+    assertEqual(shown(1), nil, "the description a sync wrote goes with the book")
+    assertEqual(shown(2), "x", "but not with details the reader changed")
+    assertEqual(shown(3), "My own words", "and the reader's own stays")
+    d.close()
+    details = {}
+end
+
 -- The device changes account: the earlier one's books leave both folders, and
 -- those on a memory card that is out leave once it is back.
 local function testAnotherAccountsBooksLeaveBothFolders()
@@ -1443,6 +1545,9 @@ local function testABookWhoseContentsChangedKeepsTheCopyThatWasRead()
     local place = { last_xpointer = "/body/DocFragment[2]/body/p[3].0" }
     for why, case in pairs({
         ["other contents"] = { "spine: a b c", "spine: a c b", { data = place } },
+        ["the same documents with other words"] = { "spine: a b", "spine: a b~new", { data = place } },
+        ["a highlight on the cover page"] = { "spine: t a b", "spine: t~new a b",
+            { data = { annotations = { { text = "w", page = "/body/DocFragment[1]/body/p[1].0" } } } } },
         ["more than a cover page gone"] = { "spine: x y a", "spine: z a", { data = place } },
         ["not an EPUB"] = { "pages", "other pages", { data = place } },
         ["unread, but marked"] = { "spine: a b c", "spine: d e f", { data = { annotations = { { text = "w" } } } } },
@@ -1503,11 +1608,165 @@ local function testAnAutomaticSyncUpdatesAFewBooksAtATime()
     d.close()
 end
 
+-- The file is the new one, and KOReader stopped before the place was moved.
+local function testAnUpdateCutShortIsFinishedBeforeTheBookIsOpened()
+    for _, open_already in ipairs({ false, true }) do
+        local place = { last_xpointer = "/body/DocFragment[2]/body/p[3].0" }
+        local d = deviceWithAChangedBook("spine: a b", "spine: t a b", { data = place })
+        sidecars.battery_dies = true
+        d.update({ 1 })
+        sidecars.battery_dies = nil
+        assertEqual(d.read(d.path), "spine: t a b", "the new file is there")
+        assertEqual(sidecars[d.path].data.last_xpointer, place.last_xpointer, "with the old place")
+        Runtime._shared.update = nil
+        local opened = open_already and { doc_path = d.path, last_xpointer = place.last_xpointer }
+        d.runtime.ui = opened and { document = { file = d.path }, doc_settings = { data = opened } } or {}
+        for _ = 1, 2 do assertEqual(d.runtime:finishInterruptedUpdate(), true, "it is finished") end
+        assertEqual(sidecars[d.path].data.last_xpointer, "/body/DocFragment[3]/body/p[3].0", "once")
+        if opened then
+            assertEqual(opened.last_xpointer, "/body/DocFragment[3]/body/p[3].0", "also in the book being opened")
+        end
+        assertEqual(d.update({ 1 }), 0, "and nothing is downloaded again")
+        d.close()
+    end
+end
+
+testAnUpdateCutShortIsFinishedBeforeTheBookIsOpened()
 testAChangedBookIsBroughtUpToDateWhereItIs()
 testACoverPageAddedInFrontMovesThePlaceAlong()
 testABookWhoseContentsChangedKeepsTheCopyThatWasRead()
 testABookIsNotReplacedUnderTheReader()
 testAnAutomaticSyncUpdatesAFewBooksAtATime()
+
+-- #2530: the reader selects covers in KOReader's file browser and downloads
+-- them in one go from the select-mode menu.
+local function selectionOf(paths)
+    local closed = {}
+    local fm = { selected_files = {}, plus_dialog = closed }
+    for path, selected in pairs(paths) do fm.selected_files[path] = selected end
+    function fm:onToggleSelectMode() self.selected_files = nil end
+    return fm
+end
+
+local function testSelectedCoversDownloadInOneGo()
+    local d = deviceWithBooksFolder()
+    d.settings.server, d.settings.library_enabled = "http://s", true
+    package.loaded["ui/network/manager"].runWhenConnected = function(_, f) f() end
+    function d.runtime:reportInventory() d.reported = true end
+    d.sync({ 1, 2, 3, 4 })
+    local function cover(id) return d.library .. "/" .. d.name(id) end
+    d.write(d.books .. "/My own.epub", "mine")
+
+    local fm = selectionOf({ [cover(1)] = true, [cover(3)] = true, [cover(2)] = false,
+        [d.books .. "/My own.epub"] = true })
+    local row = d.runtime:selectionDownloadRow(fm)
+    assertEqual(row and row[1].text, "Download 2 books", "the menu offers the selected cloud books, and only those")
+    local before, redraws = #shown, {}
+    function d.runtime:refreshLibraryViews(paths) redraws[#redraws + 1] = #paths end
+    row[1].callback()
+    d.run()
+    assertEqual(table.concat(redraws, ","), "2", "the library is redrawn once, with both books")
+    assertEqual(d.holds(d.library), "1:book 2:cover 3:book 4:cover", "both arrive, nothing else does")
+    assertEqual(fm.selected_files, nil, "select mode ends")
+    assertEqual(shown[#shown], "Downloaded 2 books.", "the reader is told when they are all here")
+    assertEqual(#shown - before > 2, true, "with progress on the way")
+    assertEqual(d.reported, true, "and the server learns what is on the device")
+    assertEqual(d.runtime:selectionDownloadRow(selectionOf({ [cover(1)] = true })), nil,
+        "a book already here is not offered again")
+
+    -- One book the server refuses does not stop the others.
+    local client = d.runtime:newSyncClient()
+    local download = client.download_file
+    client.download_file = function(c, u, p, m, id, url, temp)
+        if url:match("/books/2/file$") then return false, nil, nil, "HTTP 404" end
+        return download(c, u, p, m, id, url, temp)
+    end
+    d.runtime:downloadLibraryBooks(d.runtime:libraryPlaceholdersIn({ cover(2), cover(4) }))
+    d.run()
+    assertEqual(d.holds(d.library), "1:book 2:cover 3:book 4:book", "the next book still comes")
+    assertEqual(shown[#shown]:match("^Downloaded 1 of 2 books") ~= nil and shown[#shown]:match("Title 2") ~= nil, true,
+        "and the reader is told which one did not")
+    client.download_file = download
+    d.close()
+end
+
+local function testBulkDownloadStopsWhenTheServerIsGone()
+    local d = deviceWithBooksFolder()
+    d.settings.server, d.settings.library_enabled = "http://s", true
+    package.loaded["ui/network/manager"].runWhenConnected = function(_, f) f() end
+    function d.runtime:reportInventory() d.reported = true end
+    d.sync({ 1, 2, 3, 4, 5, 6 })
+    local client = d.runtime:newSyncClient()
+    local download, tries = client.download_file, 0
+    client.download_file = function() tries = tries + 1 return false, nil, nil, "timeout" end
+    local paths = {}
+    for id = 1, 6 do paths[id] = d.library .. "/" .. d.name(id) end
+    local result
+    d.runtime:downloadLibraryBooks(d.runtime:libraryPlaceholdersIn(paths),
+        function(downloaded, failed, not_tried) result = downloaded .. "/" .. #failed .. "/" .. not_tried end)
+    d.run()
+    assertEqual(tries, 3, "three failures in a row stop it")
+    assertEqual(result, "0/3/3", "and the rest are not tried")
+    assertEqual(shown[#shown]:match("Stopped with 3 books left") ~= nil, true, "the reader is told why it stopped")
+    assertEqual(d.reported, nil, "nothing new to report")
+    client.download_file = download
+    d.close()
+end
+
+-- The row goes on top of KOReader's own select-mode menu, once however many
+-- reader instances install the hook.
+local function testTheSelectMenuOffersTheDownload()
+    local d = deviceWithBooksFolder()
+    d.settings.server, d.settings.library_enabled = "http://s", true
+    d.sync({ 1, 2 })
+    local FileManager = {}
+    function FileManager:getPlusDialogButtons() return "title", { { { text = "Delete" } } } end
+    package.loaded["apps/filemanager/filemanager"] = FileManager
+    d.runtime:installSelectionHook()
+    d.runtime:installSelectionHook()
+    local cover = d.library .. "/" .. d.name(1)
+    local _, buttons = FileManager.getPlusDialogButtons(selectionOf({ [cover] = true }))
+    assertEqual(buttons[1][1].text .. "|" .. #buttons[2] .. "|" .. buttons[3][1].text,
+        "Download 1 book|0|Delete", "on top, once, above KOReader's own buttons")
+    _, buttons = FileManager.getPlusDialogButtons(selectionOf({ [d.books .. "/x.epub"] = true }))
+    assertEqual(buttons[1][1].text, "Delete", "and not at all without a cloud book selected")
+    local fm = { selected_files = nil }
+    _, buttons = FileManager.getPlusDialogButtons(fm)
+    assertEqual(#buttons, 1, "nor outside select mode")
+    package.loaded["apps/filemanager/filemanager"] = nil
+    d.close()
+end
+
+
+-- A book sent from the website while the downloads run is not fetched again.
+local function testABookThatArrivesMeanwhileIsNotDownloadedAgain()
+    local d = deviceWithBooksFolder()
+    d.settings.server, d.settings.library_enabled = "http://s", true
+    package.loaded["ui/network/manager"].runWhenConnected = function(_, f) f() end
+    function d.runtime:reportInventory() end
+    d.sync({ 1, 2, 3 })
+    local function cover(id) return d.library .. "/" .. d.name(id) end
+    local client = d.runtime:newSyncClient()
+    local download, fetched = client.download_file, {}
+    client.download_file = function(c, u, p, m, id, url, temp)
+        local book = url:match("/books/(%d+)/file$")
+        fetched[#fetched + 1] = book
+        if book == "1" then d.write(cover(2), "book 2, sent from the website") end
+        return download(c, u, p, m, id, url, temp)
+    end
+    d.runtime:downloadLibraryBooks(d.runtime:libraryPlaceholdersIn({ cover(1), cover(2), cover(3) }))
+    d.run()
+    assertEqual(table.concat(fetched, ","), "1,3", "only the books still missing are fetched")
+    assertEqual(d.read(cover(2)), "book 2, sent from the website", "the one that arrived is left as it is")
+    client.download_file = download
+    d.close()
+end
+
+testSelectedCoversDownloadInOneGo()
+testABookThatArrivesMeanwhileIsNotDownloadedAgain()
+testBulkDownloadStopsWhenTheServerIsGone()
+testTheSelectMenuOffersTheDownload()
+testABookWithoutADescriptionGetsTheLibrarys()
 testAnotherAccountsBooksLeaveBothFolders()
 testTheFolderCanBeChosenBeforeTheFirstSync()
 testDownloadedBooksLiveInTheFolderTheReaderChose()

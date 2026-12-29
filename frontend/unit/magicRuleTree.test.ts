@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  groupFromStored, groupToStored, leafCount, removeNode, ruleValueText, someLeaf, updateNode,
+  blankValueFor, groupFromStored, groupToStored, leafCount, pickerOptions, removeNode, ruleValueText, someLeaf, updateNode,
 } from '../src/lib/magicRuleTree.ts';
 import type { RuleGroup, RuleLeaf } from '../src/lib/magicRuleTree.ts';
 
@@ -80,4 +80,23 @@ test('JSON value display avoids object coercion hooks and keeps visible primitiv
   assert.equal(ruleValueText(null), 'null');
   assert.equal(ruleValueText(false), 'false');
   assert.equal(ruleValueText('literal'), 'literal');
+});
+
+const format = {
+  id: 'format', label: 'Format', type: 'string' as const, input: 'select' as const,
+  values: { EPUB: 'EPUB', PDF: 'PDF' }, operators: ['equal', 'not_equal', 'is_empty', 'is_not_empty'],
+};
+const is = { type: 'equal', label: 'is', nb_inputs: 1 };
+
+test('a new picker rule holds the option it displays, so saving it untouched works (#1285)', () => {
+  assert.equal(blankValueFor(format, is), pickerOptions(format, blankValueFor(format, is))[0][0]);
+  assert.equal(blankValueFor(format, is), 'EPUB');
+  assert.equal(blankValueFor(format, { type: 'is_empty', label: 'is empty', nb_inputs: 0 }), '');
+  assert.equal(blankValueFor({ ...format, values: {} }, is), '');
+  assert.equal(blankValueFor({ id: 'title', label: 'Title', type: 'string', operators: ['equal'] }, is), '');
+});
+
+test('a saved format the library no longer has stays selected when the shelf is edited (#1285)', () => {
+  assert.deepEqual(pickerOptions(format, 'PDF').map(([value]) => value), ['EPUB', 'PDF']);
+  assert.deepEqual(pickerOptions(format, 'CBZ').map(([value]) => value), ['CBZ', 'EPUB', 'PDF']);
 });

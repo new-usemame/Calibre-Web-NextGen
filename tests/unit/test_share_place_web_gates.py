@@ -160,10 +160,10 @@ def cfi_of(w, row):
 
 # -- the wire -----------------------------------------------------------------
 
-def save(w, percent, cfi, *, route="spa"):
+def save(w, percent, cfi, *, route="spa", **more):
     if route == "spa":
         response = w.web.post(f"/api/v1/books/{BOOK}/bookmark", json={
-            "format": "epub", "bookmark": cfi, "percentage": percent})
+            "format": "epub", "bookmark": cfi, "percentage": percent, **more})
         assert response.status_code == 204, response.get_data(as_text=True)
     else:
         response = w.web.post(f"/ajax/bookmark/{BOOK}/epub",
@@ -372,6 +372,40 @@ def test_a_checked_save_below_99_does_not_unfinish_a_manual_finish(w, rows):
     save(w, 40, cfi_of(w, rows["mid"]))
 
     assert account_status(w) == FINISHED
+
+
+# A book kept on the device is read without a connection, and its place arrives
+# later with its age.
+
+def test_a_place_read_an_hour_ago_does_not_undo_newer_reading(w, rows):
+    w.koreader("koreader-1", "KOReader", checked=True)
+    browser(w, checked=True)
+    w.push(rows["late"]["xpointer"], 60, client_at=_now() - timedelta(minutes=1))
+
+    save(w, 30, cfi_of(w, rows["mid"]), read_seconds_ago=3600)
+
+    assert w.pull()[0] == pytest.approx(60)
+    assert shared_bookmark(w)[0] == pytest.approx(60)
+    assert opened(w)[1]["percentage"] == pytest.approx(60)
+
+    # The same account read on in another browser.
+    save(w, 70, cfi_of(w, rows["late"]))
+    save(w, 20, cfi_of(w, rows["early"]), read_seconds_ago=3600)
+
+    assert opened(w)[0] == cfi_of(w, rows["late"])
+    assert w.pull()[0] == pytest.approx(70)
+
+
+def test_the_newest_place_counts_also_when_it_arrives_late(w, rows):
+    w.koreader("koreader-1", "KOReader", checked=True)
+    browser(w, checked=True)
+    save(w, 60, cfi_of(w, rows["late"]))
+    time.sleep(3)
+
+    save(w, 30, cfi_of(w, rows["early"]), read_seconds_ago=1)
+
+    assert opened(w) == (cfi_of(w, rows["early"]), None)
+    assert w.pull()[0] == pytest.approx(30)
 
 
 # == 4. Resume ===============================================================

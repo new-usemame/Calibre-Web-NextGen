@@ -2,13 +2,15 @@ import type { ReaderBookmark } from "./readerResume";
 import type { ReaderFontCatalog } from './readerFonts';
 import { keepPreviousData, queryOptions, useQuery, useInfiniteQuery, useMutation, useQueryClient, useIsMutating } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { refreshBookCoverViews } from './bookCoverCache';
+import { inSavedOrder } from './dragSort';
 import {
   apiGet, apiPost, apiPut, apiDelete, apiUpload, apiPostForm, apiPostDownload, ApiError,
   navigateToLogout, noteSessionIdentity, TASK_FINISHED,
   getMetadataProviders, setMetadataProviderActive,
 } from './api';
+import { forgetBooks, savePlace, sendPlaces } from './keptBooks';
 import type { PickerBook } from './shelfPicker';
 import { removeBookFromCache, applyBookEditToCache } from './scrollCache';
 import { replaceCachedIdentity } from './identityCache';
@@ -23,10 +25,10 @@ import { dismissNoticeIdsInBatches } from './noticeDismissal';
 import type { MetadataProvider, MetaSearchResponse, OtherEreader } from './api';
 import type {
   CcPickerValues,
-  Me, SidebarLink, Book, BooksPage, BookDetail, ReadingStatus, EntityList, Shelf, ShelfDetail,
+  Me, Book, BooksPage, BookDetail, ReadingStatus, EntityList, Shelf, ShelfDetail,
   SearchOptions, AdvancedSearchParams, AdvSearchResult, Account, ProfileUpdate,
   BookMetadata, MetadataUpdate, UploadResult, AdminUser, AboutInfo, TaskItem, IngestResult, AuthConfig,
-  NoticeInbox, KoboTwoWaySettings, KoboTwoWayBookState, KoboTwoWayUpdate,
+  NoticeInbox, SignIn, KoboTwoWaySettings, KoboTwoWayBookState, KoboTwoWayUpdate,
   GlobalLibraryPage, LibraryModePayload, LibraryRemovalImpact, DeliveryDevice,
   DeviceDeliveryResult, MyLibraryIntroState,
   KoboSyncToken, KoreaderPairRequest,
@@ -41,7 +43,7 @@ export type ReadFilter = 'all' | 'read' | 'unread' | 'in_progress' | 'did_not_fi
 export type DiscoveryView = 'hot' | 'discover' | 'rated' | 'favorites' | 'archived';
 
 /** Map a singular entity kind to its plural browse endpoint/route segment. */
-export const ENTITY_PLURAL: Record<EntityKind, string> = {
+export const ENTITY_PLURAL = {
   author: 'authors',
   series: 'series',
   tag: 'tags',
@@ -49,7 +51,7 @@ export const ENTITY_PLURAL: Record<EntityKind, string> = {
   language: 'languages',
   rating: 'ratings',
   format: 'formats',
-};
+} as const satisfies Record<EntityKind, string>;
 
 export interface BooksQuery {
   tagPath?: string;
@@ -191,6 +193,8 @@ export function useLogin() {
 
 export interface MagicLinkSession {
   token: string;
+  /** What a signed-in person compares or types, like K7M4-QX2P. */
+  user_code: string;
   verify_url: string;
   qrcode: string;
   expires_in_minutes: number;
@@ -198,6 +202,7 @@ export interface MagicLinkSession {
 
 export type MagicLinkPoll =
   | { status: 'not_verified' }
+  | { status: 'denied' }
   | { status: 'expired' }
   | { status: 'not_found' }
   | { status: 'success'; user: Me };
@@ -317,7 +322,8 @@ export function useForgotPassword() {
 
 export function useLogout() {
   return useMutation({
-    mutationFn: async () => navigateToLogout(),
+    // Whoever uses this browser next doesn't get to read the last one's books.
+    mutationFn: () => sendPlaces().then(forgetBooks).catch(() => undefined).then(() => navigateToLogout()),
   });
 }
 
@@ -338,17 +344,8 @@ export function useBooks(q: BooksQuery) {
   // The API's search path is separate from entity/read filtering, so `search`
   // is only sent in the unfiltered library view.
   //
-  // The previous wording claimed "the UI hides the search box when an entity
-  // filter is active". It does not — TopBar renders the field unconditionally
-  // (no entityKind/view reference in that component at all). The reason this is
-  // nonetheless safe is different and worth stating correctly: the TopBar
-  // search is a <form onSubmit>, and submitting navigates to the unfiltered
-  // library, so a term is never typed into a still-filtered query. Verified
-  // against a running instance — typing alone issues no /api/v1/books request
-  // regardless of the active view.
-  //
-  // It matters that this is right, because the wrong version reads as "there is
-  // a guard elsewhere", which invites someone to remove this condition.
+  // TopBar suggestions independently search the unfiltered library.
+  // Submitting navigates there, even when typed over a shelf or entity.
   if (search && !entityKind && !view) params.set('search', search);
   // A discovery view (hot/discover/rated/favorites/archived) owns ?filter=;
   // otherwise the read/unread segmented control does.
@@ -719,6 +716,8 @@ export interface TagWriteResult {
   deleted?: boolean;
   /** How many books moved (merge) or lost the tag (delete). */
   books?: number;
+  /** The clean-up rule this edit added, when an admin ticked "Also add a rule". */
+  rule?: { incoming: string; targets: string[] };
 }
 
 /** Read the conflicting tag off a failed rename, or null if this wasn't one. */
@@ -742,9 +741,13 @@ export function useRenameTag(id: string | number) {
   const qc = useQueryClient();
   return useMutation({
     // `merge` is only sent when explicitly true — the server refuses anything
-    // else, and a merge cannot be undone.
-    mutationFn: ({ name, merge }: { name: string; merge?: boolean }) =>
-      apiPost<TagWriteResult>(`/api/v1/tags/${id}`, merge === true ? { name, merge: true } : { name }),
+    // else. `add_rule` likewise: the rule only exists when the box was ticked.
+    mutationFn: ({ name, merge, addRule }: { name: string; merge?: boolean; addRule?: boolean }) =>
+      apiPost<TagWriteResult>(`/api/v1/tags/${id}`, {
+        name,
+        ...(merge === true ? { merge: true } : {}),
+        ...(addRule === true ? { add_rule: true } : {}),
+      }),
     onSuccess: () => invalidateTagViews(qc),
   });
 }
@@ -752,7 +755,8 @@ export function useRenameTag(id: string | number) {
 export function useDeleteTag(id: string | number) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () => apiDelete<TagWriteResult>(`/api/v1/tags/${id}`),
+    mutationFn: (addRule?: boolean) =>
+      apiDelete<TagWriteResult>(`/api/v1/tags/${id}${addRule === true ? '?add_rule=1' : ''}`),
     onSuccess: () => invalidateTagViews(qc),
   });
 }
@@ -833,7 +837,7 @@ export function useClearReadingPosition(id: string | number) {
 export function useRecordReaderOpen(id: string | number) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () => apiPost<{ ok: boolean }>(`/api/v1/books/${id}/reader-open`),
+    mutationFn: (format?: string) => apiPost<{ ok: boolean }>(`/api/v1/books/${id}/reader-open`, { format }),
     onSuccess: () => {
       for (const queryKey of [['book', String(id)], ['reading-sources', String(id)], ['books'], ['magicshelves'], ['magicshelf']]) {
         void qc.invalidateQueries({ queryKey });
@@ -1086,10 +1090,10 @@ export function useAddSeriesToShelf() {
 // ── Admin (user management) ──────────────────────────────────────────────────
 
 export function useAdminUsers(enabled = true) {
-  return useQuery<{ items: AdminUser[] }>({
+  return useQuery<{ items: AdminUser[]; ldap: boolean }>({
     queryKey: ['admin-users'],
     enabled,
-    queryFn: () => apiGet<{ items: AdminUser[] }>('/api/v1/admin/users'),
+    queryFn: () => apiGet<{ items: AdminUser[]; ldap: boolean }>('/api/v1/admin/users'),
   });
 }
 
@@ -1115,52 +1119,6 @@ export function useResetAdminUserPassword() {
   return useMutation({
     mutationFn: (id: number) =>
       apiPost<{ ok: boolean; message: string }>(`/api/v1/admin/users/${id}/reset-password`),
-  });
-}
-
-export interface AdminConfig {
-  config_calibre_web_title: string;
-  config_books_per_page: number;
-  config_random_books: number;
-  config_authors_max: number;
-  /** ui_themes slug (e.g. "light"), not the legacy int code — see #736. */
-  config_theme: string;
-  config_default_language: string;
-  config_default_locale: string;
-  config_default_ui_font_body: string;
-  config_default_ui_font_display: string;
-  config_author_sort_as_written: boolean;
-  config_ignore_file_sort: boolean;
-  config_server_announcement: string;
-  config_opds_filename_template: string;
-  config_crosspoint_pictures: boolean;
-  config_kindle_usb_enabled: boolean;
-  config_upload_user_tag: boolean;
-  config_upload_tags: string;
-  /** Absent on older servers. */
-  sidebar_links?: SidebarLink[];
-  /** Custom column that fetched page counts are saved in; 0 is none. */
-  config_page_count_column: number;
-  page_count_columns: { id: number; name: string }[];
-  locales: { id: string; name: string }[];
-  languages: { id: string; name: string }[];
-}
-
-export function useAdminConfig() {
-  return useQuery<AdminConfig>({
-    queryKey: ['admin-config'],
-    queryFn: () => apiGet<AdminConfig>('/api/v1/admin/config'),
-  });
-}
-
-export function useUpdateAdminConfig() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (vars: Partial<AdminConfig>) => apiPost<AdminConfig>('/api/v1/admin/config', vars),
-    onSuccess: (data) => {
-      qc.setQueryData(['admin-config'], data);
-      void qc.invalidateQueries({ queryKey: ['me'] });
-    },
   });
 }
 
@@ -1243,7 +1201,10 @@ export interface SecurityConfig {
   };
   ssl: { use_https: boolean; certfile: string; keyfile: string };
   remote_login: boolean;
-  reverse_proxy: { enabled: boolean; header_name: string; auto_create_users: boolean };
+  reverse_proxy: { enabled: boolean; header_name: string; auto_create_users: boolean;
+    access_team_domain: string; access_aud: string };
+  /** On save: the proxy's account is no admin, so this browser kept its sign-in (#3289). */
+  kept_from_proxy_account?: string | null;
   reboot_required?: boolean;
 }
 // The POST shape mirrors the GET shape but secrets are plain (write-only) fields.
@@ -1258,7 +1219,8 @@ export interface SecurityUpdate {
     providers?: { name: string; client_id?: string; client_secret?: string }[];
   };
   ssl?: { use_https?: boolean; certfile?: string; keyfile?: string };
-  reverse_proxy?: { enabled?: boolean; header_name?: string; auto_create_users?: boolean };
+  reverse_proxy?: { enabled?: boolean; header_name?: string; auto_create_users?: boolean;
+    access_team_domain?: string; access_aud?: string };
 }
 
 export function useSecurityConfig() {
@@ -1449,9 +1411,19 @@ export function useBulkActions() {
       settleById(v.ids, (id) => apiPost(`/api/v1/books/${id}/read`, { read: v.read })),
     onSuccess: refresh,
   });
+  const setArchived = useMutation({
+    mutationFn: (v: { ids: number[]; archived: boolean }) =>
+      settleById(v.ids, (id) => apiPost(`/api/v1/books/${id}/archived`, { archived: v.archived })),
+    onSuccess: refresh,
+  });
   const addToShelf = useMutation({
     mutationFn: (v: { ids: number[]; shelfId: number }) =>
       addShelfBooks(v.ids, (id) => apiPost(`/api/v1/shelves/${v.shelfId}/books/${id}`)),
+    onSuccess: refresh,
+  });
+  const removeFromShelf = useMutation({
+    mutationFn: (v: { ids: number[]; shelfId: number }) =>
+      settleById(v.ids, (id) => apiPost(`/api/v1/shelves/${v.shelfId}/books/${id}/delete`)),
     onSuccess: refresh,
   });
   const deleteBooks = useMutation({
@@ -1498,7 +1470,7 @@ export function useBulkActions() {
       }),
     onSuccess: refresh,
   });
-  return { markRead, addToShelf, deleteBooks, removeFromMyLibrary, addToMyLibrary, setMetadata };
+  return { markRead, setArchived, addToShelf, removeFromShelf, deleteBooks, removeFromMyLibrary, addToMyLibrary, setMetadata };
 }
 
 /** Merge books: the first id is the target (kept); the rest are merged into it
@@ -1825,6 +1797,9 @@ export interface ReaderSettings {
   margin: number;
   lineHeight: number;
   spread: 'spread' | 'nonespread';
+  lineWidth: 'comfortable' | 'full';
+  flow: 'pages' | 'scroll';
+  align: 'book' | 'left' | 'justify';
   reflow: boolean;
 }
 
@@ -1873,8 +1848,8 @@ export function useSaveReaderSettings() {
 export function useBookmark(bookId: string | number, format = 'epub') {
   return useQuery<ReaderBookmark>({
     queryKey: ['bookmark', String(bookId), format],
-    queryFn: () => apiGet<ReaderBookmark>(
-      `/api/v1/books/${bookId}/bookmark?format=${encodeURIComponent(format)}`),
+    queryFn: () => sendPlaces().then(() => apiGet<ReaderBookmark>(
+      `/api/v1/books/${bookId}/bookmark?format=${encodeURIComponent(format)}`)),
     staleTime: 0,
     retry: retryUnlessUnauthorized,
   });
@@ -1933,8 +1908,9 @@ export function useSaveBookmark(bookId: string | number) {
       bookmark: string;
       percentage?: number;
       share_with_devices?: boolean;
-    }) =>
-      apiPost(`/api/v1/books/${bookId}/bookmark`, vars),
+    }) => savePlace(bookId, vars),
+    // Without a connection it has to fail, not wait: the place is then kept here.
+    networkMode: 'always',
     // #1318: deliberately NO react-query `retry` here. The route now answers
     // 5xx when the write did not land, which is worth re-sending — but a
     // built-in retry re-sends the SAME variables, and the reader fires a save
@@ -1942,6 +1918,61 @@ export function useSaveBookmark(bookId: string | number) {
     // can therefore land after the current one and move the user backwards.
     // The caller retries instead, re-reading the latest position each time
     // (see Reader.tsx), so what goes out is never stale.
+  });
+}
+
+/** A page marked in the web reader. */
+export interface PageBookmark {
+  id: number;
+  cfi: string;
+  chapter: string;
+  excerpt: string;
+  percentage: number | null;
+}
+
+export interface DictionaryAnswer {
+  word: string;
+  url?: string;
+  entries: { word: string; part_of_speech: string; language: string; meanings: string[] }[];
+}
+
+export function useDictionary(word: string, language: string) {
+  return useQuery<DictionaryAnswer>({
+    queryKey: ['dictionary', word, language],
+    queryFn: () => apiGet<DictionaryAnswer>(
+      `/api/v1/dictionary?${new URLSearchParams({ word, language })}`),
+    staleTime: Infinity,
+    retry: false,
+  });
+}
+
+export function usePageBookmarks(bookId: string | number, enabled: boolean) {
+  return useQuery<PageBookmark[]>({
+    queryKey: ['page-bookmarks', String(bookId)],
+    queryFn: async () =>
+      (await apiGet<{ items: PageBookmark[] }>(`/api/v1/books/${bookId}/page-bookmarks`)).items,
+    enabled,
+  });
+}
+
+export function useAddPageBookmark(bookId: string | number) {
+  const qc = useQueryClient();
+  return useMutation({
+    networkMode: 'always',
+    mutationFn: (page: Omit<PageBookmark, 'id'>) =>
+      apiPost<PageBookmark>(`/api/v1/books/${bookId}/page-bookmarks`, page),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['page-bookmarks', String(bookId)] }),
+  });
+}
+
+export function useRemovePageBookmarks(bookId: string | number) {
+  const qc = useQueryClient();
+  return useMutation({
+    networkMode: 'always',
+    mutationFn: async (ids: number[]) => {
+      for (const id of ids) await apiDelete(`/api/v1/books/${bookId}/page-bookmarks/${id}`);
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ['page-bookmarks', String(bookId)] }),
   });
 }
 
@@ -1984,9 +2015,13 @@ export function useUpdateProfile() {
 }
 
 export function useChangePassword() {
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: (vars: { current_password: string; new_password: string }) =>
       apiPost('/api/v1/account/password', vars),
+    // A first password flips has_password, which brings back the
+    // "Current password" field for the next change (#2572).
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['account'] }),
   });
 }
 
@@ -2007,6 +2042,27 @@ export function useCreateAppPassword() {
     mutationFn: (label: string) =>
       apiPost<{ id: number; label: string; token: string }>('/api/v1/account/app-passwords', { label }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['account'] }),
+  });
+}
+
+export function useSignIns() {
+  return useQuery<{ sign_ins: SignIn[] }>({
+    queryKey: ['sign-ins'],
+    queryFn: () => apiGet<{ sign_ins: SignIn[] }>('/api/v1/account/sign-ins'),
+    // Somebody comes here to see what is signed in now, not when they last looked.
+    staleTime: 0,
+  });
+}
+
+/** Sign one browser out by its id, or every other one. */
+export function useEndSignIn() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (which: number | 'others') =>
+      apiPost(which === 'others' ? '/api/v1/account/sign-ins/end-others' : `/api/v1/account/sign-ins/${which}/end`),
+    onSuccess: () => Promise.all([
+      qc.invalidateQueries({ queryKey: ['sign-ins'] }), qc.invalidateQueries({ queryKey: ['notices'] }),
+    ]),
   });
 }
 
@@ -2197,6 +2253,8 @@ export interface MagicRuleSet { condition: 'AND' | 'OR'; rules: MagicRuleNode[] 
 /** A rule set may nest groups: the classic builder's "Add group" writes them. */
 export type MagicRuleNode = MagicRule | MagicRuleSet;
 export interface MagicRuleField {
+  /** The column holds several values at once. */
+  multiple?: boolean;
   id: string;
   label: string;
   type: 'string' | 'integer' | 'double' | 'date' | 'datetime';
@@ -2212,6 +2270,7 @@ export interface MagicRuleOperator {
 export interface MagicRuleSchema {
   fields: MagicRuleField[];
   operators: MagicRuleOperator[];
+  custom_sort_options?: MagicShelfSortOption[];
 }
 
 export function useMagicShelfRuleSchema() {
@@ -2233,7 +2292,7 @@ export function useMagicShelfPreview() {
 export function useCreateMagicShelf() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (v: { name: string; icon: string; rules: MagicRuleSet; is_public?: boolean; kobo_sync?: boolean; opds_expose?: boolean }) =>
+    mutationFn: (v: { name: string; icon: string; rules: MagicRuleSet; is_public?: boolean; kobo_sync?: boolean; opds_expose?: boolean; default_sort?: string | null }) =>
       apiPost<{ success: boolean; shelf_id?: number; message?: string }>('/magicshelf', v),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['magicshelves'] }),
   });
@@ -2242,7 +2301,7 @@ export function useCreateMagicShelf() {
 export function useEditMagicShelf(id: string | number) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (v: { name: string; icon: string; rules: MagicRuleSet; is_public?: boolean; kobo_sync?: boolean; opds_expose?: boolean }) =>
+    mutationFn: (v: { name: string; icon: string; rules: MagicRuleSet; is_public?: boolean; kobo_sync?: boolean; opds_expose?: boolean; default_sort?: string | null }) =>
       apiPost<{ success: boolean; message?: string }>(`/magicshelf/${id}/edit`, v),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['magicshelves'] });
@@ -2282,6 +2341,8 @@ export interface MagicShelfItem {
   is_owner: boolean;
   is_system: boolean;
   kobo_sync?: boolean;
+  /** The order the shelf opens in; null when nobody set one (#2790). */
+  default_sort?: string | null;
   can_edit: boolean;
   can_delete: boolean;
   can_duplicate: boolean;
@@ -2291,10 +2352,59 @@ export interface MagicShelfItem {
   is_hidden?: boolean;
 }
 
+export interface MagicShelfList {
+  items: MagicShelfItem[];
+  /** The user's Order Mode: `manual` once they have placed shelves themselves. */
+  order_mode?: string;
+}
+
+/** Save the user's own smart-shelf order (#3281): shelf ids, or null for A to Z.
+ *
+ *  The page and the sidebar are two cached lists of one order, so both change
+ *  the moment a shelf is dropped. Saves go out one at a time, and a failed one
+ *  puts both lists back to the last order the server accepted. */
+export function useReorderMagicShelves(onFailed: () => void) {
+  const qc = useQueryClient();
+  const pending = useRef(0);
+  const accepted = useRef<[readonly unknown[], MagicShelfList | undefined][]>([]);
+  const lists = () => qc.getQueriesData<MagicShelfList>({ queryKey: ['magicshelves'] })
+    .filter(([, data]) => Array.isArray(data?.items));
+  const show = (order: number[], order_mode: string) => {
+    for (const [key, data] of lists()) {
+      if (data) qc.setQueryData(key, { ...data, order_mode, items: inSavedOrder(data.items, order) });
+    }
+  };
+  return useMutation({
+    // Without this an offline save waits silently instead of failing.
+    networkMode: 'always',
+    scope: { id: 'magicshelf-order' },
+    mutationFn: (order: number[] | null) =>
+      apiPost<{ order: number[]; order_mode: string }>('/api/v1/magicshelves/order', { order }),
+    onMutate: (order) => {
+      if (pending.current++ === 0) accepted.current = lists();
+      // A list already on its way would put the old order back.
+      void qc.cancelQueries({ queryKey: ['magicshelves'] });
+      if (order) show(order, 'manual');
+    },
+    onSuccess: (saved) => {
+      accepted.current = accepted.current.map(([key, data]) => [key, data && {
+        ...data, order_mode: saved.order_mode, items: inSavedOrder(data.items, saved.order) }]);
+      if (pending.current === 1) show(saved.order, saved.order_mode);
+    },
+    onError: () => {
+      if (pending.current === 1) for (const [key, data] of accepted.current) qc.setQueryData(key, data);
+      onFailed();
+    },
+    onSettled: () => {
+      if (--pending.current === 0) void qc.invalidateQueries({ queryKey: ['magicshelves'] });
+    },
+  });
+}
+
 export function useMagicShelves(manage = false) {
-  return useQuery<{ items: MagicShelfItem[] }>({
+  return useQuery<MagicShelfList>({
     queryKey: ['magicshelves', { manage }],
-    queryFn: () => apiGet<{ items: MagicShelfItem[] }>(`/api/v1/magicshelves${manage ? '?manage=1' : ''}`),
+    queryFn: () => apiGet<MagicShelfList>(`/api/v1/magicshelves${manage ? '?manage=1' : ''}`),
     staleTime: 30000,
   });
 }

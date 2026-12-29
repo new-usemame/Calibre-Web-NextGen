@@ -120,7 +120,7 @@ def test_actual_helper_entry_ignores_global_overwrite_and_replays_committed_dige
     monkeypatch.setattr(helper,'LibraryDatabase',lambda _:types.SimpleNamespace(new_api=cache,close=lambda:None))
     incoming=tmp_path/'candidate.epub'; incoming.write_bytes(b'candidate edition')
     identity=tmp_path/'source.epub'; identity.write_bytes(b'persistent download')
-    monkeypatch.setattr(helper,'prepare_book',lambda path,overrides:iter([(object(),'epub',path)]))
+    monkeypatch.setattr(helper,'prepare_book',lambda path, overrides, **_kwargs:iter([(object(),'epub',path)]))
     args=types.SimpleNamespace(path=str(incoming),identity_path=str(identity),expected_import_sha256=None,
         expected_source_sha256=None,database_path=None,library_path=str(tmp_path),acquisition=True,
         metadata_json='{}',action='import',automerge='overwrite',fail_before_commit=False)

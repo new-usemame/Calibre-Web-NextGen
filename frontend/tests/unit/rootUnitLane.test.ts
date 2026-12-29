@@ -16,7 +16,8 @@ test('the CI-covered frontend suite executes the root unit lane', () => {
       cwd: FRONTEND_ROOT,
       encoding: 'utf8',
       env: environment,
-      timeout: 30_000,
+      // 16 s alone, over 30 s beside a full pytest run.
+      timeout: 120_000,
     },
   );
 

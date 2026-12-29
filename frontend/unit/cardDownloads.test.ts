@@ -33,6 +33,7 @@ test('a card offers no download without the role, a session, membership or a fil
   assert.deepEqual(cardDownloads(account({ download: false, viewer: true }), book), []);
   assert.deepEqual(cardDownloads(account({ download: true, anonymous: true }), book), []);
   assert.deepEqual(cardDownloads(reader, { ...book, in_my_library: false }), []);
+  assert.equal(cardDownloads(reader, { ...book, in_my_library: false, accessible_via_public_shelf: true }).length, 1);
   assert.deepEqual(cardDownloads(reader, { id: 9, formats: [] }), []);
   assert.equal(cardDownloads(reader, { ...book, in_my_library: true }).length, 1);
 });

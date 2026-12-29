@@ -939,8 +939,9 @@
                             <span id="read-status-message" role="status" aria-live="polite"></span>
                         </form>
                         {% endif %}
+                        {% set own_ratings_chosen = current_user.get_view_property('preferences', 'show_personal_rating_and_review') %}
                         {% set show_personal_rating_and_review = current_user.is_authenticated and not current_user.is_anonymous
-                            and current_user.get_view_property('preferences', 'show_personal_rating_and_review') is not sameas false %}
+                            and (own_ratings_chosen if own_ratings_chosen is boolean else not g.hide_own_ratings) %}
                         {% if show_personal_rating_and_review %}
                             {% include "personal_rating.html" %}
                         {% endif %}

@@ -66,8 +66,8 @@ test('user generates settings, copies them, and confirms the first device check-
   await expect(pairing).toContainText('.kobo/Kobo/Kobo eReader.conf');
   // The manual KOReader route stays one click away under the two easy ones.
   await pairing.getByText('Set up by hand', { exact: true }).click();
-  await expect(pairing.getByRole('link', { name: 'Install or update the NextGen Sync plugin.' }))
-    .toHaveAttribute('href', '/kosync');
+  await expect(pairing.getByRole('link', { name: 'Download the NextGen Sync plugin.' }))
+    .toHaveAttribute('href', '/static/koplugin.zip');
 
   await pairing.getByRole('button', { name: 'Copy sync URL' }).click();
   await expect(pairing.getByRole('button', { name: 'Copied' })).toBeVisible();
@@ -78,6 +78,8 @@ test('user generates settings, copies them, and confirms the first device check-
   await expect(pairing.getByRole('status')).toContainText('Device seen: Kitchen Kobo');
   await expect(pairing.getByRole('status')).toContainText('Pairing is working.');
 
+  // From the top: a field scrolled half under the sticky bar counts as too small.
+  await page.evaluate(() => window.scrollTo(0, 0));
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag22aa'])
     .analyze();
@@ -144,14 +146,14 @@ test('KOReader setup remains discoverable without stock Kobo sync or a token', a
   await expect(pairing.getByText(serverUrl, { exact: true })).toBeVisible();
   await expect(pairing.getByRole('button', { name: 'Copy server address' })).toBeVisible();
   await pairing.getByText('Set up by hand', { exact: true }).click();
-  await expect(pairing.getByRole('link', { name: 'Install or update the NextGen Sync plugin.' }))
-    .toHaveAttribute('href', '/kosync');
+  await expect(pairing.getByRole('link', { name: 'Download the NextGen Sync plugin.' }))
+    .toHaveAttribute('href', '/static/koplugin.zip');
   await expect(pairing.getByRole('button', { name: 'Generate sync URL' })).toHaveCount(0);
   const disabled = pairing.getByRole('status').filter({ hasText: /^Kobo sync is not enabled on this server\./ });
   await expect(disabled).toBeVisible();
   // An administrator is sent straight to the setting that turns it on (#1040).
   await expect(disabled.getByRole('link', { name: 'Enable Kobo sync in Basic settings' }))
-    .toHaveAttribute('href', /\/admin\/config#config_kobo_sync$/);
+    .toHaveAttribute('href', /\/app\/admin\/server#config_kobo_sync$/);
 });
 
 test('a paired user can force a full Kobo sync, and cancelling sends nothing (#2334)', async ({ page }) => {

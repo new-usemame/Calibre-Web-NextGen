@@ -464,7 +464,7 @@ def test_ingest_cover_commit_failure_keeps_cover_and_metadata(tmp_path, monkeypa
     book = _book()
     cover = _install_local_library(monkeypatch, helper, tmp_path, book)
     session = _FailingSession()
-    cdb = SimpleNamespace(session=session)
+    cdb = SimpleNamespace(session=session, set_metadata_dirty=lambda _book_id: None)
     settings = {
         "auto_metadata_smart_application": False,
         "auto_metadata_update_title": False,
@@ -742,7 +742,7 @@ def _invoke_surface(
                             lambda *a, **k: housekeeping("thumb"))
         metadata = SimpleNamespace(title="", cover="https://covers.example/7.jpg")
         result = metadata_helper._apply_metadata_to_book(
-            book, metadata, SimpleNamespace(session=session)
+            book, metadata, SimpleNamespace(session=session, set_metadata_dirty=lambda _book_id: None)
         )
         succeeded = result is True
     else:  # pragma: no cover - test helper guard

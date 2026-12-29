@@ -40,7 +40,14 @@ from . import parallel
 
 log = logger.create()
 
-USER_AGENT_PREFIX = "CrossPoint-ESP32"
+USER_AGENT_PREFIXES = (
+    "CrossPoint-ESP32",
+    "CrossInk-ESP32",
+    "InkPoint-ESP32",
+    "CrossMux-",
+    "CrossPlay-ESP32",
+    "WitchReader-ESP32",
+)
 CACHE_TYPE = "crosspoint"
 CACHE_LIMIT_BYTES = 512 * 1024 * 1024
 # The firmware drops a connection that stays silent for 60 seconds, and
@@ -76,7 +83,7 @@ _running_lock = threading.Lock()
 
 
 def wanted_by(user_agent) -> bool:
-    return (user_agent or "").startswith(USER_AGENT_PREFIX)
+    return (user_agent or "").startswith(USER_AGENT_PREFIXES)
 
 
 def cached_copy(identity):

@@ -211,6 +211,11 @@
       {% endif %}
     </div>
     <div class="form-group">
+      <input type="checkbox" id="config_import_no_made_up_covers" name="config_import_no_made_up_covers" {% if config.config_import_no_made_up_covers %}checked{% endif %}>
+      <label for="config_import_no_made_up_covers">{{_('Leave a new book without a cover if its file has none')}}</label>
+      <p class="help-block">{{_('Otherwise an EPUB without a cover gets a picture of its first page, and a converted book gets a plain title card. With this on, you can list such books in a smart shelf and add covers yourself. A PDF still uses its first page.')}}</p>
+    </div>
+    <div class="form-group">
         <input type="checkbox" id="config_anonbrowse" name="config_anonbrowse" {% if config.config_anonbrowse %}checked{% endif %}>
         <label for="config_anonbrowse">{{_('Enable Anonymous Browsing')}}</label>
     </div>
@@ -241,8 +246,8 @@
     <div data-related="kobo-settings">
       <div class="form-group" style="margin-left:10px;">
         <input type="checkbox" id="config_kobo_two_way_annotation_sync" name="config_kobo_two_way_annotation_sync" {% if config.config_kobo_two_way_annotation_sync %}checked{% endif %} aria-describedby="kobo-two-way-annotation-help">
-        <label for="config_kobo_two_way_annotation_sync">{{_('Allow Kobo two-way annotation sync')}}</label>
-        <p id="kobo-two-way-annotation-help" class="help-block">{{_('Stage 0 records exact Kobo annotation evidence only. Device responses remain unchanged. This opt-in defaults off and must also be enabled for each user before a later rollout stage can use local authority.')}}</p>
+        <label for="config_kobo_two_way_annotation_sync">{{_('Allow Kobo highlight restore')}}</label>
+        <p id="kobo-two-way-annotation-help" class="help-block">{{_('Lets a Kobo that loses a book’s highlights, for example after the book is downloaded again, get them back from this server. Each Kobo only gets the highlights made on it. Off by default, and each user also has to turn it on for their own account.')}}</p>
         {% if kobo_two_way_emergency_disabled %}
         <p class="help-block" role="status">{{_('The CWNG_KOBO_TWO_WAY_ANNOTATIONS emergency override currently forces this feature off.')}}</p>
         {% endif %}
@@ -424,6 +429,20 @@
         <input type="checkbox" id="config_reverse_proxy_auto_create_users" name="config_reverse_proxy_auto_create_users" {% if config.config_reverse_proxy_auto_create_users %}checked{% endif %}>
         <label for="config_reverse_proxy_auto_create_users">{{_('Auto-create users from reverse proxy')}}</label>
         <div class="help-block">{{_('Automatically create user accounts when valid reverse proxy headers are received. Only enable if your reverse proxy authentication is properly secured.')}}</div>
+      </div>
+      <div class="form-group">
+        <input type="checkbox" id="config_reverse_proxy_header_for_devices" name="config_reverse_proxy_header_for_devices" {% if config.config_reverse_proxy_header_for_devices %}checked{% endif %}>
+        <label for="config_reverse_proxy_header_for_devices">{{_('Accept the header for OPDS and KOReader too')}}</label>
+        <div class="help-block">{{_('E-readers can not use a sign-in page, so many proxies let /opds and /kosync through unchecked. Anyone could then send the header and be let in as any user. So these addresses ask for a password or an app password. Switch this on only if your proxy also checks who is calling there. With Cloudflare Access set up below, the header is checked and accepted without it.')}}</div>
+      </div>
+      <div class="form-group">
+        <label for="config_reverse_proxy_access_team_domain">{{_('Cloudflare Access Team Domain')}}</label>
+        <input type="text" class="form-control" id="config_reverse_proxy_access_team_domain" name="config_reverse_proxy_access_team_domain" value="{% if config.config_reverse_proxy_access_team_domain != None %}{{ config.config_reverse_proxy_access_team_domain }}{% endif %}" placeholder="https://yourteam.cloudflareaccess.com" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label for="config_reverse_proxy_access_aud">{{_('Cloudflare Access Application AUD Tag')}}</label>
+        <input type="text" class="form-control" id="config_reverse_proxy_access_aud" name="config_reverse_proxy_access_aud" value="{% if config.config_reverse_proxy_access_aud != None %}{{ config.config_reverse_proxy_access_aud }}{% endif %}" autocomplete="off">
+        <div class="help-block">{{_('If you use Cloudflare Access, set both fields to check the signed Cf-Access-Jwt-Assertion token on every header login. The header must then match the email in that token. Without this, anyone who can reach this server without going through Cloudflare can log in as any user by sending the header. Leave both empty to trust the header as before. The team domain is checked when you save; the AUD tag can only be checked by a real login, and a wrong one refuses every header login, so keep an admin account with a local password to fix it.')}}</div>
       </div>
     </div>
     {% if not config.config_is_initial %}

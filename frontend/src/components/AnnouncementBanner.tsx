@@ -1,16 +1,17 @@
-import { useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
+import { useEffect, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import { Library, LifeBuoy, ArrowUpRight, X } from 'lucide-react';
 import { useT, type TFunction } from '../lib/i18n';
 import { prioritizeAnnouncements } from '../lib/announcementQueue';
-import { useDismissMyLibraryIntro, useMe } from '../lib/queries';
+import { useDismissMyLibraryIntro, useMe, useUpdateNamedPreferences } from '../lib/queries';
 import type { Me } from '../lib/api';
 import { showsProjectSupport } from '../lib/permissions';
-import { KofiMark, KOFI_URL } from './KofiMark';
+import { KofiMark, SUPPORT_URL } from './KofiMark';
 import styles from './HelpBanner.module.css';
 
 const DISMISS_KEY_PREFIX = 'cwng_banner_dismissed:';
-const SUPPORT_PITCH = 'Support us on Ko-fi!';
-const SUPPORT_LINK_LABEL = 'Open Ko-fi →';
+const SUPPORT_ID = 'kofi-support-v1';
+const SUPPORT_PITCH = "You've used Calibre-Web NextGen for a while now. It's free, and you can help keep it going.";
+const SUPPORT_LINK_LABEL = 'How to help →';
 
 type AnnouncementVariant = 'help' | 'support';
 type AnnouncementClickAction = 'open-url-and-dismiss';
@@ -65,15 +66,16 @@ const ANNOUNCEMENTS: readonly Announcement[] = [
     ),
   },
   {
-    id: 'kofi-support-v1',
+    id: SUPPORT_ID,
     priority: 100,
     channel: 'kofi',
     variant: 'support',
-    dismissLabel: 'Dismiss Ko-fi support message',
+    dismissLabel: 'Dismiss support message',
     legacyDismissKey: 'cwng_kofi_banner_dismissed_v1',
     clickAction: 'open-url-and-dismiss',
-    url: KOFI_URL,
-    eligible: showsProjectSupport,
+    url: SUPPORT_URL,
+    // Asked once, of whoever runs the server, after a month (support_ask_due on the server).
+    eligible: (me) => showsProjectSupport(me) && me?.support?.ask === true,
     content: (t) => (
       <>
         <span className={styles.supportIconWrap}><KofiMark /></span>
@@ -153,6 +155,13 @@ export function AnnouncementBanner() {
   const [dismissedIds, setDismissedIds] = useState(initialDismissals);
   const eligible = PRIORITIZED_ANNOUNCEMENTS.filter((item) => item.eligible?.(me) !== false);
   const announcement = eligible.find(({ id }) => !dismissedIds.has(id));
+
+  // Closed here, now or in an earlier version: then it is closed for the account.
+  const { mutate: savePreferences } = useUpdateNamedPreferences();
+  const askClosed = me?.support?.ask === true && dismissedIds.has(SUPPORT_ID);
+  useEffect(() => {
+    if (askClosed) savePreferences({ support_ask_closed: true });
+  }, [askClosed]);
 
   if (!announcement) return null;
 

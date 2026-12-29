@@ -1,2 +1,0 @@
-### Added
-- **Import the highlights you made in Calibre.** If you read in Calibre's own e-book viewer, your library already holds those highlights and notes. An admin can now copy them into their account from a book's highlights page, under Import. They then show up in the web reader and on synced devices. You can run it again at any time: it adds only what is new, and a highlight you deleted here stays deleted. Bookmarks are not imported. (#2808)

@@ -19,10 +19,11 @@ import zipfile
 from datetime import datetime, timezone
 from io import BytesIO
 
-from flask import has_request_context, request, send_file
+from flask import current_app, has_request_context, request, send_file
 from flask_babel.speaklater import LazyString
 
 from . import logger, config, constants, support_pack_state
+from .support_pack_counters import job_outcomes, opds_clients
 from .about import collect_stats
 from .spa import mount_cookie_path
 from .services import parallel
@@ -93,6 +94,116 @@ _SECRET_SUBSTRINGS = (
     "apikey",
 )
 
+# The settings a shared archive shows by value. Every other setting is shown
+# only as "set" or "unset", so a setting added later stays hidden until someone
+# decides it is safe to show, rather than the other way round.
+#
+# Only what cannot carry a name, a domain or a path belongs here: switches,
+# numbers (ports, limits, levels, policy values) and the few texts that are
+# picked from a fixed set of choices. Free text stays off this list even where
+# it looks harmless (server title, announcement, custom CSS, support link and
+# label, trusted hosts, the LDAP names and filters): people put names and domains
+# in those. Kept alphabetical for diff clarity.
+_SAFE_SETTINGS = frozenset({
+    "config_access_log",
+    "config_allow_reverse_proxy_header_login",
+    "config_anonbrowse",
+    "config_author_sort_as_written",
+    "config_authors_max",
+    "config_books_per_page",
+    "config_calibre_server_anonymous_writes",
+    "config_calibre_server_enabled",
+    "config_calibre_server_env",
+    "config_calibre_server_port",
+    "config_calibre_split",
+    "config_cc_visibility_seeded",
+    "config_check_extensions",
+    "config_cover_generator_auto_enabled",
+    "config_cover_generator_default_preset",
+    "config_crosspoint_pictures",
+    "config_default_language",
+    "config_default_locale",
+    "config_default_role",
+    "config_default_show",
+    "config_default_ui_font_body",
+    "config_default_ui_font_display",
+    "config_disable_standard_login",
+    "config_embed_metadata",
+    "config_enable_oauth_auto_forward",
+    "config_enable_oauth_group_admin_management",
+    "config_external_port",
+    "config_hardcover_annotations_sync",
+    "config_hardcover_sync",
+    "config_hardcover_sync_migrated",
+    "config_hide_own_ratings",
+    "config_ignore_file_sort",
+    "config_import_no_made_up_covers",
+    "config_kindle_usb_enabled",
+    "config_kobo_cover_padding_aspect",
+    "config_kobo_cover_padding_color",
+    "config_kobo_cover_padding_enabled",
+    "config_kobo_cover_padding_fill_mode",
+    "config_kobo_kepub_backfill_completed",
+    "config_kobo_kepub_backfill_watermark",
+    "config_kobo_kepub_package_repair_version",
+    "config_kobo_prefer_kepub",
+    "config_kobo_proxy",
+    "config_kobo_sync",
+    "config_kobo_sync_magic_shelves",
+    "config_ldap_authentication",
+    "config_ldap_auto_create_users",
+    "config_ldap_encryption",
+    "config_ldap_openldap",
+    "config_ldap_port",
+    "config_log_level",
+    "config_login_type",
+    "config_opds_default_locale",
+    "config_page_count_column",
+    "config_password_character",
+    "config_password_lower",
+    "config_password_min_length",
+    "config_password_number",
+    "config_password_policy",
+    "config_password_special",
+    "config_password_upper",
+    "config_public_reg",
+    "config_random_books",
+    "config_ratelimiter",
+    "config_read_column",
+    "config_register_email",
+    "config_remote_login",
+    "config_restricted_column",
+    "config_reverse_proxy_auto_create_users",
+    "config_reverse_proxy_header_for_devices",
+    "config_session",
+    "config_theme",
+    "config_unicode_filename",
+    "config_updatechannel",
+    "config_upload_formats",
+    "config_upload_formats_fbz_migrated",
+    "config_upload_formats_lcpl_migrated",
+    "config_upload_user_tag",
+    "config_uploading",
+    "config_use_goodreads",
+    "config_use_google_drive",
+    "config_use_https",
+    "config_user_hide_enabled",
+    "db_configured",
+    "mail_port",
+    "mail_server_type",
+    "mail_size",
+    "mail_use_ssl",
+    "schedule_duration",
+    "schedule_generate_book_covers",
+    "schedule_generate_series_covers",
+    "schedule_metadata_backup",
+    "schedule_reconnect",
+    "schedule_start_time",
+})
+
+_SETTING_SET = "set"
+_SETTING_UNSET = "unset"
+
 # Defense-in-depth: even legitimate non-secret fields can carry a value
 # that LOOKS like a JWT or a long bearer token. Redact those too.
 # Three base64url segments separated by dots = JWT shape.
@@ -134,15 +245,31 @@ def _redact_value(value, *, aggressive=False):
     return text
 
 
-def _redact_for_export(settings_dict):
-    """Return settings with secrets and private install fields replaced
-    and JWT-shaped string values scrubbed.
+def _setting_presence(value) -> str:
+    """"unset" for no value at all (None, an empty string, an empty list or
+    dict), "set" for anything else. False and 0 are values somebody chose, so
+    they read as "set"."""
+    if value is None or (isinstance(value, (str, list, tuple, set, dict)) and not value):
+        return _SETTING_UNSET
+    return _SETTING_SET
 
-    A field whose name LOOKS sensitive is only redacted if its value is
+
+def _redact_for_export(settings_dict):
+    """Return settings for a shared archive: only the named safe settings keep
+    their value, and every other setting shows just whether it is set.
+
+    A setting that is not on ``_SAFE_SETTINGS`` never shows its value, whatever
+    it is called and however harmless it looks, so a new setting is hidden
+    until it is listed. Credentials, mail identifiers and file paths are in
+    that group.
+
+    For the ones that are listed, the older guards still apply as a second
+    line. A field whose name LOOKS sensitive is only redacted if its value is
     a non-empty string — booleans and integers can't be credentials, and
     catching `config_password_min_length` (a policy integer) as a "leak"
     blanks legitimate diagnostic content. Container testing of fork
-    issue #312 caught this false-positive.
+    issue #312 caught this false-positive. JWT-shaped string values are
+    scrubbed too.
 
     The broader "long token shape" heuristic only runs on fields whose
     KEY already matched the sensitive substring set — otherwise it
@@ -156,6 +283,9 @@ def _redact_for_export(settings_dict):
     out = copy.deepcopy(settings_dict)
     for key in list(out.keys()):
         value = out[key]
+        if key not in _SAFE_SETTINGS:
+            out[key] = _setting_presence(value)
+            continue
         sensitive_name = _looks_sensitive(key)
         if sensitive_name and isinstance(value, str) and value:
             out[key] = REDACTED_PLACEHOLDER
@@ -237,6 +367,24 @@ _KOSYNC_DOCUMENT_FIELD = re.compile(
     r", incoming=[0-9.+-]+%, accepted=[0-9.+-]+%, incoming_device_id=<device>)?\r?$)"
 )
 _KOSYNC_DEVICE_FIELD = re.compile(r"(\bincoming_device_id=)[^\r\n]*")
+
+
+# A SQLAlchemy error prints the values bound to the failed statement on their
+# own line (``[parameters: (...)]``): shelf names, book titles, tokens, whatever
+# the row held. Their ``repr`` escapes newlines, so the rest of the line is the
+# whole list. The error text and ``[SQL: ...]`` above it are kept.
+_SQL_PARAMETERS_PATTERN = re.compile(r"(\[parameters: )[^\r\n]*")
+
+
+# DEBUG lines that print a credential (#3429). The "SyncToken:" line is nine
+# comma-separated fields and the last is the Kobo store's own sync token; the
+# session lines end in the sign-in's identifier.
+_SYNC_TOKEN_LINE_PATTERN = re.compile(r"(SyncToken: (?:[^,\r\n]*,){8})[^\r\n]+")
+_SESSION_ID_PATTERN = re.compile(
+    r"((?:Login and store session|Found stored session) ?: )[^\r\n]+")
+# A JWT or JWE anywhere in a log. Anchored on "eyJ" (base64 for '{"') because
+# the shape alone, as _JWT_PATTERN matches it, also fits dotted module names.
+_LOG_JWT_PATTERN = re.compile(r"\beyJ[A-Za-z0-9_\-]{5,}(?:\.[A-Za-z0-9_\-]*){2,4}")
 
 
 # Email addresses (SMTP errors, login failures, send-to-eReader logs).
@@ -323,6 +471,10 @@ def _sanitize_log_line(line: str, install_paths=()) -> str:
     line = _BASIC_PATTERN.sub(r"\1<redacted>", line)
     # Kobo auth token in the URL path.
     line = _KOBO_TOKEN_PATTERN.sub(r"\1<token>", line)
+    line = _SQL_PARAMETERS_PATTERN.sub(r"\1<redacted>]", line)
+    line = _SYNC_TOKEN_LINE_PATTERN.sub(r"\1<redacted>", line)
+    line = _SESSION_ID_PATTERN.sub(r"\1<redacted>", line)
+    line = _LOG_JWT_PATTERN.sub("<jwt>", line)
     line = _KOSYNC_DOCUMENT_URL.sub(r"\1<document>", line)
     if _KOSYNC_LOG_SOURCE.match(line):
         line = _KOSYNC_DEVICE_FIELD.sub(r"\1<device>", line)
@@ -397,6 +549,13 @@ _APP_LOG_HEADER = re.compile(r"^\[\d{4}-\d{2}-\d{2} [^\]\r\n]+\] +[A-Z]+ \{[^}]+
 _KOSYNC_PAYLOAD_LOG = re.compile(
     r"^(\[[^\]\r\n]+\] +DEBUG \{cps\.(?:progress_syncing\.protocols\.)?kosync:\d+\} "
     r"(?:GET|PUT) /kosync/syncs/progress/)(?!(?:<document>(?: response sent)?|<redacted>)$)"
+)
+
+
+# Versions before v4.1.113 logged what AUTH LOGIN sends to the mail server: the
+# user name and password, each alone on a line and only base64 encoded.
+_MAIL_SIGN_IN_LOG = re.compile(
+    r"^(\[[^\]\r\n]+\] +DEBUG \{[^}]*\} send: )(?!(?:STARTTLS|DATA|QUIT|RSET|NOOP)\s*$)[A-Za-z0-9+/]+={0,2}\s*$"
 )
 
 
@@ -613,6 +772,8 @@ def _sanitize_log(raw: bytes, scrubber=None, *, was_cut=False):
             line = f"{header}{summary} {REDACTED_PLACEHOLDER}\n"
         elif payload:
             line = payload.group(1) + REDACTED_PLACEHOLDER + "\n"
+        elif mail_sign_in := _MAIL_SIGN_IN_LOG.match(record):
+            line = mail_sign_in.group(1) + REDACTED_PLACEHOLDER + "\n"
         if _is_routine_scheduler_line(line):
             omitted += 1
             stamp = _LOG_TIMESTAMP_PATTERN.match(line)
@@ -640,6 +801,18 @@ def _sanitize_log(raw: bytes, scrubber=None, *, was_cut=False):
     final = _tail_within(scrubbed, budget)
     cut = cut or len(final) < len(scrubbed)
     return (header + "".join(final)).encode("utf-8"), cut
+
+
+def clean_log_text(text: str):
+    """``text`` from a log, scrubbed as in the support pack, to paste in public.
+
+    ``None`` when the account names could not be read: then they would stay in it.
+    """
+    names = _known_usernames()
+    if names is None:
+        return None
+    raw = text.encode("utf-8", errors="replace")
+    return _sanitize_log_bytes(raw, _LogScrubber(names)).decode("utf-8", errors="replace")
 
 
 def _tail_within(lines, limit: int):
@@ -751,6 +924,17 @@ def _resolve_integration_inputs() -> dict:
             (type(queued.task).__name__, queued.task.stat)
             for queued in WorkerThread.get_instance().tasks
         ]
+    except Exception:  # pylint: disable=broad-except
+        pass
+    inputs["opds_clients"] = opds_clients.snapshot()
+    inputs["job_runs"] = job_outcomes.snapshot()
+    try:
+        inputs["proxy"] = support_pack_state.snapshot_proxy(
+            request.environ,
+            current_app.wsgi_app,
+            login_header=(config.config_reverse_proxy_login_header_name
+                          if config.config_allow_reverse_proxy_header_login else None),
+        )
     except Exception:  # pylint: disable=broad-except
         pass
     return inputs
@@ -941,12 +1125,16 @@ _SANITIZED_NOTE = (
     "This debug pack has been sanitized for sharing in public issues.\n"
     "\n"
     "What was removed or replaced:\n"
-    "  * Settings: credentials, SMTP identifiers, and configured file paths.\n"
+    "  * Settings: only a short list of options that cannot identify anyone\n"
+    "    (switches, numbers, and choices from a fixed list) shows its value.\n"
+    "    Every other setting shows only as \"set\" or \"unset\", so a setting\n"
+    "    added later stays hidden until it is listed.\n"
     "  * KOReader document and device references, legacy progress payloads,\n"
     "    and private details in KOReader pairing records and sync errors.\n"
     "  * Logs: public IPs, /config/ and /calibre-library/ paths,\n"
     "          Authorization: Bearer/Basic header values, JWT-shaped tokens,\n"
-    "          Kobo sync tokens in /kobo/<token>/ URLs, email addresses\n"
+    "          Kobo sync tokens in /kobo/<token>/ URLs and SyncToken lines,\n"
+    "          sign-in session identifiers, email addresses\n"
     "          (<email_1>, <email_2>, ...) and account names (<user_1>, ...).\n"
     "          The same email or account gets the same label throughout this\n"
     "          pack; labels are not stable between packs.\n"
@@ -970,6 +1158,9 @@ _SANITIZED_NOTE = (
     "and device kind, model and firmware only. KOReader device references are\n"
     "scoped to this pack. The summaries omit paths, IPs, usernames, email\n"
     "addresses, titles and row contents.\n"
+    "state/proxy.json names the proxy headers on the download request,\n"
+    "without their values. state/opds.json counts OPDS requests per app\n"
+    "from a fixed list, since the last restart.\n"
     "\n"
     "If you'd rather not share even the sanitized version, the Download Debug\n"
     "Package button (next to this one) generates an UNREDACTED pack for\n"

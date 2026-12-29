@@ -69,6 +69,20 @@ _PROXY_HEADERS = (
     "HTTP_X_SCHEME", "HTTP_X_SCRIPT_NAME", "HTTP_X_REAL_IP",
 )
 
+
+def remove_proxy_headers(headers, config):
+    """Drop what the reader's own reverse proxy added from a request going on to
+    another service: their address, their server's names and their login (#3091)."""
+    ours = {name[len("HTTP_"):].replace("_", "-").lower() for name in _PROXY_HEADERS}
+    login = getattr(config, "config_reverse_proxy_login_header_name", None)
+    if login:
+        ours.add(login.lower())
+    for name in {name.lower() for name in headers.keys()}:
+        # Authelia sends the login as Remote-User, -Email and -Groups, Authentik as X-authentik-*.
+        if name in ours or name.startswith(("x-forwarded-", "x-authentik-", "remote-")):
+            headers.remove(name)
+
+
 DIRECT_PEER = "cps.direct_peer"
 _PROXY_ORIGIN = "cps.proxy_origin"
 # The proxy headers as the connection sent them, before any were removed:

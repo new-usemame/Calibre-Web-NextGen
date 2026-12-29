@@ -181,6 +181,21 @@ local function testARecaptureIsSettledOnlyWithTheReadingThatWentOut()
     assertEqual(stillQueued({ explicit = true }), true, "nor a Push of it")
 end
 
+local function testACaptureThatCouldNotReadTheFileIsStillThatPush()
+    local queue = {}
+    Pending.record(queue, { document = "d1", progress = "p40", percentage = 0.4, content_digest = "aa",
+        captured_at = 1000, queued_at = 1000, explicit = true })
+    local sent = {}
+    for key, value in pairs(queue.d1) do sent[key] = value end
+    Pending.record(queue, { document = "d1", progress = "p40", percentage = 0.4, captured_at = 500, queued_at = 1001 })
+    assertEqual(queue.d1.explicit, true, "it stays the reader's own Push")
+    assertEqual(queue.d1.captured_at, 1000, "with the Push's time")
+    assertEqual(queue.d1.content_digest, "aa", "and the file it was read in")
+    Pending.settle(queue, "d1", sent)
+    assertEqual(queue.d1, nil, "and is not sent a second time")
+end
+
+testACaptureThatCouldNotReadTheFileIsStillThatPush()
 testMovedMeansAwayFromWhereTheBookOpened()
 testARecaptureIsSettledOnlyWithTheReadingThatWentOut()
 testReadingOnAfterAPushDatedAheadWins()

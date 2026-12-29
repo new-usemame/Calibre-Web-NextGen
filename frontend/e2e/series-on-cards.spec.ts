@@ -1,6 +1,9 @@
 import { test, expect, Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
+// The next page of books may still be loading when a test ends.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }));
+
 /*
  * Fork issue #657 (also #673, and #855's follow-up) — the new UI dropped the
  * series name/number that the classic view showed under each book cover. Users

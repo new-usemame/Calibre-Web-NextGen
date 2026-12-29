@@ -21,20 +21,21 @@ const stored = (page: Page) => page.evaluate(() => ({
   order: JSON.parse(document.querySelector<HTMLInputElement>('[name=metadata_provider_hierarchy]')!.value) as string[],
   enabled: JSON.parse(document.querySelector<HTMLInputElement>('[name=metadata_providers_enabled]')!.value) as Record<string, boolean>,
 }));
+const ids = (page: Page) => page.locator('.metadata-provider-item')
+  .evaluateAll((items) => items.map((item) => (item as HTMLElement).dataset.providerId!));
 const names = (page: Page) => page.locator('.metadata-provider-item label').allInnerTexts()
   .then((texts) => texts.map((text) => text.trim()));
 
 test('unticking a provider keeps its place', async ({ page }) => {
   await open(page);
   const before = await names(page);
-  const order = (await stored(page)).order;
   const box = page.getByRole('checkbox', { name: 'Google Books' });
   await box.setChecked(true);
   await box.uncheck();
   expect(await names(page)).toEqual(before);
   await expect(page.locator('[data-provider-id=google]')).toHaveClass(/metadata-provider-off/);
   expect((await stored(page)).enabled.google).toBe(false);
-  expect((await stored(page)).order).toEqual(order);
+  expect((await stored(page)).order).toEqual(await ids(page));
   await box.check();
   expect((await stored(page)).enabled.google).toBe(true);
 });
@@ -50,6 +51,16 @@ test('a provider nobody chose stays undecided until it is ticked', async ({ page
   const chosen = await stored(page);
   expect(chosen.enabled['e2e-new']).toBe(true);
   expect(chosen.order).toContain('e2e-new');
+});
+
+test('changing the list settles the providers it shows as off', async ({ page }) => {
+  await open(page);
+  const start = await names(page);
+  await page.getByRole('button', { name: `Move ${start[0]}` }).press('ArrowDown');
+  const { enabled, order } = await stored(page);
+  // Left undecided, they stayed on offer in manual searches (#1695).
+  expect(enabled['e2e-new']).toBe(false);
+  expect(order).toEqual(await ids(page));
 });
 
 test('a provider moves by its handle and by the arrow keys', async ({ page }) => {

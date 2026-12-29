@@ -41,9 +41,30 @@ class Kobo(Metadata):
     __name__ = "Kobo"
     __id__ = "kobo"
     FILLS_SERIES = True  # returns series and position (see metadata_helper)
+    SUPPORTS_ISBN_QUERY = True  # an "isbn:<isbn>" search redirects to the edition
+    USES_BOOK_LANGUAGE = True  # auto-fetch picks the store from the book's language
 
     DESCRIPTION = "Kobo Books"
     META_URL = "https://www.kobo.com/"
+
+    # Kobo serves each language from its own storefront path. Unknown
+    # languages fall back to the US English store.
+    STORES = {
+        "en": ("us", "en"),
+        "ja": ("jp", "ja"),
+        "fr": ("ca", "fr"),
+        "de": ("de", "de"),
+        "es": ("es", "es"),
+        "it": ("it", "it"),
+        "nl": ("nl", "nl"),
+        "pt": ("br", "pt"),
+    }
+    DEFAULT_STORE = ("us", "en")
+    LANGUAGE_ALIASES = {
+        "eng": "en", "jpn": "ja", "fra": "fr", "fre": "fr",
+        "deu": "de", "ger": "de", "spa": "es", "ita": "it",
+        "nld": "nl", "dut": "nl", "por": "pt",
+    }
 
     # Centralized selectors and patterns for maintainability
     SERIES_DT_TESTID = "series-product-type-and-number"
@@ -144,6 +165,10 @@ class Kobo(Metadata):
         if not self.active:
             return []
 
+        isbn = self.isbn_lookup(query)
+        if isbn:
+            query = self._validate_isbn(isbn) or isbn
+
         headers = self._headers_for_locale(locale)
         headers = self._apply_cookies(headers)
 
@@ -182,9 +207,13 @@ class Kobo(Metadata):
         next_data = self._get_next_data_json(soup)
         # Harvest search-level series hints for fallback (e.g., 'Book 6 -')
         search_series_map = self._extract_search_series_map(soup, next_data)
-        
 
-        links = self._extract_result_links(soup)
+        final_url = str(getattr(r, "url", "") or "")
+        if isbn and "/ebook/" in final_url:
+            # Kobo sends an ISBN search straight to the matching edition.
+            links = [final_url]
+        else:
+            links = self._extract_result_links(soup)
         links = links[: self.SEARCH_MAX]
 
         results: List[Tuple[MetaRecord, int]] = []
@@ -223,10 +252,22 @@ class Kobo(Metadata):
         results.sort(key=lambda x: x[1])
         return [x[0] for x in results]
 
+    @classmethod
+    def _language_code(cls, locale: Any) -> str:
+        """Normalize a locale/language (str, Babel Locale, ISO-639-2) to ISO-639-1."""
+        if not locale:
+            return ""
+        code = getattr(locale, "language", None) or str(locale)
+        code = str(code).strip().lower().replace("_", "-").split("-", 1)[0]
+        return cls.LANGUAGE_ALIASES.get(code, code)
+
+    @classmethod
+    def _store_for_locale(cls, locale: Any) -> Tuple[str, str]:
+        """Return the Kobo storefront (country, language) for a locale/language."""
+        return cls.STORES.get(cls._language_code(locale), cls.DEFAULT_STORE)
+
     def _build_search_url(self, query: str, lang: str) -> str:
-        lang = str(lang or "en").lower()
-        country = "jp" if lang == "ja" else "us"
-        path_lang = "ja" if lang == "ja" else "en"
+        country, path_lang = self._store_for_locale(lang)
         return f"https://www.kobo.com/{country}/{path_lang}/search?query={self._query_param(query)}&fcmedia=Book"
 
     def _build_fallback_url(self, query: str) -> str:
@@ -241,11 +282,11 @@ class Kobo(Metadata):
 
     def _headers_for_locale(self, locale: str) -> Dict[str, str]:
         h = dict(self.headers)
-        loc = str(locale or "").lower()
-        if loc.startswith("ja"):
-            h["accept-language"] = "ja-JP,ja;q=0.9"
-        else:
+        country, path_lang = self._store_for_locale(locale)
+        if path_lang == "en":
             h["accept-language"] = "en-US,en;q=0.9"
+        else:
+            h["accept-language"] = f"{path_lang}-{country.upper()},{path_lang};q=0.9"
         return h
 
     def _get(self, url: str, headers: Optional[Dict[str, str]] = None, timeout: int = None, allow_redirects: bool = True) -> Any:
@@ -366,12 +407,30 @@ class Kobo(Metadata):
             pass
         return out
 
+    def _get_detail_page(self, url: str, locale: str) -> Any:
+        """The page to read an edition from.
+
+        The parsers know the English labels ("Book 3 -", "Release Date:"), and an
+        edition has the same slug in every store. So one found in another store is
+        read from the US one, and from its own when that doesn't sell it. Japanese
+        editions have always been read from the Japanese store.
+        """
+        slug = self._extract_kobo_id_from_url(url)
+        if slug and self._store_for_locale(locale)[1] not in ("en", "ja"):
+            try:
+                headers = self._apply_cookies(self._headers_for_locale("en"))
+                r = self._get(f"https://www.kobo.com/us/en/ebook/{slug}", headers=headers, timeout=10)
+                if r.status_code == 200 and self._extract_kobo_id_from_url(str(r.url)) == slug:
+                    return r
+            except Exception as ex:
+                log.debug("Kobo's US store has no page for %s: %s", slug, ex)
+        r = self._get(url, headers=self._apply_cookies(self._headers_for_locale(locale)), timeout=10)
+        r.raise_for_status()
+        return r
+
     def _fetch_detail(self, url: str, generic_cover: str, locale: str) -> Optional[MetaRecord]:
         # Data precedence: NEXT_DATA > hidden synopsis > DOM > meta/LD-JSON
-        headers = self._headers_for_locale(locale)
-        headers = self._apply_cookies(headers)
-        r = self._get(url, headers=headers, timeout=10)
-        r.raise_for_status()
+        r = self._get_detail_page(url, locale)
         soup = BS(r.text, "lxml")
         next_data = self._get_next_data_json(soup)
 

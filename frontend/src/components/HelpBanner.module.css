@@ -135,18 +135,7 @@
 /* The arrow belongs to these words, so they wrap together. */
 .helpTarget { display: inline-flex; align-items: center; gap: var(--sp-1); }
 
-.supportText {
-  flex-wrap: nowrap;
-  gap: var(--sp-2);
-  white-space: nowrap;
-}
-
-.pitch {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+.pitch { min-width: 0; }
 
 .supportLink {
   display: inline-flex;
@@ -274,10 +263,7 @@
     padding-right: 42px;
   }
 
-  .supportText {
-    justify-content: flex-start;
-    flex: 1 1 auto;
-  }
+  .supportText { text-align: center; }
 }
 
 @media (prefers-reduced-motion: reduce) {

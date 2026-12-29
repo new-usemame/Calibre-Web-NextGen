@@ -62,7 +62,7 @@ def _kobo_statuses(tokens, *store_faults):
     patches = [
         patch.object(kobo_auth, "limiter", limiter),
         patch.object(kobo_auth, "get_auth_token", lambda: current["token"]),
-        patch.object(kobo_auth, "login_user", lambda _user: None),
+        patch.object(kobo_auth, "login_user", lambda _user, **_kw: None),
         patch.object(ub, "session", SimpleNamespace(
             query=lambda *_args: _TokenLookup(current["token"]))),
         patch.object(device_registry, "register_kobo_device_best_effort",

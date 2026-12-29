@@ -28,6 +28,8 @@ pytestmark = pytest.mark.unit
 ATOM = "{http://www.w3.org/2005/Atom}"
 PER_PAGE = 3
 TITLES = ["Book %02d" % n for n in range(1, 8)]  # 7 matches: pages of 3, 3, 1
+CSHARP_TITLES = ["C# Guide %02d" % n for n in range(1, 5)]
+CPP_TITLES = ["C++ Guide %02d" % n for n in range(1, 5)]
 
 
 @pytest.fixture
@@ -43,7 +45,7 @@ def world(monkeypatch):
     created = datetime.now(timezone.utc)
     # Insert out of title order so the order the feed pages in has to come
     # from the query's ORDER BY, not from row ids.
-    for book_id, title in enumerate(reversed(TITLES + ["Unrelated"]), 1):
+    for book_id, title in enumerate(reversed(TITLES + CSHARP_TITLES + CPP_TITLES + ["Unrelated"]), 1):
         book = db.Books(title, title, "Author", created, created, "1.0", created,
                         "uuid-2847-{}".format(book_id), 0, [], [])
         book.id = book_id
@@ -129,6 +131,41 @@ def test_previous_link_returns_to_the_page_before(world):
     assert titles_p2 == TITLES[3:6]
     titles_p1, _ = _page(world, links_p2["previous"])
     assert titles_p1 == TITLES[0:3]
+
+
+def test_path_search_pagination_preserves_encoded_hash(world):
+    titles_p1, links_p1 = _page(world, "/opds/search/C%23?lang=hu")
+    assert titles_p1 == CSHARP_TITLES[:3]
+
+    titles_p2, links_p2 = _page(world, links_p1["next"])
+    assert titles_p2 == CSHARP_TITLES[3:]
+    assert "lang=hu" in urlsplit(links_p1["next"]).query
+    assert "next" not in links_p2
+    for rel in ("first", "previous"):
+        assert _page(world, links_p2[rel])[0] == titles_p1
+
+
+@pytest.mark.parametrize("term", ["C%2B%2B", "C%2B%2B+Guide", "C%2B%2B%20Guide"])
+def test_path_search_pagination_keeps_plus_signs_and_spaces_apart(world, term):
+    titles_p1, links_p1 = _page(world, "/opds/search/" + term)
+    assert titles_p1 == CPP_TITLES[:3]
+
+    titles_p2, links_p2 = _page(world, links_p1["next"])
+    assert titles_p2 == CPP_TITLES[3:]
+    for rel in ("first", "previous"):
+        assert _page(world, links_p2[rel])[0] == titles_p1
+
+
+@pytest.mark.parametrize("term, expected", [
+    ("C%23", CSHARP_TITLES),
+    ("C%2B%2B", CPP_TITLES),
+    ("C%2B%2B+Guide", CPP_TITLES),
+])
+def test_self_link_returns_the_page_it_came_from(world, term, expected):
+    titles, links = _page(world, "/opds/search/%s?lang=hu&offset=3" % term)
+    assert titles == expected[3:]
+    assert _page(world, links["self"])[0] == titles
+    assert "lang=hu" in urlsplit(links["self"]).query
 
 
 def test_a_search_with_no_matches_is_an_empty_feed_without_paging(world):

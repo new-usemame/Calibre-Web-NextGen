@@ -1,0 +1,12 @@
+.card { display: flex; align-items: center; gap: var(--sp-2); max-width: 640px; margin: var(--sp-5) var(--sp-5) 0; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface-1); }
+.link { display: flex; flex: 1; align-items: center; gap: var(--sp-4); min-width: 0; padding: var(--sp-3) 0 var(--sp-3) var(--sp-4); color: var(--text); text-decoration: none; border-radius: var(--r-lg); }
+.link:hover strong { text-decoration: underline; }
+.link:focus-visible, .close:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: 2px; }
+.link > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.link strong { display: block; font-size: var(--fs-md); }
+.link strong + span { color: var(--text-muted); font-size: var(--fs-sm); }
+.covers { display: flex; flex: none; padding-left: 18px; }
+.covers img { width: 36px; height: 54px; margin-left: -18px; object-fit: cover; border: 1px solid var(--surface-1); border-radius: var(--r-sm); background: var(--surface-2); }
+.close { display: grid; flex: none; place-items: center; width: 44px; height: 44px; margin-right: var(--sp-1); color: var(--text-muted); background: none; border: 0; border-radius: var(--r-md); }
+.close:hover { color: var(--text); background: var(--surface-2); }
+@media (max-width: 640px) { .card { margin: var(--sp-4) var(--sp-3) 0; } }

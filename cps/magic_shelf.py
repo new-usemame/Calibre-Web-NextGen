@@ -89,13 +89,14 @@ _DATE_OPERATORS = (
 )
 _ABSOLUTE_DATE_OPERATORS = _DATE_OPERATORS[2:]
 _SELECT_OPERATORS = ('equal', 'not_equal')
+_OPTIONAL_SELECT_OPERATORS = _SELECT_OPERATORS + ('is_empty', 'is_not_empty')
 
 _NATIVE_RULE_FIELDS = (
     {'id': 'title', 'label': 'Title', 'type': 'string', 'description': 'The book title',
      'operators': _TEXT_OPERATORS, '_binding': (db.Books, 'title')},
     {'id': 'author', 'label': 'Author', 'type': 'string', 'description': 'Author name',
      'operators': _TEXT_OPERATORS, '_binding': (db.Authors, 'name')},
-    {'id': 'tag', 'label': 'Tag', 'type': 'string', 'description': 'Book tags/genres',
+    {'id': 'tag', 'label': 'Tag', 'type': 'string', 'description': 'Book tags/genres', 'multiple': True,
      'operators': _TEXT_OPERATORS, '_binding': (db.Tags, 'name')},
     {'id': 'series', 'label': 'Series', 'type': 'string', 'description': 'Series name',
      'operators': _TEXT_OPERATORS, '_binding': (db.Series, 'name')},
@@ -104,6 +105,9 @@ _NATIVE_RULE_FIELDS = (
     {'id': 'language', 'label': 'Language', 'type': 'string', 'input': 'select',
      'description': 'Book language', 'operators': _SELECT_OPERATORS,
      '_binding': (db.Languages, 'lang_code')},
+    {'id': 'format', 'label': 'Format', 'type': 'string', 'input': 'select',
+     'description': 'File formats the book has', 'operators': _OPTIONAL_SELECT_OPERATORS,
+     '_binding': (db.Data, 'format')},
     {'id': 'rating', 'label': 'Library rating', 'type': 'integer', 'input': 'select',
      'values': {value: value for value in range(1, 11)},
      'description': 'Calibre library rating (1-10)', 'operators': _NUMBER_OPERATORS,
@@ -160,7 +164,7 @@ _RULE_OPERATORS = (
 )
 
 
-def build_rule_schema(languages=None, custom_columns=None):
+def build_rule_schema(languages=None, custom_columns=None, formats=None):
     """Return the single rule-builder contract used by Classic and the SPA."""
     fields = []
     for definition in _NATIVE_RULE_FIELDS:
@@ -168,6 +172,8 @@ def build_rule_schema(languages=None, custom_columns=None):
         field['operators'] = list(field['operators'])
         if field['id'] == 'language':
             field['values'] = dict(languages or {})
+        elif field['id'] == 'format':
+            field['values'] = {name: name for name in formats or ()}
         fields.append(field)
 
     for column in custom_columns or []:
@@ -177,6 +183,8 @@ def build_rule_schema(languages=None, custom_columns=None):
             'label': column.get('label') or 'Custom column {}'.format(column['id']),
             'description': 'Custom column',
         }
+        if column.get('multiple'):
+            field['multiple'] = True
         if datatype == 'bool':
             field.update(type='integer', input='radio', values={1: 'Yes', 0: 'No'},
                          operators=list(_SELECT_OPERATORS))
@@ -216,7 +224,8 @@ def get_rule_custom_columns():
 
     result = []
     for column in columns:
-        entry = {'id': column.id, 'label': column.name, 'datatype': column.datatype}
+        entry = {'id': column.id, 'label': column.name, 'datatype': column.datatype,
+                 'multiple': bool(column.is_multiple)}
         if column.datatype == 'enumeration':
             try:
                 entry['enum_values'] = column.get_display_dict().get('enum_values', [])
@@ -224,6 +233,14 @@ def get_rule_custom_columns():
                 entry['enum_values'] = []
         result.append(entry)
     return result
+
+
+def get_rule_formats():
+    """Return the file formats books in this library have, as Calibre names them."""
+    from . import calibre_db
+
+    rows = calibre_db.session.query(db.Data.format).distinct().all()
+    return sorted({name.upper() for (name,) in rows if name})
 
 
 def build_rule_schema_for_locale(locale):
@@ -238,7 +255,7 @@ def build_rule_schema_for_locale(locale):
                 locale, language.lang_code)
         except Exception:
             language_map[language.lang_code] = language.lang_code
-    schema = build_rule_schema(language_map, get_rule_custom_columns())
+    schema = build_rule_schema(language_map, get_rule_custom_columns(), get_rule_formats())
     for field in schema['fields']:
         if field['id'] == 'read_status':
             field['values'] = {key: gettext(label) for key, label in field['values'].items()}
@@ -274,6 +291,72 @@ def normalize_magic_shelf_order(order_list, available_ids):
             seen.add(shelf_id)
 
     return normalized
+
+
+def _saved_order_settings(user):
+    """The user's ``view_settings['magic_shelves']``, or {} when unset or malformed."""
+    view_settings = getattr(user, 'view_settings', None)
+    settings = view_settings.get('magic_shelves') if isinstance(view_settings, dict) else None
+    return settings if isinstance(settings, dict) else {}
+
+
+def saved_order_mode(user):
+    """How this user orders smart shelves: one of ``MAGIC_SHELF_ORDER_MODES``."""
+    mode = _saved_order_settings(user).get('order_mode')
+    return (mode if isinstance(mode, str) and mode in MAGIC_SHELF_ORDER_MODES
+            else DEFAULT_MAGIC_SHELF_ORDER_MODE)
+
+
+def sort_for_viewer(shelves, viewer):
+    """Put ``shelves`` in the viewer's one saved smart-shelf order, in place.
+
+    Every list of smart shelves in the new UI goes through here (#2824, #3281).
+    Unusable saved settings mean A to Z, never a failed list.
+    """
+    try:
+        if saved_order_mode(viewer) in ('book_count_asc', 'book_count_desc'):
+            # The count modes sort on shelf.book_count, which the classic
+            # sidebar fills in before sorting; do the same.
+            for shelf in shelves:
+                shelf.book_count = cached_book_count_for_magic_shelf(viewer.id, shelf.id)
+        sort_magic_shelves_for_user(shelves, viewer)
+    except Exception as e:
+        log.warning("Failed to sort magic shelves for user %s: %s", viewer.id, e)
+        shelves.sort(key=lambda s: (s.name or "").casefold())
+
+
+def save_order(user, order=None):
+    """Set the user's own smart-shelf order. Does not commit.
+
+    ``order`` is a list of shelf ids (manual mode); None goes back to A to Z.
+    """
+    view_settings = user.view_settings if isinstance(user.view_settings, dict) else {}
+    settings = {'order_mode': DEFAULT_MAGIC_SHELF_ORDER_MODE}
+    if order is not None:
+        settings = {'order_mode': 'manual', 'order': list(order)}
+    # A new dict, so SQLAlchemy sees the JSON column change.
+    user.view_settings = {**view_settings, 'magic_shelves': settings}
+
+
+def forget_in_saved_orders(shelf_ids, session=None):
+    """Drop deleted shelves from every user's saved order. Does not commit.
+
+    SQLite hands a deleted shelf's id to the next one created, which would
+    otherwise turn up in the old shelf's place.
+    """
+    session = session if session is not None else ub.session
+    gone = {str(shelf_id) for shelf_id in shelf_ids}
+    if not gone:
+        return
+    for user in session.query(ub.User).all():
+        settings = _saved_order_settings(user)
+        order = settings.get('order')
+        if not isinstance(order, list):
+            continue
+        kept = [shelf_id for shelf_id in order if str(shelf_id) not in gone]
+        if len(kept) != len(order):
+            user.view_settings = {**user.view_settings,
+                                  'magic_shelves': {**settings, 'order': kept}}
 
 
 def sort_magic_shelves_for_user(shelves, user):
@@ -616,6 +699,7 @@ RELATIONSHIP_MAP = {
     'publisher': 'publishers',
     'rating': 'ratings',
     'language': 'languages',
+    'format': 'data',
     'comments': 'comments',  # For description field - requires join to Comments table
 }
 
@@ -985,6 +1069,37 @@ def build_query_from_rules(rules_json, user_id=None):
     return None
 
 
+def build_strict_query(rules, user_id=None):
+    """The filter for ``rules``, or None unless every one of them is usable.
+
+    ``build_query_from_rules`` skips rules it cannot compile. That is convenient
+    for a shelf, but dropping one bad branch can turn a narrow set into a broad
+    one, which is wrong for a Discover source and for what fills My Library.
+    """
+    if not isinstance(rules, dict):
+        return None
+    condition = rules.get("condition", "AND")
+    children = rules.get("rules")
+    if (not isinstance(condition, str) or condition.upper() not in {"AND", "OR"}
+            or not isinstance(children, list) or not children):
+        return None
+
+    filters = []
+    for child in children:
+        if not isinstance(child, dict):
+            return None
+        try:
+            predicate = (build_strict_query(child, user_id) if "condition" in child
+                         else build_filter_from_rule(child, user_id=user_id))
+        except Exception:
+            log.exception("Could not build a rule")
+            return None
+        if predicate is None:
+            return None
+        filters.append(predicate)
+    return and_(*filters) if condition.upper() == "AND" else or_(*filters)
+
+
 def rules_reference_read_status(rules_json):
     """Return True if any rule in the (possibly nested) rule set filters on
     read_status.
@@ -1014,7 +1129,7 @@ def rules_reference_read_status(rules_json):
 
 
 def get_book_ids_for_magic_shelf(shelf_id, sort_order=None, sort_param='stored', bypass_cache=False,
-                                 raise_on_error=False, sort_join=()):
+                                 raise_on_error=False, sort_join=(), browsing=False):
     """Return ordered book IDs for a magic shelf without loading book objects.
 
     raise_on_error=True re-raises a DB error instead of masking it as an empty
@@ -1031,8 +1146,12 @@ def get_book_ids_for_magic_shelf(shelf_id, sort_order=None, sort_param='stored',
         # membership, mode, content policy and rule data can change through
         # multiple writers, including external Calibre edits.
         query, magic_shelf = build_book_query_for_magic_shelf(
-            shelf_id, sort_order=sort_order, sort_join=sort_join
+            shelf_id, sort_order=sort_order, sort_join=sort_join, browsing=browsing
         )
+        if browsing and magic_shelf is not None and shows_whole_library(magic_shelf, current_user):
+            # The cache is what the Kobo sync compares against. Books outside
+            # the reader's library must not get into it.
+            bypass_cache = True
         if query is None:
             return [], 0
 
@@ -1106,7 +1225,8 @@ def get_book_ids_for_magic_shelf(shelf_id, sort_order=None, sort_param='stored',
         return [], 0
 
 
-def build_book_query_for_magic_shelf(shelf_id, sort_order=None, extra_filter=None, sort_join=()):
+def build_book_query_for_magic_shelf(shelf_id, sort_order=None, extra_filter=None, sort_join=(),
+                                     browsing=False):
     """Build a Books query for a magic shelf.
 
     Returns:
@@ -1136,9 +1256,12 @@ def build_book_query_for_magic_shelf(shelf_id, sort_order=None, extra_filter=Non
     # progress-driven shelf purely by the per-user language browse filter.
     # When the rule set references read_status, bypass ONLY the language clause
     # (return_all_languages=True); archived / hidden / tags / restricted stay.
-    bypass_language = rules_reference_read_status(rules)
+    bypass_language = (ignores_language_filter(magic_shelf, current_user) if browsing
+                       else rules_reference_read_status(rules))
     query = cdb.session.query(db.Books).filter(query_filter).filter(
-        cdb.common_filters(return_all_languages=bypass_language, extra_filter=extra_filter)
+        cdb.common_filters(
+            return_all_languages=bypass_language, extra_filter=extra_filter,
+            allow_show_global=browsing and shows_whole_library(magic_shelf, current_user))
     )
     if sort_join:
         query = query.outerjoin(*sort_join)
@@ -1161,7 +1284,7 @@ def build_book_query_for_magic_shelf(shelf_id, sort_order=None, extra_filter=Non
     return query, magic_shelf
 
 def get_books_for_magic_shelf(shelf_id, page=1, page_size=None, sort_order=None, sort_param='stored', bypass_cache=False,
-                              raise_on_error=False, sort_join=()):
+                              raise_on_error=False, sort_join=(), browsing=False):
     """
     Takes a MagicShelf ID and returns a paginated list of book objects that match its rules.
 
@@ -1188,6 +1311,7 @@ def get_books_for_magic_shelf(shelf_id, page=1, page_size=None, sort_order=None,
             bypass_cache=bypass_cache,
             raise_on_error=raise_on_error,
             sort_join=sort_join,
+            browsing=browsing,
         )
         
         # Apply pagination to the list of IDs we just fetched
@@ -1231,6 +1355,31 @@ _book_count_cache_lock = threading.Lock()
 # library changed is not stored over the forget.
 _book_count_generation = 0
 _library_signature = None
+
+
+def shows_whole_library(shelf, viewer):
+    """Whether ``viewer`` browses ``shelf`` past the edge of their own library.
+
+    Someone shares a shelf to show what is on it, not the part the other reader
+    already has (#2719). It grants nothing new: only readers who may browse the
+    global library get it, and their content rules still apply.
+
+    For browsing only. What a shelf sends to an e-reader stays within the
+    reader's own library. An account without one already sees every book.
+    """
+    return bool(shelf.is_public and not viewer.is_anonymous
+                and viewer.has_own_library and viewer.role_browse_global())
+
+
+def ignores_language_filter(shelf, viewer):
+    """#461: the language filter must not hide a book the reader is reading.
+
+    On someone else's shelf the reading is the owner's, so it is no reason to
+    show this reader a language their account leaves out.
+    """
+    if not rules_reference_read_status(shelf.rules):
+        return False
+    return is_magic_shelf_owner(shelf, viewer) or not shows_whole_library(shelf, viewer)
 
 
 def cached_book_count_for_magic_shelf(user_id, shelf_id, now=None):
@@ -1311,7 +1460,7 @@ def get_book_count_for_magic_shelf(shelf_id):
         int: Total count of matching books
     """
     try:
-        query, __ = build_book_query_for_magic_shelf(shelf_id)
+        query, __ = build_book_query_for_magic_shelf(shelf_id, browsing=True)
         if query is None:
             return 0
         return query.order_by(None).count()

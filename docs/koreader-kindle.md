@@ -4,8 +4,8 @@ With KOReader and the CWNG plugin, the e-reader opens on your CWNG library: the 
 of your books, ready to tap. A book downloads when you open it, and your place in it,
 whether you've finished it, and your highlights go back to CWNG by themselves.
 
-This page assumes KOReader is already installed on the e-reader. CWNG doesn't change
-anything on the e-reader's own software.
+This page assumes KOReader is already installed on the e-reader, version 2025.04 or newer.
+CWNG doesn't change anything on the e-reader's own software.
 
 ## What you'll see
 
@@ -18,6 +18,8 @@ anything on the e-reader's own software.
 - **Hold a cover** to mark the book Reading, On hold or Finished, or to see its details.
 - **The menu** (☰, top left): **Sync now**, **Show only downloaded books**, **Browse
   files**, and **KOReader menu** for Wi-Fi, settings and everything else KOReader does.
+- **The X** (top right) closes the library and leaves you in KOReader's own file browser,
+  or in the start screen of another plugin you use.
 
 ## Connect the e-reader (once)
 
@@ -88,9 +90,9 @@ send to the e-reader appear too, even if they aren't on those shelves.
   highlights are sent to CWNG. There's nothing to press.
 - **Open a book** and it picks up where you left off on another device or in the web
   reader.
-- **Highlights and notes made in CWNG's web reader or on another KOReader e-reader**
-  appear in the book when you open it, and the ones you make here appear in the web
-  reader. Delete one here and it stays deleted.
+- **Highlights and notes** you make here appear in CWNG's web reader, together with the
+  ones from your other devices. This e-reader only shows its own. Delete one here and
+  it stays deleted.
 - **No Wi-Fi?** Nothing is lost. It's sent the next time the e-reader is online. The
   plugin doesn't turn Wi-Fi on for this unless you choose **Turn on Wi-Fi to send my
   place**. That helps on e-readers that switch Wi-Fi off while you read, such as
@@ -114,6 +116,9 @@ the book first under **Recent**.
 - Prefer KOReader's own file browser? Use ☰ ▸ **Browse files**; the ⌂ button brings the
   library back. To always start in the file browser, turn off **Tools ▸ CWNG library ▸
   Advanced ▸ Start on the library home**.
+- New books are added quietly in the background. To see how far that is, turn on
+  **Tools ▸ CWNG library ▸ Advanced ▸ Show progress of automatic library syncs**.
+  **Sync now** always shows it.
 
 ## Matching sideloaded books by filename
 

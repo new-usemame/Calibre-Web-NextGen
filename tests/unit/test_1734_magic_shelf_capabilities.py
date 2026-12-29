@@ -17,6 +17,7 @@ def _shelf(**overrides):
         icon="🪄",
         is_public=1,
         is_system=False,
+        default_sort=None,
         user_id=41,
         kobo_sync=False,
         rules={"condition": "AND", "rules": []},
@@ -63,6 +64,9 @@ class _RouteQuery:
 
     def first(self):
         return None
+
+    def all(self):
+        return []
 
     def delete(self):
         self.session.deleted_query_entities.append(self.entity)

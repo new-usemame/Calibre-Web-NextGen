@@ -24,7 +24,7 @@ import tempfile
 from types import SimpleNamespace
 
 from flask import Blueprint, current_app, flash, redirect, url_for, abort, request, make_response, send_from_directory, g, Response, jsonify
-from markupsafe import Markup
+from markupsafe import Markup, escape
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from .cw_login import current_user
 from flask_babel import gettext as _, lazy_gettext as N_
@@ -46,7 +46,7 @@ from .embed_helper import get_calibre_binarypath
 from .gdriveutils import is_gdrive_ready, gdrive_support
 from .render_template import render_title_template, get_sidebar_config, get_custom_column_visibility_options
 from .custom_column_visibility import load_browsable_columns, save_cc_visibility
-from .services import file_lock, page_counts
+from .services import file_lock, page_counts, sign_ins
 from .services.worker import WorkerThread
 from .services.opds_filename import validate_template as validate_opds_filename_template
 from .services.mail_filename import validate_mail_filename_template
@@ -66,7 +66,7 @@ from .services import cover_flag_repair
 from .services.calibre_db_lock import metadata_db_write_lock
 from .services.sidebar_links import validate_links_text
 from .services.support_policy import validate_support_settings
-from .usermanagement import user_login_required
+from .usermanagement import keep_admin_signed_in_locally, user_login_required
 from .ui_themes import config_theme_code
 from .ui_font_preferences import seed_new_user_ui_font_defaults, validate_default_font_updates
 from .cw_babel import (get_available_locale,
@@ -198,6 +198,7 @@ def before_request():
     g.constants = constants
     g.google_site_verification = os.getenv('GOOGLE_SITE_VERIFICATION', '')
     g.allow_registration = config.config_public_reg
+    g.hide_own_ratings = config.config_hide_own_ratings
     g.allow_anonymous = config.config_anonbrowse
     g.allow_upload = config.config_uploading
     # Fork #319 SethMilliken: per-user hide-books gate. Exposed via g so
@@ -317,20 +318,24 @@ def trigger_hardcover_auto_fetch():
         return json.dumps(show_text), 500
 
 
+def pending_hardcover_matches():
+    """The uncertain matches that still need somebody's choice, newest first."""
+    pending = ub.session.query(ub.HardcoverMatchQueue).filter(
+        ub.HardcoverMatchQueue.reviewed == 0
+    ).order_by(ub.HardcoverMatchQueue.created_at.desc()).all()
+    # A book matched from its edit page keeps its queue row; showing its
+    # candidates again would only invite a second, conflicting choice.
+    already_matched = _books_with_hardcover_id({m.book_id for m in pending})
+    return [m for m in pending if m.book_id not in already_matched]
+
+
 @admi.route("/admin/hardcover/review-matches")
 @user_login_required
 @admin_required
 def hardcover_review_matches():
     """Display queue of Hardcover matches needing manual review"""
     try:
-        # Get pending matches from database
-        pending_matches = ub.session.query(ub.HardcoverMatchQueue).filter(
-            ub.HardcoverMatchQueue.reviewed == 0
-        ).order_by(ub.HardcoverMatchQueue.created_at.desc()).all()
-        # A book matched from its edit page keeps its queue row; showing its
-        # candidates again would only invite a second, conflicting choice.
-        already_matched = _books_with_hardcover_id({m.book_id for m in pending_matches})
-        pending_matches = [m for m in pending_matches if m.book_id not in already_matched]
+        pending_matches = pending_hardcover_matches()
         
         # Parse JSON data for each match
         matches_data = []
@@ -368,6 +373,43 @@ def hardcover_review_matches():
         return redirect(url_for('admin.admin'))
 
 
+def settle_hardcover_match(match, action, result_id=None):
+    """Note what somebody chose for one uncertain match. For "accept", the
+    candidate's identifiers go to the book first: a Hardcover ID replaces an old
+    one, and anything else, such as an ISBN, only fills a gap, because it can
+    belong to another edition than the file. Raises LookupError when the
+    candidate or the book is gone."""
+    if action == 'accept':
+        chosen = next((r for r in json.loads(match.hardcover_results) if str(r['id']) == str(result_id)), None)
+        if not chosen:
+            raise LookupError('Selected result not found')
+        book = calibre_db.session.query(db.Books).filter(db.Books.id == match.book_id).first()
+        if not book:
+            raise LookupError('Book not found')
+        try:
+            has = {i.type: i for i in calibre_db.session.query(db.Identifiers).filter(
+                db.Identifiers.book == match.book_id)}
+            for id_type, id_value in chosen.get('identifiers', {}).items():
+                id_value = str(id_value).strip() if id_value is not None else ""
+                if not id_type or not id_value:
+                    continue
+                if id_type not in has:
+                    calibre_db.session.add(db.Identifiers(id_value, id_type, match.book_id))
+                elif id_type.startswith('hardcover-'):
+                    has[id_type].val = id_value
+            calibre_db.session.commit()
+        except Exception:
+            calibre_db.session.rollback()
+            raise
+        match.selected_result_id = str(result_id)
+    match.reviewed = 1
+    match.review_action = action
+    match.reviewed_at = datetime.utcnow().isoformat()
+    match.reviewed_by = current_user.name
+    ub.session.commit()
+    log.info("User %s: Hardcover match for book %s: %s", current_user.name, match.book_id, action)
+
+
 @admi.route("/admin/hardcover/review-action", methods=["POST"])
 @user_login_required
 @admin_required
@@ -399,71 +441,16 @@ def hardcover_review_action():
             return json.dumps({'success': False, 'error': 'Match not found'}), 404
         
         if action == 'accept' and selected_result_id:
-            # Apply the selected Hardcover ID to the book
-            results = json.loads(match.hardcover_results)
-            selected_result = next((r for r in results if str(r['id']) == str(selected_result_id)), None)
-            
-            if not selected_result:
-                return json.dumps({'success': False, 'error': 'Selected result not found'}), 400
-            
-            # Get the book
-            book = calibre_db.session.query(db.Books).filter(
-                db.Books.id == match.book_id
-            ).first()
-            
-            if not book:
-                return json.dumps({'success': False, 'error': 'Book not found'}), 404
-            
-            # Add identifiers
             try:
-                identifiers_to_add = selected_result.get('identifiers', {})
-                for id_type, id_value in identifiers_to_add.items():
-                    id_value_str = str(id_value).strip() if id_value is not None else ""
-                    if not id_type or not id_value_str:
-                        continue
-                    # Check if identifier already exists
-                    existing = calibre_db.session.query(db.Identifiers).filter(
-                        db.Identifiers.book == match.book_id,
-                        db.Identifiers.type == id_type
-                    ).first()
-                    
-                    if existing:
-                        if existing.val != id_value_str:
-                            existing.val = id_value_str
-                    else:
-                        new_identifier = db.Identifiers(id_value_str, id_type, match.book_id)
-                        calibre_db.session.add(new_identifier)
-                
-                calibre_db.session.commit()
-                
-                # Mark as reviewed
-                match.reviewed = 1
-                match.selected_result_id = str(selected_result_id)
-                match.review_action = 'accept'
-                match.reviewed_at = datetime.utcnow().isoformat()
-                match.reviewed_by = current_user.name
-                ub.session.commit()
-                
-                log.info(f"User {current_user.name} accepted Hardcover match for book {match.book_id}")
-                return json.dumps({'success': True, 'message': _('Hardcover ID applied successfully')})
-                
-            except Exception as e:
-                calibre_db.session.rollback()
-                ub.session.rollback()
-                log.error(f"Error applying Hardcover ID: {e}")
-                return json.dumps({'success': False, 'error': str(e)}), 500
-        
+                settle_hardcover_match(match, action, selected_result_id)
+            except LookupError as gone:
+                return json.dumps({'success': False, 'error': str(gone)}), 404
+            return json.dumps({'success': True, 'message': _('Hardcover ID applied successfully')})
+
         elif action in ['reject', 'skip']:
-            # Mark as reviewed with appropriate action
-            match.reviewed = 1
-            match.review_action = action
-            match.reviewed_at = datetime.utcnow().isoformat()
-            match.reviewed_by = current_user.name
-            ub.session.commit()
-            
-            log.info(f"User {current_user.name} {action}ed Hardcover match for book {match.book_id}")
+            settle_hardcover_match(match, action)
             return json.dumps({'success': True, 'message': _('Match %(action)s', action=action)})
-        
+
         else:
             return json.dumps({'success': False, 'error': 'Invalid action'}), 400
             
@@ -577,6 +564,43 @@ def _hardcover_match_statuses():
     return statuses
 
 
+def books_missing_on_hardcover(status_filter='all', page=1, limit=None):
+    """One page of the books without a Hardcover ID, and how many there are of each kind."""
+    limit = limit or HARDCOVER_MISSING_PAGE_LIMIT
+    missing_ids = _book_ids_without_hardcover_id()
+    queue_statuses = _hardcover_match_statuses()
+    status_of = {book_id: queue_statuses.get(book_id, 'unmatched') for book_id in missing_ids}
+    counts = {status: 0 for status in HARDCOVER_MISSING_STATUSES}
+    for status in status_of.values():
+        counts[status] += 1
+
+    selected = [book_id for book_id, status in status_of.items()
+                if status_filter == 'all' or status == status_filter]
+    # Sort lightweight rows across both databases, then load only this
+    # page's Books and authors. Keep IN clauses below SQLite's bind limit.
+    sort_rows = []
+    for chunk in _chunks(selected):
+        sort_rows.extend(calibre_db.session.query(
+            db.Books.id, db.Books.sort, db.Books.title,
+        ).filter(db.Books.id.in_(chunk)).all())
+    sort_rows.sort(key=lambda row: ((row.sort or row.title or '').lower(), row.id))
+    pages = max(1, (len(sort_rows) + limit - 1) // limit)
+    page_number = min(pages, max(1, page))
+    start = (page_number - 1) * limit
+    page_ids = [row.id for row in sort_rows[start:start + limit]]
+    books_by_id = {book.id: book for book in calibre_db.session.query(db.Books).options(
+        selectinload(db.Books.authors),
+    ).filter(db.Books.id.in_(page_ids)).all()} if page_ids else {}
+    rows = [{
+        'id': book.id,
+        'title': book.title,
+        'authors': ', '.join(author.name for author in book.authors),
+        'status': status_of[book.id],
+    } for book in (books_by_id[book_id] for book_id in page_ids if book_id in books_by_id)]
+    return {"rows": rows, "total": len(missing_ids), "shown_of": len(selected), "counts": counts,
+            "page_number": page_number, "pages": pages}
+
+
 @admi.route("/admin/hardcover/missing")
 @user_login_required
 @admin_required
@@ -586,49 +610,14 @@ def hardcover_missing_ids():
     if status_filter not in HARDCOVER_MISSING_STATUSES:
         status_filter = 'all'
     try:
-        missing_ids = _book_ids_without_hardcover_id()
-        queue_statuses = _hardcover_match_statuses()
-        status_of = {book_id: queue_statuses.get(book_id, 'unmatched') for book_id in missing_ids}
-        counts = {status: 0 for status in HARDCOVER_MISSING_STATUSES}
-        for status in status_of.values():
-            counts[status] += 1
-
-        selected = [book_id for book_id, status in status_of.items()
-                    if status_filter == 'all' or status == status_filter]
-        # Sort lightweight rows across both databases, then load only this
-        # page's Books and authors. Keep IN clauses below SQLite's bind limit.
-        sort_rows = []
-        for chunk in _chunks(selected):
-            sort_rows.extend(calibre_db.session.query(
-                db.Books.id, db.Books.sort, db.Books.title,
-            ).filter(db.Books.id.in_(chunk)).all())
-        sort_rows.sort(key=lambda row: ((row.sort or row.title or '').lower(), row.id))
-        pages = max(1, (len(sort_rows) + HARDCOVER_MISSING_PAGE_LIMIT - 1) // HARDCOVER_MISSING_PAGE_LIMIT)
-        page_number = min(pages, max(1, request.args.get('page', 1, type=int)))
-        start = (page_number - 1) * HARDCOVER_MISSING_PAGE_LIMIT
-        page_ids = [row.id for row in sort_rows[start:start + HARDCOVER_MISSING_PAGE_LIMIT]]
-        books_by_id = {book.id: book for book in calibre_db.session.query(db.Books).options(
-            selectinload(db.Books.authors),
-        ).filter(db.Books.id.in_(page_ids)).all()} if page_ids else {}
-        rows = [{
-            'id': book.id,
-            'title': book.title,
-            'authors': ', '.join(author.name for author in book.authors),
-            'status': status_of[book.id],
-        } for book in (books_by_id[book_id] for book_id in page_ids if book_id in books_by_id)]
-
+        found = books_missing_on_hardcover(status_filter, request.args.get('page', 1, type=int))
         return render_title_template(
             "hardcover_missing_ids.html",
             title=_("Books without a Hardcover ID"),
             page="hardcover-missing",
-            rows=rows,
-            total=len(missing_ids),
-            shown_of=len(selected),
-            counts=counts,
+            **found,
             status_filter=status_filter,
             status_labels={'all': _('All'), **HARDCOVER_MISSING_STATUSES},
-            page_number=page_number,
-            pages=pages,
             sync_enabled=config.hardcover_sync_enabled(),
             token_available=bool(config.resolved_hardcover_token()),
         )
@@ -666,23 +655,27 @@ def hardcover_rematch():
     return redirect(url_for('admin.hardcover_missing_ids', status=request.form.get('status', 'all')))
 
 
+def allow_hardcover_retry(book_id):
+    updated = ub.session.query(ub.HardcoverMatchQueue).filter(
+        ub.HardcoverMatchQueue.book_id == book_id,
+        ub.HardcoverMatchQueue.reviewed == 1,
+        ub.HardcoverMatchQueue.review_action == 'reject',
+    ).update({
+        ub.HardcoverMatchQueue.review_action: 'retry',
+        ub.HardcoverMatchQueue.reviewed_at: datetime.utcnow().isoformat(),
+        ub.HardcoverMatchQueue.reviewed_by: current_user.name,
+    }, synchronize_session=False)
+    ub.session.commit()
+    log.info(f"User {current_user.name} allowed Hardcover retry for book {book_id} ({updated} row(s))")
+
+
 @admi.route("/admin/hardcover/allow-retry/<int:book_id>", methods=["POST"])
 @user_login_required
 @admin_required
 def hardcover_allow_retry(book_id):
     """Lift a rejection so the next auto-fetch searches this book again."""
     try:
-        updated = ub.session.query(ub.HardcoverMatchQueue).filter(
-            ub.HardcoverMatchQueue.book_id == book_id,
-            ub.HardcoverMatchQueue.reviewed == 1,
-            ub.HardcoverMatchQueue.review_action == 'reject',
-        ).update({
-            ub.HardcoverMatchQueue.review_action: 'retry',
-            ub.HardcoverMatchQueue.reviewed_at: datetime.utcnow().isoformat(),
-            ub.HardcoverMatchQueue.reviewed_by: current_user.name,
-        }, synchronize_session=False)
-        ub.session.commit()
-        log.info(f"User {current_user.name} allowed Hardcover retry for book {book_id} ({updated} row(s))")
+        allow_hardcover_retry(book_id)
         flash(_('The next Hardcover auto-fetch will search this book again.'), category="success")
     except Exception as e:
         ub.session.rollback()
@@ -834,6 +827,7 @@ def admin():
     schedule_duration = format_timedelta(t, threshold=.99)
 
     return render_title_template("admin.html", allUser=all_user, config=config,
+                                 reproduce=_reproduce_for_page(),
                                  cwa_version=cwa_version, kepubify_version=kepubify_version,
                                  calibre_version=calibre_version,
                                  cwa_release_url=cwa_release_url,
@@ -966,40 +960,43 @@ def _view_configuration_draft(form):
     return draft
 
 
-@admi.route("/admin/viewconfig")
-@user_login_required
-@admin_required
-def view_configuration(opds_filename_template=None, opds_filename_error=None, draft_config=None):
-    read_column = calibre_db.session.query(db.CustomColumns) \
-        .filter(and_(db.CustomColumns.datatype == 'bool', db.CustomColumns.mark_for_delete == 0)).all()
-    restrict_columns = calibre_db.session.query(db.CustomColumns) \
-        .filter(db.CustomColumns.datatype.in_(RESTRICTION_DATATYPES)) \
-        .filter(db.CustomColumns.mark_for_delete == 0).all()
-    # Display-ignore policy hides reader fields, not the administrator's choices.
-    sortable_columns = load_eligible_columns() or []
+def custom_column_choices():
+    """The library's custom columns, by what the Display settings can use them for."""
+    def of_type(*datatypes):
+        return calibre_db.session.query(db.CustomColumns).filter(
+            db.CustomColumns.datatype.in_(datatypes), db.CustomColumns.mark_for_delete == 0).all()
+
     # Every browsable column with its stored hierarchy verdict, so the admin can
     # override the data-derived one. The verdict is a tri-state and is passed
     # through as a string for exactly that reason: "automatic" is a real answer
     # and collapsing it into a boolean would make it indistinguishable from
     # "flat", which is the opposite.
-    cc_modes = []
-    for column in (load_browsable_columns() or []):
-        verdict = cc_sidecar.hierarchy_verdict(column.id)
-        cc_modes.append({
-            'id': column.id,
-            'name': column.name,
-            'mode': ('hierarchical' if verdict.value is True
-                     else 'flat' if verdict.value is False
-                     else 'auto'),
-        })
+    modes = {True: "hierarchical", False: "flat"}
+    return {
+        "read": of_type("bool"),
+        "restrict": of_type(*RESTRICTION_DATATYPES),
+        "page_count": page_counts.whole_number_columns(calibre_db),
+        # Display-ignore policy hides reader fields, not the administrator's choices.
+        "sortable": load_eligible_columns() or [],
+        "hierarchy": [{"id": column.id, "name": column.name,
+                       "mode": modes.get(cc_sidecar.hierarchy_verdict(column.id).value, "auto")}
+                      for column in (load_browsable_columns() or [])],
+    }
+
+
+@admi.route("/admin/viewconfig")
+@user_login_required
+@admin_required
+def view_configuration(opds_filename_template=None, opds_filename_error=None, draft_config=None):
+    columns = custom_column_choices()
     languages = calibre_db.speaking_language()
     translations = get_available_locale()
     return render_title_template("config_view_edit.html", conf=draft_config or config,
                                  opds_filename_template=opds_filename_template,
-                                 opds_filename_error=opds_filename_error, readColumns=read_column,
-                                 pageCountColumns=page_counts.whole_number_columns(calibre_db),
-                                 restrictColumns=restrict_columns, sortableColumns=sortable_columns,
-                                 ccModes=cc_modes,
+                                 opds_filename_error=opds_filename_error, readColumns=columns["read"],
+                                 pageCountColumns=columns["page_count"],
+                                 restrictColumns=columns["restrict"], sortableColumns=columns["sortable"],
+                                 ccModes=columns["hierarchy"],
                                  restriction_is_bool=(restricted_column_datatype(
                                      (draft_config or config).config_restricted_column) == "bool"),
                                  languages=languages,
@@ -1335,7 +1332,7 @@ def update_table_settings():
     return ""
 
 
-def _save_cc_hierarchy_verdicts():
+def _save_cc_hierarchy_verdicts(form):
     """Write the per-column hierarchy modes submitted with the UI config.
 
     One field, ``cc_hierarchy_mode_<id>``, carrying one of ``auto`` /
@@ -1349,8 +1346,8 @@ def _save_cc_hierarchy_verdicts():
     form is also posted by partial clients, and a missing field means "not
     mentioned", not "clear it".
     """
-    saved, failed = 0, 0
-    for field, value in request.form.items():
+    failed = 0
+    for field, value in form.items():
         if not field.startswith("cc_hierarchy_mode_"):
             continue
         # The field NAME carries the id, so it is attacker-controlled form input
@@ -1371,29 +1368,58 @@ def _save_cc_hierarchy_verdicts():
             log.error("Ignoring unknown custom-column hierarchy mode %r for id %s",
                       value, column_id)
             continue
-        if cc_sidecar.set_hierarchy_verdict(column_id, verdict):
-            saved += 1
-        else:
+        if not cc_sidecar.set_hierarchy_verdict(column_id, verdict):
             failed += 1
-    if failed:
-        flash(_("Could not save the custom column hierarchy setting for {count} "
-                "column(s).").format(count=failed), category="error")
-    return saved
+    if not failed:
+        return []
+    return [_("Could not save the custom column hierarchy setting for {count} "
+              "column(s).").format(count=failed)]
+
+
+class SettingRefused(ValueError):
+    """A submitted setting can't be stored; the text says why, ``key`` which one."""
+
+    def __init__(self, message, key=None):
+        super().__init__(message)
+        self.key = key
 
 
 @admi.route("/admin/viewconfig", methods=["POST"])
 @user_login_required
 @admin_required
 def update_view_configuration():
-    to_save = request.form.to_dict()
+    try:
+        notes = save_view_configuration(request.form)
+    except SettingRefused as refused:
+        draft = _view_configuration_draft(request.form)
+        if refused.key == "config_opds_filename_template":
+            return view_configuration(opds_filename_template=request.form[refused.key],
+                                      opds_filename_error=str(refused), draft_config=draft)
+        flash(str(refused), category="error")
+        return view_configuration(draft_config=draft)
+    for note in notes:
+        flash(note, category="error")
+    flash(_("Calibre-Web NextGen configuration updated"), category="success")
+    before_request()
+
+    return view_configuration()
+
+
+def save_view_configuration(form):
+    """Store the fields of the classic Display page; the new UI saves through it too.
+
+    Everything is checked before anything changes, or ``SettingRefused`` is raised.
+    Returns what did not work although the settings are saved.
+    """
+    notes = []
+    to_save = form.to_dict()
 
     if "config_opds_filename_template" in to_save:
         try:
             validate_opds_filename_template(to_save["config_opds_filename_template"])
         except ValueError as error:
-            return view_configuration(opds_filename_template=to_save["config_opds_filename_template"],
-                                      opds_filename_error=_("Invalid OPDS filename template: %(error)s", error=str(error)),
-                                      draft_config=_view_configuration_draft(request.form))
+            raise SettingRefused(_("Invalid OPDS filename template: %(error)s", error=str(error)),
+                                 "config_opds_filename_template") from None
 
     # Validate a switch to Boolean restrictions before changing any settings:
     # these persisted fields are comma-separated literals, so silently changing
@@ -1404,64 +1430,60 @@ def update_view_configuration():
     if (restricted_column_datatype(selected_restriction_column) == "bool"
             and str(selected_restriction_column) != str(config.config_restricted_column)
             and not boolean_restrictions_compatible()):
-        flash(_("Cannot select this Boolean column until incompatible global and user restrictions are corrected or cleared."),
-              category="error")
-        return view_configuration(draft_config=_view_configuration_draft(request.form))
+        raise SettingRefused(_("Cannot select this Boolean column until incompatible global and user restrictions are corrected or cleared."))
+
+    for key in ("config_columns_to_ignore", "config_title_regex"):
+        if to_save.get(key, getattr(config, key, "")) != getattr(config, key, ""):
+            try:
+                re.compile(to_save[key])
+            except re.error as error:
+                raise SettingRefused(_("“%(text)s” is not a valid regular expression: %(error)s",
+                                       text=to_save[key], error=str(error)), key) from None
 
     # This settings card is optional on legacy/partial POST clients. Validate
     # its complete submitted value before mutating any other configuration.
-    support_settings_submitted = request.form.get("support_settings_present") == "1"
+    support_settings_submitted = form.get("support_settings_present") == "1"
     support_url = support_label = None
     if support_settings_submitted:
         try:
             support_url, support_label = validate_support_settings(
-                request.form.get("config_support_url", ""),
-                request.form.get("config_support_label", ""),
+                form.get("config_support_url", ""),
+                form.get("config_support_label", ""),
             )
         except ValueError:
-            flash(_("Support settings were not saved. Use an HTTP or HTTPS URL without credentials, with a URL up to 2048 characters and a label up to 80 characters."), category="error")
-            return view_configuration(draft_config=_view_configuration_draft(request.form))
+            raise SettingRefused(_("Support settings were not saved. Use an HTTP or HTTPS URL without credentials, with a URL up to 2048 characters and a label up to 80 characters.")) from None
 
     sidebar_links = None
-    if "config_sidebar_links" in request.form:
+    if "config_sidebar_links" in form:
         try:
-            sidebar_links = validate_links_text(request.form["config_sidebar_links"])
+            sidebar_links = validate_links_text(form["config_sidebar_links"])
         except ValueError:
-            flash(_("The sidebar links were not saved. Write each one as a name, a | and an address that starts with http://, https:// or /."), category="error")
-            return view_configuration(draft_config=_view_configuration_draft(request.form))
+            raise SettingRefused(_("The sidebar links were not saved. Write each one as a name, a | and an address that starts with http://, https:// or /.")) from None
 
     # Validate both presets before any other form fields mutate the config.
     # This keeps a stale/manual POST from partially applying unrelated settings.
     try:
         font_updates = validate_default_font_updates(to_save)
     except ValueError as ex:
-        message = (_("Invalid default body font option")
-                   if "body" in str(ex)
-                   else _("Invalid default display font option"))
-        flash(message, category="error")
-        return view_configuration(draft_config=_view_configuration_draft(request.form))
+        raise SettingRefused(_("Invalid default body font option") if "body" in str(ex)
+                             else _("Invalid default display font option")) from None
 
     if not check_valid_read_column(to_save.get("config_read_column", "0")):
-        flash(_("Invalid Read Column"), category="error")
-        log.debug("Invalid Read column")
-        return view_configuration(draft_config=_view_configuration_draft(request.form))
+        raise SettingRefused(_("Invalid Read Column"))
 
     page_count_column = to_save.get("config_page_count_column", "0")
     if not page_count_column.isdecimal() or not page_counts.is_choice(calibre_db, int(page_count_column)):
-        flash(_("Invalid page count column"), category="error")
-        return view_configuration(draft_config=_view_configuration_draft(request.form))
+        raise SettingRefused(_("Invalid page count column"))
 
     if not check_valid_restricted_column(to_save.get("config_restricted_column", "0")):
-        flash(_("Invalid Restricted Column"), category="error")
-        log.debug("Invalid Restricted Column")
-        return view_configuration(draft_config=_view_configuration_draft(request.form))
+        raise SettingRefused(_("Invalid Restricted Column"))
 
     _config_string(to_save, "config_calibre_web_title")
     _config_string(to_save, "config_columns_to_ignore")
     # Preserve valid choices across temporary hides and invalid ignore patterns.
     persist_configured_columns(
         config,
-        request.form.getlist("config_sortable_custom_columns"),
+        form.getlist("config_sortable_custom_columns"),
         load_eligible_columns(),
     )
     if _config_string(to_save, "config_title_regex"):
@@ -1479,13 +1501,16 @@ def update_view_configuration():
             log.info("Title-sort regex changed; recomputed sort for %s books", updated)
         except Exception as ex:
             log.error("Title-sort recompute failed: %s", ex)
-            flash(_("The title-sort rule was saved, but reordering the existing "
-                    "library failed — books may keep their previous order until "
-                    "you retry or edit them."), category="error")
+            notes.append(_("The title-sort rule was saved, but reordering the existing "
+                           "library failed — books may keep their previous order until "
+                           "you retry or edit them."))
 
     if "sort_settings_present" in to_save:
         _config_checkbox(to_save, "config_author_sort_as_written")
         _config_checkbox(to_save, "config_ignore_file_sort")
+
+    if "own_ratings_present" in to_save:
+        _config_checkbox(to_save, "config_hide_own_ratings")
 
     _config_int(to_save, "config_read_column")
     _config_int(to_save, "config_page_count_column")
@@ -1524,19 +1549,16 @@ def update_view_configuration():
         config.config_default_show |= constants.DETAIL_RANDOM
 
     if support_settings_submitted:
-        config.config_show_project_support = "config_show_project_support" in request.form
+        config.config_show_project_support = "config_show_project_support" in form
         config.config_support_url = support_url
         config.config_support_label = support_label
     if sidebar_links is not None:
         config.config_sidebar_links = sidebar_links
 
-    _save_cc_hierarchy_verdicts()
+    notes += _save_cc_hierarchy_verdicts(form)
     config.save()
-    flash(_("Calibre-Web NextGen configuration updated"), category="success")
     log.debug("Calibre-Web NextGen configuration updated")
-    before_request()
-
-    return view_configuration()
+    return notes
 
 
 @admi.route("/ajax/loaddialogtexts/<element_id>", methods=['POST'])
@@ -2442,6 +2464,32 @@ def _config_checkbox_int(to_save, x):
     return config.set_from_dictionary(to_save, x, lambda y: 1 if (y == "on") else 0, 0)
 
 
+def _cloudflare_access_error(to_save):
+    """Check the submitted Cloudflare Access fields. Return an error message, or None.
+
+    This only reads. A refused save does not roll back values already set on config,
+    so the fields are validated here before _config_string applies them.
+    """
+    team = strip_whitespaces(to_save.get("config_reverse_proxy_access_team_domain",
+                                         config.config_reverse_proxy_access_team_domain) or "")
+    aud = strip_whitespaces(to_save.get("config_reverse_proxy_access_aud",
+                                        config.config_reverse_proxy_access_aud) or "")
+    if bool(team) != bool(aud):
+        return _('Cloudflare Access verification needs both a team domain and an AUD tag')
+    # A wrong team domain would refuse every header login, so check it can serve
+    # signing keys before saving. Only when it changed, so other saves don't call out.
+    if team and team != (config.config_reverse_proxy_access_team_domain or ""):
+        from . import cloudflare_access
+        # Cloudflare serves the keys over http too, but its tokens name the https
+        # address as issuer, so an http team domain would pass here and refuse every login.
+        if not cloudflare_access.normalize_team_domain(team).lower().startswith("https://"):
+            return _('The Cloudflare Access team domain must start with https://')
+        problem = cloudflare_access.team_domain_problem(team)
+        if problem:
+            return _('Could not get signing keys from that Cloudflare Access team domain: %(error)s', error=problem)
+    return None
+
+
 def _config_string(to_save, x):
     return config.set_from_dictionary(to_save, x, lambda y: strip_whitespaces(y) if y else y)
 
@@ -2945,64 +2993,66 @@ def send_broadcast():
 @user_login_required
 @admin_required
 def edit_scheduledtasks():
-    content = config.get_scheduled_task_settings()
-    time_field = list()
-    duration_field = list()
-
-    for n in range(24):
-        time_field.append((n, format_time(datetime_time(hour=n), format="short", )))
-    for n in range(5, 65, 5):
-        t = timedelta(hours=n // 60, minutes=n % 60)
-        duration_field.append((n, format_timedelta(t, threshold=.97)))
-
+    start_times, durations = scheduled_task_choices()
     return render_title_template("schedule_edit.html",
-                                 config=content,
-                                 starttime=time_field,
-                                 duration=duration_field,
+                                 config=config.get_scheduled_task_settings(),
+                                 starttime=start_times,
+                                 duration=durations,
                                  title=_("Edit Scheduled Tasks Settings"))
+
+
+def scheduled_task_choices():
+    """(value, text) pairs for when the scheduled tasks start and how long they may run."""
+    start_times = [(n, format_time(datetime_time(hour=n), format="short")) for n in range(24)]
+    durations = [(n, format_timedelta(timedelta(minutes=n), threshold=.97)) for n in range(5, 65, 5)]
+    return start_times, durations
 
 
 @admi.route("/admin/scheduledtasks", methods=["POST"])
 @user_login_required
 @admin_required
 def update_scheduledtasks():
-    error = False
-    to_save = request.form.to_dict()
-    if 0 <= int(to_save.get("schedule_start_time")) <= 23:
-        _config_int(to_save, "schedule_start_time")
-    else:
-        flash(_("Invalid start time for task specified"), category="error")
-        error = True
-    if 0 < int(to_save.get("schedule_duration")) <= 60:
-        _config_int(to_save, "schedule_duration")
-    else:
-        flash(_("Invalid duration for task specified"), category="error")
-        error = True
+    problems = save_scheduled_tasks(request.form.to_dict())
+    for problem in problems:
+        flash(problem, category="error")
+    if not problems:
+        flash(_("Scheduled tasks settings updated"), category="success")
+    return edit_scheduledtasks()
+
+
+def save_scheduled_tasks(to_save):
+    """Store what a whole Scheduled tasks form sent and plan the tasks anew.
+
+    Returns what is wrong with it; then nothing is stored.
+    """
+    problems = []
+    if not 0 <= int(to_save.get("schedule_start_time")) <= 23:
+        problems.append(_("Invalid start time for task specified"))
+    if not 0 < int(to_save.get("schedule_duration")) <= 60:
+        problems.append(_("Invalid duration for task specified"))
+    if problems:
+        return problems
+    _config_int(to_save, "schedule_start_time")
+    _config_int(to_save, "schedule_duration")
     _config_checkbox(to_save, "schedule_generate_book_covers")
     _config_checkbox(to_save, "schedule_generate_series_covers")
     _config_checkbox(to_save, "schedule_metadata_backup")
     _config_checkbox(to_save, "schedule_reconnect")
-
-    if not error:
-        try:
-            config.save()
-            flash(_("Scheduled tasks settings updated"), category="success")
-
-            # Cancel any running tasks
-            schedule.end_scheduled_tasks()
-
-            # Re-register tasks with new settings
-            schedule.register_scheduled_tasks(config.schedule_reconnect)
-        except IntegrityError:
-            ub.session.rollback()
-            log.error("An unknown error occurred while saving scheduled tasks settings")
-            flash(_("Oops! An unknown error occurred. Please try again later."), category="error")
-        except OperationalError:
-            ub.session.rollback()
-            log.error("Settings DB is not Writeable")
-            flash(_("Settings DB is not Writeable"), category="error")
-
-    return edit_scheduledtasks()
+    try:
+        config.save()
+        # Cancel any running tasks
+        schedule.end_scheduled_tasks()
+        # Re-register tasks with new settings
+        schedule.register_scheduled_tasks(config.schedule_reconnect)
+    except IntegrityError:
+        ub.session.rollback()
+        log.error("An unknown error occurred while saving scheduled tasks settings")
+        return [_("Oops! An unknown error occurred. Please try again later.")]
+    except OperationalError:
+        ub.session.rollback()
+        log.error("Settings DB is not Writeable")
+        return [_("Settings DB is not Writeable")]
+    return []
 
 
 def _build_opds_context(user):
@@ -3212,6 +3262,34 @@ def download_support_pack():
     return debug_info.send_debug_sanitized()
 
 
+def _reproduce_for_page():
+    status = logger.reproduce_status()
+    if status["active"]:
+        # In the server's own time zone, not UTC.
+        ends = datetime.fromisoformat(status["ends_at_utc"]).astimezone()
+        status["ends_at_local"] = ends.strftime("%H:%M %Z")
+        status["seconds_left"] = max(0, int((ends - datetime.now(ends.tzinfo)).total_seconds()))
+    return status
+
+
+@admi.app_context_processor
+def reproduce_context():
+    """For the classic header's notice (#3429); called only for administrators."""
+    return {"reproduce_header": _reproduce_for_page}
+
+
+@admi.route("/admin/debug/reproduce", methods=["POST"])
+@user_login_required
+@admin_required
+def reproduce_mode():
+    """The classic Admin page's buttons for reproduce mode (#3429)."""
+    if request.form.get("action") == "stop":
+        logger.stop_reproduce()
+    elif not logger.start_reproduce():
+        flash(_("The log level is already DEBUG."), category="warning")
+    return redirect(url_for("admin.admin"))
+
+
 @admi.route("/get_update_status", methods=['GET'])
 @user_login_required
 @admin_required
@@ -3323,34 +3401,25 @@ def ldap_import_create_user(user, user_data):
         return 0, message
 
 
-@admi.route('/import_ldap_users', methods=["POST"])
-@user_login_required
-@admin_required
-def import_ldap_users():
-    showtext = {}
+def import_users_from_ldap():
+    """Create an account for every member of the configured LDAP group that has none yet.
+
+    Returns how many were created, and what went wrong or None."""
     try:
         new_users = services.ldap.get_group_members(config.config_ldap_group_name)
     except (services.ldap.LDAPException, TypeError, AttributeError, KeyError) as e:
         log.error_or_exception(e)
-        showtext['text'] = _(u'Error: %(ldaperror)s', ldaperror=e)
-        return json.dumps(showtext)
+        return 0, _(u'Error: %(ldaperror)s', ldaperror=e)
     if not new_users:
         log.debug('LDAP empty response')
-        showtext['text'] = _(u'Error: No user returned in response of LDAP server')
-        return json.dumps(showtext)
+        return 0, _(u'Error: No user returned in response of LDAP server')
 
-    imported = 0
+    imported, problem = 0, None
     for username in new_users:
-        if isinstance(username, bytes):
-            user = username.decode('utf-8')
-        else:
-            user = username
+        user = username.decode('utf-8') if isinstance(username, bytes) else username
         if '=' in user:
             # if member object field is empty take user object as filter
-            if config.config_ldap_member_user_object:
-                query_filter = config.config_ldap_member_user_object
-            else:
-                query_filter = config.config_ldap_user_object
+            query_filter = config.config_ldap_member_user_object or config.config_ldap_user_object
             try:
                 user_identifier = extract_user_identifier(user, query_filter)
             except Exception as ex:
@@ -3367,15 +3436,21 @@ def import_ldap_users():
         if user_data:
             user_count, message = ldap_import_create_user(user, user_data)
             if message:
-                showtext['text'] = message
+                problem = message
             else:
                 imported += user_count
         else:
             log.warning("LDAP User: %s Not Found", user)
-            showtext['text'] = _(u'At Least One LDAP User Not Found in Database')
-    if not showtext:
-        showtext['text'] = _(u'{} User Successfully Imported'.format(imported))
-    return json.dumps(showtext)
+            problem = _(u'At Least One LDAP User Not Found in Database')
+    return imported, problem
+
+
+@admi.route('/import_ldap_users', methods=["POST"])
+@user_login_required
+@admin_required
+def import_ldap_users():
+    imported, problem = import_users_from_ldap()
+    return json.dumps({'text': problem or _(u'{} User Successfully Imported'.format(imported))})
 
 
 @admi.route("/ajax/canceltask", methods=['POST'])
@@ -3417,7 +3492,6 @@ def _db_configuration_update_helper():
     db_change = False
     to_save = request.form.to_dict()
     gdrive_error = None
-    server_before = content_server.configuration_identity()
     if to_save.get("config_calibre_split") == "on" and content_server.setting("config_calibre_server_enabled"):
         return _db_configuration_result(_("Disable the Calibre content server before enabling split library mode."), gdrive_error)
 
@@ -3446,18 +3520,32 @@ def _db_configuration_update_helper():
             db_change = True
     except Exception as ex:
         return _db_configuration_result('{}'.format(ex), gdrive_error)
+    error = save_library_location(to_save, db_change, db_valid)
+    if error:
+        return _db_configuration_result(error, gdrive_error)
+    if not os.access(os.path.join(config.config_calibre_dir, "metadata.db"), os.W_OK):
+        flash(_("DB is not Writeable"), category="warning")
+    return _db_configuration_result(None, gdrive_error)
+
+
+def save_library_location(to_save, db_change, db_valid):
+    """Use the library at ``config_calibre_dir``, with its books beside it or in ``config_calibre_split_dir``.
+
+    ``db_change``: it is another library than the one in use, so everything people stored with
+    their books goes. Returns what is wrong, or None. After an error the caller reloads the config."""
+    server_before = content_server.configuration_identity()
     config.config_calibre_split = to_save.get('config_calibre_split', 0) == "on"
     if config.config_calibre_split:
         split_dir = to_save.get("config_calibre_split_dir") or ""
         if not split_dir or not os.path.exists(split_dir):
-            return _db_configuration_result(_("Books path not valid"), gdrive_error)
+            return _("Books path not valid")
         else:
             _config_string(to_save, "config_calibre_split_dir")
 
     if db_change or not db_valid or not config.db_configured \
       or config.config_calibre_dir != to_save["config_calibre_dir"]:
-        if not os.path.exists(metadata_db) or not to_save['config_calibre_dir']:
-            return _db_configuration_result(_('DB Location is not Valid, Please Enter Correct Path'), gdrive_error)
+        if not os.path.exists(os.path.join(to_save["config_calibre_dir"], "metadata.db")) or not to_save['config_calibre_dir']:
+            return _('DB Location is not Valid, Please Enter Correct Path')
         else:
             calibre_db.setup_db(to_save['config_calibre_dir'], ub.app_DB_path)
         config.store_calibre_uuid(calibre_db, db.Library_Id)
@@ -3482,13 +3570,11 @@ def _db_configuration_update_helper():
             config.config_page_count_column = 0
         _config_string(to_save, "config_calibre_dir")
         calibre_db.update_config(config)
-        if not os.access(os.path.join(config.config_calibre_dir, "metadata.db"), os.W_OK):
-            flash(_("DB is not Writeable"), category="warning")
     calibre_db.update_config(config)
     config.save()
     if content_server.configuration_identity() != server_before:
         content_server.start()
-    return _db_configuration_result(None, gdrive_error)
+    return None
 
 
 def _content_server_settings_error(to_save):
@@ -3535,15 +3621,29 @@ def _content_server_settings_error(to_save):
     return None
 
 
+class _ChangedSettings(dict):
+    """The settings a new UI page changed, written the way the classic form writes them.
+
+    The classic form sends everything it shows, so a checkbox missing from it was
+    cleared. Here a missing setting was not touched, whatever default is asked for.
+    """
+
+    def get(self, key, default=None):
+        return super().get(key)
+
+
 @content_server.configuration_update(on_busy=_library_busy_configuration_result)
-def _configuration_update_helper():
+def _configuration_update_helper(changes=None):
+    """Save the posted classic form, or only ``changes`` (cps/api/admin_server.py)."""
     reboot_required = False
     content_server_changed = False
-    to_save = request.form.to_dict()
+    whole_form = changes is None
+    to_save = request.form.to_dict() if whole_form else _ChangedSettings(changes)
     server_before = content_server.configuration_identity()
     if to_save.get("config_calibre_server_enabled") == "on" and content_server.setting("config_calibre_split"):
         return _configuration_result(_("Disable split library mode before enabling the Calibre content server."))
-    server_error = _content_server_settings_error(to_save)
+    checks_server = whole_form or "config_calibre_server_enabled" in to_save
+    server_error = _content_server_settings_error(to_save) if checks_server else None
     if server_error:
         return _configuration_result(server_error)
     prev_hardcover_sync = config.hardcover_sync_enabled()
@@ -3579,6 +3679,7 @@ def _configuration_update_helper():
                 to_save["config_cover_generator_default_preset"] = cover_generator.DEFAULT_PRESET
         _config_string(to_save, "config_cover_generator_default_preset")
         _config_checkbox_int(to_save, "config_cover_generator_auto_enabled")
+        _config_checkbox_int(to_save, "config_import_no_made_up_covers")
         # Reboot on config_anonbrowse with enabled ldap, as decoraters are changed in this case
         reboot_required |= (_config_checkbox_int(to_save, "config_anonbrowse")
                             and config.config_login_type == constants.LOGIN_LDAP)
@@ -3635,7 +3736,7 @@ def _configuration_update_helper():
             reboot_required |= _config_int(to_save, "config_login_type")
 
         # LDAP configurator
-        if config.config_login_type == constants.LOGIN_LDAP:
+        if whole_form and config.config_login_type == constants.LOGIN_LDAP:
             reboot, message = _configuration_ldap_helper(to_save)
             if message:
                 return message
@@ -3644,7 +3745,8 @@ def _configuration_update_helper():
         # Remote login configuration
         _config_checkbox(to_save, "config_remote_login")
         if not config.config_remote_login:
-            ub.session.query(ub.RemoteAuthToken).filter(ub.RemoteAuthToken.token_type == 0).delete()
+            from .services import browser_sign_in
+            browser_sign_in.drop_all()
 
         # Goodreads configuration
         _config_checkbox(to_save, "config_use_goodreads")
@@ -3672,6 +3774,14 @@ def _configuration_update_helper():
         _config_checkbox(to_save, "config_allow_reverse_proxy_header_login")
         _config_string(to_save, "config_reverse_proxy_login_header_name")
         _config_checkbox(to_save, "config_reverse_proxy_auto_create_users")
+        _config_checkbox(to_save, "config_reverse_proxy_header_for_devices")
+
+        # Validate the Cloudflare Access fields before applying them
+        access_error = _cloudflare_access_error(to_save)
+        if access_error:
+            return _configuration_result(access_error)
+        _config_string(to_save, "config_reverse_proxy_access_team_domain")
+        _config_string(to_save, "config_reverse_proxy_access_aud")
 
         # Validate reverse proxy configuration
         if config.config_reverse_proxy_auto_create_users and not config.config_allow_reverse_proxy_header_login:
@@ -3711,7 +3821,7 @@ def _configuration_update_helper():
 
         _config_string(to_save, "config_oauth_redirect_host")
 
-        if config.config_login_type == constants.LOGIN_OAUTH:
+        if whole_form and config.config_login_type == constants.LOGIN_OAUTH:
             reboot, message = _configuration_oauth_helper(to_save)
             if message:
                 return message
@@ -3735,7 +3845,9 @@ def _configuration_update_helper():
         _config_checkbox(to_save, "config_password_upper")
         _config_checkbox(to_save, "config_password_character")
         _config_checkbox(to_save, "config_password_special")
-        if 0 < int(to_save.get("config_password_min_length", "0")) < 41:
+        if not whole_form and "config_password_min_length" not in to_save:
+            pass
+        elif 0 < int(to_save.get("config_password_min_length", "0")) < 41:
             _config_int(to_save, "config_password_min_length")
         else:
             return _configuration_result(_('Password length has to be between 1 and 40'))
@@ -3773,11 +3885,15 @@ def _configuration_update_helper():
             content_server.start()
         else:
             content_server.stop()
+    kepub_note = None
     if queue_kepub_backfill:
-        from .tasks.kepub_backfill import enqueue_kepub_backfill
-        if not enqueue_kepub_backfill(current_user.name):
-            flash(_("KEPUB conversion was not queued. Check that the preference and Kepubify path are enabled."),
-                  category="warning")
+        from .tasks.kepub_backfill import enqueue_kepub_backfill, is_kepub_backfill_pending
+        if enqueue_kepub_backfill(current_user.name):
+            kepub_note = ("success", _("Converting the missing KEPUBs. You can follow it under Tasks."))
+        elif is_kepub_backfill_pending():
+            kepub_note = ("info", _("The missing KEPUBs are already being converted. You can follow it under Tasks."))
+        else:
+            kepub_note = ("warning", _("KEPUB conversion was not queued. Check that the preference and Kepubify path are enabled."))
     # Keep the retired cwa.db auto-fetch flag synchronized solely for safe
     # rollback. Runtime consumers use ConfigSQL.hardcover_sync_enabled().
     effective_hardcover_sync, _hardcover_sync_changed = \
@@ -3787,10 +3903,15 @@ def _configuration_update_helper():
             or hardcover_token_available != prev_hardcover_token_available):
         schedule.refresh_hardcover_auto_fetch()
     apply_https_runtime_config()
+    proxy_warning = None
+    if kept_from := keep_admin_signed_in_locally():
+        proxy_warning = _("Your proxy signs you in as “%(name)s”, who is not an admin, so this browser "
+                          "keeps its current sign-in. Sign out to switch.", name=escape(kept_from))  # shown as HTML
     if reboot_required:
         web_server.stop(True)
 
-    return _configuration_result(None, reboot_required, " ".join(filter(None, [unrar_warning, arch_warning])))
+    return _configuration_result(None, reboot_required, " ".join(filter(
+        None, [unrar_warning, arch_warning, proxy_warning])), kepub_note)
 
 
 @admi.route("/admin/config/clear_calibre_server_password", methods=['POST'])
@@ -3809,7 +3930,8 @@ def clear_calibre_server_password():
     return _configuration_result()
 
 
-def _configuration_result(error_flash=None, reboot=False, warning_flash=None):
+def _configuration_result(error_flash=None, reboot=False, warning_flash=None, note=None):
+    """The save's answer. ``note`` is one more ``(alert type, message)`` to show with it."""
     resp = {}
     if error_flash:
         log.error(error_flash)
@@ -3821,6 +3943,8 @@ def _configuration_result(error_flash=None, reboot=False, warning_flash=None):
         if warning_flash:
             log.warning(warning_flash)
             resp['result'].append({'type': "warning", 'message': warning_flash})
+        if note:
+            resp['result'].append({'type': note[0], 'message': note[1]})
     resp['reboot'] = reboot
     resp['config_upload'] = config.config_upload_formats
     resp['calibre_server_password_set'] = bool(content_server.setting("config_calibre_server_password_e"))
@@ -4183,6 +4307,7 @@ def _handle_edit_user(to_save, content, languages, translations, kobo_support):
             content.role &= ~constants.ROLE_ANONYMOUS
             if to_save.get("password", ""):
                 content.password = generate_password_hash(helper.valid_password(to_save.get("password", "")))
+                sign_ins.end_others(content.id)
         new_email = valid_email(to_save.get("email", content.email))
         if not new_email:
             raise Exception(_("Email can't be empty and has to be a valid Email"))

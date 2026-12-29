@@ -11,6 +11,7 @@ The handler is stateless — all DB writes happen in the dispatcher.
 from __future__ import annotations
 
 import logging
+import time
 from typing import Callable, Optional
 
 from ..annotation_colors import to_known_display_name
@@ -28,10 +29,21 @@ _SOURCE_TAGS = {
 }
 
 
+_CLIENT_KEPT_FOR = 300  # seconds
+_last_client = (None, 0.0, None)
+
+
 def _default_client_factory(token):
-    """Lazy import so unit tests don't need the full Hardcover service."""
+    """One client for a run of highlights: a new one first asks for the account's settings.
+
+    Lazy import so unit tests don't need the full Hardcover service."""
+    global _last_client
     from cps.services import hardcover as _hardcover
-    return _hardcover.HardcoverClient(token)
+    for_token, since, client = _last_client
+    if for_token != token or time.monotonic() - since > _CLIENT_KEPT_FOR:
+        client = _hardcover.HardcoverClient(token)
+        _last_client = (token, time.monotonic(), client)
+    return client
 
 
 def _default_config_getter():

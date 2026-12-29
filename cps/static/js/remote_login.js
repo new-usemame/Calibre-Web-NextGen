@@ -25,6 +25,10 @@
                 setTimeout(function () {
                     window.location.href = getPath() + '/';
                 }, 0);
+            } else if (response.status === 'error') {
+                // Declined, expired or already used: nothing more will come.
+                clearInterval(t);
+                alert(response.message);
             }
         })
         .fail(function (xhr) {

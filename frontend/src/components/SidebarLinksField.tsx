@@ -9,28 +9,21 @@ const MAX_LINKS = 20;
 
 interface Props {
   links: SidebarLink[];
-  /** The server refused the list. */
-  error: boolean;
   onChange: (links: SidebarLink[]) => void;
 }
 
 /** The admin's list of links shown in everyone's sidebar (#1785). */
-export function SidebarLinksField({ links, error, onChange }: Props) {
+export function SidebarLinksField({ links, onChange }: Props) {
   const t = useT();
   const list = useRef<HTMLUListElement>(null);
   const addButton = useRef<HTMLButtonElement>(null);
   const focusNew = useRef(false);
-  const errorText = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
     if (!focusNew.current) return;
     focusNew.current = false;
     list.current?.querySelector<HTMLInputElement>('li:last-child input')?.focus();
   }, [links.length]);
-
-  useEffect(() => {
-    if (error) errorText.current?.scrollIntoView({ block: 'center' });
-  }, [error]);
 
   const edit = (index: number, change: Partial<SidebarLink>) =>
     onChange(links.map((link, i) => (i === index ? { ...link, ...change } : link)));
@@ -51,8 +44,6 @@ export function SidebarLinksField({ links, error, onChange }: Props) {
                 <span>{t('Web address')}</span>
                 <input value={link.url} maxLength={2048} inputMode="url" autoCapitalize="none" spellCheck={false}
                   placeholder="https://shelfmark.example.com"
-                  aria-invalid={error || undefined}
-                  aria-describedby={error ? 'sidebar-links-error' : undefined}
                   onChange={(e) => edit(index, { url: e.target.value })} />
               </label>
               <button type="button" className={`${admin.deleteBtn} ${styles.remove}`}
@@ -66,11 +57,6 @@ export function SidebarLinksField({ links, error, onChange }: Props) {
             </li>
           ))}
         </ul>
-      )}
-      {error && (
-        <p ref={errorText} id="sidebar-links-error" className={admin.fieldError} role="alert">
-          {t('Each link needs an address that starts with http://, https:// or /.')}
-        </p>
       )}
       <button ref={addButton} type="button" className={styles.add} disabled={links.length >= MAX_LINKS}
         onClick={() => { focusNew.current = true; onChange([...links, { name: '', url: '' }]); }}>

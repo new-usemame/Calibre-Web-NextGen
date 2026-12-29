@@ -14,6 +14,10 @@ import { test, expect } from '@playwright/test';
 const LONG_SERIES =
   'The Extraordinarily Long Chronicles of the Seventh Kingdom Beyond the Mountains';
 
+// The page can still be asking for books when the test ends. Without this the
+// rewrite below fails on a request that was cut off, and the test with it.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }));
+
 test('#2051 a truncated series name keeps its position visible on the card', async ({ page }) => {
   // The catalog can issue more than one books request (grid pages, refetches),
   // so the book to rewrite is fixed by the first response and rewritten in

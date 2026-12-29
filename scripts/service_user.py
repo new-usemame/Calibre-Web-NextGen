@@ -106,6 +106,10 @@ def chown_to_service_user(
 
     Return True on success, including a recursive check that finds nothing to
     change. Return False with a log message if ownership work is skipped or fails.
+    Only root does any of it: another user can't give files away, and what it wrote is
+    already its own. That covers a container started with ``--user`` (#3212), and the
+    importer, which runs as the service account and asks after every book: a pointless
+    walk cost it 53 s a book on a large library (#3258).
     With skip_matching, a recursive walk changes only entries whose ownership differs.
 
     ``log`` takes the caller's own emitter — ``convert_library`` needs its
@@ -123,6 +127,9 @@ def chown_to_service_user(
             f"{path} as-is. This is expected outside the Docker image, where "
             f"the files already belong to the user running the app."
         )
+        return False
+
+    if os.geteuid() != 0:
         return False
 
     uid, gid = ids

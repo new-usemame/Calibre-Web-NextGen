@@ -1,10 +1,12 @@
-import { ListChecks, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useTasks, useCancelTask } from '../lib/queries';
 import { SpinnerCentered } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
 import { RecentImports } from '../components/RecentImports';
 import { useT } from '../lib/i18n';
 import { taskText } from '../lib/taskText';
+import { PageLayout } from '../components/PageLayout';
+import { PAGE_ICONS } from '../lib/pageIcons';
 import styles from './Tasks.module.css';
 
 export function Tasks() {
@@ -12,23 +14,18 @@ export function Tasks() {
   const cancel = useCancelTask();
   const t = useT();
 
-  if (isLoading) return <SpinnerCentered size={40} />;
+  const layout = { title: t('Tasks'), icon: PAGE_ICONS.tasks };
+  if (isLoading) return <PageLayout {...layout}><SpinnerCentered size={40} /></PageLayout>;
   if (error || !data) {
     return (
-      <main className={styles.container}>
+      <PageLayout {...layout}>
         <EmptyState message={error instanceof Error ? error.message : t('Could not load tasks.')} />
-      </main>
+      </PageLayout>
     );
   }
 
   return (
-    <main className={styles.container}>
-      <div className={styles.header}>
-        <ListChecks size={22} className={styles.headerIcon} />
-        <h1 className={styles.title}>{t('Tasks')}</h1>
-        <span className={styles.count}>{data.items.length}</span>
-      </div>
-
+    <PageLayout {...layout} count={data.items.length}>
       {data.items.length === 0 ? (
         <EmptyState message={t('No tasks running.')} />
       ) : (
@@ -69,6 +66,6 @@ export function Tasks() {
         </div>
       )}
       <RecentImports />
-    </main>
+    </PageLayout>
   );
 }

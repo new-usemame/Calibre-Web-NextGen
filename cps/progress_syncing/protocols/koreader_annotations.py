@@ -52,6 +52,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from ... import csrf, logger, ub
 from ...annotations import _commit_required
+from ...services import highlight_sharing
 from .kosync import (
     kosync,
     authenticate_user,
@@ -78,13 +79,19 @@ _DELETABLE_SOURCES = {"koreader", "textquote"}
 # ceiling after the user/book/source predicates take their own bind slots.
 _DELETE_ID_CHUNK_SIZE = 900
 
+# Between devices that share highlights, one device's delete reaches a
+# highlight whichever of them made it.
+_SHARED_SOURCES = {"koreader", "textquote", "crosspoint", "webreader", "kobo"}
+
 
 def _now():
     return datetime.now(timezone.utc)
 
 
-def _device_annotations_predicate(device):
-    """Ownership shared by pull and push, including pre-provenance rows.
+def _device_annotations_predicate(device, session):
+    """What a device may read and change: its own rows, and those it shares.
+
+    Ownership shared by pull and push, including pre-provenance rows.
 
     Both branches produce a boolean even for NULL provenance, so negating this
     predicate also finds legacy rows outside the device's original sources.
@@ -97,7 +104,57 @@ def _device_annotations_predicate(device):
         and_(ub.Annotation.origin_device_id.is_(None),
              ub.Annotation.source.isnot(None),
              ub.Annotation.source.in_(legacy_sources)),
+        highlight_sharing.shared_rows(device, session),
     )
+
+
+def _shared_annotations(annotation_ids, *, user, book, session, device):
+    """``(made_elsewhere, edited_elsewhere)`` among a sharing device's ids.
+
+    The first were made on another ticked device. The second were made here and
+    last edited or deleted on another ticked device.
+    """
+    origins = highlight_sharing.shared_origin_ids(device, session)
+    made, edited = set(), set()
+    if not origins:
+        return made, edited
+    ids = sorted(set(annotation_ids))
+    for start in range(0, len(ids), _DELETE_ID_CHUNK_SIZE):
+        for aid, origin, source, editor in session.query(
+                ub.Annotation.annotation_id, ub.Annotation.origin_device_id,
+                ub.Annotation.source, ub.Annotation.last_editor_device_id).filter(
+                ub.Annotation.user_id == user.id, ub.Annotation.book_id == book.id,
+                highlight_sharing.shared_rows(device, session),
+                ub.Annotation.annotation_id.in_(ids[start:start + _DELETE_ID_CHUNK_SIZE])):
+            if origin != device.id:
+                made.add(aid)
+            elif editor in origins - {device.id}:
+                edited.add(aid)
+    return made, edited
+
+
+def _payload_id(payload):
+    aid = payload.get("annotation_id") if isinstance(payload, dict) else None
+    return aid.strip() if isinstance(aid, str) else None
+
+
+def _shared_change(payload, *, made_elsewhere):
+    """The part of a sharing device's upload that is a change it made.
+
+    A highlight made elsewhere keeps the anchor and words of the device that
+    made it: only the note, the colour and a deletion are taken. One made here
+    and edited elsewhere is sent back whole on every sync, so its note and
+    colour count only when the device says it changed them since it last saw
+    the server's copy (``unchanged`` names the ones it did not).
+    """
+    if made_elsewhere:
+        return {k: v for k, v in payload.items()
+                if k in ("annotation_id", "note_text", "color", "hidden")}
+    same = payload.get("unchanged")
+    if not isinstance(same, list):
+        same = ["note_text", "color"]
+    return {k: v for k, v in payload.items()
+            if k not in ("note_text", "color") or k not in same}
 
 
 def _foreign_annotation_ids(annotation_ids, *, user, book, session, device):
@@ -107,7 +164,7 @@ def _foreign_annotation_ids(annotation_ids, *, user, book, session, device):
     ids = sorted(set(annotation_ids))
     query = session.query(ub.Annotation.annotation_id).filter(
         ub.Annotation.user_id == user.id, ub.Annotation.book_id == book.id,
-        ~_device_annotations_predicate(device),
+        ~_device_annotations_predicate(device, session),
     )
     foreign = set()
     for start in range(0, len(ids), _DELETE_ID_CHUNK_SIZE):
@@ -148,11 +205,23 @@ def build_pull_payload(user_id: int, book_id: int, session, *,
                            .filter(ub.Annotation.user_id == user_id,
                                    ub.Annotation.book_id == book_id,
                                    ub.Annotation.origin_device_id.isnot(None),
-                                   ub.Annotation.origin_device_id != device.id)
+                                   ub.Annotation.origin_device_id != device.id,
+                                   ~_device_annotations_predicate(device, session))
                            .order_by(ub.Annotation.id)]
-            query = query.filter(_device_annotations_predicate(device))
+            query = query.filter(_device_annotations_predicate(device, session))
     rows = query.order_by(ub.Annotation.id.asc()).all()
     annotations = [to_portable(r) for r in rows]
+    origins = highlight_sharing.shared_origin_ids(device, session)
+    for row, wire in zip(rows, annotations) if origins else ():
+        if row.origin_device_id == device.id:
+            # Tells the plugin to follow the server on a highlight made there.
+            wire["edited_elsewhere"] = row.last_editor_device_id in origins - {device.id}
+        elif row.origin_device_id is not None or row.source == "webreader":
+            wire["shared"] = True
+        else:
+            continue
+        # A removed note, said so: the plugin reads a missing one as no news.
+        wire["note_text"] = wire["note_text"] or ""
     if book is not None and book_format:
         _add_device_xpointers(rows, annotations, book, book_format)
     if book is not None and quotes:
@@ -229,19 +298,23 @@ def _add_device_xpointers(rows, annotations, book, book_format) -> None:
     words.
     """
     from ...annotations import _book_format_path, _cfi_source_path
+    from ...services.kobo_shared_placement import koreader_range
     from ...services.koreader_xpointer import derive_xpointers
 
     device_path = _book_format_path(book, book_format)
     if not device_path:
         return
     for row, wire in zip(rows, annotations):
-        if (row.hidden or not row.cfi_range or not row.highlighted_text
+        if (row.hidden or not row.highlighted_text
                 or wire.get("start_xpointer") or wire.get("end_xpointer")):
             continue
         try:
-            if _cfi_source_path(row, book) != device_path:
+            if row.cfi_range and _cfi_source_path(row, book) == device_path:
+                pair = derive_xpointers(device_path, row.cfi_range, row.highlighted_text)
+            elif wire.get("shared") and row.source == "kobo":
+                pair = koreader_range(row, book, device_path)
+            else:
                 continue
-            pair = derive_xpointers(device_path, row.cfi_range, row.highlighted_text)
         except Exception:  # pragma: no cover - a derived anchor is optional
             log.warning("KOReader pull: could not derive XPointers for %s",
                         row.annotation_id, exc_info=True)
@@ -261,7 +334,8 @@ def apply_push(annotations, *, user, book, session, commit,
     :func:`_apply_deletes`). Omission from ``annotations`` means nothing on its
     own — see the module docstring for why the server never infers a delete.
     An identified device cannot edit or hide another device's row, including
-    copies retained from an earlier pull. Its own and legacy rows retain the
+    copies retained from an earlier pull, unless both share their highlights
+    (``services/highlight_sharing``). Its own and legacy rows retain the
     pushing source's existing delete authority (``delete_source``).
 
     A pushed ``text_quote`` with no XPointer or KoboSpan is placed in
@@ -280,11 +354,9 @@ def apply_push(annotations, *, user, book, session, commit,
     device = (session.query(ub.Device).filter(
         ub.Device.user_id == user.id, ub.Device.id == origin_device_id,
     ).first() if origin_device_id is not None else None)
-    foreign = _foreign_annotation_ids(
-        (payload["annotation_id"].strip() for payload in annotations
-         if isinstance(payload, dict) and isinstance(payload.get("annotation_id"), str)),
-        user=user, book=book, session=session, device=device,
-    )
+    ids = {_payload_id(payload) for payload in annotations} - {None}
+    foreign = _foreign_annotation_ids(ids, user=user, book=book, session=session, device=device)
+    shared, edited = _shared_annotations(ids, user=user, book=book, session=session, device=device)
     allowed, rejected_quotes = [], []
     for payload in annotations:
         aid = payload.get("annotation_id") if isinstance(payload, dict) else None
@@ -292,6 +364,11 @@ def apply_push(annotations, *, user, book, session, commit,
             summary["unchanged"] += 1
             if payload.get("text_quote") is not None:
                 rejected_quotes.append(aid)
+        elif _payload_id(payload) in shared | edited:
+            made_elsewhere = _payload_id(payload) in shared
+            if made_elsewhere and payload.get("text_quote") is not None:
+                rejected_quotes.append(aid)
+            allowed.append(_shared_change(payload, made_elsewhere=made_elsewhere))
         else:
             allowed.append(payload)
     annotations = allowed
@@ -312,7 +389,7 @@ def apply_push(annotations, *, user, book, session, commit,
             # This protocol owns the single authority decision. The portable
             # helper receives the decision; it does not grow a second source
             # list that could drift from named-delete enforcement.
-            deletable_sources=authority,
+            deletable_sources=_SHARED_SOURCES if _payload_id(payload) in shared else authority,
         )
         summary[action] = summary.get(action, 0) + 1
         if row is None or action in ("skipped", "unchanged"):
@@ -321,7 +398,8 @@ def apply_push(annotations, *, user, book, session, commit,
             if action == "deleted":
                 annotation_sync.dispatch_annotation_deletes(
                     [row.annotation_id], user, book_id=book.id,
-                    deletable_sources=authority,
+                    deletable_sources=(_SHARED_SOURCES if row.annotation_id in shared
+                                       else authority),
                 )
             else:
                 annotation_sync.dispatch_existing_annotation_sync(row, book, user)
@@ -471,11 +549,13 @@ def _apply_deletes(deleted_ids, *, user, book, session, commit, source,
         wanted, user=user, book=book, session=session, device=device,
     )
     wanted -= foreign
+    shared, _edited = _shared_annotations(
+        wanted, user=user, book=book, session=session, device=device,
+    )
 
     base_query = session.query(ub.Annotation).filter(
         ub.Annotation.user_id == user.id,
         ub.Annotation.book_id == book.id,
-        ub.Annotation.source == source,
     ).filter(
         (ub.Annotation.hidden.is_(None))
         | (ub.Annotation.hidden == False)  # noqa: E712 — SQLA needs ==
@@ -485,7 +565,9 @@ def _apply_deletes(deleted_ids, *, user, book, session, commit, source,
     for start in range(0, len(wanted_ids), _DELETE_ID_CHUNK_SIZE):
         chunk = wanted_ids[start:start + _DELETE_ID_CHUNK_SIZE]
         stale.extend(
-            base_query.filter(ub.Annotation.annotation_id.in_(chunk)).all()
+            row for row in base_query.filter(ub.Annotation.annotation_id.in_(chunk))
+            if row.source == source
+            or (row.annotation_id in shared and row.source in _SHARED_SOURCES)
         )
     if not stale:
         return 0, len(foreign)
@@ -493,18 +575,20 @@ def _apply_deletes(deleted_ids, *, user, book, session, commit, source,
     for row in stale:
         row.hidden = True
         row.last_synced = _now()
+        if device is not None:
+            row.last_editor_device_id = device.id
     _commit_required(commit)
 
     for row in stale:
         try:
             annotation_sync.dispatch_annotation_deletes(
                 [row.annotation_id], user, book_id=book.id,
-                deletable_sources={source},
+                deletable_sources={row.source},
             )
         except Exception:  # pragma: no cover - fan-out must never fail the push
             log.exception("koreader annotation delete fan-out failed for %s", row.annotation_id)
     log.debug(
-        "koreader delete: soft-deleted %d reported %s row(s) for user=%s book=%s",
+        "koreader delete: soft-deleted %d row(s) reported as %s for user=%s book=%s",
         len(stale), source, user.id, book.id,
     )
     return len(stale), len(foreign)
@@ -778,6 +862,9 @@ def push_annotations():
             origin_device_id = register_koreader_device_best_effort(
                 user_id=user.id, device_id=data.get("device_id"),
                 device_name=data.get("device"),
+                # The plugin named itself in the header its pulls carry too, so
+                # this device's settings can be honored.
+                header_seen=request.headers.get("X-CWNG-Device-ID") == data.get("device_id"),
             )
     except Exception:
         log.warning("KOReader annotation attribution failed", exc_info=True)

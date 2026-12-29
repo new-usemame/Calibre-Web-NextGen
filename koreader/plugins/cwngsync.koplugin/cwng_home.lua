@@ -16,17 +16,22 @@ local BookList = require("ui/widget/booklist")
 local Button = require("ui/widget/button")
 local ButtonDialog = require("ui/widget/buttondialog")
 local Catalog = require("cwng_catalog")
+local Descriptions = require("cwng_descriptions")
 local Device = require("device")
 local DocSettings = require("docsettings")
 local DocumentRegistry = require("document/documentregistry")
+local Font = require("ui/font")
+local FrameContainer = require("ui/widget/container/framecontainer")
 local Geom = require("ui/geometry")
 local HorizontalGroup = require("ui/widget/horizontalgroup")
+local IconButton = require("ui/widget/iconbutton")
 local InfoMessage = require("ui/widget/infomessage")
 local InputDialog = require("ui/widget/inputdialog")
 local LineWidget = require("ui/widget/linewidget")
 local Menu = require("ui/widget/menu")
 local ReadHistory = require("readhistory")
 local Size = require("ui/size")
+local TextWidget = require("ui/widget/textwidget")
 local TitleBar = require("ui/widget/titlebar")
 local UIManager = require("ui/uimanager")
 local VerticalGroup = require("ui/widget/verticalgroup")
@@ -108,7 +113,11 @@ function Header:getHeight() return self.dimen.h end
 function Header:setTitle(title, no_refresh) self.title_bar:setTitle(title, no_refresh) end
 function Header:setSubTitle(subtitle, no_refresh) self.title_bar:setSubTitle(subtitle, no_refresh) end
 function Header:setLeftIcon(icon) self.title_bar:setLeftIcon(icon) end
-function Header:generateVerticalLayout() return self.title_bar:generateVerticalLayout() end
+function Header:generateVerticalLayout()
+    local layout = self.title_bar:generateVerticalLayout()
+    table.insert(layout, #layout, { self.search_button })
+    return layout
+end
 
 local cover_modules
 local function coverModules()
@@ -121,6 +130,45 @@ local function coverModules()
             or false
     end
     return cover_modules or nil
+end
+
+-- Menu on the left, search and a way out on the right. KOReader's title bar
+-- has room for one icon on each side, so both right ones are placed here.
+local function titleBar(home, width)
+    local size = Screen:scaleBySize(G_defaults:readSetting("DGENERIC_ICON_SIZE") or 40)
+    local padding = Screen:scaleBySize(5)
+    local bar = TitleBar:new{
+        width = width,
+        fullscreen = true,
+        align = "center",
+        title = _("Library"),
+        subtitle = "",
+        title_top_padding = Screen:scaleBySize(6),
+        title_h_padding = Size.padding.large + size + padding,
+        button_padding = padding,
+        left_icon = "appbar.menu",
+        left_icon_size_ratio = 1,
+        left_icon_tap_callback = function() home:showHomeMenu() end,
+        show_parent = home,
+    }
+    local function button(icon, place, callback)
+        local icon_button = IconButton:new{
+            icon = icon,
+            width = size,
+            height = size,
+            padding = padding,
+            padding_left = 2 * padding,
+            padding_bottom = size,
+            overlap_offset = { width - place * (size + 3 * padding), 0 },
+            callback = callback,
+            show_parent = home,
+        }
+        table.insert(bar, icon_button)
+        return icon_button
+    end
+    bar.has_right_icon = true
+    bar.right_button = button("close", 1, function() home:browseFiles() end)
+    return bar, button("appbar.search", 2, function() home:askSearch() end)
 end
 
 local Home = BookList:extend{
@@ -139,26 +187,13 @@ function Home:init()
     self.stack = {}
     self.downloaded_only = self.plugin.settings.home_downloaded_only == true
     local width = Screen:getWidth()
+    local title_bar, search_button = titleBar(self, width)
     self.header = Header:new{
         width = width,
         show_parent = self,
         on_tab = function(id) self:showTab(id) end,
-        title_bar = TitleBar:new{
-            width = width,
-            fullscreen = true,
-            align = "center",
-            title = _("Library"),
-            subtitle = "",
-            title_top_padding = Screen:scaleBySize(6),
-            button_padding = Screen:scaleBySize(5),
-            left_icon = "appbar.menu",
-            left_icon_size_ratio = 1,
-            left_icon_tap_callback = function() self:showHomeMenu() end,
-            right_icon = "appbar.search",
-            right_icon_size_ratio = 1,
-            right_icon_tap_callback = function() self:askSearch() end,
-            show_parent = self,
-        },
+        title_bar = title_bar,
+        search_button = search_button,
     }
     self.custom_title_bar = self.header
     BookList.init(self)
@@ -329,7 +364,11 @@ function Home:useGrid(on)
         self.display_mode_type = "mosaic"
         self.updateItems = modules.CoverMenu.updateItems
         self._recalculateDimen = modules.MosaicMenu._recalculateDimen
-        self._updateItemsBuildUI = modules.MosaicMenu._updateItemsBuildUI
+        self._updateItemsBuildUI = function(menu)
+            local selected = modules.MosaicMenu._updateItemsBuildUI(menu)
+            menu:labelCovers()
+            return selected
+        end
         self.used_covers = true
     else
         -- Back to the class's own (Menu's) list drawing.
@@ -340,10 +379,84 @@ function Home:useGrid(on)
     end
 end
 
-local function bookItems(list)
+-- The series and volume at the foot of a cover, over whatever the cover shows
+-- there. It stays at the foot, beside our own cloud on a book still to download; only for KOReader's
+-- reading marks, which run along the whole edge, it moves up. A long series name is cut, never the number.
+local function paintSeries(item, bb, x, y, in_series)
+    -- ZenOS draws the covers itself and keeps the one it painted here.
+    local cover = item._zen_cover_frame or item[1] and item[1][1] and item[1][1][1]
+    if not (cover and cover.dimen) then return end
+    local book = item.entry.book
+    local volume = Catalog.volume(book)
+    -- The cloud, or ZenOS's own number, is in the other corner.
+    local corner = (item._zen_series_label or not book.downloaded) and math.ceil(cover.dimen.w * 0.25) or 0
+    if item._zen_series_label then
+        if in_series then return end
+        volume = nil
+    end
+    local face = Font:getFace("smallinfofont", 14)
+    local padding = Size.padding.small
+    local row = HorizontalGroup:new{}
+    local named = not (in_series and volume)
+    local number = volume and TextWidget:new{ text = named and " " .. volume or volume, face = face, bold = true }
+    if named then
+        local room = cover.dimen.w - corner - 2 * (padding + Size.border.thin) - (number and number:getSize().w or 0)
+        table.insert(row, TextWidget:new{
+            text = book.series, face = face, max_width = math.max(room, 1),
+        })
+    end
+    if number then table.insert(row, number) end
+    local label = FrameContainer:new{
+        background = Blitbuffer.COLOR_WHITE,
+        bordersize = Size.border.thin,
+        padding = 0,
+        padding_left = padding,
+        padding_right = padding,
+        row,
+    }
+    local size = label:getSize()
+    local marks = 0
+    -- ZenOS shows its reading marks at the top.
+    if not item._zen_cover_frame and (item.been_opened or item.show_progress_bar) then
+        marks = math.floor(math.min(item.width, item.height) / 8)
+    end
+    local left = BD.mirroredUILayout() and cover.dimen.x + cover.dimen.w - size.w or cover.dimen.x
+    label:paintTo(bb, left, cover.dimen.y + cover.dimen.h - marks - size.h)
+    label:free()
+end
+
+function Home:labelCovers()
+    local in_series = self.view.group ~= nil and self.view.tab == "series"
+    for _, line in ipairs(self.layout) do
+        for _, item in ipairs(line) do
+            if item.entry and item.entry.book and item.entry.book.series then
+                local paint = item.paintTo
+                item.paintTo = function(this, bb, x, y)
+                    paint(this, bb, x, y)
+                    paintSeries(this, bb, x, y, in_series)
+                end
+            end
+        end
+    end
+end
+
+-- For the plain list, where the title needs most of the line.
+local function seriesShort(entry, in_series)
+    if not entry.series then return nil end
+    local volume = Catalog.volume(entry)
+    if in_series and volume then return volume end
+    local letters = util.splitToChars(entry.series)
+    local name = #letters > 24 and table.concat(letters, "", 1, 23) .. "…" or entry.series
+    return volume and name .. " " .. volume or name
+end
+
+local function bookItems(list, in_series)
     local items = {}
     for i, entry in ipairs(list) do
-        items[i] = { text = entry.title, path = entry.path, is_file = true, book = entry }
+        items[i] = {
+            text = entry.title, path = entry.path, is_file = true, book = entry,
+            mandatory = seriesShort(entry, in_series),
+        }
     end
     return items
 end
@@ -420,7 +533,7 @@ function Home:render(view, page)
         subtitle = ""
     elseif kind == "books" then
         self:useGrid(true)
-        items = bookItems(list)
+        items = bookItems(list, view.group ~= nil and view.tab == "series")
         subtitle = self:bookCount(#list)
     else
         self:useGrid(false)
@@ -541,10 +654,32 @@ function Home:openBook(item)
 end
 
 local function bookHeading(book)
-    if book and #book.authors > 0 then
-        return book.title .. "\n" .. table.concat(book.authors, ", ")
+    if not book then return "" end
+    local lines = { book.title }
+    if book.series then
+        lines[2] = book.series .. (Catalog.volume(book) and " " .. Catalog.volume(book) or "")
     end
-    return book and book.title or ""
+    if #book.authors > 0 then lines[#lines + 1] = table.concat(book.authors, ", ") end
+    return table.concat(lines, "\n")
+end
+
+local function libraryDescription(plugin, book_id, show)
+    if not require("ui/network/manager"):isConnected() then return show() end
+    -- Turbo has its own longer timeout. Ignore a response after the fallback.
+    local finished = false
+    local function finish(ok, body)
+        if finished then return end
+        finished = true
+        UIManager:unschedule(finish)
+        local text = ok and type(body) == "table" and body.description
+        show(type(text) == "string" and text:find("%S") and text or nil)
+    end
+    UIManager:scheduleIn(3, finish)
+    local started = pcall(function()
+        plugin:newSyncClient():get_book_description(plugin.settings.username,
+            plugin.settings.password, Device.model, plugin.device_id, book_id, finish)
+    end)
+    if not started then finish() end
 end
 
 function Home:onMenuHold(item)
@@ -561,16 +696,56 @@ function Home:onMenuHold(item)
     if BookList.hasBookBeenOpened(file) then
         doc_settings_or_file = BookList.getDocSettings(file)
     end
+    local information = filemanagerutil.genBookInformationButton(doc_settings_or_file, book_props, close)
+    local description = filemanagerutil.genBookDescriptionButton(file, book_props, close)
+    local book_id = item.book and item.book.book_id
+    -- Local-only catalog entries have negative IDs. Keep their native actions.
+    if book_id and book_id > 0 then
+        local tapped = false
+        local function open(details)
+            if tapped then return end
+            tapped = true
+            close()
+            local function show(text)
+                local info = self.ui.bookinfo
+                text = text or (book_props and book_props.description)
+                if not details then
+                    return info:onShowBookDescription(text, file)
+                end
+                -- extendProps returns a fresh table. Never edit the cache.
+                local props = info.extendProps(book_props or info:getDocProps(file))
+                if not text and book_props then
+                    text = info:getDocProps(file).description
+                end
+                props.description = text or props.description
+                info:show(doc_settings_or_file, props)
+            end
+            -- A book already on the device gets the description it lacks, for
+            -- KOReader's own file browser and for reading offline (#3232).
+            local function showAndKeep(text)
+                show(text)
+                if text and item.book.downloaded and Descriptions.save(file, text) then
+                    self.plugin:refreshLibraryViews({ file })
+                end
+            end
+            -- A description the reader wrote in KOReader is the one to show.
+            local own = self.ui.bookinfo.getCustomProp("description", file)
+            if own and not Descriptions.isFromLibrary(file) then return show(own) end
+            -- The reader asked: do not wait out the pause after a failed sync.
+            require("server_reach").tryNow()
+            libraryDescription(self.plugin, book_id, showAndKeep)
+        end
+        description.enabled = true
+        description.callback = function() open(false) end
+        information.callback = function() open(true) end
+    end
     dialog = ButtonDialog:new{
         title = bookHeading(item.book),
         title_align = "center",
         buttons = {
             filemanagerutil.genStatusButtonsRow(doc_settings_or_file, closeAndRefresh),
             {},
-            {
-                filemanagerutil.genBookInformationButton(doc_settings_or_file, book_props, close),
-                filemanagerutil.genBookDescriptionButton(file, book_props, close),
-            },
+            { information, description },
             {
                 {
                     text = item.book and item.book.downloaded and _("Open") or _("Download and open"),
@@ -628,32 +803,53 @@ function Home:browseFiles()
     UIManager:close(self)
 end
 
+-- The books in the list on screen (a tab, shelf, author, series or search,
+-- every page of it) that are not on this device yet (#2530).
+function Home:cloudBooksShown()
+    local paths = {}
+    for _, item in ipairs(self.item_table or {}) do
+        if item.book and item.path then paths[#paths + 1] = item.path end
+    end
+    return self.plugin:libraryPlaceholdersIn(paths)
+end
+
 function Home:showHomeMenu()
     local plugin = self.plugin
     local dialog
     local function close() UIManager:close(dialog) end
+    local buttons = {
+        { { text = _("Sync now"), callback = function()
+            close()
+            plugin:syncEverythingNow()
+        end } },
+        { { text = self.downloaded_only and _("Show all books") or _("Show only downloaded books"),
+            callback = function()
+                close()
+                self:setDownloadedOnly(not self.downloaded_only)
+            end } },
+        { { text = _("Browse files"), callback = function()
+            close()
+            self:browseFiles()
+        end } },
+        { { text = _("KOReader menu"), callback = function()
+            close()
+            self:showKOReaderMenu()
+        end } },
+    }
+    local cloud = self:cloudBooksShown()
+    if #cloud > 0 then
+        table.insert(buttons, 2, { {
+            text = T(N_("Download 1 book from this list", "Download %1 books from this list", #cloud), #cloud),
+            callback = function()
+                close()
+                plugin:downloadLibraryBooks(cloud)
+            end,
+        } })
+    end
     dialog = ButtonDialog:new{
         title = T(_("CWNG library of %1"), plugin.settings.username or ""),
         title_align = "center",
-        buttons = {
-            { { text = _("Sync now"), callback = function()
-                close()
-                plugin:syncEverythingNow()
-            end } },
-            { { text = self.downloaded_only and _("Show all books") or _("Show only downloaded books"),
-                callback = function()
-                    close()
-                    self:setDownloadedOnly(not self.downloaded_only)
-                end } },
-            { { text = _("Browse files"), callback = function()
-                close()
-                self:browseFiles()
-            end } },
-            { { text = _("KOReader menu"), callback = function()
-                close()
-                self:showKOReaderMenu()
-            end } },
-        },
+        buttons = buttons,
     }
     UIManager:show(dialog)
 end

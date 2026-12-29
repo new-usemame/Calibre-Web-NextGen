@@ -52,15 +52,15 @@ NextGen renames the Kobo annotation table and moves Hardcover sync state to a se
 <!-- progress-tracker:start (regenerate with scripts/progress_tracker.py; do not hand-edit) -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="README_images/progress-throughput-dark.svg">
-  <img alt="Pull request throughput: 25 open, 2,151 closed since May 2026." src="README_images/progress-throughput-light.svg" width="100%">
+  <img alt="Pull request throughput: 22 open, 2,266 closed since May 2026." src="README_images/progress-throughput-light.svg" width="100%">
 </picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="README_images/progress-outcomes-dark.svg">
-  <img alt="Fix outcomes by week: 311 happy, 86 not fixed, 588 no reply." src="README_images/progress-outcomes-light.svg" width="100%">
+  <img alt="Fix outcomes by week: 347 happy, 88 not fixed, 616 no reply." src="README_images/progress-outcomes-light.svg" width="100%">
 </picture>
 
-On December 19, 2026, 25 pull requests were open and 2,151 closed, 1,972 of them merged. Of 985 fixes delivered to a person, 32% heard back happy, 9% not fixed and 60% got no reply. When someone did answer, the answer was happy 78% of the time. 2 replies wait to be judged and are left out.
+On December 25, 2026, 22 pull requests were open and 2,266 closed, 2,070 of them merged. Of 1,051 fixes delivered to a person, 33% heard back happy, 8% not fixed and 59% got no reply. When someone did answer, the answer was happy 80% of the time. 3 replies wait to be judged and are left out.
 
 A fix is one moment someone was told their problem was dealt with: a fix PR merged for their issue, their issue closed as done, their own PR merged or closed, or our note on an upstream CWA or Calibre-Web thread pointing them to a fix here. Happy means they then said it works or were content with it. Not fixed means they reopened it, said it is still broken in whole or part, or were unhappy with how it went. A contributor withdrawing their own PR is excluded from fix attempts. No reply means nothing came back. Replies are judged against [a written rubric](docs/progress-tracker/JUDGING.md) and source threads are reread when needed. Every verdict and the quote behind it are in [docs/progress-tracker](docs/progress-tracker/). Replies on Discord and Reddit are not counted.
 
@@ -68,14 +68,14 @@ A fix is one moment someone was told their problem was dealt with: a fix PR merg
 
 | Month | PRs opened | PRs closed | Open, daily average | Happy | Not fixed | No reply |
 |---|---:|---:|---:|---:|---:|---:|
-| May 2026 | 270 | 266 | 2 | 38 | 16 | 168 |
+| May 2026 | 270 | 266 | 2 | 38 | 15 | 167 |
 | Jun 2026 | 168 | 168 | 4 | 32 | 13 | 26 |
 | Jul 2026 | 359 | 362 | 3 | 106 | 26 | 63 |
-| Aug 2026 | 578 | 573 | 11 | 35 | 14 | 68 |
+| Aug 2026 | 578 | 573 | 11 | 36 | 14 | 67 |
 | Sep 2026 | 224 | 218 | 12 | 23 | 4 | 29 |
-| Oct 2026 | 277 | 239 | 34 | 43 | 7 | 58 |
+| Oct 2026 | 277 | 239 | 34 | 45 | 7 | 58 |
 | Nov 2026 | 175 | 201 | 43 | 25 | 5 | 104 |
-| Dec 2026 | 125 | 124 | 27 | 9 | 1 | 72 |
+| Dec 2026 | 237 | 239 | 24 | 42 | 4 | 102 |
 
 Regenerate with `python3 scripts/progress_tracker.py fetch`, then `queue`, judge the new replies, `apply` and `render`.
 
@@ -132,12 +132,14 @@ The goal is to get fixes to users quickly. Community pull requests, including on
 CWNG is built on CWA and adds the changes listed in [`CHANGES-vs-upstream.md`](CHANGES-vs-upstream.md). Some you'll notice:
 
 - A redesigned interface, the New UI, with the Classic interface still available.
+- A web reader for your browser and phone that reads aloud, looks up words, keeps highlights and bookmarks, and opens the books you keep on the device without a connection.
 - On a Kindle or any e-reader running KOReader, the plugin opens on your library's covers, downloads a book when you tap it, and syncs position, read status and highlights back. See [Your library on a Kindle](docs/koreader-kindle.md).
 - Kobo sync of the shelves you choose, which appear on the device as collections. See [Choosing which books go to your Kobo](docs/kobo-shelves.md).
 - [Reading status](docs/reading-status.md), [ratings](docs/personal-book-ratings.md) and [private reviews](docs/private-book-reviews.md) kept per account.
-- All your highlights and notes [in one export](docs/highlights-export.md), as a file or from a script that asks only for what changed.
+- All your highlights and notes [in one export](docs/highlights-export.md), as a file or from a script that asks only for what changed. Highlights you made on a Kindle can be [brought over](docs/highlights-export.md#bring-highlights-in).
+- A personal library that fills itself by a rule, for you or for an account you manage, and a page with your year in books.
 - Sharper covers for high-DPI e-readers, a [cover designer](docs/cover-designer.md) for books that have none, and [ISBN lookup inside book files](docs/file-isbn.md).
-- [Service tokens](docs/service-tokens.md) so an invitation service such as Wizarr can create and manage reader accounts, but not administrators or anyone who can change your library.
+- [Service tokens](docs/service-tokens.md) so an invitation service such as Wizarr can create and manage reader accounts, but not administrators, or anyone who can change your library unless you allow it.
 - [Book sources (Beta)](docs/book-sources.md): request books from OPDS catalogs and Newznab/Torznab indexers and have them imported through the normal ingest. New UI only, off by default.
 - A Docker healthcheck that also fails when the library database, the ingest service or the metadata-change service is down.
 - An update helper in the app that gives the exact update command for your setup.
@@ -289,7 +291,15 @@ podman run -d --name calibre-web \
   ghcr.io/new-usemame/calibre-web-nextgen:latest
 ```
 
-Rootless Podman remaps user IDs, so if the container can't write to your volumes, add `--userns=keep-id` or run it rootful. Podman also has its own automatic updates with rollback (`podman auto-update`). A step-by-step guide will follow once this recipe has been verified against the image.
+**Rootless Podman:** let the container run as your own user, so your books and settings stay yours. Replace the `PUID`/`PGID` line (they have no effect here) with:
+
+```bash
+  --userns=keep-id:uid=1000,gid=1000 --user 1000:1000 -e TZ=America/New_York \
+```
+
+The config, library and ingest folders must be writable by your user. A user reported this kind of setup working on Podman 6.1, with group 100 instead of 1000.
+
+Podman also has its own automatic updates with rollback (`podman auto-update`).
 
 ---
 
@@ -343,11 +353,11 @@ module.
 
 1. Open `http://your-host:8083`.
 2. Sign in as `admin` / `admin123`.
-3. Change the admin password under Profile → Account.
-4. Under Admin → Edit Basic Configuration → Feature Configuration, turn on **Allow Uploads**. Metadata fetch and cover-from-URL need it to write to your library.
+3. Change the admin password on your account page.
+4. Under Admin → Basic settings, turn on **Enable Uploads**. Metadata fetch and cover-from-URL need it to write to your library.
 5. Drop a book into your ingest folder. It appears in the library within a few seconds.
 
-Admin → Settings holds many optional switches: auto-convert formats, automatic backups, the EPUB fixer, KOReader sync, OAuth and more. The [upstream CWA wiki](https://github.com/crocodilestick/Calibre-Web-Automated/wiki) documents them. For Generic OIDC credentials and endpoints managed by your deployment, see the [environment configuration guide](docs/OAUTH-ENVIRONMENT-CONFIGURATION.md).
+The Admin area holds many optional switches, with a search on each page: auto-convert formats, automatic backups, the EPUB fixer and KOReader sync under **Import and automation**, Kobo sync and uploads under **Basic settings**, OAuth and other ways to sign in under **Security**. The [upstream CWA wiki](https://github.com/crocodilestick/Calibre-Web-Automated/wiki) documents them. For Generic OIDC credentials and endpoints managed by your deployment, see the [environment configuration guide](docs/OAUTH-ENVIRONMENT-CONFIGURATION.md).
 
 ---
 
@@ -377,7 +387,7 @@ services:
     restart: unless-stopped
 ```
 
-In the app, **Admin → NextGen Settings → Automatic updates** shows the same steps, and the "Update available" banner's **Update now** button gives the right command for your setup (Compose, `docker run`, Unraid, Portainer or Synology).
+In the app, the "Update available" banner's **Update now** button gives the right command for your setup (Compose, `docker run`, Unraid, Portainer or Synology).
 
 ---
 
@@ -509,7 +519,7 @@ CWNG ships no Calibre plugins, but it loads the ones you install: the same `.zip
    docker logs calibre-web 2>&1 | grep "Registered Calibre plugin"
    ```
 
-Plugins that need keys or an account (DeDRM wants your device keys, ACSM Input an Adobe login) keep their settings in files next to the zips. Set the plugin up in Calibre desktop first, then copy its settings files (for example `plugins/dedrm.json` or the `plugins/DeACSM/` folder) from your desktop Calibre configuration into the container's `plugins/` folder and restart.
+Plugins that need keys or an account (DeDRM wants your device keys, ACSM Input a ByteBooks ID) keep their settings in files next to the zips. Set the plugin up in Calibre desktop first, then copy its settings files (for example `plugins/dedrm.json` or the `plugins/ACSMInput/` folder) from your desktop Calibre configuration into the container's `plugins/` folder and restart. If you still use DeACSM, see [Moving from DeACSM to ACSM Input](docs/calibre-plugins.md#moving-from-deacsm-to-acsm-input) before June 2027.
 
 #### Adding or updating a plugin after first setup
 
@@ -560,6 +570,12 @@ Separate entries with commas or spaces. `private` stands for the default list, s
 
 A `Rejected cross-site` warning comes from the New UI's API Origin guard. The guard accepts a same-host HTTPS origin even when the proxy-derived URL is HTTP, so TLS terminated upstream doesn't block writes, but an HTTP origin against an HTTPS-derived URL is still rejected. Check `TRUSTED_PROXY_COUNT` and the forwarded headers first. If the proxy rewrites Host without keeping the public host in `X-Forwarded-Host`, set `CWNG_TRUSTED_ORIGINS` to your public origin (comma-separated for several). Generated URLs and other scheme-sensitive behavior still need correct proxy headers.
 
+#### Signing in through the proxy, and with a password
+
+If your proxy signs people in with a header such as `Remote-User`, every request arrives as that account. To use another account in one browser, open the account menu and choose **Sign in with a password**, or go to `/login?local=1`. You still need that account's password. **Continue as** on the sign-in page takes you back to the proxy's account, and so does signing out.
+
+OPDS and KOReader sync don't accept the header by itself: they ask for the account's password or an app password. E-readers can't use a sign-in page, so many proxies let `/opds` and `/kosync` through unchecked, and then anyone could send the header. If your proxy does check who is calling there, switch on **Accept the header for OPDS and KOReader too** in the classic Basic Configuration. With Cloudflare Access set up there, the header is signed and accepted. In every setup, have the proxy remove the header from incoming requests before it sets its own.
+
 ### Reverse proxy with a prefix
 
 To serve CWNG under a path such as `/cwa/`, the proxy forwards requests to the container and strips the prefix, and the app is told what the prefix is. With nginx:
@@ -599,7 +615,7 @@ For TLS, upload limits and the larger proxy buffers Kobo sync needs, see [`examp
    - HARDCOVER_TOKEN=eyJhbGciOiJIUzI1NiI...
    ```
 
-   Or paste it into Admin → Edit Basic Configuration → Hardcover API Key.
+   Or paste it into Admin → Basic settings → Hardcover API Key.
 3. Restart the container. Hardcover now appears in the Fetch Metadata dialog.
 
 To keep the token out of your compose file, point `HARDCOVER_TOKEN_FILE` at a file that contains only the token (Docker secrets style):
@@ -616,12 +632,12 @@ If you create a token with limited scopes, these are the ones CWNG uses ([Hardco
 
 | Token | Scopes |
 |---|---|
-| Server token (Basic Configuration or `HARDCOVER_TOKEN`) | `read:catalog`, `read:me` |
+| Server token (Basic settings or `HARDCOVER_TOKEN`) | `read:catalog`, `read:me` |
 | Each reader's own token | `read:catalog`, `read:me`, `read:library`, `write:library` |
 
 A reader's token needs `read:catalog` too, because metadata search tries it before the server token and sync looks up the current Hardcover book for an edition before writing.
 
-Turn on **Enable Hardcover Sync** once under Admin → Edit Basic Configuration. That one switch controls both scheduled Hardcover ID fetching and Kobo/KOReader reading-progress sync. A declarative deployment can set it instead:
+Turn on **Enable Hardcover Sync** once under Admin → Basic settings. That one switch controls both scheduled Hardcover ID fetching and Kobo/KOReader reading-progress sync. A declarative deployment can set it instead:
 
 ```yaml
 - HARDCOVER_SYNC_ENABLED=true
@@ -677,7 +693,7 @@ For books emailed to a reader, the **eReader attachment filename template** in t
 
 Read your library on a Kobo e-reader, with reading progress syncing both ways. Sync runs against your own server, so your library never leaves your network.
 
-1. In Admin → Edit Basic Configuration, turn on **Enable Kobo sync**.
+1. In Admin → Basic settings, turn on **Enable Kobo sync**.
 2. Open your user page (Admin → Users → your user, or your own profile) and click **Create/View** next to **Kobo Sync Token**. The dialog shows the exact `api_endpoint=` line for your account.
 3. Connect the Kobo to a computer over USB and open `.kobo/Kobo/Kobo eReader.conf` in a text editor. Add or replace the `api_endpoint=` line with the one from the dialog, save, and eject the device cleanly.
 4. Sync on the Kobo. Books on your Kobo Sync shelves appear on the device, and progress flows back to CWNG.
@@ -726,7 +742,7 @@ Larger libraries may need `128k`, `4 256k` and `256k`. In Nginx Proxy Manager, a
 
 Signing in to a Kobo account, or a factory reset, can rewrite the `api_endpoint=` line back to Kobo's own server, which sends sync to Kobo instead of your library. After signing in, re-check the line over USB and set it back if it changed. Many sideloaded setups stay signed out so the device stops resetting the endpoint.
 
-To use the Kobo Store and your library at the same time, turn on **Proxy unknown requests to Kobo Store** in Admin → Edit Basic Configuration. With it off (the default), CWNG answers any request it doesn't recognize with an empty response. That's fine for a sideload-only device, but store features won't load. With it on, if the store refuses the calls a Kobo makes just before syncing, CWNG answers them empty, as it does with the setting off, and the log says `Kobo Store refused ...`. Store features still need a signed-in Kobo.
+To use the Kobo Store and your library at the same time, turn on **Proxy unknown requests to Kobo Store** in Admin → Basic settings. With it off (the default), CWNG answers any request it doesn't recognize with an empty response. That's fine for a sideload-only device, but store features won't load. With it on, if the store refuses the calls a Kobo makes just before syncing, CWNG answers them empty, as it does with the setting off, and the log says `Kobo Store refused ...`. Store features still need a signed-in Kobo.
 
 ### Writable cache storage
 
@@ -760,6 +776,18 @@ Almost always one of these:
 4. nginx is dropping the sync response because its default buffers are too small for Kobo's library-sync headers. The CWNG log shows the request arriving and nothing else; the nginx error log shows `upstream sent too big header`. Raise the buffers as shown in [nginx buffer sizes](#nginx-buffer-sizes).
 5. The HTTPS endpoint requires TLS 1.3. If an older Kobo such as the Glo HD can't sync, check the minimum TLS version on your reverse proxy or CDN. Allowing TLS 1.2 fixed sync on a Glo HD behind Cloudflare.
 
+### Highlights disappear from a Kobo when you close or reopen the book
+
+Fixed in v4.1.91. Before that, it happened when **Proxy unknown requests to Kobo Store** was off, with books from the Kobo's first sync and older books added to a synced shelf later. CWNG had saved the highlights, but the Kobo removed its own copies.
+
+After the upgrade, sync the Kobo. The highlights CWNG holds for that Kobo come back. If a book's highlights are still missing, download the book again:
+
+1. Open the book's page in CWNG and check **View highlights**. If a highlight you want to keep is on the Kobo but not in that list, stop here: downloading again would remove it.
+2. On the Kobo, choose **Remove download** for that book.
+3. Download the book again.
+
+The same steps work on older versions, one book at a time.
+
 ### "Database is locked" / app frozen
 
 If your library is on a network share, set `NETWORK_SHARE_MODE=true` (see [Network shares](#network-shares-nfs-smb-zfs)). On local disk this usually means the last container shutdown was unclean: restart Docker, then the container.
@@ -790,14 +818,26 @@ Search the [issue tracker](https://github.com/new-usemame/Calibre-Web-NextGen/is
 
 ## Differences from upstream
 
-CWA v4.0.7 and v4.0.8 (September 2026) include many of the fixes that used to be listed here. Checked against CWA v4.0.8 in October 2026, these behaviors the two builds share still differ:
+What you get in Calibre-Web NextGen that Calibre-Web-Automated (CWA) doesn't have. Checked in December 2026 against the code of CWA v4.0.8, its newest release.
 
-| Behavior | CWA v4.0.8 | This build |
+| | CWA v4.0.8 | This build |
 |---|---|---|
-| Docker healthcheck | Probes the web page at `/` | Probes `/health`, which fails when the library database, the ingest service or the metadata-change service is down |
-| Google Books covers | Requested at up to 800×900 | Requested at up to 1280×1920, for high-DPI e-readers such as the Kobo Libra Colour |
+| Interface | Classic | A redesigned interface, or Classic if you prefer it |
+| Web reader | Reads books in the browser | Also keeps highlights and notes, reads aloud, looks up words and opens books you kept on the device without a connection |
+| KOReader plugin | Syncs reading progress | Also shows your library's covers, downloads a book when you tap it, and [syncs highlights and read status](docs/koreader-kindle.md) |
+| Highlights made on a Kobo | Can be sent to Hardcover | Also kept in your account, where you can [read and export them](docs/highlights-export.md) |
+| Highlights from a Kindle | No import | [Import `My Clippings.txt`](docs/highlights-export.md#bring-highlights-in) |
+| Reading status | Unread, reading, finished | Also [did not finish and on hold](docs/reading-status.md) |
+| Ratings and reviews | One library rating per book, shared by everyone | Also [your own rating](docs/personal-book-ratings.md) and a [private review](docs/private-book-reviews.md) per account |
+| Library per person | One shared library for all accounts, which you can limit by tag | Accounts can also have a library of their own, picked from the shared one |
+| Finding new books | Through a separate app such as Shelfmark | The same, or built in with [book sources (Beta)](docs/book-sources.md), off by default |
+| Google Books covers | Requested at up to 800×900 | Requested at up to 1600×2400, for sharp e-reader screens |
+| Calibre in the image | 9.1 | 9.21 |
+| Docker healthcheck | Checks that the web page answers | Also fails when the library database, the ingest service or the metadata-change service is down |
 
-Features CWNG adds are in [What's included](#whats-included). [`CHANGES-vs-upstream.md`](CHANGES-vs-upstream.md) lists every change in this build, with its author and the release it shipped in. Backports are conservative: anything that touches auth, schema or dependencies gets a manual review before merging.
+Much is the same in both: automatic import and conversion, the EPUB fixer, sending to an e-reader, OPDS catalogs for reading apps, single sign-on, and Kobo sync, including syncing only the shelves you choose. [Switching from CWA](#switch-from-upstream-cwa) keeps your library, users and settings.
+
+[`CHANGES-vs-upstream.md`](CHANGES-vs-upstream.md) lists the changes in this build with their authors. Backports are conservative: anything that touches auth, schema or dependencies gets a manual review before merging.
 
 ---
 
@@ -812,35 +852,35 @@ Completion refreshes automatically on every push to `main`, via [`scripts/genera
 | Language | Completion | Strings | Fuzzy |
 |---|---|---:|---:|
 | English (source) | 100% | source | n/a |
-| French (`fr`) | `████████████████████` 98% | 4620/4690 | 1 |
-| Hungarian (`hu`) | `███████████████████░` 94% | 4433/4690 | 0 |
-| Chinese (Simplified, China) (`zh_Hans_CN`) | `███████████████████░` 94% | 4411/4690 | 1 |
-| German (`de`) | `███████████████████░` 94% | 4412/4690 | 0 |
-| Slovak (`sk`) | `███████████████████░` 94% | 4413/4690 | 0 |
-| Portuguese (`pt`) | `██████████████████░░` 91% | 4284/4690 | 248 |
-| Russian (`ru`) | `█████████████████░░░` 87% | 4069/4690 | 0 |
-| ca (`ca`) | `█████████████████░░░` 87% | 4068/4690 | 0 |
-| Dutch (`nl`) | `████████████████░░░░` 78% | 3665/4690 | 278 |
-| Swedish (`sv`) | `██████████████░░░░░░` 70% | 3279/4690 | 0 |
-| Italian (`it`) | `█████████████░░░░░░░` 66% | 3090/4690 | 0 |
-| Spanish (`es`) | `█████████████░░░░░░░` 66% | 3075/4690 | 0 |
-| Chinese (Traditional, Taiwan) (`zh_Hant_TW`) | `███████████░░░░░░░░░` 57% | 2656/4690 | 170 |
-| Polish (`pl`) | `███████████░░░░░░░░░` 55% | 2561/4690 | 0 |
-| Arabic (`ar`) | `██████░░░░░░░░░░░░░░` 31% | 1456/4690 | 1 |
-| Portuguese (Brazil) (`pt_BR`) | `██████░░░░░░░░░░░░░░` 30% | 1420/4690 | 295 |
-| Japanese (`ja`) | `██████░░░░░░░░░░░░░░` 28% | 1322/4690 | 233 |
-| Slovenian (`sl`) | `█████░░░░░░░░░░░░░░░` 26% | 1218/4690 | 300 |
-| Korean (`ko`) | `████░░░░░░░░░░░░░░░░` 21% | 967/4690 | 254 |
-| Galician (`gl`) | `███░░░░░░░░░░░░░░░░░` 15% | 704/4690 | 340 |
-| Indonesian (`id`) | `███░░░░░░░░░░░░░░░░░` 15% | 705/4690 | 341 |
-| Greek (`el`) | `██░░░░░░░░░░░░░░░░░░` 11% | 537/4690 | 378 |
-| Czech (`cs`) | `██░░░░░░░░░░░░░░░░░░` 11% | 509/4690 | 387 |
-| Ukrainian (`uk`) | `██░░░░░░░░░░░░░░░░░░` 10% | 478/4690 | 356 |
-| Norwegian (`no`) | `██░░░░░░░░░░░░░░░░░░` 10% | 463/4690 | 415 |
-| Vietnamese (`vi`) | `██░░░░░░░░░░░░░░░░░░` 10% | 456/4690 | 336 |
-| Finnish (`fi`) | `██░░░░░░░░░░░░░░░░░░` 8% | 389/4690 | 369 |
-| Turkish (`tr`) | `█░░░░░░░░░░░░░░░░░░░` 7% | 323/4690 | 367 |
-| Khmer (`km`) | `█░░░░░░░░░░░░░░░░░░░` 5% | 241/4690 | 328 |
+| Dutch (`nl`) | `████████████████████` 100% | 5240/5240 | 0 |
+| French (`fr`) | `████████████████████` 100% | 5240/5240 | 0 |
+| Portuguese (`pt`) | `███████████████████░` 95% | 4998/5240 | 0 |
+| Hungarian (`hu`) | `█████████████████░░░` 84% | 4386/5240 | 0 |
+| Chinese (Simplified, China) (`zh_Hans_CN`) | `█████████████████░░░` 83% | 4368/5240 | 0 |
+| German (`de`) | `█████████████████░░░` 83% | 4370/5240 | 0 |
+| Slovak (`sk`) | `█████████████████░░░` 83% | 4369/5240 | 0 |
+| Russian (`ru`) | `███████████████░░░░░` 77% | 4025/5240 | 0 |
+| ca (`ca`) | `███████████████░░░░░` 77% | 4025/5240 | 0 |
+| Swedish (`sv`) | `████████████░░░░░░░░` 62% | 3240/5240 | 0 |
+| Italian (`it`) | `████████████░░░░░░░░` 58% | 3060/5240 | 0 |
+| Spanish (`es`) | `████████████░░░░░░░░` 58% | 3045/5240 | 0 |
+| Chinese (Traditional, Taiwan) (`zh_Hant_TW`) | `██████████░░░░░░░░░░` 50% | 2629/5240 | 170 |
+| Polish (`pl`) | `██████████░░░░░░░░░░` 49% | 2550/5240 | 0 |
+| Arabic (`ar`) | `██████░░░░░░░░░░░░░░` 28% | 1450/5240 | 0 |
+| Portuguese (Brazil) (`pt_BR`) | `█████░░░░░░░░░░░░░░░` 27% | 1412/5240 | 293 |
+| Japanese (`ja`) | `█████░░░░░░░░░░░░░░░` 25% | 1317/5240 | 231 |
+| Slovenian (`sl`) | `█████░░░░░░░░░░░░░░░` 23% | 1214/5240 | 298 |
+| Korean (`ko`) | `████░░░░░░░░░░░░░░░░` 18% | 964/5240 | 252 |
+| Galician (`gl`) | `███░░░░░░░░░░░░░░░░░` 13% | 701/5240 | 338 |
+| Indonesian (`id`) | `███░░░░░░░░░░░░░░░░░` 13% | 702/5240 | 339 |
+| Greek (`el`) | `██░░░░░░░░░░░░░░░░░░` 10% | 534/5240 | 376 |
+| Czech (`cs`) | `██░░░░░░░░░░░░░░░░░░` 10% | 506/5240 | 385 |
+| Ukrainian (`uk`) | `██░░░░░░░░░░░░░░░░░░` 9% | 476/5240 | 354 |
+| Norwegian (`no`) | `██░░░░░░░░░░░░░░░░░░` 9% | 462/5240 | 412 |
+| Vietnamese (`vi`) | `██░░░░░░░░░░░░░░░░░░` 9% | 454/5240 | 334 |
+| Finnish (`fi`) | `█░░░░░░░░░░░░░░░░░░░` 7% | 386/5240 | 367 |
+| Turkish (`tr`) | `█░░░░░░░░░░░░░░░░░░░` 6% | 321/5240 | 364 |
+| Khmer (`km`) | `█░░░░░░░░░░░░░░░░░░░` 5% | 239/5240 | 325 |
 <!-- TRANSLATION_STATUS_END -->
 
 </details>
@@ -861,7 +901,7 @@ Governance: [`GOVERNANCE.md`](GOVERNANCE.md). Contribution details: [`CONTRIBUTI
 ## Supporting the project
 
 <!-- funding-stats:start (regenerate with scripts/funding-stats.sh; do not hand-edit) -->
-Since May 2026: **188 releases, 673 merged pull requests, 262 issues closed, and 155 contributors credited by name.**
+Since May 2026: **264 releases, 2065 merged pull requests, 867 issues closed, and 210 contributors credited by name.**
 <!-- funding-stats:end -->
 
 Nothing here is paywalled, and nothing ever will be: no sponsor-only features, no private Discord, no early access, no "pro" tier. Every line is GPL-3.0-or-later and free whether you contribute or not. Sponsorship keeps the work going.

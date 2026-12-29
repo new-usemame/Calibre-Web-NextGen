@@ -25,6 +25,7 @@ from .services.worker import WorkerThread, STAT_FINISH_SUCCESS, STAT_FAIL, STAT_
 from .admin import admin_required  
 from .usermanagement import login_required_if_no_ano
 from .render_template import render_title_template
+from .schedule import get_next_duplicate_scan_run
 from .duplicate_notice import duplicate_setup_notice_file
 from .cw_login import current_user
 
@@ -637,27 +638,6 @@ def show_duplicates():
                                      page="duplicates")
 
 
-def get_next_duplicate_scan_run(settings):
-    """Compute next scheduled duplicate scan run time based on settings."""
-    try:
-        enabled = bool(settings.get('duplicate_scan_enabled', 0))
-        cron_expr = (settings.get('duplicate_scan_cron') or '').strip()
-
-        if not enabled:
-            return None
-
-        if not cron_expr:
-            return None
-
-        from apscheduler.triggers.cron import CronTrigger
-        now = datetime.now().astimezone()
-        trigger = CronTrigger.from_crontab(cron_expr, timezone=now.tzinfo)
-        next_run = trigger.get_next_fire_time(None, now)
-        return next_run.isoformat() if next_run else None
-    except Exception:
-        return None
-
-
 def find_duplicate_books(include_dismissed=False, user_id=None):
     """Find books with duplicate combinations based on configurable criteria
     
@@ -833,7 +813,7 @@ def find_duplicate_candidate_ids_sql(use_title, use_author, user_id=None, min_bo
         norm_author_sort = func.lower(func.trim(func.coalesce(db.Books.author_sort, 'unknown')))
         primary_author = case(
             (func.instr(norm_author_sort, '&') > 0,
-             func.substr(norm_author_sort, 1, func.instr(norm_author_sort, '&') - 1)),
+             func.trim(func.substr(norm_author_sort, 1, func.instr(norm_author_sort, '&') - 1))),
             else_=norm_author_sort
         )
         group_by_fields.append(primary_author)

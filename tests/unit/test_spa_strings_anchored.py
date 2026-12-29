@@ -110,9 +110,7 @@ def test_operator_chosen_kobo_repair_notices_omit_superseded_caveats():
         "Hot",
         "Top Rated",
         "Load more",
-        "User restrictions",
         "Basic settings",
-        "Database path",
         "Scheduled tasks",
     ],
 )
@@ -214,15 +212,6 @@ def test_dynamic_and_interpolated_residual_keys_are_anchored(msgid):
     assert msgid in extractor.parse_anchored()
 
 
-def test_magic_shelf_operator_labels_are_translated_at_render_time():
-    """The labels are anchored data, but rendering them raw still leaks English."""
-    path = os.path.join(extractor.FRONTEND_SRC, "pages", "MagicShelf.tsx")
-    with open(path, encoding="utf-8") as source_file:
-        source = source_file.read()
-    assert "{t(o.label)}" in source
-    assert "{o.label}" not in source
-
-
 def test_catalog_back_link_translates_labels_not_route_segments():
     """Route identifiers (`authors`) are not gettext msgids; the visible back
     link must use static plural labels (`Authors`) that the extractor can see.
@@ -242,7 +231,8 @@ def test_browse_list_lowercases_with_the_app_locale():
     with open(path, encoding="utf-8") as source_file:
         source = source_file.read()
     assert "const { t, locale } = useI18n()" in source
-    assert "toLocaleLowerCase((locale || 'en').replace('_', '-'))" in source
+    # browserLocale also handles zh_Hans_CN, which has two underscores (#3286).
+    assert "toLocaleLowerCase(browserLocale(locale))" in source
     assert "t(title).toLocaleLowerCase()" not in source
 
 
@@ -306,3 +296,20 @@ def test_fuzzy_word_in_translator_comment_cannot_erase_reviewed_translation(tmp_
     assert checker.process(po, {"Loading"}, clear=False) == []
     assert checker.process(po, {"Loading"}, clear=True) == []
     assert po.read_text(encoding="utf-8") == original
+
+
+def test_regenerating_keeps_a_text_that_is_still_used(tmp_path):
+    """--write once dropped every text that reaches t() through a variable or a choice, and with it 28 languages' work."""
+    src = tmp_path / "src"
+    src.mkdir()
+    (src / "a.tsx").write_text(
+        "t(on ? 'Chosen one' : 'Chosen two', { n: x ? 'not a text' : '' }); patch({ busy: 'Through a variable' })",
+        encoding="utf-8",
+    )
+    strings = tmp_path / "spa_strings.py"
+    strings.write_text(
+        f"{extractor.AUTOGEN_BEGIN}\n_('Through a variable')\n_('Gone from the code')\n{extractor.AUTOGEN_END}\n",
+        encoding="utf-8",
+    )
+    extractor.write_autogen(str(src), str(strings))
+    assert extractor.parse_anchored(str(strings)) == {"Chosen one", "Chosen two", "Through a variable"}

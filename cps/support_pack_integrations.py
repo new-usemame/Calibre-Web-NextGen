@@ -62,7 +62,7 @@ _FIRMWARE_VERSION = re.compile(r"[0-9]{1,2}\.[0-9]{1,3}\.[0-9]{1,8}")
 _DEVICE_COLUMNS = (
     "id", "public_id", "user_id", "kind", "model", "platform", "firmware_version",
     "active", "created_by", "first_seen_at", "last_seen_at", "share_place",
-    "align_percent", "cwng_header_seen_at",
+    "align_percent", "share_highlights", "cwng_header_seen_at",
 )
 _TIMESTAMP_PATTERN = re.compile(r"^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2})")
 
@@ -255,6 +255,8 @@ def collect_devices(app_db_path) -> dict:
                 "created_by": _known_value(row.get("created_by"), _DEVICE_ORIGINS),
                 "share_place": bool(row.get("share_place")) if "share_place" in row else None,
                 "align_percent": bool(row.get("align_percent")) if "align_percent" in row else None,
+                "share_highlights": (bool(row.get("share_highlights"))
+                                     if "share_highlights" in row else None),
                 "cwng_header_seen": bool(row.get("cwng_header_seen_at")) if "cwng_header_seen_at" in row else None,
                 "first_seen_at": _utc(row.get("first_seen_at")),
                 "last_seen_at": _utc(row.get("last_seen_at")),

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useLayoutEffect, useRef } from 'react';
 import { Link, useSearch } from 'wouter';
 import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { apiGet, apiUrl } from '../lib/api';
@@ -6,11 +6,15 @@ import { SpinnerCentered } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
 import { VisuallyHidden } from '../components/VisuallyHidden';
 import { useT } from '../lib/i18n';
+import { useBook } from '../lib/queries';
+import { useNativePlace, type NativePlace } from '../lib/useNativePlace';
 import styles from './NativeReader.module.css';
 import { withLookupMode, withViewerHash } from '../lib/readerTarget';
 
 const AUDIO = new Set(['mp3', 'mp4', 'm4a', 'm4b', 'flac', 'ogg', 'opus', 'wav', 'aac']);
 const COMIC = new Set(['cbz', 'cbr', 'cbt']);
+const EBOOK = new Set(['epub', 'kepub', 'azw3', 'mobi', 'pdf', 'txt']);
+const AUDIO_SAVE_EVERY = 10; // seconds of listening
 
 /** Native in-browser reader for non-EPUB formats. PDF renders through the
  *  bundled pdf.js viewer (iframe), audiobooks in an <audio> player, plain text
@@ -38,6 +42,13 @@ export function NativeReader({ id, format }: { id: string; format: string }) {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
   const pdfSrc = apiUrl(withViewerHash(withLookupMode(`/read/${id}/pdf`, lookupMode), hash));
+  const formats = useBook(id).data?.formats;
+  // The viewer page behind the PDF iframe keeps the place itself (pdf-progress.js).
+  const { saved, save } = useNativePlace(id, fmt, {
+    active: !lookupMode && (COMIC.has(fmt) || AUDIO.has(fmt) || fmt === 'txt'),
+    // How far a recording has played isn't a place in the e-book beside it.
+    share: !(AUDIO.has(fmt) && formats?.some((other) => EBOOK.has(other.format.toLowerCase()))),
+  });
   const [text, setText] = useState<string | null>(null);
   const [textErr, setTextErr] = useState(false);
 
@@ -78,20 +89,18 @@ export function NativeReader({ id, format }: { id: string; format: string }) {
         )}
 
         {AUDIO.has(fmt) && (
-          <div className={styles.audioWrap}>
-            <audio className={styles.audio} controls preload="metadata" src={src}>
-              {t('Your browser cannot play this audio format.')}
-            </audio>
-          </div>
+          saved === undefined ? <SpinnerCentered size={36} />
+            : <AudioPlayer key={`${id}/${fmt}`} src={src} saved={saved} save={save} />
         )}
 
         {fmt === 'txt' && (
           textErr ? <EmptyState message={t('Could not load this text file.')} />
-            : text === null ? <SpinnerCentered size={36} />
-              : <pre className={styles.text}>{text}</pre>
+            : text === null || saved === undefined ? <SpinnerCentered size={36} />
+              : <TextViewer key={id} text={text} saved={saved} save={save} />
         )}
 
-        {COMIC.has(fmt) && <ComicViewer key={`${id}/${fmt}`} id={id} format={fmt} />}
+        {COMIC.has(fmt) && (saved === undefined ? <SpinnerCentered size={36} />
+          : <ComicViewer key={`${id}/${fmt}`} id={id} format={fmt} saved={saved} save={save} />)}
 
         {!['pdf', 'txt'].includes(fmt) && !AUDIO.has(fmt) && !COMIC.has(fmt) && (
           // djvu / other — server reader handles rendering
@@ -105,12 +114,83 @@ export function NativeReader({ id, format }: { id: string; format: string }) {
   );
 }
 
+interface PlaceProps { saved: string | null; save: (place: NativePlace) => void }
+
+function AudioPlayer({ src, saved, save }: PlaceProps & { src: string }) {
+  const t = useT();
+  const start = Number(saved) || 0;
+  const heard = useRef(start);
+  const keep = (audio: HTMLAudioElement, always = true) => {
+    const at = audio.currentTime;
+    if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
+    if (!always && Math.abs(at - heard.current) < AUDIO_SAVE_EVERY) return;
+    if (at === heard.current) return;
+    heard.current = at;
+    save({ bookmark: at.toFixed(1), percentage: Math.min(100, (at / audio.duration) * 100) });
+  };
+  const player = useRef<HTMLAudioElement>(null);
+  const keepRef = useRef(keep);
+  keepRef.current = keep;
+  // Closing the reader while it plays: the last seconds count too.
+  useLayoutEffect(() => {
+    const audio = player.current;
+    return () => { if (audio) keepRef.current(audio); };
+  }, []);
+  return (
+    <div className={styles.audioWrap}>
+      <audio ref={player} className={styles.audio} controls preload="metadata" src={src}
+        onLoadedMetadata={({ currentTarget: audio }) => {
+          // A recording heard to the end starts over.
+          if (start > 0 && start < audio.duration - 3) audio.currentTime = start;
+        }}
+        onTimeUpdate={(event) => keep(event.currentTarget, false)}
+        onPause={(event) => keep(event.currentTarget)}
+        onSeeked={(event) => {
+          // Jumping to the saved place is not a new one.
+          if (Math.abs(event.currentTarget.currentTime - heard.current) > 1) keep(event.currentTarget);
+        }}>
+        {t('Your browser cannot play this audio format.')}
+      </audio>
+    </div>
+  );
+}
+
+/** The place is the share of the text above the window, so it holds when the
+ *  window or the letters change size. */
+function TextViewer({ text, saved, save }: PlaceProps & { text: string }) {
+  const ref = useRef<HTMLPreElement>(null);
+  useLayoutEffect(() => {
+    const scroller = ref.current?.parentElement;
+    if (!scroller) return;
+    const share = Number(saved);
+    if (share > 0 && share < 1) scroller.scrollTop = share * scroller.scrollHeight;
+    let at = scroller.scrollTop;
+    const onScroll = () => {
+      const { scrollTop, scrollHeight, clientHeight } = scroller;
+      if (Math.abs(scrollTop - at) < 2) return;
+      at = scrollTop;
+      const end = scrollTop + clientHeight >= scrollHeight - 2;
+      save({
+        bookmark: (scrollTop / scrollHeight).toFixed(6),
+        percentage: end ? 100 : ((scrollTop + clientHeight) / scrollHeight) * 100,
+      });
+    };
+    scroller.addEventListener('scroll', onScroll, { passive: true });
+    return () => scroller.removeEventListener('scroll', onScroll);
+    // The saved place is where this opens; later saves must not scroll it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text, save]);
+  return <pre ref={ref} className={styles.text}>{text}</pre>;
+}
+
 /** Native comic viewer: server extracts pages; we show one <img> at a time with
  *  prev/next + arrow-key nav. No client archive lib needed. */
-function ComicViewer({ id, format }: { id: string; format: string }) {
+function ComicViewer({ id, format, saved, save }: PlaceProps & { id: string; format: string }) {
   const t = useT();
   const [pages, setPages] = useState<number | null>(null);
-  const [page, setPage] = useState(0);
+  // Counted from 0, as the classic comic reader stores it.
+  const [page, setPage] = useState(() => Math.max(0, Number.parseInt(saved ?? '', 10) || 0));
+  const shown = useRef(page);
   const [err, setErr] = useState(false);
 
   const comicPath = `/api/v1/books/${id}/comic`;
@@ -119,7 +199,11 @@ function ComicViewer({ id, format }: { id: string; format: string }) {
   useEffect(() => {
     let alive = true;
     apiGet<{ pages: number }>(`${comicPath}?format=${encodeURIComponent(format)}`)
-      .then((d) => { if (alive) setPages(d.pages); })
+      .then((d) => {
+        if (!alive) return;
+        setPages(d.pages);
+        setPage((p) => Math.min(p, Math.max(0, d.pages - 1)));
+      })
       .catch(() => { if (alive) setErr(true); });
     return () => { alive = false; };
   }, [comicPath, query]);
@@ -127,6 +211,12 @@ function ComicViewer({ id, format }: { id: string; format: string }) {
   const go = useCallback((d: number) => {
     setPage((p) => Math.min(Math.max(0, p + d), (pages ?? 1) - 1));
   }, [pages]);
+
+  useEffect(() => {
+    if (!pages || page >= pages || page === shown.current) return;
+    shown.current = page;
+    save({ bookmark: String(page), percentage: ((page + 1) / pages) * 100 });
+  }, [page, pages, save]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

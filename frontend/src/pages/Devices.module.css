@@ -1,14 +1,9 @@
 /* Devices & browsers — the same card language as the Account page: quiet
    display-font title, surface-1 cards, accent-tinted section icons, muted
    supporting text, one clearly primary action per surface. */
-.container { max-width: 720px; margin: 0 auto; padding: var(--sp-6) var(--sp-5); color: var(--text); }
-/* The top bar stays sticky here like on every other page (#2341). Keyboard focus
-   and scrollIntoView must stop below it, or a long device inventory lands a row
-   action under the bar. */
-.container :is(a, button, input, select, textarea, .card) { scroll-margin-top: calc(var(--topbar-h) + var(--sp-2)); }
-.back { display: inline-flex; align-items: center; gap: var(--sp-1); color: var(--text-muted); font-size: var(--fs-sm); margin-bottom: var(--sp-2); transition: color var(--dur-fast) var(--ease); }
-.back:hover { color: var(--accent); }
-.title { margin: 0 0 var(--sp-5); font-family: var(--font-display); font-size: var(--fs-xl); color: var(--text); }
+
+/* A card scrolled to on purpose stops below the sticky top bar (#2341). */
+.card { scroll-margin-top: calc(var(--topbar-h) + var(--sp-2)); }
 
 /* Group sections (E-readers / Browser reading source): a labelled landmark
    per group so the two kinds of reading source stay distinguishable. */
@@ -36,16 +31,14 @@
 /* DeviceInventory status line — the same quiet register as the page count line
    for loading/empty/count; a failure gets the calm danger-tinted callout (the
    DeviceDetail panelStatus/panelAlert pair). */
-.inventoryStatus { margin: 0 0 var(--sp-3); color: var(--text-muted); font-size: var(--fs-sm); }
+.inventoryStatus { scroll-margin-top: calc(var(--topbar-h) + var(--sp-2)); margin: 0 0 var(--sp-3); color: var(--text-muted); font-size: var(--fs-sm); }
 .inventoryAlert {
   margin: 0 0 var(--sp-3); padding: var(--sp-3) var(--sp-4);
-  color: var(--danger); background: var(--danger-soft); border: 1px solid var(--danger-border);
+  color: var(--text); background: var(--danger-soft); border: 1px solid var(--danger-border);
   border-radius: var(--r-md);
 }
 
-/* Device card — header row (icon, linked name, model/firmware, actions), then
-   the stats that answer "is this reader alive?": annotation counts + last-seen
-   as one wrapping line, inventory/storage quiet below. */
+/* Device card: what it is and when it was last here, the book it is in, and the way to the rest. */
 .card {
   position: relative;
   padding: var(--sp-4) var(--sp-5);
@@ -67,69 +60,40 @@
 .deviceMeta { color: var(--text-muted); font-size: var(--fs-sm); margin: var(--sp-1) 0 0; overflow-wrap: anywhere; }
 .deviceMeta:empty { display: none; }
 
-/* Stats read as one sentence. The middot is generated content leading each
-   follow-up stat (never its own flex item), so a wrapped line can never leave
-   a separator dangling at the end — it travels with its stat to the new line.
-   Screen readers don't hear it; they already get the stat text itself. */
-.deviceStats {
-  display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-2);
-  margin: var(--sp-2) 0 0;
-  color: var(--text); font-size: var(--fs-sm); font-weight: var(--fw-medium);
-  overflow-wrap: anywhere;
-}
-.deviceStats > span + span:not(.stalePill)::before {
-  content: '·';
-  margin-right: var(--sp-2);
-  color: var(--text-faint);
-  font-weight: var(--fw-normal);
-}
-.stalePill {
-  display: inline-block;
-  font-size: var(--fs-xs);
-  font-weight: var(--fw-normal);
-  color: var(--text);
-  background: var(--danger-soft);
-  border: 1px solid var(--danger-border);
-  border-radius: var(--r-full);
-  padding: 1px var(--sp-2);
-  white-space: nowrap;
-}
 
-.storage { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); margin: var(--sp-2) 0 0; color: var(--text-muted); font-size: var(--fs-sm); }
-.storageMeter { flex: 0 1 180px; min-width: 120px; height: 6px; border-radius: var(--r-full); background: var(--surface-3); overflow: hidden; }
-.storageMeter > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
-
-.inventoryToggle { min-height: 44px; margin-top: var(--sp-2); color: var(--accent-text); font-weight: var(--fw-medium); text-decoration: underline; text-underline-offset: 3px; }
-.inventoryToggle:hover { color: var(--accent-hover); }
-.inventory { margin-top: var(--sp-2); }
+.pairAnother {
+  display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 44px; margin-bottom: var(--sp-5); padding: 0 var(--sp-4);
+  border: 1px solid var(--border); border-radius: var(--r-md); color: var(--text);
+}
+.pairAnother:hover { background: var(--surface-2); border-color: var(--border-strong); }
 /* The 200-row bounded inventory keeps generous row rhythm on purpose: the e2e
    contract pins ≥24px between adjacent per-row delete buttons. */
-.inventoryList { display: grid; gap: var(--sp-5); margin: 0; padding-left: var(--sp-5); }
+.inventoryList { display: grid; gap: var(--sp-5); margin: 0; padding: 0; list-style: none; }
 .inventoryList li { overflow-wrap: anywhere; }
-.inventoryRow { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-3); }
+.inventoryRow { display: flex; align-items: center; gap: var(--sp-3); }
+.inventoryCover { flex: 0 0 40px; }
+.inventoryName { flex: 1; }
 .inventoryRow > div { min-width: 0; }
 .inventoryRow a { color: var(--text); font-weight: var(--fw-medium); }
 .inventoryRow a:hover { color: var(--accent-text); }
-.inventoryDelete { min-height: 44px; flex: 0 0 auto; padding: 0 var(--sp-3); border: 1px solid var(--danger-border); border-radius: var(--r-md); color: var(--danger); transition: background var(--dur-fast) var(--ease); }
-.inventoryDelete:not(:disabled):hover { background: var(--danger-soft); }
+.inventoryDelete { min-height: 44px; flex: 0 0 auto; padding: 0 var(--sp-3); border-radius: var(--r-md); color: var(--text-muted); font-size: var(--fs-sm); }
+.inventoryDelete:not(:disabled):hover { color: var(--text); background: var(--danger-soft); }
 .inventoryDelete:disabled { opacity: .65; cursor: default; }
-.onDevice { display: block; color: var(--text-muted); font-size: var(--fs-xs); }
 .unmatched { display: block; color: var(--text-muted); font-size: var(--fs-xs); font-style: italic; }
 
-/* Card corner actions: quiet 44px icon buttons; destructive removal stays
-   behind the overflow menu so it is never the loudest thing on the card. */
-.cardActions { display: flex; align-items: flex-start; position: relative; flex-shrink: 0; }
-.cardActions > button, .renameForm button { min-width: 44px; min-height: 44px; border-radius: var(--r-md); color: var(--text-muted); transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
-.cardActions > button:hover { background: var(--surface-2); color: var(--text); }
-.menuDismissLayer { position: fixed; z-index: calc(var(--z-overlay) + 1); inset: 0; }
-.menuTriggerOpen { position: relative; z-index: calc(var(--z-overlay) + 2); }
-.menu { position: absolute; z-index: calc(var(--z-overlay) + 2); right: 0; top: 46px; min-width: 160px; padding: var(--sp-1); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface-2); box-shadow: var(--elev-2); }
-.menu button { width: 100%; min-height: 44px; text-align: left; padding: 0 var(--sp-3); border-radius: var(--r-sm); color: var(--danger); }
-.menu button:hover { background: var(--danger-soft); }
-.menu button.sleepScreenAction { color: var(--text); }
-.menu button.sleepScreenAction:hover { background: var(--surface-3); }
+/* The whole card opens the device: its name is the link, stretched over the card. */
+.cardLink::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.cardLink:focus-visible { outline: none; }
+.cardLink:focus-visible::after { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-lg); }
+.cardOpens:hover { background: var(--surface-2); }
+.cardMore { align-self: center; flex-shrink: 0; color: var(--text-muted); }
 
-.renameForm { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.removeDevice { margin-top: var(--sp-6); padding-top: var(--sp-4); border-top: 1px solid var(--border); }
+.removeDevice > button { min-height: 44px; padding: 0 var(--sp-4); border: 1px solid var(--border); border-radius: var(--r-md); color: var(--text); }
+.removeDevice > button:hover { background: var(--danger-soft); border-color: var(--danger); }
+
+.renameForm { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-bottom: var(--sp-5); }
+.renameForm button { min-width: 44px; min-height: 44px; border-radius: var(--r-md); }
 .renameForm input { min-width: min(260px, 100%); min-height: 44px; border: 1px solid var(--border); border-radius: var(--r-md); padding: 0 var(--sp-3); background: var(--surface-3); color: var(--text); }
 .renameForm input:focus { border-color: var(--accent); }
 .renameForm button { padding: 0 var(--sp-3); border: 1px solid var(--border); color: var(--text); }
@@ -275,10 +239,7 @@
 .toast button:hover { color: var(--accent-hover); }
 
 @media (max-width: 600px) {
-  .container { padding: var(--sp-4) var(--sp-3); }
   .card { padding: var(--sp-4); }
-  .storageMeter { flex-basis: 100%; }
-  .inventoryRow { flex-direction: column; }
   .dialogActions { flex-direction: column-reverse; }
   .dialogActions button { width: 100%; }
   .pagination { justify-content: space-between; }
@@ -298,9 +259,8 @@
 .loadError { padding: var(--sp-5); margin-bottom: var(--sp-4); border: 1px solid var(--danger-border); border-radius: var(--r-lg); background: var(--surface-1); }
 .loadError p { margin: 0 0 var(--sp-3); color: var(--text); }
 .renameError { flex-basis: 100%; color: var(--text); font-size: var(--fs-sm); overflow-wrap: anywhere; }
-.menuError { margin: 0; padding: var(--sp-2) var(--sp-3); color: var(--text); font-size: var(--fs-sm); overflow-wrap: anywhere; }
-.renameError:empty, .menuError:empty, .undoError:empty { display: none; }
-.cardActions > button:disabled, .dialogActions button:disabled, .toast button:disabled, .menu button:disabled { opacity: .6; cursor: default; }
+.renameError:empty, .undoError:empty { display: none; }
+.dialogActions button:disabled, .toast button:disabled { opacity: .6; cursor: default; }
 .renameForm input { width: 100%; min-width: 0; }
 .renameForm input:disabled { opacity: .7; }
 .toast { flex-wrap: wrap; width: min(420px, calc(100vw - 32px)); min-width: 0; }
@@ -309,18 +269,18 @@
 .deviceWaiting { grid-template-columns: minmax(0, 1fr) auto; }
 @media (max-width: 600px) { .deviceWaiting { grid-template-columns: minmax(0, 1fr); } }
 
-/* Share my place: one real checkbox per card, set apart from the read-only
-   stats by a hairline so it reads as the card's one setting. The help line is
-   shared by every card (each checkbox points at it with aria-describedby). */
-.sharePlace { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); margin-top: var(--sp-3); padding-top: var(--sp-2); border-top: 1px solid var(--border); }
+/* A device's settings: a box, then what it does. */
+.setting + .setting, .settings > .bookScope { margin-top: var(--sp-4); }
+.settingHelp { margin: 0; max-width: 68ch; color: var(--text-muted); font-size: var(--fs-sm); line-height: var(--lh-base); }
+.setting .settingHelp { padding-left: calc(18px + var(--sp-2)); }
+.settings > .settingHelp:last-child:not(:first-child) { margin-top: var(--sp-4); }
+.settingHelp a { color: var(--accent-text); text-decoration: underline; }
 .sharePlaceLabel { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 44px; color: var(--text); font-weight: var(--fw-medium); cursor: pointer; }
 .sharePlaceLabel input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); cursor: inherit; }
 .sharePlaceLabel input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sharePlaceLabel:has(input:disabled) { cursor: progress; opacity: .7; }
 .sharePlaceError { flex-basis: 100%; padding: var(--sp-2) var(--sp-3); color: var(--text); background: var(--danger-soft); border: 1px solid var(--danger-border); border-radius: var(--r-md); font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .sharePlaceError:empty { display: none; }
-.sharePlaceHelp { margin: calc(-1 * var(--sp-2)) 0 var(--sp-5); color: var(--text-muted); font-size: var(--fs-sm); line-height: var(--lh-base); }
-.sharePlaceNote { margin: var(--sp-3) 0 0; padding-top: var(--sp-2); border-top: 1px solid var(--border); color: var(--text-muted); font-size: var(--fs-sm); line-height: var(--lh-base); }
 .bookScope {
   min-width: 0;
   margin: 1rem 0;

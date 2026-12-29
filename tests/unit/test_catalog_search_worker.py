@@ -782,3 +782,24 @@ def test_observer_retries_when_an_attachment_is_exclusively_locked(search, tmp_p
             worker._data_version(observer, "calibre")
     with worker._reader(source, snapshot=False) as observer:
         assert worker._data_version(observer, "calibre") > 0
+
+
+@pytest.mark.parametrize("search", [True], indirect=True)
+def test_typeahead_page_only_contains_current_library_titles_and_authors(search, monkeypatch):
+    from cps.api import books
+
+    monkeypatch.setattr(db.current_user, "has_own_library", True)
+    session = books.calibre_db.session
+    for book in session.query(db.Books).all():
+        book.title = f"Café {book.id}"
+        book.authors = [db.Authors(f"Café Writer {book.id}", "Writer")]
+    session.commit()
+    # Book 5 belongs to this user but is hidden. Books 2–4 are outside
+    # the personal library, even though they match the same search term.
+    ub.session.add_all([ub.UserLibraryBook(user_id=1, book_id=i) for i in (1, 5)])
+    ub.session.commit()
+
+    page = search(page=1, per_page=12, sort="new", search="cafe").json
+    assert [(item["title"], item["authors"]) for item in page["items"]] == [
+        ("Café 1", ["Café Writer 1"]),
+    ]

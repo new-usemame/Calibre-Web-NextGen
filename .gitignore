@@ -289,6 +289,29 @@ wiki-generated/
 /app.db-journal
 /app.db-wal
 /app.db-shm
+/cwa.db-*
+/gdrive.db-*
+/thumbnails/
+/cover-stages/
+/cache/
+/.cwa-preview-cache/
+/user-covers/
+/reader-fonts/
+/user_profiles.json
+/cwa_*_notice*
+/cwa_ingest_*
+/content_server_users.sqlite
+/.cwa-content-server-*.lock
+/processed_books/
+/backup/
+/epub_fixes/
+/kepub-repair-backups/
+/robots.txt
+# Google sign-in and mail credentials.
+/client_secrets.json
+/gdrive_credentials
+/gmail.json
+/settings.yaml
 #
 # Same shape, found 2026-08-17: annotation_backup.get_backup_root() resolves
 # `Path(constants.CONFIG_DIR) / "annotation-backups"`, and under the unit suite

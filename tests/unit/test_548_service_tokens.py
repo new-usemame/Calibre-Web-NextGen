@@ -354,7 +354,7 @@ def test_token_use_is_stamped(api):
     ("GET", "/api/v1/books"),
     ("GET", "/api/v1/admin/service-tokens"),
     ("POST", "/api/v1/admin/service-tokens"),
-    ("GET", "/api/v1/admin/config"),
+    ("GET", "/api/v1/admin/display"),
     ("POST", "/api/v1/admin/my-library/migrate"),
 ])
 def test_token_is_refused_outside_its_scope(api, method, path, monkeypatch):

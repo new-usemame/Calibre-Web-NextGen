@@ -35,11 +35,15 @@ def worker_available():
     First slice requires the existing s6 ingest service. Unknown/non-s6 runtimes
     are unavailable rather than accepting jobs into an unverified queue.
     """
-    from ...schedule import acquisition_scheduler_available
+    from ...schedule import acquisition_scheduler_available, scheduler_running
     from ..s6_status import check_s6_service_status
     reasons=[]
-    if not acquisition_scheduler_available(): reasons.append('scheduler_unavailable')
-    if admission.instance_state(ub.app_DB_path)['migration_status'] != 'ready': reasons.append('migration_unavailable')
+    state = admission.instance_state(ub.app_DB_path)
+    ready = state['migration_status'] == 'ready'
+    # The import job is registered when the feature is switched on, so until
+    # then its absence is not a fault to report.
+    if not (acquisition_scheduler_available() if state['enabled'] else scheduler_running()): reasons.append('scheduler_unavailable')
+    if not ready: reasons.append('migration_unavailable')
     if not admission.configured_media_types(ub.app_DB_path): reasons.append('formats_disabled')
     try:
         key=Path(ub.app_DB_path).parent/'acquisition.key'
@@ -47,7 +51,9 @@ def worker_available():
     except (TypeError,OSError):
         key_present=False
     if not key_present:
-        reasons.append('key_unavailable')
+        # The key is made with the first connection. Missing only matters once
+        # there are saved credentials it should open.
+        if not ready or admission.has_connections(ub.app_DB_path): reasons.append('key_unavailable')
     else:
         database=ub.app_DB_path
         def repository_ready():

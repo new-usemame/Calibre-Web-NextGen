@@ -88,6 +88,7 @@ _OVERRIDES = {
                                         "attachments_state": "empty"},
     # Unexpired, so startup's own expiry sweep leaves it alone.
     "koreader_pairing": {"expires_at": datetime(2999, 1, 1)},
+    "browser_sign_in": {"expires_at": datetime(2999, 1, 1)},
 }
 
 

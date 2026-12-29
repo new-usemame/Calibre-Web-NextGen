@@ -81,10 +81,13 @@ def test_indexer_selections_are_opaque_and_torrents_cannot_be_sent_to_sab(repo):
         b'<rss><channel><title>Books</title><item><title>Book EPUB</title><guid>same-release</guid><enclosure url="https://indexer.example/get?apikey=API_SECRET" type="application/x-nzb"/></item><item><title>Torrent</title><enclosure url="https://indexer.example/file.torrent" type="application/x-bittorrent"/></item></channel></rss>']
     h = importlib.import_module(spec.name + '.http')
     calls = []
+    waits = []
     def transfer(url, policy, **kwargs):
-        calls.append(url)
+        calls.append(url); waits.append(min(policy.read_timeout, policy.deadline))
         return h.FetchedDocument(documents.pop(0), url, 'text/xml')
     presented = n.IndexerService(repository, transfer=transfer).browse(1, connection.id, query='book')
+    # An indexer manager asks its indexers first; the answer must still beat a proxy's 60 seconds.
+    assert waits[1] >= 45 and sum(waits) < 75
     import json
     assert 'API_SECRET' not in json.dumps(presented) and 'https://' not in json.dumps(presented)
     assert presented['publications'][0]['offers'][0]['format'] == 'NZB'

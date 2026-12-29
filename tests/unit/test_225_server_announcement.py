@@ -75,26 +75,6 @@ def test_migration_function_exists_and_wired():
     ), "must emit an ALTER TABLE settings ADD column DDL for the new column"
 
 
-def test_admin_form_persists_announcement():
-    """update_view_configuration must read config_server_announcement
-    from the POSTed form and persist it via _config_string (fork #463 moved
-    this off the Basic Configuration page / _configuration_update_helper)."""
-    src = ADMIN_PY.read_text()
-    match = re.search(
-        r"def update_view_configuration\(\):(.*?)(?=\n(?:def \w|class \w|@admi))",
-        src, re.DOTALL,
-    )
-    assert match, "update_view_configuration body not isolatable"
-    body = match.group(1)
-    assert re.search(
-        r"_config_string\(to_save,\s*[\"']config_server_announcement[\"']\)",
-        body,
-    ), (
-        "update_view_configuration must call "
-        "_config_string(to_save, 'config_server_announcement')"
-    )
-
-
 def test_admin_form_field_in_template():
     """The UI Configuration page (config_view_edit.html) must surface a
     textarea for the announcement banner so admins can edit it (fork #463)."""

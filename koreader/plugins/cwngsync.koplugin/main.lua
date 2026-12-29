@@ -1,4 +1,6 @@
-local BookList = require("ui/widget/booklist")
+-- Came with KOReader 2025.04, the oldest version this plugin runs on.
+local new_enough, BookList = pcall(require, "ui/widget/booklist")
+if not new_enough then return require("cwng_too_old") end
 local ConfirmBox = require("ui/widget/confirmbox")
 local Delivery = require("delivery")
 local DeviceActions = require("device_actions")
@@ -48,7 +50,7 @@ local CWNGSync = WidgetContainer:extend{
     name = "cwngsync",
     settings_key = "cwngsync",
     title = _("Login to NextGen Server"),
-    version = "4.1.86",  -- Plugin version mirrors CWNG release tag; keep in lockstep with _meta.lua
+    version = "4.1.109",  -- Plugin version mirrors CWNG release tag; keep in lockstep with _meta.lua
 
     push_timestamp = nil,
     pull_timestamp = nil,
@@ -97,6 +99,8 @@ CWNGSync.default_settings = {
     -- The CWNG library folder (covers of every book in scope, downloaded on
     -- tap). Turned on by setup; an existing install keeps its folders.
     library_enabled = false,
+    -- Notices while an automatic sync brings the library up to date.
+    show_library_sync = false,
 }
 
 function CWNGSync:init()
@@ -148,9 +152,16 @@ function CWNGSync:init()
         end)
     end
 
+    local CWNGSyncClient = require("CWNGSyncClient")
+    CWNGSyncClient.plugin_version = self.version
+    CWNGSyncClient.on_sign_in_refused = function() self:signInRefused() end
+
     self.ui.menu:registerToMainMenu(self)
     self:installOpenHook()
+    pcall(self.finishInterruptedUpdate, self)
+    self:installSelectionHook()
     self:installStatusHook()
+    self:installSleepHook()
     self:installHomeButton()
     self:onDispatcherRegisterActions()
     self:registerEvents()
@@ -172,6 +183,8 @@ function CWNGSync:onLibraryShown()
         return
     end
     if self:homeEnabled() then self:showHome() end
+    self:indexLibraryBooks()
+    self:askAboutRefusedSignIn()
     if NetworkMgr:isConnected() then self:onDeviceOnline() end
 end
 
@@ -554,6 +567,13 @@ function CWNGSync:getAdvancedMenuItems()
                 end,
             },
             {
+                text = _("Show progress of automatic library syncs"),
+                help_text = _([[A short notice while new books are added in the background, such as "Adding books to your library: 18 of 60". Sync now always shows it.]]),
+                enabled_func = function() return self:libraryEnabled() end,
+                checked_func = function() return self.settings.show_library_sync == true end,
+                callback = function() self.settings.show_library_sync = not self.settings.show_library_sync end,
+            },
+            {
                 text = _("Set NextGen Server"),
                 keep_menu_open = true,
                 callback = function(menu)
@@ -930,6 +950,7 @@ function CWNGSync:doLogin(username, password, menu)
         end
         self.settings.username = username
         self.settings.password = password
+        self:signInAccepted()
         ServerCapabilities.remember(self.settings, body)
         G_reader_settings:saveSetting(self.settings_key, self.settings)
         G_reader_settings:flush()
@@ -1847,9 +1868,11 @@ function CWNGSync:refreshLibraryViews(changed_files)
     refreshMenu(self.ui and self.ui.booklist_menu, "book list menu")
     refreshMenu(self.ui and self.ui.menu, "menu")
 
-    if self.ui and type(self.ui.getMenuInstance) == "function" then
-        refreshMenu(self.ui:getMenuInstance(), "active menu instance")
-    end
+    -- The file browser on screen now. A sync that started in one can end after a
+    -- book was opened from it: then it is closed and there is none (KOReader's
+    -- getMenuInstance() fails, which ended the sync halfway).
+    local FileManager = require("apps/filemanager/filemanager")
+    refreshMenu(FileManager.instance and FileManager.instance.file_chooser, "file browser")
 end
 
 -- Whether a book that is not open was read in this copy. A cloud book's cover
@@ -2086,7 +2109,7 @@ function CWNGSync:pullLibraryProgress(ensure_networking)
                     failed = failed + 1
                 end
                 pullNextBook()
-            end)
+            end, nil, SyncLogic.progressContentDigest(self, doc_digest, file_path))
         if not ok then
             logger.dbg("CWNGSync: failed pulling library progress for", file_path, err)
             failed = failed + 1
@@ -2208,7 +2231,7 @@ function CWNGSync:updateProgress(ensure_networking, interactive, on_suspend)
                     showSyncError()
                 end
             end
-        end)
+        end, nil, nil, SyncLogic.progressContentDigest(self, doc_digest))
     if not ok then
         if interactive then showSyncError() end
         if err then logger.dbg("err:", err) end
@@ -2466,7 +2489,7 @@ function CWNGSync:getProgress(ensure_networking, interactive)
                     })
                 end
             end
-        end)
+        end, nil, SyncLogic.progressContentDigest(self, doc_digest))
     if not ok then
         if interactive then showSyncError() end
         if err then logger.dbg("err:", err) end
@@ -2717,6 +2740,15 @@ function CWNGSync:syncAnnotations(interactive)
             end
             local remote = body.annotations or {}
 
+            local shared_ids = {}
+            for _, a in ipairs(remote) do
+                if a.shared == true and a.annotation_id then shared_ids[#shared_ids + 1] = a.annotation_id end
+            end
+            local doc_settings = self.ui and self.ui.doc_settings
+            if #shared_ids > 0 and doc_settings then
+                require("cwng_foreign_annotations").forget(doc_settings, self, shared_ids)
+            end
+
             if type(provider.removeForeign) == "function" then
                 local cleaned, forgotten, removed = pcall(provider.removeForeign, body.foreign_annotation_ids, self.device_id)
                 if not cleaned then return end
@@ -2731,7 +2763,7 @@ function CWNGSync:syncAnnotations(interactive)
             -- server carries in content_id as "<uuid>!!<chapter>".
             local volume_id
             for _, a in ipairs(remote) do
-                if a.content_id then
+                if a.content_id and a.shared ~= true then
                     volume_id = a.content_id:match("^(.-)!!")
                     if volume_id then break end
                 end

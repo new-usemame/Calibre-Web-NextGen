@@ -226,11 +226,20 @@ def _offload_pool():
     created it, so it must not be driven from another OS thread. Returning
     ``None`` for that case lets ``run_blocking`` degrade to a direct call,
     which is correct there: off the hub's thread nothing is being frozen.
+
+    Such a thread must not become the owner either. A background task that got
+    here first after a restart would leave every later request without a pool,
+    running its blocking work on the hub. A task runs in its thread's root
+    greenlet, a request never does.
     """
     global _OFFLOAD_POOL, _OFFLOAD_POOL_THREAD
     import threading
 
     if _OFFLOAD_POOL is None:
+        if threading.current_thread() is not threading.main_thread():
+            from gevent import getcurrent
+            if getcurrent().parent is None:
+                return None
         _OFFLOAD_POOL = _GeventThreadPool(_MAX_OFFLOAD_WORKERS)
         _OFFLOAD_POOL_THREAD = threading.get_ident()
     return _OFFLOAD_POOL if _OFFLOAD_POOL_THREAD == threading.get_ident() else None

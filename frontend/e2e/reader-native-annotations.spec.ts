@@ -26,7 +26,8 @@ async function openFixture(page: Page, duplicate = false, nativeSpans = false, l
     '<p id="existing">Existing web passage remains.</p>' + (nativeSpans ? `<p><span id="kobo.15.1">${quote}</span></p>` : duplicate ? `<p>${quote}</p>` : ''),
     precedingText + (table ? table.chapter : nativeSpans ? `<p><span id="kobo.15.1">${quote}</span></p>` : `<p>😀 Before: a native <em>passage spans</em> nodes. After.</p>`),
   ], prolog);
-  const list = await (await page.request.get('/api/v1/books?per_page=1')).json();
+  // The oldest book: the newest can be another spec's temporary one, deleted halfway through this test.
+  const list = await (await page.request.get('/api/v1/books?per_page=1&sort=old')).json();
   const id = list.items[0].id;
   const bytesRequested: string[] = [];
   const bookmarkWrites: unknown[] = [];
@@ -71,14 +72,14 @@ async function openFixture(page: Page, duplicate = false, nativeSpans = false, l
 
 test('native highlight maps into the existing EPUB, preserving web highlights and preview bookmarks', async ({ page }) => {
   const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('pageerror', (error) => { if (!error.message.startsWith('ResizeObserver loop')) errors.push(error.message); });
   await page.route('**/api/v1/reader/settings', route => route.fulfill({ json: {
     reader: { theme: 'lightTheme', font: 'Arial', fontSize: 130, margin: 48,
       lineHeight: 150, spread: 'nonespread', reflow: false },
   } }));
   const fixture = await openFixture(page, false, false, true);
   await page.getByRole('button', { name: 'Highlights and notes', exact: true }).click();
-  const jump = page.getByRole('button', { name: `${quote} kobo`, exact: true });
+  const jump = page.getByRole('button', { name: `${quote} Kobo`, exact: true });
   await expect(jump).toBeEnabled();
   await jump.click();
   const mark = page.locator('[data-id="native"]');
@@ -106,10 +107,10 @@ test('native highlight maps into the existing EPUB, preserving web highlights an
 for (const table of tableFixtures) {
   test(`a native highlight ${table.name} is visible despite implied tbody (#3045)`, async ({ page }) => {
     const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('pageerror', (error) => { if (!error.message.startsWith('ResizeObserver loop')) errors.push(error.message); });
     await openFixture(page, false, false, true, table);
     await page.getByRole('button', { name: 'Highlights and notes', exact: true }).click();
-    const jump = page.getByRole('button', { name: `${table.text} kobo`, exact: true });
+    const jump = page.getByRole('button', { name: `${table.text} Kobo`, exact: true });
     await expect(jump).toBeEnabled();
     await jump.click();
     await expect.poll(async () => {
@@ -140,7 +141,7 @@ for (const table of tableFixtures) {
 test('an XHTML prolog cannot shift an ordinary native highlight in the reader', async ({ page }) => {
   await openFixture(page, false, false, true, undefined, '<?publisher value > secondary?>');
   await page.getByRole('button', { name: 'Highlights and notes', exact: true }).click();
-  await page.getByRole('button', { name: `${quote} kobo`, exact: true }).click();
+  await page.getByRole('button', { name: `${quote} Kobo`, exact: true }).click();
   await expect(page.locator('[data-id="native"] rect').first()).toBeInViewport();
 });
 
@@ -148,14 +149,14 @@ test('ambiguous native quote remains readable without using its foreign CFI', as
   await openFixture(page, true);
   await page.getByRole('button', { name: 'Highlights and notes', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Existing web passage', exact: true })).toBeEnabled();
-  await expect(page.getByRole('button', { name: `${quote} kobo`, exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: `${quote} Kobo Location unavailable`, exact: true })).toBeDisabled();
   await expect(page.locator('[data-id="native"]')).toHaveCount(0);
 });
 
 test('a valid native chapter and span preserve an existing highlight even when its quote repeats', async ({ page }) => {
   await openFixture(page, false, true);
   await page.getByRole('button', { name: 'Highlights and notes', exact: true }).click();
-  const jump = page.getByRole('button', { name: `${quote} kobo`, exact: true });
+  const jump = page.getByRole('button', { name: `${quote} Kobo`, exact: true });
   await expect(jump).toBeEnabled();
   await jump.click();
   const mark = page.locator('[data-id="native"]');
@@ -171,7 +172,7 @@ test('overlapping native and web highlights remain individually editable and a d
     await expect(jump).toBeEnabled();
     await jump.click();
   };
-  await jumpTo(`${quote} kobo`);
+  await jumpTo(`${quote} Kobo`);
   const native = page.locator('[data-id="native"]');
   await expect(native.locator('rect').first()).toBeAttached();
   const cfi = await native.getAttribute('data-epubcfi');
@@ -180,7 +181,7 @@ test('overlapping native and web highlights remain individually editable and a d
   await page.reload();
   await jumpTo(quote);
   await expect(page.locator('[data-id="web"] rect').first()).toBeAttached();
-  await jumpTo(`${quote} kobo`);
+  await jumpTo(`${quote} Kobo`);
   await expect(native.locator('rect').first()).toBeAttached();
   await native.dispatchEvent('click');
   await page.getByRole('button', { name: 'Remove highlight', exact: true }).click();
@@ -220,6 +221,11 @@ test('native mapping proves exact uniqueness with real DOM ranges and refuses in
     }
     return {
       exact: await resolve(['<p>😀 Before: a native <em>passage spans</em> nodes. After.</p>'], 'a native passage spans nodes.'),
+      // Another reading app's highlight, across two paragraphs, with its own spacing.
+      otherApp: await resolve(['<p>Down the\n  rabbit hole.</p>\n<p>What a curious feeling!</p>'], 'rabbit hole.\nWhat a  curious', false, undefined,
+        { start_kobospan: null, end_kobospan: null, position_type: 'text_quote' }),
+      placedAlready: await resolve(['<p>same quote</p>'], 'same quote', false, undefined,
+        { start_kobospan: null, end_kobospan: null, cfi_range: 'epubcfi(/6/2!/4/2,/1:0,/1:4)' }),
       duplicate: await resolve(['<p>same quote</p>', '<p>same quote</p>'], 'same quote'),
       overlap: await resolve(['<p>aaa</p>'], 'aa'),
       caseMismatch: await resolve(['<p>Same Quote</p>'], 'same quote'),
@@ -252,6 +258,8 @@ test('native mapping proves exact uniqueness with real DOM ranges and refuses in
     };
   }, { javascript });
   expect(results.exact).toEqual([['native', JSON.stringify({ text: quote, start: 11, end: 7, section: 0 })]]);
+  expect(results.otherApp).toEqual([['native', JSON.stringify({ text: 'rabbit hole.\nWhat a curious', start: 11, end: 14, section: 0 })]]);
+  expect(results.placedAlready).toEqual([]);
   // A changed span is never painted: its new text would get the old highlight.
   // Only the saved quote, found exactly once, can still place it.
   for (const key of ['duplicate', 'overlap', 'caseMismatch', 'unreadable', 'aborted', 'ambiguousNativeChapter', 'duplicateSpanIds', 'phantomEncodedMember', 'rewritten', 'movedTwice'] as const) {
@@ -282,7 +290,7 @@ test('changed appearance reaches a new chapter and live margins preserve the vis
   await expect(appearance.getByLabel('Page margins')).toHaveValue('64');
   await appearance.getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByRole('button', { name: 'Highlights and notes', exact: true }).click();
-  const jump = page.getByRole('button', { name: `${quote} kobo`, exact: true });
+  const jump = page.getByRole('button', { name: `${quote} Kobo`, exact: true });
   await expect(jump).toBeEnabled();
   await jump.click();
   const rect = page.locator('[data-id="native"] rect').first();
@@ -369,7 +377,11 @@ test('appearance slider arrow keys change spacing without turning the book page'
 
 test('ordinary saved reading position survives rapid appearance and columns', async ({ page }) => {
   const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
+  // Safari can report this while a chapter opens and epub.js widens its frame from nothing to all its pages.
+  // epub.js owns the only observers on this page, and it measures again on the next frame.
+  page.on('pageerror', (error) => {
+    if (!error.message.startsWith('ResizeObserver loop')) errors.push(error.message);
+  });
 
   let settings = {
     theme: 'lightTheme', font: 'Arial', fontSize: 130, margin: 48,
@@ -449,14 +461,20 @@ test('ordinary saved reading position survives rapid appearance and columns', as
   const previousColumnWidth = await page.locator('iframe[title="Book content"]').evaluate((iframe) =>
     parseFloat(getComputedStyle((iframe as HTMLIFrameElement).contentDocument!.body).columnWidth),
   );
-  const spreadSaved = page.waitForResponse((response) =>
-    response.url().includes('/api/v1/reader/settings')
-    && response.request().method() === 'POST'
-    && response.request().postDataJSON()?.spread === 'spread',
-  );
-  await dialog.getByRole('button', { name: 'Two columns', exact: true }).click();
+  // Too narrow for two pages, the choice isn't there.
+  const twoColumns = dialog.getByRole('button', { name: 'Two columns', exact: true });
+  if ((page.viewportSize()?.width ?? 0) >= 800) {
+    const spreadSaved = page.waitForResponse((response) =>
+      response.url().includes('/api/v1/reader/settings')
+      && response.request().method() === 'POST'
+      && response.request().postDataJSON()?.spread === 'spread',
+    );
+    await twoColumns.click();
+    await spreadSaved;
+  } else {
+    await expect(twoColumns).toBeHidden();
+  }
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
-  await spreadSaved;
   if (await page.locator('.epub-container').evaluate((element) => element.clientWidth) >= 800) {
     await expect.poll(() => page.locator('iframe[title="Book content"]').evaluate((iframe) =>
       parseFloat(getComputedStyle((iframe as HTMLIFrameElement).contentDocument!.body).columnWidth),
@@ -465,7 +483,9 @@ test('ordinary saved reading position survives rapid appearance and columns', as
   await page.evaluate(() => new Promise((resolve) =>
     requestAnimationFrame(() => requestAnimationFrame(resolve)),
   ));
-  await expect.poll(applied).toEqual({ font: 22.4, margin: 16, line: 42.56 });
+  // Two pages side by side get more room between them, half of it on each side.
+  const twoPages = await page.locator('.epub-container').evaluate((element) => element.clientWidth >= 800);
+  await expect.poll(applied).toEqual({ font: 22.4, margin: twoPages ? 40 : 16, line: 42.56 });
   await expect.poll(visible, {
     message: 'Column change must retain ordinary reading position',
   }).toBe(true);

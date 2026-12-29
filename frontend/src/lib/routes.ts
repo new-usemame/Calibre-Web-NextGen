@@ -9,6 +9,7 @@ export const SPA_ROUTES = {
   editBook: '/book/:id/edit',
   coverPicker: '/book/:id/cover',
   annotations: '/book/:id/annotations',
+  importHighlights: '/import-highlights',
   book: '/book/:id',
   authors: '/authors',
   author: '/authors/:id',
@@ -40,14 +41,28 @@ export const SPA_ROUTES = {
   global: '/global',
   connectedDevice: '/device/:id',
   account: '/account',
+  libraryRule: '/account/library-rule',
   deviceDetail: '/account/devices/:id',
   devices: '/account/devices',
+  keptBooks: '/on-this-device',
+  readingYear: '/my-year',
   upload: '/upload',
   admin: '/admin',
   adminDevices: '/admin/devices',
+  adminServer: '/admin/server',
+  adminAutomation: '/admin/automation',
+  adminLibrary: '/admin/library',
+  adminUser: '/admin/users/:id',
+  adminLogs: '/admin/logs',
+  adminTools: '/admin/tools',
+  adminStatistics: '/admin/statistics',
+  adminLibraryLocation: '/admin/library-location',
+  adminWrite: '/admin/email-users',
+  adminHardcover: '/admin/hardcover',
   adminAcquisition: '/admin/acquisition',
   adminValueMaps: '/admin/metadata-cleanup',
   adminUserLibrary: '/admin/users/:id/library',
+  adminUserLibraryRule: '/admin/users/:id/library/rule',
   findBooks: '/find-books',
   whatsNew: '/whats-new',
   about: '/about',
@@ -67,3 +82,9 @@ export const AUTH_ROUTES = {
 } as const;
 
 export const SPA_ROUTE_PATTERNS = Object.values(SPA_ROUTES);
+
+export type AppRoutePattern =
+  | (typeof SPA_ROUTES)[keyof typeof SPA_ROUTES]
+  | (typeof AUTH_ROUTES)[keyof typeof AUTH_ROUTES];
+
+export type SpaRouteName = keyof typeof SPA_ROUTES;

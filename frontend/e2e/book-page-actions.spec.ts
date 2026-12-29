@@ -100,7 +100,7 @@ test('the gear menu lists every action, with an admin-only delete section', asyn
 
   // The task-ordered visible controls — and nothing else action-like in the row.
   const actions = page.getByTestId('book-actions');
-  await expect(actions.getByRole('link', { name: 'Read now' })).toBeVisible({ timeout: 10_000 });
+  await expect(actions.getByRole('link', { name: /^(Read now|Continue reading)/ })).toBeVisible({ timeout: 10_000 });
   await expect(actions.getByRole('link', { name: 'Edit metadata' })).toBeVisible();
   await expect(actions.getByRole('link', { name: 'Edit cover' })).toHaveCount(0);
   await expect(actions.getByRole('button', { name: 'Add to shelf' })).toBeVisible();
@@ -136,7 +136,7 @@ test('the personal-library action row leads with editing and keeps private remov
 
   await page.goto(`/app/book/${bookId}`, { waitUntil: 'domcontentloaded' });
   const actions = page.getByTestId('book-actions');
-  await expect(actions.getByRole('link', { name: 'Read now' })).toBeVisible();
+  await expect(actions.getByRole('link', { name: /^(Read now|Continue reading)/ })).toBeVisible();
 
   // This is the task order, not just a set-membership assertion: the primary
   // reading action and its no-save lookup variant (#2223) are followed by the
@@ -155,7 +155,7 @@ test('the personal-library action row leads with editing and keeps private remov
       })),
   );
   const expectedOrder = [
-    'Read now',
+    expect.stringMatching(/^(Read now|Continue reading)/),
     ...(await actions.getByTestId('read-format-menu').count() ? ['Choose a format to read'] : []),
     'Open without saving progress', 'Send to e-reader', 'Edit metadata', 'Add to shelf',
     expect.stringMatching(/^(Add to favorites|Remove from favorites)$/),
@@ -345,7 +345,7 @@ test('the book page layout holds on a 375px phone: controls wrap, no horizontal 
     await page.setViewportSize({ width, height: 667 });
     const [gearBox, readBox] = await Promise.all([
       trigger.boundingBox(),
-      page.getByRole('link', { name: 'Read now' }).boundingBox(),
+      page.getByRole('link', { name: /^(Read now|Continue reading)/ }).boundingBox(),
     ]);
     expect(
       Math.abs(gearBox!.y - readBox!.y),
@@ -532,18 +532,17 @@ test('a read book shows a visible Read ✓ state badge; unread shows none', asyn
     if (!got) return;
     const { response: res, body: book } = got;
     book.read = read;
+    book.read_status = read ? 'finished' : 'unread';
     await route.fulfill({ response: res, json: book });
   });
 
   await page.goto(`/app/book/${bookId}`, { waitUntil: 'domcontentloaded' });
-  // The badge text is the plain 'Read' msgid + ✓ (Dutch renders "Gelezen ✓" —
-  // the status word must never be an untranslated composite).
-  await expect(page.getByTestId('book-read-badge')).toHaveText('Read ✓', { timeout: 10_000 });
+  await expect(page.getByTestId('book-status-pill')).toHaveText('Finished', { timeout: 10_000 });
 
   read = false;
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.getByTestId('book-actions-menu')).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByTestId('book-read-badge')).toHaveCount(0);
+  await expect(page.getByTestId('book-status-pill')).toHaveText('Unread');
 });
 
 /* Description clamp: long descriptions show ~5 lines with a fade and a
@@ -629,7 +628,7 @@ test('the format picker opens the selected reader and keeps the single-format sh
   );
 
   await page.goto(`/app/book/${id}`);
-  const readNow = page.getByRole('link', { name: 'Read now' });
+  const readNow = page.getByRole('link', { name: /^(Read now|Continue reading)/ });
   const picker = page.getByRole('button', { name: 'Choose a format to read' });
   const pdf = page.getByRole('menuitem', { name: 'PDF' });
   await expect(readNow).toHaveAttribute('href', new RegExp(`/read/${id}$`));

@@ -51,9 +51,9 @@
           </div>
           <div class="meta">
             {% if entry['visible'] %}
-              <p class="title" title="{{entry['Books']['title']}}">{{entry['Books']['title']|shortentitle}}</p>
+              <p class="title" title="{{entry['Books']['title']}}" dir="auto">{{entry['Books']['title']|shortentitle}}</p>
               {% if entry['Books']['series']|length > 0 %}
-                <p class="series">{{entry['Books']['series'][0].name|shortentitle(30)}} ({{entry['Books']['series_index']|formatfloat(2)}})</p>
+                <p class="series" dir="auto">{{entry['Books']['series'][0].name|shortentitle(30)}} ({{entry['Books']['series_index']|formatfloat(2)}})</p>
               {% endif %}
             {% else %}
               <p class="title">{{_('Hidden Book')}}</p>

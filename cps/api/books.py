@@ -28,6 +28,8 @@ from ..annotations import count_user_annotations
 from ..catalog_files import search_worker_enabled
 from ..cw_login import current_user
 from ..services import catalog_search_worker, user_cover, discover_source
+from ..services.activity import record_search
+from ..services.reading_position import web_reader_percents
 from ..shelf import sort_shelves_for_user
 from ..helper import edit_book_read_status, canonical_read_status, \
     book_ids_with_read_status, read_statuses_for_books, set_explicit_book_read_status, \
@@ -412,6 +414,7 @@ def _rows_to_items(entries, hidden_ids=None, custom_values=None, *,
             # page into a 500; mutations still surface their own write errors.
             favorite_ids = None
             log.warning("Could not load favorite badges for catalog page")
+    web_places = web_reader_percents(user_id, page_ids)
     items = []
     for entry, book in zip(entries, books):
         item = _row_to_item(
@@ -421,6 +424,7 @@ def _rows_to_items(entries, hidden_ids=None, custom_values=None, *,
             custom_columns=(custom_values or {}).get(int(book.id)),
         )
         item["shelves"] = shelves_by_book.get(int(book.id), [])
+        item["web_progress"] = web_places.get(int(book.id))
         item["favorited"] = None if favorite_ids is None else int(book.id) in favorite_ids
         if personal_ratings is not None:
             page_ratings[int(book.id)]["personal_rating"] = personal_ratings.get(int(book.id))
@@ -1162,9 +1166,8 @@ def _smart_shelf_export_query(shelf_id, params, *, classic_owner_rules=False):
     uid = _real_user_id()
     if shelf.user_id != uid and not shelf.is_public:
         raise BookExportRequestError("forbidden", "You are not allowed to view this shelf", 403)
-    rule_user_id = shelf.user_id if classic_owner_rules else uid
     try:
-        query_filter = magic_shelf.build_query_from_rules(shelf.rules, user_id=rule_user_id)
+        query_filter = magic_shelf.build_query_from_rules(shelf.rules, user_id=shelf.user_id)
     except Exception:
         log.warning("Could not build smart-shelf export query for %s", shelf_id, exc_info=True)
         query_filter = None
@@ -1174,10 +1177,12 @@ def _smart_shelf_export_query(shelf_id, params, *, classic_owner_rules=False):
     else:
         query = query.filter(query_filter)
         bypass_language = (
-            magic_shelf.rules_reference_read_status(shelf.rules)
+            magic_shelf.ignores_language_filter(shelf, current_user)
             if classic_owner_rules else False
         )
-        query = query.filter(calibre_db.common_filters(return_all_languages=bypass_language))
+        query = query.filter(calibre_db.common_filters(
+            return_all_languages=bypass_language,
+            allow_show_global=magic_shelf.shows_whole_library(shelf, current_user)))
 
     params = _export_params_object(params, {"sort"}, "Smart shelf")
     sort_key = params.get("sort", "new")
@@ -1369,6 +1374,9 @@ def _list_books():
     has_entity_filter = any(value not in (None, "") for value in (
         author_id, series_id, tag_id, publisher_id, language_code, rating_id, book_format, personal_rating,
     ))
+
+    if search and page == 1 and not select_all and _real_user_id() is not None:
+        record_search(current_user, search)
 
     if search or tag_path is not None:
         offset = (page - 1) * per_page
@@ -1682,6 +1690,22 @@ def _mark_library_membership(items):
         item["in_my_library"] = member_ids is None or item["id"] in member_ids
 
 
+def _mark_missing_from_library(items, shelf, *, readable=False):
+    """On a shared shelf, say which books the reader could add to their library.
+
+    ``readable`` is for ordinary shelves: a book on a
+    public one can be opened and downloaded without adding it (#1939).
+    """
+    if (not shelf.is_public or not _can_browse_global() or current_user.is_anonymous
+            or user_library.mode_for_user(current_user) != constants.LIBRARY_MODE_PERSONAL):
+        return items
+    _mark_library_membership(items)
+    if readable:
+        for item in items:
+            item["accessible_via_public_shelf"] = True
+    return items
+
+
 @api_v1.route("/library/global")
 @login_required_if_no_ano
 def list_global_library():
@@ -1851,6 +1875,8 @@ def book_detail(book_id):
         "sources": source_formats,
         "targets": target_formats,
     }
+    body["web_progress"] = web_reader_percents(
+        _real_user_id() if show_personal_state else None, [book_id]).get(book_id)
     body["kosync_progress"] = kosync_progress
     body["kosync_progress_timestamp"] = kosync_progress_timestamp
     body["kosync_progress_created_at"] = kosync_progress_created_at
@@ -1860,6 +1886,10 @@ def book_detail(book_id):
 @api_v1.route("/books/<int:book_id>/read", methods=["POST"])
 @login_required_if_no_ano
 def toggle_book_read(book_id):
+    if _real_user_id() is None:
+        # Every guest shares one account, so one guest's mark would show for all (#3337).
+        return jsonify({"error": {"code": "forbidden",
+                                   "message": "A user account is required"}}), 403
     data = request.get_json(silent=True) or {}
     read = bool(data.get("read", True))
     edit_book_read_status(book_id, read)

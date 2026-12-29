@@ -32,6 +32,7 @@ stub("ui/uimanager", {
     close = function() end,
     scheduleIn = function(_, delay, task) scheduled[#scheduled + 1] = { delay = delay, task = task } end,
     unschedule = function() end,
+    nextTick = function(_, task) task() end,
 })
 stub("ui/network/manager", { runWhenConnected = function(_, f) f() end })
 stub("device", { model = "Kindle", setIgnoreInput = function() end })
@@ -327,6 +328,34 @@ local function testTurningTheLibraryOffGivesTheReaderTheirHomeBack()
     G_reader_settings = saved_settings -- luacheck: ignore
 end
 
+-- #2693: the sign-in copied from cwasync got a 401 on every sync, unnoticed.
+local function testARefusedSignInIsAskedAboutOnceAndNotOverABook()
+    reset({ "https://books.example.com" })
+    local plugin = newPlugin()
+    plugin.settings = { server = "https://books.example.com", username = "reader", password = "old" }
+    function plugin:isConfigured() return self.settings.password ~= nil end
+
+    plugin.ui = { document = {} }
+    plugin:signInRefused()
+    assertEqual(#dialogs, 0, "nothing covers an open book")
+
+    plugin.ui = {}
+    plugin:askAboutRefusedSignIn()
+    assertEqual(#dialogs, 1, "asked once the book is closed")
+    assertEqual(dialogs[1].title:find("books.example.com did not accept", 1, true), 1, "says what is wrong")
+    assertEqual(plugin.settings.password, "old", "the sign-in is kept until another works")
+    plugin:signInRefused()
+    assertEqual(#dialogs, 1, "not asked again on every sync")
+
+    press(dialogs[1], "Sign in with username and password")
+    typed = "https://books.example.com"
+    press(dialogs[2], "Continue")
+    assertEqual(plugin.settings.password, "secret", "connected with the new sign-in")
+    plugin:signInRefused()
+    assertEqual(#dialogs, 3, "a later refusal is asked about")
+end
+
+testARefusedSignInIsAskedAboutOnceAndNotOverABook()
 testTurningTheLibraryOffGivesTheReaderTheirHomeBack()
 testTheFirstLibraryFillWaitsLikeSyncNow()
 testAnAddressTypedWithoutHttpsFindsAnHttpsOnlyServer()

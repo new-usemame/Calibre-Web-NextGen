@@ -193,6 +193,9 @@ def test_both_browser_writes_win_over_their_own_mirror_even_without_percentage(s
 def test_exact_kobo_resume_preserves_offer_and_percentage_fallback(store, tmp_path, monkeypatch, epub):
     """Real SQLite + EPUB lookup: same-book span wins; failed resolution changes no payload."""
     from cps import config
+    from cps.services import kobo_resume
+    # A busy test machine isn't a reader who waits.
+    monkeypatch.setattr(kobo_resume, 'RESUME_TIMEOUT_SECONDS', 10)
     engine, session = store
     archive = epub
     metadata = sqlite3.connect(tmp_path / 'metadata.db')

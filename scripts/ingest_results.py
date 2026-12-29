@@ -16,11 +16,15 @@ from pathlib import Path
 IMPORTED = "imported"
 # Added in the format it came in, because converting it failed.
 IMPORTED_UNCONVERTED = "imported_unconverted"
+# A scan with pictures too large to convert, added as the PDF it is (#3293).
+IMPORTED_LARGE_SCAN = "imported_large_scan"
 FORMAT_ADDED = "format_added"
 # The duplicate setting kept the library's copy; the new file was not added.
 KEPT_EXISTING = "kept_existing"
 # These exact bytes were imported before.
 ALREADY_IMPORTED = "already_imported"
+# An archive whose books were put beside it, to be imported one by one (#3218).
+UNPACKED = "unpacked"
 FAILED = "failed"
 # Stopped for good, and the file is still in the ingest folder.
 RETAINED = "retained"
@@ -29,8 +33,8 @@ RETRYING = "retrying"
 TIMED_OUT = "timed_out"
 
 RESULTS = frozenset({
-    IMPORTED, IMPORTED_UNCONVERTED, FORMAT_ADDED, KEPT_EXISTING,
-    ALREADY_IMPORTED, FAILED, RETAINED, RETRYING, TIMED_OUT,
+    IMPORTED, IMPORTED_UNCONVERTED, IMPORTED_LARGE_SCAN, FORMAT_ADDED, KEPT_EXISTING,
+    ALREADY_IMPORTED, UNPACKED, FAILED, RETAINED, RETRYING, TIMED_OUT,
 })
 
 # "<new|format>_<id>_<date>_<time>_<microseconds>_", see cps.editbooks._get_ingest_path

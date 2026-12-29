@@ -23,7 +23,26 @@ NAMED_BOOLEAN_PREFERENCE_PATHS = {
     "shelf_badges_hidden": ("cover", "hide_shelf_badges"),
     # Cards stay draggable without the grip; it is for touch and keyboard (#2475).
     "shelf_drag_handles_hidden": ("preferences", "shelf_drag_handles_hidden"),
+    # The one message that asks for support was closed (services/support_policy.py).
+    "support_ask_closed": ("preferences", "support_ask_closed"),
 }
+
+
+def shows_own_rating(user):
+    """Whether book pages offer this account its own rating and review.
+
+    The account's own choice, else what the administrator set for everyone (#3219).
+    """
+    from . import config
+
+    getter = getattr(user, "get_view_property", None)
+    try:
+        chosen = getter(*NAMED_BOOLEAN_PREFERENCE_PATHS["show_personal_rating_and_review"]) if getter else None
+    except Exception:
+        chosen = None
+    if type(chosen) is bool:
+        return chosen
+    return getattr(config, "config_hide_own_ratings", False) is not True
 
 
 def serialize_named_preferences(user):
@@ -42,6 +61,8 @@ def serialize_named_preferences(user):
         except Exception:
             value = None
         result[name] = value if type(value) is bool else None
+    if result["show_personal_rating_and_review"] is None and not shows_own_rating(user):
+        result["show_personal_rating_and_review"] = False
     return result
 
 

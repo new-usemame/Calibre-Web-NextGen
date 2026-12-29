@@ -5,9 +5,11 @@ interface BookCoverProps {
   coverUrl?: string | null;
   title: string;
   authors?: string[];
+  /** Thumbnail beside the book's title: too small for the placeholder's words. */
+  thumbnail?: boolean;
 }
 
-export function BookCover({ coverUrl, title, authors }: BookCoverProps) {
+export function BookCover({ coverUrl, title, authors, thumbnail = false }: BookCoverProps) {
   if (coverUrl) {
     return (
       <div className={styles.wrap}>
@@ -19,6 +21,10 @@ export function BookCover({ coverUrl, title, authors }: BookCoverProps) {
         />
       </div>
     );
+  }
+
+  if (thumbnail) {
+    return <div className={styles.wrap}><div className={styles.fallback} aria-hidden="true" /></div>;
   }
 
   return (

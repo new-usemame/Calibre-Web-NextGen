@@ -33,11 +33,13 @@ test('View highlights keeps its zero state and exposes a counted accessible name
 
   await page.goto(`/app/book/${id}`);
   await page.getByTestId('book-actions-menu').click();
-  const highlights = page.locator(`a[href$="/book/${id}/annotations"]`);
+  const highlights = page.locator(`a[role="menuitem"][href$="/book/${id}/annotations"]`);
+  const square = page.getByTestId('highlights-action');
   await expect(highlights).toBeVisible();
   await expect(highlights).toHaveRole('menuitem');
   await expect(highlights).toHaveAccessibleName('View highlights');
   await expect(highlights.locator('[data-testid="highlight-count"]')).toHaveCount(0);
+  await expect(square).toHaveCount(0);
   expect(annotationsPageRequests, 'book detail must not fetch annotations separately').toEqual([]);
 
   annotationCount = 3;
@@ -45,5 +47,6 @@ test('View highlights keeps its zero state and exposes a counted accessible name
   await page.getByTestId('book-actions-menu').click();
   await expect(highlights.locator('[data-testid="highlight-count"]')).toHaveText('3');
   await expect(highlights).toHaveAccessibleName('View highlights, 3 saved annotations');
+  await expect(square).toHaveAccessibleName('View highlights, 3 saved annotations');
   expect(annotationsPageRequests, 'count must ride in the book detail response').toEqual([]);
 });

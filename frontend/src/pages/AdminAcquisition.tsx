@@ -1,7 +1,6 @@
 import { useId, useRef, useState } from 'react';
-import { Link } from 'wouter';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ChevronLeft, CheckCircle2, Globe, Plus, Users } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Plus, Users } from 'lucide-react';
 import {
   approveAcquisitionJob,
   rejectAcquisitionJob,
@@ -11,12 +10,10 @@ import {
   createAcquisitionConnection,
   getAcquisitionApprovalQueue,
   getAcquisitionConnections,
-  getAcquisitionGrants,
   getAcquisitionSettings,
   probeAcquisitionConnection,
   setAcquisitionConnectionEnabled,
   setAcquisitionEnabled,
-  setAcquisitionGrant,
   type AcquisitionConnectionInput,
   type AcquisitionProbe,
 } from '../lib/acquisition';
@@ -29,11 +26,13 @@ import {
 } from '../lib/acquisitionViewState';
 import { ApiError } from '../lib/api';
 import { useT } from '../lib/i18n';
-import { useMe } from '../lib/queries';
 import { useAnnouncer } from '../lib/a11y/announcer';
 import { SpinnerCentered } from '../components/Spinner';
 import { SectionError } from '../components/SectionError';
 import { PasswordInput } from '../components/PasswordInput';
+import { PageLayout } from '../components/PageLayout';
+import { PAGE_ICONS } from '../lib/pageIcons';
+import { useAcquisitionGrants, useSetAcquisitionGrant } from '../lib/useAcquisitionGrants';
 import styles from './AdminAcquisition.module.css';
 
 function errorCode(error: unknown): string | undefined {
@@ -48,6 +47,23 @@ const EMPTY_CONNECTION: AcquisitionConnectionInput & { label: string } = {
   allow_private_network: false, allow_mobi: false, category: '7020', client_id: '', preset: 'newznab',
   remote_path: '', local_path: '', download_origins: [],
 };
+
+const CLIENT_ADAPTERS = ['sabnzbd', 'nzbget', 'qbittorrent', 'transmission'];
+
+/** What the address of each connection type usually looks like. */
+function endpointExample(adapter: string, preset?: string) {
+  switch (adapter) {
+    case 'sabnzbd': return 'http://sabnzbd:8080/api';
+    case 'nzbget': return 'http://nzbget:6789/jsonrpc';
+    case 'qbittorrent': return 'http://qbittorrent:8080/';
+    case 'transmission': return 'http://transmission:9091/transmission/rpc';
+    case 'newznab':
+      if (preset === 'prowlarr') return 'http://prowlarr:9696/1/api';
+      if (preset === 'jackett') return 'http://jackett:9117/api/v2.0/indexers/all/results/torznab/api';
+      return 'https://indexer.example/api';
+    default: return 'https://…';
+  }
+}
 
 /** Where a failed action's message belongs. Each one is rendered beside the
  *  control that caused it: a message at the top of the page for a switch far
@@ -64,7 +80,7 @@ export function AdminAcquisition() {
 
   const [draft, setDraft] = useState(EMPTY_CONNECTION);
   const [adapter, setAdapter] = useState('opds');
-  const isClient = ['sabnzbd', 'nzbget', 'qbittorrent', 'transmission'].includes(adapter);
+  const isClient = CLIENT_ADAPTERS.includes(adapter);
   const passwordClient = ['nzbget', 'qbittorrent', 'transmission'].includes(adapter);
   const [editing, setEditing] = useState<string | null>(null);
   const [loadedPolicy, setLoadedPolicy] = useState<{ endpoint: string; local: boolean; revision: number } | null>(null);
@@ -88,18 +104,13 @@ export function AdminAcquisition() {
 
   const settings = useQuery({ queryKey: ['acquisition', 'admin', 'settings'], queryFn: getAcquisitionSettings });
   const connections = useQuery({ queryKey: ['acquisition', 'admin', 'connections'], queryFn: getAcquisitionConnections });
-  const { data: me } = useMe();
 
   const enabled = !!settings.data?.enabled;
   const migration = settings.data?.migration_status;
 
   // The grants and approval endpoints answer 404 while the feature is off, so
   // don't ask for them until it is on.
-  const grants = useQuery({
-    queryKey: ['acquisition', 'admin', 'grants'],
-    queryFn: getAcquisitionGrants,
-    enabled,
-  });
+  const grants = useAcquisitionGrants(enabled);
   const queue = useQuery({
     queryKey: ['acquisition', 'admin', 'queue'],
     queryFn: getAcquisitionApprovalQueue,
@@ -195,7 +206,7 @@ export function AdminAcquisition() {
   });
   const reject = useMutation({
     mutationFn: rejectAcquisitionJob,
-    onSuccess: () => { succeeded('queue'); refresh('queue'); announce(t('Request rejected.')); },
+    onSuccess: () => { succeeded('queue'); refresh('queue'); void queryClient.invalidateQueries({ queryKey: ['me'] }); announce(t('Request rejected.')); },
     onError: () => { failed('queue', t('The request could not be rejected. It may have already moved on.')); refresh('queue'); },
   });
 
@@ -215,6 +226,28 @@ export function AdminAcquisition() {
     },
   });
 
+  const probeErrorText = (code: string | undefined, connection?: { adapter: string }) => {
+    const kind = connection?.adapter ?? '';
+    switch (code) {
+      case 'needs_auth':
+        if (kind === 'opds') return t('The other server asks for a sign-in, or did not accept this one. Edit the connection and check the username and password or the token.');
+        if (kind === 'sabnzbd') return t('SABnzbd refused the request. Check the API key. If it is right, add the host name from the address to host_whitelist, in SABnzbd under Config → Special.');
+        return t('The other server did not accept the API key or password. Edit the connection and enter it again.');
+      case 'network_not_allowed': return t('This connection is not allowed to reach that address. If it is on your own network, edit the connection and turn on “This connection is on my home or local network”.');
+      case 'source_unreachable':
+      case 'transfer_timeout': return t('Nothing answered at that address. Check the address and the port, and that the other server is running.');
+      case 'not_a_catalog': return t('That address answered, but not with an OPDS catalog. Many servers keep theirs at an address ending in /opds.');
+      case 'wrong_endpoint': return t('That address answered, but not the way this connection type should. The address usually looks like {example}', { example: endpointExample(kind) });
+      case 'client_test_failed': return t('The indexer works, but its download client did not pass its test. Test the download client to see why.');
+      case 'client_category_unavailable': return t('The download client has no category with that name. Create it there, or edit the connection and enter one that exists.');
+      case 'client_path_mapping_mismatch': return t('The download client saves this category to a different folder. Edit the connection and check “Completed folder as the download client sees it”.');
+      case 'completed_path_unreadable': return t('CWNG cannot open the folder entered under “Same completed folder inside CWNG”. Mount the download client’s completed folder into the CWNG container and enter that path.');
+      case 'source_unavailable': return t('The connection did not answer with a response we can read.');
+      case undefined: return t('The connection test failed.');
+      default: return protocolErrorText(code);
+    }
+  };
+
   const probe = useMutation({
     mutationFn: probeAcquisitionConnection,
     onSuccess: (result, id) => {
@@ -224,41 +257,24 @@ export function AdminAcquisition() {
     onError: (error, id) => {
       setProbes((current) => ({
         ...current,
-        [id]: { error: errorCode(error) === 'source_unavailable'
-          ? t('The connection did not answer with a response we can read.')
-          : errorCode(error) ? protocolErrorText(errorCode(error)!) : t('The connection test failed.') },
+        [id]: { error: probeErrorText(errorCode(error), connections.data?.connections.find((row) => row.id === id)) },
       }));
     },
   });
 
-  const grant = useMutation({
-    mutationFn: (variables: { id: number; access: boolean; auto_approve: boolean }) =>
-      setAcquisitionGrant(variables.id, { access: variables.access, auto_approve: variables.auto_approve }),
-    onSuccess: (_result, variables) => {
-      succeeded('grant');
-      refresh('grants');
-      // An administrator granting themselves access changes their own nav gate.
-      // /me is what decides whether "Find books" is there at all, so without
-      // this they would not see the entry until a reload.
-      if (me && variables.id === me.id) {
-        void queryClient.invalidateQueries({ queryKey: ['me'] });
-        void queryClient.invalidateQueries({ queryKey: ['acquisition', 'bootstrap'] });
-      }
-    },
-    onError: () => {
-      // Every AdmissionError flattens to invalid_request on the wire, so the
-      // client cannot tell "auto-approve without access" (which this page's
-      // own checkboxes already prevent from being sent) from "the feature was
-      // switched off underneath you" — which is the one that actually happens.
-      // Don't assert a cause the response does not carry.
-      failed('grant', t('That permission could not be changed. Check that book sources are still switched on, then try again.'));
-      refresh('grants');
-    },
+  const grant = useSetAcquisitionGrant();
+  const changeGrant = (variables: { id: number; access: boolean; auto_approve: boolean }) => grant.mutate(variables, {
+    onSuccess: () => succeeded('grant'),
+    // Every AdmissionError flattens to invalid_request on the wire, so the
+    // client cannot tell "auto-approve without access" (which is never sent)
+    // from "the feature was switched off underneath you" — which is the one
+    // that actually happens. Don't assert a cause the response does not carry.
+    onError: () => failed('grant', t('That permission could not be changed. Check that book sources are still switched on, then try again.')),
   });
 
   const approve = useMutation({
     mutationFn: approveAcquisitionJob,
-    onSuccess: () => { succeeded('queue'); refresh('queue'); announce(t('Request approved.')); },
+    onSuccess: () => { succeeded('queue'); refresh('queue'); void queryClient.invalidateQueries({ queryKey: ['me'] }); announce(t('Request approved.')); },
     onError: (error) => {
       const code = errorCode(error);
       failed('queue',
@@ -270,7 +286,12 @@ export function AdminAcquisition() {
     },
   });
 
-  if (settings.isLoading) return <SpinnerCentered />;
+  const layout = {
+    width: 'text', title: t('Book sources'), icon: PAGE_ICONS.bookSources,
+    back: { href: '/admin', label: t('Admin') },
+    hint: t('Let people request books from an OPDS catalog or an indexer connected to a download client. A requested book is imported into this library through the normal ingest path, credited to the account that asked for it.'),
+  } as const;
+  if (settings.isLoading) return <PageLayout {...layout}><SpinnerCentered /></PageLayout>;
 
   // Without the settings payload every control below is drawn from `undefined`
   // — the feature reads as off, the migration reads as not-ready, and every
@@ -296,15 +317,7 @@ export function AdminAcquisition() {
 
   if (settingsView.body === 'error') {
     return (
-      <div className={styles.container}>
-        <Link href="/admin" className={styles.back}>
-          <ChevronLeft size={16} aria-hidden="true" focusable={false} />
-          <span>{t('Admin')}</span>
-        </Link>
-        <header className={styles.heading}>
-          <Globe aria-hidden="true" focusable={false} />
-          <h1>{t('Book sources')}</h1>
-        </header>
+      <PageLayout {...layout}>
         <SectionError
           message={errorCode(settings.error) === 'forbidden'
             ? t('This account is no longer an administrator.')
@@ -312,7 +325,7 @@ export function AdminAcquisition() {
           onRetry={() => void settings.refetch()}
           retrying={settings.isFetching}
         />
-      </div>
+      </PageLayout>
     );
   }
 
@@ -351,20 +364,7 @@ export function AdminAcquisition() {
   const ownerNames = new Map(grantRows.map((user) => [user.id, user.name]));
 
   return (
-    <div className={styles.container}>
-      <Link href="/admin" className={styles.back}>
-        <ChevronLeft size={16} aria-hidden="true" focusable={false} />
-        <span>{t('Admin')}</span>
-      </Link>
-
-      <header className={styles.heading}>
-        <Globe aria-hidden="true" focusable={false} />
-        <h1>{t('Book sources')}</h1>
-      </header>
-      <p className={styles.lede}>
-        {t('Let people request books from an OPDS catalog or an indexer connected to a download client. A requested book is imported into this library through the normal ingest path, credited to the account that asked for it.')}
-      </p>
-
+    <PageLayout {...layout}>
       {/* Reached only with settings still on screen from an earlier, good
           read. The page stays up — losing it to a transient refresh failure
           would cost the administrator more than the staleness does — but the
@@ -375,6 +375,65 @@ export function AdminAcquisition() {
           onRetry={() => void settings.refetch()}
           retrying={settings.isFetching}
         />
+      )}
+
+      {/* Shown when there is something to approve OR when we could not find
+          out. The old condition was "more than zero rows", and a failed read
+          produces zero rows — so a 502 on this endpoint silently removed the
+          entire approval queue and the administrator was never told that
+          people were waiting. An genuinely empty queue stays hidden. */}
+      {enabled && (queueView.body === 'ready' || queueView.showError) && (
+        <section className={styles.card} aria-labelledby={`${formId}-queue`}>
+          <h2 id={`${formId}-queue`}>{t('Waiting for approval')}</h2>
+          {actionErrors.queue && <p className={styles.bad} role="alert">{actionErrors.queue}</p>}
+          {queueView.showError && (
+            <SectionError
+              message={t('The approval queue could not be loaded, so requests may be waiting unseen.')}
+              onRetry={() => void queue.refetch()}
+              retrying={queue.isFetching}
+            />
+          )}
+          <ul className={styles.grants} role="list">
+            {queueRows.map((job) => {
+              // Approving is a decision about a person as much as a book, so
+              // name the requester. The grants list is the only place their
+              // display name exists, and it is a separate request that can
+              // still be in flight — so "we do not know yet" is kept distinct
+              // from "this account is gone". Claiming the latter about a live
+              // user is a statement an administrator may act on.
+              const requester = acquisitionRequesterLabel({
+                ownerId: job.owner_id, names: ownerNames, resolved: grants.data !== undefined,
+              });
+              return (
+                <li key={job.id} className={styles.grantRow}>
+                  <span className={styles.queueName}>
+                    {job.title || t('Untitled book')}
+                    <span className={styles.queueRequester}>
+                      {requester.kind === 'named'
+                        ? t('Requested by {name}', { name: requester.name })
+                        : requester.kind === 'removed'
+                          ? t('Requested by a removed account')
+                          : grants.isError
+                            ? t('Could not look up who asked')
+                            : t('Looking up who asked…')}
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    className={styles.primary}
+                    disabled={isRowPending(approve.isPending, approve.variables, job.id) || isRowPending(reject.isPending, reject.variables, job.id)}
+                    onClick={() => approve.mutate(job.id)}
+                  >
+                    {t('Approve')}
+                  </button>
+                  <button type="button" className={styles.secondary}
+                    disabled={isRowPending(approve.isPending, approve.variables, job.id) || isRowPending(reject.isPending, reject.variables, job.id)}
+                    onClick={() => reject.mutate(job.id)}>{t('Reject')}</button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
 
       {migration === 'needs_review' && (
@@ -407,7 +466,7 @@ export function AdminAcquisition() {
 
         {actionErrors.feature && <p className={styles.bad} role="alert">{actionErrors.feature}</p>}
 
-        {runtime && (runtime.available ? (
+        {runtime && (runtime.available ? enabled && (
           <p className={styles.status} data-ok={true}>{t('Ready to run requests.')}</p>
         ) : (
           <div className={styles.status} data-ok={false}>
@@ -439,7 +498,12 @@ export function AdminAcquisition() {
 
         {connectionsView.body === 'loading' ? <SpinnerCentered size={24} />
           : connectionsView.body === 'empty' ? (
-          <p className={styles.hint}>{t('No catalogs yet.')}</p>
+          <p className={styles.hint}>
+            {t('No catalogs yet.')}{' '}
+            {t('To try it with free books, add Project Gutenberg: {url}', {
+              url: 'https://www.gutenberg.org/ebooks/search.opds/',
+            })}
+          </p>
         ) : connectionsView.body === 'ready' ? (
           <ul className={styles.connections} role="list">
             {rows.map((connection) => {
@@ -527,7 +591,9 @@ export function AdminAcquisition() {
               <span>{t('Connection type')}</span>
               <select aria-invalid={formError ? true : undefined} aria-describedby={formError ? `${formId}-error` : undefined} value={adapter} disabled={!!editing} onChange={(event) => {
                 setAdapter(event.target.value);
-                setDraft({ ...EMPTY_CONNECTION, label: draft.label, category: ['opds', 'newznab'].includes(event.target.value) ? '7020' : 'books', auth_kind: ['nzbget', 'qbittorrent', 'transmission'].includes(event.target.value) ? 'basic' : 'none' });
+                setDraft({ ...EMPTY_CONNECTION, label: draft.label, category: ['opds', 'newznab'].includes(event.target.value) ? '7020' : 'books', auth_kind: ['nzbget', 'qbittorrent', 'transmission'].includes(event.target.value) ? 'basic' : 'none',
+                  // A download client nearly always runs next to CWNG.
+                  allow_private_network: CLIENT_ADAPTERS.includes(event.target.value) });
               }}>
                 <option value="opds">{t('OPDS catalog')}</option>
                 <option value="newznab">{t('Newznab / Torznab indexer')}</option>
@@ -536,6 +602,30 @@ export function AdminAcquisition() {
                 <option value="qbittorrent">{t('qBittorrent download client')}</option>
                 <option value="transmission">{t('Transmission download client')}</option>
               </select>
+            </label>
+            <label className={styles.field}>
+              <span>{t('Name')}</span>
+              <input
+                aria-invalid={formError ? true : undefined}
+                aria-describedby={formError ? `${formId}-error` : undefined}
+                value={draft.label}
+                maxLength={200}
+                required
+                onChange={(event) => setDraft({ ...draft, label: event.target.value })}
+              />
+            </label>
+            <label className={styles.field}>
+              <span>{adapter === 'opds' ? t('Catalog address') : t('API endpoint')}</span>
+              <input
+                aria-invalid={formError ? true : undefined}
+                aria-describedby={formError ? `${formId}-error` : undefined}
+                type="url"
+                inputMode="url"
+                value={draft.endpoint}
+                required
+                placeholder={endpointExample(adapter, draft.preset)}
+                onChange={(event) => setDraft({ ...draft, endpoint: event.target.value })}
+              />
             </label>
             {adapter === 'newznab' && <>
               <label className={styles.field}><span>{t('Indexer preset')}</span>
@@ -573,30 +663,6 @@ export function AdminAcquisition() {
                 <input aria-invalid={formError ? true : undefined} aria-describedby={formError ? `${formId}-error` : undefined} value={draft.local_path} required placeholder="/downloads/complete" onChange={(event) => setDraft({ ...draft, local_path: event.target.value })} />
               </label>
             </>}
-            <label className={styles.field}>
-              <span>{t('Name')}</span>
-              <input
-                aria-invalid={formError ? true : undefined}
-                aria-describedby={formError ? `${formId}-error` : undefined}
-                value={draft.label}
-                maxLength={200}
-                required
-                onChange={(event) => setDraft({ ...draft, label: event.target.value })}
-              />
-            </label>
-            <label className={styles.field}>
-              <span>{adapter === 'opds' ? t('Catalog address') : t('API endpoint')}</span>
-              <input
-                aria-invalid={formError ? true : undefined}
-                aria-describedby={formError ? `${formId}-error` : undefined}
-                type="url"
-                inputMode="url"
-                value={draft.endpoint}
-                required
-                placeholder="https://…"
-                onChange={(event) => setDraft({ ...draft, endpoint: event.target.value })}
-              />
-            </label>
             {(adapter === 'opds' || adapter === 'transmission') && <label className={styles.field}>
               <span>{t('Sign-in')}</span>
               <select
@@ -732,12 +798,8 @@ export function AdminAcquisition() {
                     type="checkbox"
                     checked={user.access}
                     disabled={busy}
-                    onChange={(event) => grant.mutate({
-                      id: user.id,
-                      access: event.target.checked,
-                      // Auto-approve cannot outlive access; the server rejects
-                      // that combination, so drop it in the same call.
-                      auto_approve: event.target.checked && user.auto_approve,
+                    onChange={(event) => changeGrant({
+                      id: user.id, access: event.target.checked, auto_approve: user.auto_approve,
                     })}
                   />
                   <span>{t('Can browse and request')}</span>
@@ -747,7 +809,7 @@ export function AdminAcquisition() {
                     type="checkbox"
                     checked={user.auto_approve}
                     disabled={busy || !user.access}
-                    onChange={(event) => grant.mutate({
+                    onChange={(event) => changeGrant({
                       id: user.id, access: user.access, auto_approve: event.target.checked,
                     })}
                   />
@@ -759,65 +821,6 @@ export function AdminAcquisition() {
             </ul>
           ) : null}
       </section>
-
-      {/* Shown when there is something to approve OR when we could not find
-          out. The old condition was "more than zero rows", and a failed read
-          produces zero rows — so a 502 on this endpoint silently removed the
-          entire approval queue and the administrator was never told that
-          people were waiting. An genuinely empty queue stays hidden. */}
-      {enabled && (queueView.body === 'ready' || queueView.showError) && (
-        <section className={styles.card} aria-labelledby={`${formId}-queue`}>
-          <h2 id={`${formId}-queue`}>{t('Waiting for approval')}</h2>
-          {actionErrors.queue && <p className={styles.bad} role="alert">{actionErrors.queue}</p>}
-          {queueView.showError && (
-            <SectionError
-              message={t('The approval queue could not be loaded, so requests may be waiting unseen.')}
-              onRetry={() => void queue.refetch()}
-              retrying={queue.isFetching}
-            />
-          )}
-          <ul className={styles.grants} role="list">
-            {queueRows.map((job) => {
-              // Approving is a decision about a person as much as a book, so
-              // name the requester. The grants list is the only place their
-              // display name exists, and it is a separate request that can
-              // still be in flight — so "we do not know yet" is kept distinct
-              // from "this account is gone". Claiming the latter about a live
-              // user is a statement an administrator may act on.
-              const requester = acquisitionRequesterLabel({
-                ownerId: job.owner_id, names: ownerNames, resolved: grants.data !== undefined,
-              });
-              return (
-                <li key={job.id} className={styles.grantRow}>
-                  <span className={styles.queueName}>
-                    {job.title || t('Untitled book')}
-                    <span className={styles.queueRequester}>
-                      {requester.kind === 'named'
-                        ? t('Requested by {name}', { name: requester.name })
-                        : requester.kind === 'removed'
-                          ? t('Requested by a removed account')
-                          : grants.isError
-                            ? t('Could not look up who asked')
-                            : t('Looking up who asked…')}
-                    </span>
-                  </span>
-                  <button
-                    type="button"
-                    className={styles.primary}
-                    disabled={isRowPending(approve.isPending, approve.variables, job.id) || isRowPending(reject.isPending, reject.variables, job.id)}
-                    onClick={() => approve.mutate(job.id)}
-                  >
-                    {t('Approve')}
-                  </button>
-                  <button type="button" className={styles.secondary}
-                    disabled={isRowPending(approve.isPending, approve.variables, job.id) || isRowPending(reject.isPending, reject.variables, job.id)}
-                    onClick={() => reject.mutate(job.id)}>{t('Reject')}</button>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
-    </div>
+    </PageLayout>
   );
 }

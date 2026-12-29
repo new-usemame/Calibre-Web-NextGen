@@ -9,43 +9,6 @@
   }
 }
 
-.container {
-  max-width: 1400px;
-  margin: 0 auto;
-  padding: var(--sp-6) var(--sp-5);
-}
-
-/* Focus scrolling must keep catalog controls clear of the sticky TopBar.
-   This also applies to card controls nested below the wrapping toolbar. */
-.container :is(a, button, input, select, textarea) {
-  scroll-margin-top: calc(var(--topbar-h) + var(--catalog-toolbar-h, 0px) + 2 * var(--sp-2));
-}
-
-/* #1756 — while a multi-selection is active the bulk bar floats fixed over the
-   bottom of the viewport. Without extra bottom room the last cover row can
-   never scroll out from under it (and neither can the sentinel behind it).
-   --bulk-bar-h is published by the floating bar itself via ResizeObserver, so
-   the clearance is the bar's real wrapped height plus its bottom offset
-   (var(--sp-5)) plus a small gap — never a guessed constant. The 56px fallback
-   covers a single-row bar if the variable is somehow absent. */
-.containerBulkActive {
-  padding-bottom: calc(var(--bulk-bar-h, 56px) + var(--sp-5) + var(--sp-2));
-}
-
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-1);
-  color: var(--text-muted);
-  font-size: var(--fs-sm);
-  margin-bottom: var(--sp-3);
-  transition: color var(--dur-fast) var(--ease);
-}
-
-.back:hover {
-  color: var(--accent);
-}
-
 /* Saved default library view (#928): a quiet strip above the library heading —
    it explains the subset without competing with the page title. Wraps rather
    than overflowing at 375px, where the label + both actions don't fit a row. */
@@ -75,15 +38,14 @@
 .defaultFilterEdit:hover {
   color: var(--text);
 }
-
-.header {
+.viewControls {
+  min-width: 0;
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--sp-1) var(--sp-3);
-  margin-bottom: var(--sp-5);
+  align-items: center;
+  gap: var(--sp-2);
+  max-width: 100%;
 }
-.viewToggle { margin-left: auto; display: flex; gap: 2px; padding: 2px; background: var(--surface-2); border-radius: var(--r-md); }
+.viewToggle { display: flex; gap: 2px; padding: 2px; background: var(--surface-2); border-radius: var(--r-md); }
 .viewToggle button { display: grid; place-items: center; min-width: 40px; min-height: 40px; color: var(--text-muted); border-radius: var(--r-sm); }
 .viewToggle button[aria-pressed='true'] { color: var(--accent-text); background: var(--accent-soft); }
 .viewToggle button:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: 2px; }
@@ -95,12 +57,6 @@
   font-weight: var(--fw-semi);
   color: var(--accent);
   align-self: center;
-}
-
-.title {
-  font-family: var(--font-display);
-  font-size: var(--fs-xl);
-  color: var(--text);
 }
 .renameForm { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); min-width: 0; }
 .renameInput { min-width: 0; width: min(22rem, 58vw); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--border-strong); border-radius: var(--r-md); background: var(--surface-1); color: var(--text); font: inherit; }
@@ -139,15 +95,8 @@
   min-width: 0;
   pointer-events: none;
 }
-.bookList { display: flex; flex-direction: column; gap: var(--sp-2); max-width: 860px; }
-.bookListItem { display: flex; align-items: center; gap: var(--sp-3); min-height: 72px; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface-1); color: var(--text); }
-.bookListItem:hover { background: var(--surface-2); border-color: var(--border-strong); }
-.bookListItem:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: 2px; }
-.bookListCover { flex: 0 0 40px; width: 40px; }
-.bookListInfo { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: var(--sp-1); }
-.bookListInfo strong, .bookListInfo span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bookListInfo span { color: var(--text-muted); font-size: var(--fs-sm); }
-.bookListIndex { flex: none; color: var(--accent); font-size: var(--fs-sm); }
+.virtualListRow { padding-bottom: var(--sp-2); }
+.settingsNote { margin: var(--sp-1) 0 0; padding: 0 var(--sp-2); color: var(--text-muted); font-size: var(--fs-xs); }
 .densityField { border: 0; padding: var(--sp-2) 0 0; margin: var(--sp-2) 0 0; border-top: 1px solid var(--border); }
 .densityField legend { padding: var(--sp-2) 0 0; color: var(--text-muted); font-size: var(--fs-xs); font-weight: var(--fw-semi); }
 
@@ -229,6 +178,16 @@
   flex-wrap: wrap;
   margin-bottom: var(--sp-5);
 }
+.toolbar:has(.viewControls) { gap: var(--sp-2); }
+@media (min-width: 601px) {
+  /* Match the 44px grid/list switch, including the filter's border and padding. */
+  .toolbar:has(.viewControls) :is(.seg, .segActive) { min-height: 38px; }
+  .viewControls .sortSelect, .selection .selectBtn { min-height: 44px; }
+  .toolbar:has(.viewControls) :is(.refreshBtn, .gearBtn, .gearBtnActive) {
+    width: 44px;
+    height: 44px;
+  }
+}
 /* Its own controls only have to clear the top bar. With the list's margin above,
    using a stuck control would scroll the page. */
 .toolbar :is(a, button, input, select) { scroll-margin-top: var(--topbar-h); }
@@ -247,24 +206,34 @@
   pointer-events: none;
 }
 .toolbar[data-stuck]::before { opacity: 1; }
-/* Tabbing through it brings the hidden rows back, so focus is never covered. */
-.toolbar:has(:focus-visible) { top: calc(var(--topbar-h) + var(--sp-2)); }
+/* Tabbing through it brings the hidden rows back, so focus is never covered.
+   The settings menu is never in those rows. Counting it would move the menu
+   when a tap follows a key press, and the tap would miss its option. */
+.toolbar:has(:focus-visible):not(:has(.settingsWrap :focus-visible)) { top: calc(var(--topbar-h) + var(--sp-2)); }
 @media (max-width: 600px) {
-  /* Two rows: reading status, then the sort box with the icon buttons. */
-  .header { align-items: center; column-gap: var(--sp-2); margin-bottom: var(--sp-3); }
-  .header .uploadLink { margin-left: auto; padding-inline: 10px; }
   .toolbar { gap: var(--sp-2); margin-bottom: var(--sp-4); }
   .toolbar .segmented { flex: 1 1 100%; }
-  .toolbar .sortSelect { flex: 1 1 96px; min-width: 0; min-height: 44px; }
+  .toolbar .viewControls:has(.sortSelect) { flex: 1 1 190px; }
+  .toolbar .sortSelect {
+    flex: 1 1 0;
+    padding-left: 8px;
+    padding-right: 24px;
+    background-position: right 6px center;
+    min-width: 0;
+    min-height: 44px;
+  }
   .toolbar :is(.advancedLink, .selectBtn, .refreshBtn, .gearBtn, .gearBtnActive) {
     justify-content: center;
     width: 44px;
     height: 44px;
     padding: 0;
   }
-  .selectLabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .toolbar .selectLabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
-@media (max-width: 350px) { .toolbar { column-gap: var(--sp-1); } }
+@media (max-width: 369px) {
+  .toolbar:has(.selectLabel) .viewControls:has(.sortSelect) { flex-basis: 100%; }
+  .toolbar .selection:has(.selectLabel) { margin-inline-end: auto; }
+}
 /* A phone on its side, or a page zoomed far in, keeps its few lines for books. */
 @media (max-height: 440px) { .toolbar { position: static; } .toolbar::before { content: none; } }
 
@@ -354,20 +323,33 @@
   color: var(--text);
 }
 
-/* Hide the "Advanced" word on narrow screens to keep the toolbar compact. */
-@media (max-width: 520px) {
-  .advancedLabel { display: none; }
+.selection {
+  display: flex;
+  gap: var(--sp-2);
+  max-width: 100%;
+}
+.selection svg { flex: none; }
+.selection :is(.selectAllBtn, .selectBtnActive) {
+  width: auto;
+  height: auto;
+  min-height: 44px;
+  padding: var(--sp-2) var(--sp-3);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  justify-content: center;
 }
 @media (max-width: 600px) {
-  .container { padding-inline: var(--sp-3); }
+  .selection:has(.selectAllBtn) { order: 1; flex: 1 1 100%; }
+  .selection .selectAllBtn { flex: 1; }
+}
+p.count { margin: 0 0 var(--sp-3); }
+@media (max-width: 600px) {
   /* Doubled class beats the density selectors above (0,2,0), so the 0px
      minimum actually lands on the fixed-track mobile layouts. */
   .grid.grid { --catalog-grid-min: 0px; }
   .grid.density_comfortable { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grid.density_compact { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .grid.density_dense { --catalog-grid-gap: var(--sp-2); grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .bookList { max-width: none; }
-  .bookListIndex { font-size: var(--fs-xs); }
 }
 
 /* Read-status segmented control */
@@ -593,15 +575,32 @@
   .refreshIconSpin { animation: none; }
 }
 
-/* Inline scan status (aria-live polite). Sits between the toolbar and the grid. */
-.refreshStatus,
-.refreshStatusError {
-  margin: 0 0 var(--sp-4);
-  color: var(--text-muted);
-  font-size: var(--fs-sm);
+.refreshSuccess { color: var(--success); }
+.refreshAlert { color: var(--danger); }
+.refreshToast svg { flex: none; }
+.refreshToast:not(:empty) {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  max-width: calc(100% - 2 * var(--sp-3));
+  position: fixed;
+  z-index: var(--z-overlay);
+  bottom: calc(var(--sp-5) + env(safe-area-inset-bottom));
+  inset-inline: var(--sp-3);
+  margin: auto;
+  width: fit-content;
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  box-shadow: var(--elev-2);
+  pointer-events: none;
 }
 .refreshStatusError {
+  margin: 0 0 var(--sp-4);
   color: var(--danger);
+  font-size: var(--fs-sm);
 }
 
 /* #973 — tag merge/delete confirms. Inline in the header next to the rename
@@ -611,5 +610,3 @@
 .dangerButton { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 40px; padding-inline: var(--sp-2); border-radius: var(--r-md); color: var(--danger); background: var(--surface-1); border: 1px solid var(--danger); }
 .dangerButton:hover:not(:disabled) { background: var(--danger); color: var(--surface-1); }
 .dangerButton:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: 2px; }
-
-.title:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: 4px; }

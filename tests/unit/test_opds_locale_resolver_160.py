@@ -102,18 +102,6 @@ class TestConfigOpdsDefaultLocaleField:
             "existing deployments keep their current behavior unchanged"
         )
 
-    def test_config_opds_default_locale_admin_field_wired(self):
-        """The admin save handler must read the form field and persist it.
-        The Default Language / locale section is in ``update_view_configuration``
-        (the same handler that persists ``config_default_locale``)."""
-        from cps import admin
-        src = inspect.getsource(admin.update_view_configuration)
-        assert "config_opds_default_locale" in src, (
-            "update_view_configuration doesn't reference config_opds_default_locale — "
-            "the field would be in the schema but never persisted from the form"
-        )
-
-
 @pytest.mark.unit
 class TestLocaleCoercion:
     """The ?lang= and OPDS_DEFAULT_LANG values must be validated against

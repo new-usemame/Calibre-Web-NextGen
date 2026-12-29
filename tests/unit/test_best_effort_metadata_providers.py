@@ -4,7 +4,7 @@
 """Recorded-fixture and failure-contract tests for #303 and #315."""
 
 from pathlib import Path
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
 import pytest
 import requests
@@ -37,10 +37,9 @@ def test_goodreads_scraper_does_not_advertise_dead_api_key_signup():
     assert '"goodreads"' not in registry
 
 
-def test_goodreads_recorded_search_and_book_fixture():
-    links = Goodreads._parse_search(fixture("goodreads_search.html"))
-    assert links == ["https://www.goodreads.com/book/show/4671.The_Great_Gatsby"]
-    record = Goodreads._parse_book(fixture("goodreads_book.html"), links[0], "generic.svg")
+def test_goodreads_book_page_with_everything_in_its_json_ld():
+    record = Goodreads._parse_book(
+        fixture("goodreads_book.html"), "https://www.goodreads.com/book/show/4671.The_Great_Gatsby", "generic.svg")
     assert record.title == "The Great Gatsby"
     assert record.authors == ["F. Scott Fitzgerald"]
     assert record.identifiers == {"goodreads": "4671", "isbn": "9780743273565"}
@@ -85,11 +84,12 @@ def test_network_down_and_timeout_are_not_an_empty_result(provider, failure):
 
 
 @pytest.mark.parametrize("provider,search_fixture", [
-    (Goodreads(), "goodreads_search.html"),
+    (Goodreads(), "goodreads_suggestions.json"),
     (BolCom(), "bolcom_search.html"),
 ])
 def test_product_fetch_failure_does_not_escape_or_return_partial_garbage(provider, search_fixture):
-    search_response = Mock(text=fixture(search_fixture))
-    search_response.raise_for_status.return_value = None
-    with patch("requests.Session.get", side_effect=[search_response, requests.Timeout("slow")]):
+    search_response = requests.Response()
+    search_response.status_code = 200
+    search_response._content = fixture(search_fixture).encode()
+    with patch("requests.Session.get", side_effect=[search_response, *[requests.Timeout("slow")] * 3]):
         assert provider.search("book") == []

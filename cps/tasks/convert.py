@@ -296,10 +296,13 @@ class TaskConvert(CalibreTask):
                     pass
 
     def _convert_kepubify(self, file_path, format_old_ext, format_new_ext):
+        # Only ever a copy made here. When the export fails, `filename` is the
+        # library's own file, and removing that deleted the user's book.
+        exported_copy = None
         if config.config_embed_metadata and config.config_binariesdir:
             tmp_dir, temp_file_name = helper.do_calibre_export(self.book_id, format_old_ext[1:])
             if tmp_dir and temp_file_name:
-                filename = os.path.join(tmp_dir, temp_file_name + format_old_ext)
+                filename = exported_copy = os.path.join(tmp_dir, temp_file_name + format_old_ext)
                 temp_file_path = tmp_dir
             else:
                 # Embed failed or timed out — convert the original file instead of crashing the task
@@ -389,17 +392,17 @@ class TaskConvert(CalibreTask):
                     except OSError:
                         pass
             else:
-                if config.config_embed_metadata and config.config_binariesdir and os.path.isfile(filename):
+                if exported_copy and os.path.isfile(exported_copy):
                     try:
-                        os.remove(filename)
+                        os.remove(exported_copy)
                     except OSError:
                         pass
                 return 1, N_("Converted file not found or more than one file in folder %(folder)s",
                              folder=os.path.dirname(file_path))
 
-        if config.config_embed_metadata and config.config_binariesdir and os.path.isfile(filename):
+        if exported_copy and os.path.isfile(exported_copy):
             try:
-                os.remove(filename)
+                os.remove(exported_copy)
             except OSError:
                 pass
         return check, None

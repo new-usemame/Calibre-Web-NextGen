@@ -50,33 +50,31 @@ async function stubDevices(page: Page, patch: (body: unknown) => Promise<{ statu
   return sent;
 }
 
-const shareBox = (page: Page, name: string) =>
-  page.getByRole('checkbox', { name: `Share my place ${name}`, exact: true });
+const shareBox = (page: Page) => page.getByRole('checkbox', { name: 'Share my place', exact: true });
+const open = async (page: Page, id: string) => {
+  await page.goto(`/app/account/devices/${id}`);
+  await expect(page.getByRole('heading', { name: 'Highlights and notes' })).toBeVisible();
+};
 
-test('Share my place saves per device and shows the shared help once', async ({ page }) => {
+test('Share my place saves per device and says what it does', async ({ page }) => {
   const sent = await stubDevices(page, async body => ({
     status: 200, json: { ...kobo, share_place: (body as { share_place: boolean }).share_place },
   }));
-  await page.goto('/app/account/devices');
-  const libra = shareBox(page, 'Libra Colour');
-  const web = shareBox(page, 'Web reader');
-  await expect(page.getByRole('link', { name: 'Web reader', exact: true })).toBeVisible();
+  // Stock KOReader can't choose, and is told why.
+  await open(page, 'koreader-1');
+  await expect(page.getByText(PLUGIN_NOTE, { exact: true })).toBeVisible();
+  await expect(shareBox(page)).toHaveCount(0);
+
+  await open(page, 'device-1');
+  const libra = shareBox(page);
   await expect(libra).not.toBeChecked();
-  await expect(web).not.toBeChecked();
-  await expect(page.getByText(HELP, { exact: true })).toHaveCount(1);
   await expect(libra).toHaveAccessibleDescription(HELP);
-  // Exactly the two per_device rows get a box; stock KOReader gets the note instead.
-  await expect(page.getByRole('checkbox')).toHaveCount(2);
-  const clara = page.getByRole('listitem').filter({ has: page.getByRole('link', { name: 'Clara KOReader', exact: true }) });
-  await expect(clara.getByRole('checkbox')).toHaveCount(0);
-  await expect(clara.getByText(PLUGIN_NOTE, { exact: true })).toBeVisible();
 
   await libra.focus();
   await page.keyboard.press('Space');
   await expect(libra).toBeChecked();
   await expect.poll(() => sent).toEqual([{ id: 'device-1', body: { share_place: true } }]);
   await expect(libra).toBeEnabled();
-  await expect(web).not.toBeChecked();
 
   await libra.click();
   await expect(libra).not.toBeChecked();
@@ -95,8 +93,8 @@ test('a failed Share my place save reverts the box and says so', async ({ page }
     await held;
     return { status: 500, json: { error: 'internal' } };
   });
-  await page.goto('/app/account/devices');
-  const web = shareBox(page, 'Web reader');
+  await open(page, 'browser-1');
+  const web = shareBox(page);
   await web.click();
   // Immediate: the box flips while the save is in flight and cannot be re-sent.
   await expect(web).toBeChecked();
@@ -108,7 +106,6 @@ test('a failed Share my place save reverts the box and says so', async ({ page }
   await expect(alert).toBeVisible();
   await expect(alert).toHaveCount(1);
   expect(sent).toEqual([{ id: 'browser-1', body: { share_place: true } }]);
-  await expect(shareBox(page, 'Libra Colour')).not.toBeChecked();
 });
 
 test('with the server switch off the page shows no Share my place controls', async ({ page }) => {
@@ -117,8 +114,39 @@ test('with the server switch off the page shows no Share my place controls', asy
   await expect(page.getByRole('link', { name: 'Libra Colour', exact: true })).toBeVisible();
   // The account Browser keeps today's name while the switch is off.
   await expect(page.getByRole('link', { name: 'Browser', exact: true })).toBeVisible();
-  await expect(page.getByRole('checkbox')).toHaveCount(0);
+  await open(page, 'device-1');
+  await expect(shareBox(page)).toHaveCount(0);
   await expect(page.getByText(HELP, { exact: true })).toHaveCount(0);
   await expect(page.getByText(PLUGIN_NOTE, { exact: true })).toHaveCount(0);
   expect(sent).toEqual([]);
+});
+
+test('Share my highlights is offered where it works and saves per device', async ({ page }) => {
+  const sent: unknown[] = [];
+  const devices = [{ ...kobo, can_share_highlights: false },
+    { ...koreader, place_control: 'per_device', can_share_highlights: true, share_highlights: false },
+    { ...browser, can_share_highlights: true, share_highlights: true }];
+  await page.route('**/api/annotations/devices?*', route => route.fulfill({ json: {
+    devices, total: 3, limit: 100, offset: 0, share_place_gates: true } }));
+  await page.route('**/api/annotations/devices/koreader-1', (route) => {
+    sent.push(route.request().postDataJSON());
+    return route.fulfill(sent.length === 1 ? { json: { ...devices[1], share_highlights: true } } : { status: 500, json: {} });
+  });
+  const box = page.getByRole('checkbox', { name: 'Share my highlights', exact: true });
+  await open(page, 'browser-1');
+  await expect(box).toBeChecked();
+  await open(page, 'device-1');
+  await expect(box).toHaveCount(0);
+  await open(page, 'koreader-1');
+  await expect(box).toHaveAccessibleDescription(/Changing or deleting one changes it on all of them/);
+
+  await box.click();
+  await expect(box).toBeEnabled();
+  await expect(box).toBeChecked();
+  // The second save fails: the box goes back and says so.
+  await box.click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Could not save Share my highlights. Try again.' })).toBeVisible();
+  await expect(box).toBeChecked();
+  expect(sent).toEqual([{ share_highlights: true }, { share_highlights: false }]);
+  await assertNoHorizontalOverflow(page);
 });

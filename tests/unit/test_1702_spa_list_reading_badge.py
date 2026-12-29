@@ -115,7 +115,7 @@ def test_list_endpoint_exposes_in_progress_for_only_the_reading_book(
         session.commit()
         # Read status, personal covers, shelf membership (#1254), and favorite
         # ids each resolve once for the page, never once per book.
-        expected_queries = 6
+        expected_queries = 7
     else:
         rows = [
             SimpleNamespace(
@@ -133,8 +133,9 @@ def test_list_endpoint_exposes_in_progress_for_only_the_reading_book(
         ]
         # Cover preferences, shelf membership (#1254), and favorite ids are
         # app.db state and each resolve once per page.
-        expected_queries = 5
+        expected_queries = 6
 
+    # One of them asks for this account's places in the browser (web_progress).
     # This budget measures per-page work, excluding the real one-time SQLite
     # JSON capability probe, which production caches for the process.
     from cps import db
@@ -248,6 +249,7 @@ def test_currently_reading_magic_shelf_items_expose_in_progress():
         user_id=9,
         is_public=False,
         is_system=True,
+        default_sort=None,
         kobo_sync=False,
         rules={"condition": "AND", "rules": []},
     )

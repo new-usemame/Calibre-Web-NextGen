@@ -41,7 +41,8 @@ from .services.ereader_send import (
     send_includes_own_address,
 )
 from .email_change import address_to_confirm, apply_code, change_own_email, send_code
-from .services import app_passwords, ereader_scope, reading_position, discover_source as discover_source_service
+from .services.activity import record_failed_login, record_read
+from .services import app_passwords, ereader_scope, reading_position, sign_ins, discover_source as discover_source_service
 from .services.read_status import stop_reading as stop_reading_status
 from .search import render_search_results, render_adv_search_results
 from .gdriveutils import getFileFromEbooksFolder, do_gdrive_download
@@ -57,6 +58,8 @@ from .custom_column_sort import (
     load_configured_columns,
     resolve as resolve_custom_column_sort,
     resolve_magic_shelf_sort,
+    clean_shelf_sort,
+    shelf_sort_choices,
 )
 from .custom_column_visibility import retryable_column_reads, BROWSABLE_DATATYPES, browsable_columns, is_cc_visible, save_cc_visibility
 from .redirect import get_redirect_location
@@ -73,7 +76,10 @@ from .services.worker import WorkerThread
 from .services.parallel import run_blocking as _run_blocking
 from .services.s6_status import CRITICAL_LONGRUNS as _CRITICAL_LONGRUNS, check_s6_service_status as _check_s6_service_status
 from .tasks_status import render_task_status
-from .usermanagement import user_login_required
+from .usermanagement import (
+    LOCAL_SIGN_IN_KEY, can_choose_local_sign_in, load_user_from_reverse_proxy_header,
+    proxy_account_to_return_to, reverse_proxy_username, user_login_required,
+)
 from .string_helper import strip_whitespaces
 from .logout import cleanup_local_logout
 from .reader_settings import (
@@ -777,6 +783,12 @@ def classic_sort_template_context():
     return {"classic_sort_columns": _sortable_custom_columns}
 
 
+@web.app_context_processor
+def reverse_proxy_sign_in_context():
+    return {"can_choose_local_sign_in": can_choose_local_sign_in(),
+            "proxy_account_to_return_to": proxy_account_to_return_to}
+
+
 def cwa_get_library_location() -> str:
     return constants.calibre_library_dir()
 
@@ -1023,7 +1035,7 @@ def render_discover_books(book_id):
         )
         pagination = Pagination(1, config.config_books_per_page, config.config_books_per_page)
         return render_title_template('index.html', random=false(), entries=entries, pagination=pagination, id=book_id,
-                                     title=_("Discover (Random Books)"), page="discover",
+                                     title=_("Discover"), page="discover",
                                      discover_source_state=_classic_discover_source_state(),
                                      discover_source_available=source_available)
     else:
@@ -1526,8 +1538,9 @@ def render_magic_shelf(shelf_id, sort_param, page):
         abort(403)
     
     custom_sort_columns = load_configured_columns(config)
+    # The shelf's own order comes before the one last used on any smart shelf.
     requested_sort = (
-        current_user.get_view_property("magicshelf", "stored")
+        shelf.default_sort or current_user.get_view_property("magicshelf", "stored")
         if sort_param == "stored"
         else sort_param
     )
@@ -1556,7 +1569,8 @@ def render_magic_shelf(shelf_id, sort_param, page):
             sort_order=sort_order,
             sort_param=resolved_sort.key,
             sort_join=resolved_sort.join,
-            bypass_cache=bypass_cache
+            bypass_cache=bypass_cache,
+            browsing=True,
         )
         log.debug(f"Magic shelf {shelf_id} returned {len(books)} books out of {total_count} total")
 
@@ -1591,6 +1605,15 @@ def render_magic_shelf(shelf_id, sort_param, page):
             self.Books = book
     
     entries = [Entry(book) for book in books]
+    # On a shared shelf, the books this reader doesn't have yet (#2719).
+    books_to_add = set()
+    if (magic_shelf.shows_whole_library(shelf, current_user)
+            and user_library.mode_for_user(current_user) == constants.LIBRARY_MODE_PERSONAL):
+        page_ids = {int(book.id) for book in books}
+        books_to_add = page_ids - {int(book_id) for (book_id,) in (
+            ub.session.query(ub.UserLibraryBook.book_id)
+            .filter(ub.UserLibraryBook.user_id == int(current_user.id),
+                    ub.UserLibraryBook.book_id.in_(page_ids)))}
     
     # Check if this shelf is hidden by current user (for public shelves)
     is_hidden = False
@@ -1607,6 +1630,7 @@ def render_magic_shelf(shelf_id, sort_param, page):
                                  page="magicshelf",
                                  shelf=shelf,
                                  is_hidden_shelf=is_hidden,
+                                 books_to_add=books_to_add,
                                  id=shelf_id, 
                                  order=order[1],
                                  custom_sort_columns=custom_sort_columns)
@@ -2005,6 +2029,7 @@ def create_magic_shelf():
                 rules=rules,
                 icon=icon,
                 kobo_sync=kobo_sync,
+                default_sort=clean_shelf_sort(data.get('default_sort')),
                 is_public=1 if is_public else 0
             )
             ub.session.add(new_shelf)
@@ -2049,6 +2074,7 @@ def create_magic_shelf():
                                  kobo_magic_sync_enabled=bool(config.config_kobo_sync_magic_shelves),
                                  koreader_sync=ereader_scope.koreader_library_on(),
                                  allowed_icons=ALLOWED_ICONS,
+                                 sort_choices=shelf_sort_choices(config),
                                  rule_schema=magic_shelf.build_rule_schema_for_locale(get_locale()))
 
 
@@ -2139,6 +2165,8 @@ def edit_magic_shelf(shelf_id):
             shelf.rules = rules
             shelf.icon = icon
             shelf.kobo_sync = kobo_sync
+            if 'default_sort' in data:
+                shelf.default_sort = clean_shelf_sort(data['default_sort'])
             shelf.is_public = 1 if is_public else 0
             flag_modified(shelf, "rules")
             if current_user.opds_only_shelves_sync and 'opds_expose' in data:
@@ -2187,6 +2215,7 @@ def edit_magic_shelf(shelf_id):
                                  kobo_magic_sync_enabled=bool(config.config_kobo_sync_magic_shelves),
                                  koreader_sync=ereader_scope.koreader_library_on(),
                                  allowed_icons=ALLOWED_ICONS,
+                                 sort_choices=shelf_sort_choices(config),
                                  rule_schema=magic_shelf.build_rule_schema_for_locale(get_locale()))
 
 
@@ -2222,6 +2251,7 @@ def duplicate_magic_shelf(shelf_id):
             name=new_name,
             icon=shelf.icon,
             rules=shelf.rules.copy() if shelf.rules else {},
+            default_sort=shelf.default_sort,
             is_system=False,  # Duplicates are never system shelves
             is_public=0  # Duplicates start as private
         )
@@ -2268,6 +2298,7 @@ def delete_magic_shelf(shelf_id):
         ub.session.query(ub.OpdsMagicShelfExposure).filter_by(shelf_id=shelf_id).delete()
         # Delete any hide records for this shelf
         ub.session.query(ub.HiddenMagicShelfTemplate).filter_by(shelf_id=shelf_id).delete()
+        magic_shelf.forget_in_saved_orders([shelf_id])
         # Delete the shelf
         ub.session.delete(shelf)
         ub.session_commit()
@@ -3361,20 +3392,6 @@ def register():
 
 def handle_login_user(user, remember, message, category):
     login_user(user, remember=remember)
-    
-    # Track login activity
-    try:
-        from cps.cwa_db_loader import load_cwa_db
-        CWA_DB = load_cwa_db().CWA_DB
-        cwa_db = CWA_DB()
-        cwa_db.log_activity(
-            user_id=int(user.id),
-            user_name=user.name,
-            event_type='LOGIN'
-        )
-    except Exception as e:
-        log.debug(f"Failed to log login activity: {e}")
-    
     flash(message, category=category)
     rate_limits.clear_current_limits(limiter)
 
@@ -3431,8 +3448,35 @@ def _oauth_auto_forward_enabled():
     )
 
 
+def _end_local_session_keeping_interface():
+    """Sign out as cleanup_local_logout does, but stay on classic if you were there."""
+    classic = flask_session.get(spa.CLASSIC_SESSION_KEY)
+    cleanup_local_logout()
+    if classic:
+        spa.prefer_classic_for_session()
+
+
 @web.route('/login', methods=['GET'])
 def login():
+    # #3289: with header login on, the proxy signs every request in. ``?local=1``
+    # signs this browser out and shows the password form; ``?local=0`` goes back.
+    if oauth_auto_redirect.local_login_requested(request.args) and can_choose_local_sign_in():
+        # An older session may lie under the proxy's: end it, so what follows is
+        # always a fresh sign-in.
+        _end_local_session_keeping_interface()
+        flask_session[LOCAL_SIGN_IN_KEY] = reverse_proxy_username(request).lower()
+        if spa.preferred_spa_html_request():
+            # Straight to the form: with guest browsing on, the shell itself
+            # would open the library.
+            next_url = oauth_auto_redirect.validated_relative_next(request.args)
+            query = "?" + urlencode({"next": next_url}) if next_url else ""
+            return redirect(f"{spa.spa_shell_url()}login{query}")
+        return render_login()
+    if (flask_session.get(LOCAL_SIGN_IN_KEY) and request.args.get(oauth_auto_redirect.LOCAL_LOGIN_PARAMETER)
+            == oauth_auto_redirect.LOCAL_LOGIN_OFF_VALUE):
+        _end_local_session_keeping_interface()
+        return redirect(url_for('web.index'))
+
     if current_user is not None and current_user.is_authenticated:
         oauth_auto_redirect.clear_auto_redirect_state(flask_session)
         return redirect(url_for('web.index'))
@@ -3486,8 +3530,10 @@ def login():
             return redirect(url_for(oauth_endpoint, **values))
 
     # Every configured login mode has an SPA authentication path. Only the
-    # transient Classic escape hatch keeps this browser session on Classic login.
-    if spa.preferred_spa_html_request():
+    # transient Classic escape hatch keeps this browser session on Classic login,
+    # and a server without a library: there every page of the new interface leads
+    # to the classic setup page, and that one leads here.
+    if getattr(config, "db_configured", True) and spa.preferred_spa_html_request():
         # The destination is fixed and app-owned. spa_shell_url() preserves a
         # valid reverse-proxy subpath while rejecting hostile forwarded prefixes;
         # ``next`` is carried only as encoded data for the SPA's strict
@@ -3620,21 +3666,7 @@ def login_post():
                 ip_address = request.remote_addr
                 log.warning('LDAP Login failed for user "%s" IP-address: %s', username, ip_address)
                 
-                # Track failed login attempt
-                try:
-                    from cps.cwa_db_loader import load_cwa_db
-                    CWA_DB = load_cwa_db().CWA_DB
-                    cwa_db = CWA_DB()
-                    cwa_db.log_activity(
-                        user_id=None,
-                        user_name='Anonymous',
-                        event_type='LOGIN_FAILED',
-                        item_id=None,
-                        item_title=None,
-                        extra_data=json.dumps({'username_attempted': username, 'ip': ip_address, 'method': 'LDAP'})
-                    )
-                except Exception as e:
-                    log.debug(f"Failed to log failed login attempt: {e}")
+                record_failed_login(username, ip_address, 'LDAP')
                 
                 flash(_(u"Wrong Username or Password"), category="error")
     else:
@@ -3663,21 +3695,7 @@ def login_post():
             else:
                 log.warning('Login failed for user "{}" IP-address: {}'.format(username, ip_address))
                 
-                # Track failed login attempt
-                try:
-                    from cps.cwa_db_loader import load_cwa_db
-                    CWA_DB = load_cwa_db().CWA_DB
-                    cwa_db = CWA_DB()
-                    cwa_db.log_activity(
-                        user_id=None,
-                        user_name='Anonymous',
-                        event_type='LOGIN_FAILED',
-                        item_id=None,
-                        item_title=None,
-                        extra_data=json.dumps({'username_attempted': username, 'ip': ip_address, 'method': 'standard'})
-                    )
-                except Exception as e:
-                    log.debug(f"Failed to log failed login attempt: {e}")
+                record_failed_login(username, ip_address, 'standard')
                 
                 flash(_(u"Wrong Username or Password"), category="error")
     return render_login(username, form.get("password", ""))
@@ -3703,7 +3721,9 @@ def logout():
                 flask_session[oauth_auto_redirect.LOGOUT_RETURN_KEY] = logout_return
             return redirect(location)
 
-    if auto_forward:
+    # Where the proxy signs people in, signing out hands the browser back to it.
+    if auto_forward and not (config.config_allow_reverse_proxy_header_login
+                             and load_user_from_reverse_proxy_header(request)):
         # The identity provider may still have a session. Let the user choose
         # when to sign in again instead of immediately sending them back there.
         query = urlencode({
@@ -3738,6 +3758,7 @@ def change_profile(kobo_support, hardcover_support, local_oauth_check, oauth_sta
         if current_user.role_passwd() or current_user.role_admin():
             if to_save.get("password", "") != "":
                 current_user.password = generate_password_hash(valid_password(to_save.get("password")))
+                sign_ins.end_others(current_user.id)
         if to_save.get("kindle_mail", current_user.kindle_mail) != current_user.kindle_mail:
             current_user.kindle_mail = valid_email(to_save.get("kindle_mail"))
         if to_save.get("kindle_mail_subject", current_user.kindle_mail_subject) != current_user.kindle_mail_subject:
@@ -4300,9 +4321,6 @@ def read_book(book_id, book_format):
     # Track read activity
     if current_user.is_authenticated and not lookup_mode:
         try:
-            from cps.cwa_db_loader import load_cwa_db
-            CWA_DB = load_cwa_db().CWA_DB
-
             # Detect source of book discovery
             source = request.args.get('from', 'direct')
             referer = request.headers.get('Referer', '')
@@ -4318,15 +4336,7 @@ def read_book(book_id, book_format):
                 elif '/shelf' in referer:
                     source = 'shelf'
             
-            cwa_db = CWA_DB()
-            cwa_db.log_activity(
-                user_id=int(current_user.id),
-                user_name=current_user.name,
-                event_type='READ',
-                item_id=book_id,
-                item_title=book.title,
-                extra_data=json.dumps({'format': book_format.upper(), 'source': source})
-            )
+            record_read(current_user, book_id, book.title, book_format, source)
         except Exception as e:
             log.debug(f"Failed to log read activity: {e}")
 
@@ -4380,6 +4390,7 @@ def read_book(book_id, book_format):
     elif book_format.lower() == "pdf":
         log.debug("Start pdf reader for %d", book_id)
         return render_title_template('readpdf.html', pdffile=book_id, title=book.title,
+                                     bookmark=bookmark,
                                      lookup_mode=lookup_mode)
     elif book_format.lower() == "txt":
         log.debug("Start txt reader for %d", book_id)
@@ -4478,7 +4489,8 @@ def show_book(book_id):
         # Offer sending only where send_mail sends: a book reached through a
         # public shelf opens here without membership, but it is not sent.
         entry.email_share_list = (check_send_to_ereader(entry)
-                                  if get_sendable_book(book_id, current_user) else [])
+                                  if config.get_mail_server_configured()
+                                  and get_sendable_book(book_id, current_user) else [])
         entry.reader_list = check_read_formats(entry)
         # Such a book is not in the reader's library either, so the page keeps
         # the library's own controls (shelves, favorite, read and archive

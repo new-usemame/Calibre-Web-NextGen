@@ -107,7 +107,7 @@ for _, authenticate in ipairs({login,connect}) do
         checkBuiltinProgressSync=check,registerEvents=function() end,onlineSoon=function() end,
         isConfigured=function(self) return self.settings.password ~= nil end,
         readPending=function() end,prepareConnectionChange=function() end,
-        applyReaderDefaults=function() end,syncLibrary=function() end}
+        applyReaderDefaults=function() end,syncLibrary=function() end,signInAccepted=function() end}
     for _, reply in ipairs({{share_place_gates=true},{share_place_gates=false},{},{share_place_gates='true'}}) do
         body=reply; authorized=true; saved=nil; guarded=nil
         if authenticate==connect then

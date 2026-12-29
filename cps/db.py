@@ -511,6 +511,8 @@ class Identifiers(Base):
             return "Lubimyczytac"
         elif format_type == "databazeknih":
             return "Databáze knih"
+        elif format_type == "bnf":
+            return "BnF"
         elif format_type == "hardcover-slug":
             return "Hardcover"
         elif format_type == "storygraph":
@@ -554,6 +556,8 @@ class Identifiers(Base):
             return "https://www.isfdb.org/cgi-bin/pl.cgi?{0}".format(self.val)
         elif format_type == "databazeknih":
             return "https://www.databazeknih.cz/knihy/{0}".format(self.val)
+        elif format_type == "bnf":
+            return "https://catalogue.bnf.fr/ark:/12148/{0}".format(self.val)
         elif format_type == "hardcover-slug":
             return "https://hardcover.app/books/{0}".format(self.val)
         elif format_type == "ibdb":
@@ -1569,14 +1573,6 @@ class CalibreDB:
                                                poolclass=NullPool)
                     event.listen(cls.engine, "connect", _attach_and_configure)
                     cls._desktop_compat = True
-                    log.warning(
-                        "DESKTOP_COMPAT_MODE=true: using per-request SQLite connections. "
-                        "calibre desktop can access the library between web requests. "
-                        "WAL mode remains disabled (NETWORK_SHARE_MODE behaviour).")
-                    if not nsm:
-                        log.warning(
-                            "DESKTOP_COMPAT_MODE=true without NETWORK_SHARE_MODE=true: "
-                            "behaviour is technically valid on a local library but untested.")
                 else:
                     cls._desktop_compat = False
                     cls.engine = create_engine('sqlite://',
@@ -1691,7 +1687,7 @@ class CalibreDB:
             try:
                 st = os.stat(dbpath)
                 cls._metadata_db_identity = (st.st_dev, st.st_ino)
-                cls._metadata_db_content = (st.st_size, st.st_mtime_ns)
+                cls._metadata_db_content = (st.st_size, st.st_mtime_ns, st.st_ctime_ns)
                 cls._metadata_db_path = dbpath
             except OSError:
                 cls._metadata_db_identity = None
@@ -1738,7 +1734,7 @@ class CalibreDB:
                 # Mid-swap (deleted, not yet recreated): look again next time.
                 cls._replacement_candidate = None
                 return False
-            content = (st.st_size, st.st_mtime_ns)
+            content = (st.st_size, st.st_mtime_ns, st.st_ctime_ns)
             search_source = cls._guarded_catalog_file if search_worker_enabled() else None
             identity = (st.st_dev, st.st_ino)
             resolved = os.path.realpath(path) if search_source else None
@@ -1751,10 +1747,12 @@ class CalibreDB:
                 with searches_stopped(closing=True):
                     wal_empty = cls._empty_catalog_wal()
             if not search_source and content == cls._metadata_db_content:
-                # Same bytes under a new inode number: SMB mounts with
-                # noserverino renumber files the client re-looks-up. A copy that
-                # kept the size and time looks the same, so while the old WAL is
-                # in use the file stays unknown and a reconnect is still refused.
+                # Same file under a new inode number: SMB mounts with
+                # noserverino renumber files the client re-looks-up. A copy can
+                # keep the size and modified time but not the change time, and
+                # SQLite refuses to edit through a connection to the old file
+                # (#3302). While the old WAL is in use the file stays unknown
+                # and a reconnect is still refused.
                 if wal_empty:
                     cls._metadata_db_identity = (st.st_dev, st.st_ino)
                 return False

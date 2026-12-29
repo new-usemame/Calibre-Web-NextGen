@@ -59,6 +59,7 @@ from .usermanagement import user_login_required
 
 from . import app, config, constants, logger, oauth_auto_redirect, ub
 from . import oauth_config
+from .services import sign_ins
 from .oauth_config import effective_default_role as _oauth_effective_default_role
 from .ui_themes import config_theme_code
 from .ui_font_preferences import seed_new_user_ui_font_defaults
@@ -451,14 +452,16 @@ def register_user_from_generic_oauth(token=None):
     admin_group = generic.get('oauth_admin_group', 'admin')
     should_be_admin = bool(admin_group and _oauth_claim_contains_any(user_groups, [admin_group]))
 
-    if (user and not is_linked and should_be_admin and not user.role_admin()
-            and config.config_enable_oauth_group_admin_management):
-        # Only the name or email matches. Linking would make this account an
-        # administrator, so its owner has to link it from their profile first.
+    made_admin = should_be_admin and config.config_enable_oauth_group_admin_management
+    if user and not is_linked and bool(made_admin) != bool(user.role_admin()):
+        # Only the name or email matches, and people can often choose those at the
+        # provider. Linking would hand over an administrator's account, or make
+        # this account one, so its owner has to link it from their profile first.
         log.warning(
             "OAuth login rejected for '%s': account '%s' has the same name or email but is "
-            "not linked, and group '%s' would make it an administrator. Sign in to that "
-            "account and link it from the profile page, or make it an administrator first.",
+            "not linked, and one of the two is an administrator. Sign in to that account with its "
+            "password and link it from the profile page, or put the person in group '%s' and let "
+            "that group manage administrators.",
             provider_username, user.name, admin_group,
         )
         flash(_("Login failed: No user account is linked to your %(provider)s account. "
@@ -671,6 +674,7 @@ def bind_oauth_or_register(provider_id, provider_user_id, redirect_url, provider
                 log.warning("User %s tried to link OAuth account already bound to user %s",
                             current_user.id, oauth_entry.user_id)
                 return redirect(url_for('web.profile'))
+            sign_ins.by(sign_ins.SINGLE_SIGN_ON)
             login_user(oauth_entry.user)
             log.debug("You are now logged in as: '%s'", oauth_entry.user.name)
             flash(_("Success! You are now logged in as: %(nickname)s", nickname=oauth_entry.user.name),

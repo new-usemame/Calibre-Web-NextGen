@@ -1,17 +1,5 @@
-.container {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: var(--sp-6) var(--sp-5);
-}
-
-.title {
-  font-family: var(--font-display);
-  font-size: var(--fs-xl);
-  color: var(--text);
-  margin-bottom: var(--sp-5);
-}
-
 .card {
+  scroll-margin-top: calc(var(--topbar-h) + var(--sp-2));
   background: var(--surface-1);
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
@@ -45,8 +33,9 @@
 }
 
 .sourceRow {
+  position: relative;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--sp-3);
   padding: var(--sp-2) var(--sp-3);
   background: var(--surface-2, var(--bg));
@@ -54,7 +43,10 @@
   border-radius: var(--r-md);
 }
 
-.sourceIcon { color: var(--accent); flex-shrink: 0; margin-top: 2px; }
+.sourceRow:hover { border-color: var(--accent); }
+
+.sourceIcon { color: var(--accent); flex-shrink: 0; }
+.sourceMore { color: var(--text-muted); flex-shrink: 0; margin-left: auto; }
 
 .sourceLine {
   margin: 0;
@@ -62,7 +54,12 @@
   color: var(--text-muted);
   overflow-wrap: anywhere;
 }
-.sourceLine strong { color: var(--text); font-weight: var(--fw-medium); }
+.sourceLine span { display: block; }
+.sourceLink { color: var(--text); font-size: var(--fs-md); font-weight: var(--fw-medium); text-decoration: none; }
+/* The whole row opens the device. */
+.sourceLink::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.sourceLink:focus-visible { outline: none; }
+.sourceLink:focus-visible::after { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-md); }
 
 /* Actions: one filled primary destination (manage), one quiet secondary
    (pairing) — the two intents read as different weights at a glance. */
@@ -307,8 +304,6 @@
   background: var(--accent-soft);
 }
 .scopeOption input { margin-top: var(--sp-1); }
-/* A choice that only refines the option above it. */
-.scopeNested { margin-inline-start: var(--sp-6); }
 .scopeIcon { color: var(--accent); flex-shrink: 0; margin-top: 2px; }
 .scopeText { display: flex; flex-direction: column; gap: 2px; }
 .scopeText strong { color: var(--text); font-size: var(--fs-sm); }

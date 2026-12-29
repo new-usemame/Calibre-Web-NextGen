@@ -2,26 +2,7 @@
 # shellcheck shell=bash
 
 echo "[cwa-auto-zipper] Starting CWA-Auto-Zipper service..."
-echo "[cwa-auto-zipper] Matching internal localtime & timezone with the one provided..."
-
-tz=$(printcontenv TZ)
-if [[ $tz == "" ]]
-then
-    echo "[cwa-auto-zipper] No TZ env found. Defaulting to UTC..."
-else
-    region=$(echo $tz | awk -F '/' '{ print $1 }')
-    city=$(echo $tz | awk -F '/' '{ print $2 }')
-
-    zoneinfo_file="/usr/share/zoneinfo/$region/$city"
-    if test -f $zoneinfo_file; then
-        echo "[cwa-auto-zipper] Zoneinfo for $tz found. Setting /etc/localtime and /etc/timezone to match..."
-        ln -sfn $zoneinfo_file /etc/localtime
-        echo $tz > '/etc/timezone'
-        echo "[cwa-auto-zipper] Timezone & Localtime successfully set to $tz. Initiating Auto-Zipper ..."
-    else
-        echo "[cwa-auto-zipper] Zoneinfo $tz not found. Using UTC as default..."
-    fi
-fi
+/app/calibre-web-automated/scripts/set_timezone.sh cwa-auto-zipper
 
 # The service body lives in scripts/services so it can run outside s6 (#2094).
 # Its auto_zip.py runs drop to abc (mapped to PUID:PGID), see issue #162.

@@ -1,8 +1,7 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { Link } from 'wouter';
 import {
-  ChevronLeft, Lock, Unlock, Upload as UploadIcon, Link2, RefreshCw, Check, X,
-  Image as ImageIcon, AlertTriangle, Smartphone, Loader2, Sparkles, Search as SearchIcon,
+  Lock, Unlock, Upload as UploadIcon, Link2, RefreshCw, Check, X, Image as ImageIcon,
+  AlertTriangle, Smartphone, Loader2, Sparkles, Search as SearchIcon,
 } from 'lucide-react';
 import { useBook, useClearMyCover, useMe } from '../lib/queries';
 import { refreshBookCoverViews } from '../lib/bookCoverCache';
@@ -23,6 +22,8 @@ import { coverSizeLabel, isLowRes, useCoverSize, type CoverSize } from '../lib/c
 import { useT } from '../lib/i18n';
 import { reviewHref } from '../lib/reviewQueue';
 import { ApiKeysPanel, SourceReport, SourceSummary } from '../components/MetadataSources';
+import { PageLayout } from '../components/PageLayout';
+import { PAGE_ICONS } from '../lib/pageIcons';
 import styles from './CoverPicker.module.css';
 
 type Banner = { ok: boolean; text: string } | null;
@@ -128,20 +129,17 @@ export function CoverPicker({ id }: { id: string }) {
     } catch (e) { setLocked(!next); onError(e); }
   };
 
-  if (!book) return <main className={styles.container}><SpinnerCentered /></main>;
+  const layout = {
+    title: personal ? t('Edit my private cover') : t('Edit shared library cover'), icon: PAGE_ICONS.bookCover, back,
+    hint: personal
+      ? t('This changes only your view of this book and copies delivered to your e-readers. The shared book cover and everyone else’s view stay unchanged.')
+      : t('This changes the cover stored with the book. Everyone who can access the book sees it.'),
+  };
+  if (!book) return <PageLayout {...layout}><SpinnerCentered /></PageLayout>;
 
   return (
-    <main className={styles.container}>
-      <header className={styles.header}>
-        <Link href={back.href} className={styles.back}>
-          <ChevronLeft size={16} /> {back.label}
-        </Link>
-        <h1 className={styles.title}>{personal ? t('Edit my private cover') : t('Edit shared library cover')}</h1>
-        <p className={styles.subtitle}>
-          {personal
-            ? t('This changes only your view of this book and copies delivered to your e-readers. The shared book cover and everyone else’s view stay unchanged.')
-            : t('This changes the cover stored with the book. Everyone who can access the book sees it.')}
-        </p>
+    <PageLayout {...layout}>
+      <div className={styles.scopeRow}>
         {canEditLibrary && (
           <div className={styles.scopeSwitch} role="group" aria-label={t('Cover scope')}
             data-testid="cover-scope-switch">
@@ -160,7 +158,7 @@ export function CoverPicker({ id }: { id: string }) {
         <p className={styles.scopeHelp}>
           {t('Cover sources and their API keys belong to this server, not to either cover choice. They help search for images; choosing one here saves it only in the scope selected above.')}
         </p>
-      </header>
+      </div>
 
       {banner && (
         <div className={banner.ok ? styles.bannerOk : styles.bannerErr} role="status">
@@ -271,7 +269,7 @@ export function CoverPicker({ id }: { id: string }) {
           onError={(e) => { onError(e); setConfirm(null); }}
         />
       )}
-    </main>
+    </PageLayout>
   );
 }
 

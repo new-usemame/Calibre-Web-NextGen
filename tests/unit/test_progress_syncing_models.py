@@ -88,7 +88,7 @@ class TestEnsureChecksumTable:
 
         cursor = conn.execute("PRAGMA table_info(book_format_checksums)")
         columns = {row[1] for row in cursor.fetchall()}
-        assert columns == {'id', 'book', 'format', 'checksum', 'version', 'created'}
+        assert columns == {'id', 'book', 'format', 'checksum', 'version', 'created', 'text_fingerprint'}
 
     def test_creates_unique_index(self, tmp_path):
         db = tmp_path / "test.db"
@@ -107,7 +107,7 @@ class TestEnsureChecksumTable:
 
         cursor = conn.execute("PRAGMA table_info(book_format_checksums)")
         columns = {row[1] for row in cursor.fetchall()}
-        assert columns == {'id', 'book', 'format', 'checksum', 'version', 'created'}
+        assert columns == {'id', 'book', 'format', 'checksum', 'version', 'created', 'text_fingerprint'}
 
     def test_handles_missing_columns(self, tmp_path, caplog):
         """Verify missing columns trigger migration warning (production-safe behavior)."""

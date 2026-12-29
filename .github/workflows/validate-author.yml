@@ -70,6 +70,16 @@ jobs:
             exit 0
           fi
 
+          # A PR from a fork carries its contributor's own commits; that is what an
+          # outside contribution is. Without this every one of them opened with a
+          # red check about our identity until somebody added the label by hand.
+          # Fork PRs never auto-merge (auto-merge.yml); a maintainer reviews and
+          # merges each one.
+          if [ '${{ github.event.pull_request.head.repo.full_name }}' != '${{ github.repository }}' ]; then
+            echo "::notice::validate-author: a contributor's fork, their own commits are expected."
+            exit 0
+          fi
+
           # Trusted-collaborator exemption (operator decision, 2026-08-22):
           # a PR authored by someone with write or admin on this repo is a
           # trusted contribution — the same trust that granted them write

@@ -28,28 +28,6 @@ for (const theme of ['light', 'dark']) {
     const section = page.locator('#ingest-folder-labels');
     const save = section.getByRole('button', { name: 'Enregistrer les paramètres des dossiers d’import', exact: true });
     await expect(save).toBeVisible();
-    const font = page.locator('#library-settings select[aria-describedby="default-ui-font-help"]').first();
-    await expect(font).toBeVisible();
-    // Native WebKit selects can retain their longest option's intrinsic width
-    // even though their grid column is narrower. Keep both font controls inside
-    // their labelled field without losing their options or selected values.
-    const controls = page.locator('#library-settings select[aria-describedby="default-ui-font-help"]');
-    await expect(controls).toHaveCount(2);
-    for (const control of await controls.all()) {
-      const selected = await control.inputValue();
-      expect(await control.evaluate(element => {
-        const box = element.getBoundingClientRect();
-        const field = element.parentElement!.getBoundingClientRect();
-        return box.left >= field.left && box.right <= field.right + 1;
-      })).toBe(true);
-      await control.focus();
-      await expect(control).toBeFocused();
-      await control.selectOption('system-sans');
-      await expect(control).toHaveValue('system-sans');
-      await control.selectOption(selected);
-    }
-    await font.scrollIntoViewIfNeeded();
-    await page.screenshot({ path: testInfo.outputPath(`library-fonts-fr-${theme}-${width}.jpg`), type: 'jpeg', quality: 75 });
     await section.scrollIntoViewIfNeeded();
     await assertNoHorizontalOverflow(page);
     // A constrained border box must also contain its full label, rather than
@@ -67,7 +45,7 @@ for (const theme of ['light', 'dark']) {
     await page.keyboard.press('Enter');
     await expect.poll(() => writes).toEqual([{ target: 'tags', nested: false }]);
     await expect(save).toBeEnabled();
-    const axe = await new AxeBuilder({ page }).include('#library-settings').include('#ingest-folder-labels').analyze();
+    const axe = await new AxeBuilder({ page }).include('#ingest-folder-labels').analyze();
     expect(axe.violations.filter(item => ['critical', 'serious'].includes(item.impact ?? ''))).toEqual([]);
     await page.screenshot({ path: testInfo.outputPath(`folder-settings-fr-${theme}-${width}.jpg`), type: 'jpeg', quality: 75 });
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);

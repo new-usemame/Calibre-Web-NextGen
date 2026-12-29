@@ -246,9 +246,9 @@ class TestMetadataDbWriteLockModuleSurface:
         import inspect
         from cps import editbooks
 
-        source = inspect.getsource(editbooks.edit_book_param)
+        source = inspect.getsource(editbooks.change_book_param)
         assert "@metadata_db_write_lock()" in source, (
-            "edit_book_param must acquire the process-shared metadata writer lock "
+            "change_book_param must acquire the process-shared metadata writer lock "
             "around the whole function; its relationship queries can autoflush "
             "before a commit-only lock is reached"
         )

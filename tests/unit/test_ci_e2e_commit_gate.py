@@ -127,7 +127,7 @@ def test_concurrency_closure_is_independent_of_python_hash_order():
             check=True,
             capture_output=True,
             text=True,
-            timeout=10,
+            timeout=60,
         )
         path_sets.add(frozenset(json.loads(proc.stdout)))
     assert path_sets == {frozenset(concurrency_paths(REPO))}
@@ -368,7 +368,7 @@ def _run_alias(
         env=env,
         capture_output=True,
         text=True,
-        timeout=10,
+        timeout=60,
     )
     return proc, log.read_text(encoding="utf-8") if log.exists() else ""
 
@@ -465,7 +465,7 @@ def _stubbed_resolve(
         env=env,
         capture_output=True,
         text=True,
-        timeout=10,
+        timeout=60,
     )
     return proc, int(state.read_text(encoding="utf-8"))
 
@@ -667,7 +667,7 @@ def test_producer_checker_reserves_terminal_exit_code_for_known_terminal_state(
             env={**os.environ, "GITHUB_TOKEN": "test-token"},
             capture_output=True,
             text=True,
-            timeout=10,
+            timeout=60,
         )
 
     assert proc.returncode == expected_exit

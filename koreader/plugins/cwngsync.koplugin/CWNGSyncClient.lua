@@ -14,6 +14,7 @@ local ANNOTATION_TIMEOUTS = { 5, 15 }
 -- payload itself can also be larger than progress or annotation traffic.
 local INVENTORY_TIMEOUTS = { 10, 30 }
 
+-- The plugin sets plugin_version and on_sign_in_refused when it starts.
 local CWNGSyncClient = {
     service_spec = nil,
     service_url = nil,
@@ -80,7 +81,9 @@ function CWNGSyncClient.plainReason(reason)
         return _("this device could not reach that address")
     end
     local status = CWNGSyncClient.statusOf(reason)
-    if status then
+    if status == 401 then
+        return _("the server did not accept this device's sign-in")
+    elseif status then
         return (_("the server answered with error %1"):gsub("%%1", tostring(status)))
     end
     -- Where in KOReader's code it was raised means nothing to a reader.
@@ -88,9 +91,18 @@ function CWNGSyncClient.plainReason(reason)
 end
 
 
+-- A 401 doesn't pass by itself, and until the device connects again nothing
+-- syncs, so the plugin tells the reader (#2693). Not from an inline call: the
+-- device is going to sleep, and the next call says the same.
+local function noteRefusal(reason, inline)
+    if not inline and CWNGSyncClient.statusOf(reason) == 401 and CWNGSyncClient.on_sign_in_refused then
+        CWNGSyncClient.on_sign_in_refused()
+    end
+end
+
 -- Report a completed call. `reason` is nil when it succeeded, and otherwise
 -- names why, so callers never have to guess from a bare boolean.
-local function finish(callback, ok, res, label)
+local function finish(callback, ok, res, label, inline)
     if ok then
         local succeeded = res.status == 200
         -- Not `succeeded and nil or ...`: that idiom cannot yield nil, so a
@@ -98,6 +110,7 @@ local function finish(callback, ok, res, label)
         -- `reason` would treat every sync as failed.
         local reason
         if not succeeded then reason = "HTTP " .. tostring(res.status) end
+        noteRefusal(reason, inline)
         callback(succeeded, res.body, reason)
     else
         -- The projection, not the raw error. Raising this from dbg to warn puts
@@ -105,6 +118,7 @@ local function finish(callback, ok, res, label)
         -- what goes in is kept to the message/status rather than whatever object
         -- the transport happened to raise.
         logger.warn(label .. " failure:", describeFailure(res))
+        noteRefusal(describeFailure(res), inline)
         callback(false, nil, describeFailure(res))
     end
 end
@@ -183,6 +197,10 @@ function CWNGSyncClient:init()
         -- same ones the delivery download already sends.
         if args.device_id then req.headers["X-CWNG-Device-ID"] = args.device_id end
         if args.device then req.headers["X-CWNG-Device-Name"] = args.device end
+        -- Older plugins send the two above for the library but not when they
+        -- ask for a place, so the version is what tells the server that
+        -- "Share my place" works here before a first place is sent.
+        req.headers["X-CWNG-Plugin-Version"] = CWNGSyncClient.plugin_version
     end
     package.loaded["Spore.Middleware.AsyncHTTP"] = {}
     require("Spore.Middleware.AsyncHTTP").call = function(args, req)
@@ -241,7 +259,7 @@ local function performRequest(self, operation, timeouts, callback, label, inline
         -- Suspend and Wi-Fi teardown need the reply before the event returns.
         local ok, res = pcall(operation)
         socketutil:reset_timeout()
-        return finish(callback, ok, res, label)
+        return finish(callback, ok, res, label, true)
     end
     local co = coroutine.create(function()
         local ok, res = pcall(operation)
@@ -263,7 +281,8 @@ function CWNGSyncClient:update_progress(
         device_id,
         callback,
         timestamp,
-        inline)
+        inline,
+        content_digest)
     self.client:reset_middlewares()
     self.client:enable("Format.JSON")
     self.client:enable("GinClient")
@@ -275,6 +294,7 @@ function CWNGSyncClient:update_progress(
     performRequest(self, function()
         return self.client:update_progress({
             document = document,
+            content_digest = content_digest,
             progress = tostring(progress),
             percentage = percentage,
             device = device,
@@ -291,7 +311,8 @@ function CWNGSyncClient:get_progress(
         device,
         device_id,
         callback,
-        inline)
+        inline,
+        content_digest)
     self.client:reset_middlewares()
     self.client:enable("Format.JSON")
     self.client:enable("GinClient")
@@ -303,6 +324,7 @@ function CWNGSyncClient:get_progress(
     performRequest(self, function()
         return self.client:get_progress({
             document = document,
+            content_digest = content_digest,
             -- Tell the server this build can act on a percentage with no
             -- locator (#1366). Servers that predate it ignore the
             -- parameter; servers that understand it withhold those rows
@@ -370,7 +392,7 @@ function CWNGSyncClient:claim_delivery(
     socketutil:reset_timeout()
 end
 
-local function jsonRequest(self, operation, username, password, callback, label, device, device_id, inline)
+local function jsonRequest(self, operation, username, password, callback, label, device, device_id, inline, limits)
     self.client:reset_middlewares()
     self.client:enable("Format.JSON")
     self.client:enable("GinClient")
@@ -378,8 +400,35 @@ local function jsonRequest(self, operation, username, password, callback, label,
     if device_id then
         self.client:enable("CWNGDeviceHeaders", { device = device, device_id = device_id })
     end
-    local timeouts = inline and PROGRESS_TIMEOUTS or INVENTORY_TIMEOUTS
+    local timeouts = limits or (inline and PROGRESS_TIMEOUTS or INVENTORY_TIMEOUTS)
     performRequest(self, operation, timeouts, callback, label, inline)
+end
+
+function CWNGSyncClient:get_book_description(username, password, device, device_id, book_id, callback)
+    local function request(done, inline)
+        jsonRequest(self, function()
+            return self.client:get_book_description({
+                book_id = tostring(book_id),
+            })
+        end, username, password, done, "CWNGSyncClient:get_book_description",
+            device, device_id, inline, { 1, 3 })
+    end
+    if UIManager.looper then
+        return request(callback, false)
+    end
+    -- Without Turbo, AsyncHTTP falls back to blocking LuaSocket. Keep even
+    -- DNS resolution off the UI thread and return only the description.
+    local Trapper = require("ui/trapper")
+    Trapper:wrap(function()
+        local completed, text = Trapper:dismissableRunInSubprocess(function()
+            local description
+            request(function(ok, body)
+                if ok and type(body) == "table" then description = body.description end
+            end, true)
+            if type(description) == "string" then return description end
+        end, false, true)
+        callback(completed, { description = text })
+    end)
 end
 
 function CWNGSyncClient:refuse_delivery(
@@ -814,6 +863,7 @@ function CWNGSyncClient:push_annotations(username, password, document, annotatio
         username = username,
         password = password,
     })
+    self.client:enable("CWNGDeviceHeaders", { device = device, device_id = device_id })
     socketutil:set_timeout(ANNOTATION_TIMEOUTS[1], ANNOTATION_TIMEOUTS[2])
     local co = coroutine.create(function()
         local ok, res = pcall(function()

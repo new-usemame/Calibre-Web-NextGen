@@ -25,7 +25,7 @@ export function authorityLabel(
     case 'seeding':
       return t('Setting up…');
     case 'authoritative':
-      return t('Two-way sync active');
+      return t('On');
     case 'quarantined':
       return t('Paused after a problem');
     case 'disabled':

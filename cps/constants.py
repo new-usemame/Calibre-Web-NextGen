@@ -57,7 +57,10 @@ DEFAULT_TMP_CONVERSION_DIR = '/config/.cwa_conversion_tmp'
 _DIRS_JSON_LOGGED_KEYS = set()
 _DIRS_JSON_LOG_LOCK = threading.Lock()
 _dirs_logger = logging.getLogger(__name__)
+# ``os`` is deleted at the end of this module, so functions use these names.
 _dirs_environ = os.environ
+_on_windows = os.name == 'nt'
+_abspath = os.path.abspath
 
 
 class RuntimePathError(ValueError):
@@ -68,17 +71,26 @@ def _validated_runtime_dir(value, source):
     """Mirror scripts/app_paths.py's runtime-directory safety contract."""
     configured = value.strip()
     path = Path(configured)
-    normalised = posixpath.normpath(
-        '/' + configured.lstrip('/') if path.is_absolute() else configured
-    )
+    if _on_windows:
+        # posixpath would turn C:\Books into /C:\Books. A path without a drive,
+        # such as the container defaults, is on the current drive.
+        absolute = bool(path.root)
+        normalised = _abspath(configured) if absolute else configured
+        is_root = Path(normalised).parent == Path(normalised)
+    else:
+        absolute = path.is_absolute()
+        normalised = posixpath.normpath(
+            '/' + configured.lstrip('/') if absolute else configured
+        )
+        is_root = normalised == '/'
     if (
         not configured
         or '\x00' in configured
         or '\n' in configured
         or '\r' in configured
-        or not path.is_absolute()
+        or not absolute
         or '..' in path.parts
-        or normalised == '/'
+        or is_root
     ):
         raise RuntimePathError(
             f"{source} must be a non-root absolute path without '..' components; "

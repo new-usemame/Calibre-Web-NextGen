@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Cable, CheckCircle2, Copy, RefreshCw, RotateCcw, Trash2 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
+import { Link } from 'wouter';
 import { apiUrl, ApiError } from '../lib/api';
 import {
   useCreateKoboSyncToken, useDeleteKoboSyncToken, useForceKoboFullSync, useKoboSyncToken,
@@ -91,6 +92,8 @@ export function KoboPairing({ devices, enabled, koreaderEnabled, isAdmin }: {
     if (!window.confirm(
       t('Send every book to your Kobo again on its next sync? Books already on it are sent again too.')
       + ' '
+      + t('Your Kobo then shows its books as not downloaded, so you have to download the ones you want again.')
+      + ' '
       + t('A large library then arrives about 100 books per sync, so it can take many syncs to finish. Forcing another full sync part-way through starts again from the beginning.'),
     )) return;
     fullSync.mutate(undefined, {
@@ -143,7 +146,7 @@ export function KoboPairing({ devices, enabled, koreaderEnabled, isAdmin }: {
             <p role="status" className={styles.pairingStatus}>
               {t('Kobo sync is not enabled on this server.')}{' '}
               {visibility.disabledSettingsUrl ? (
-                <a href={visibility.disabledSettingsUrl}>{t('Enable Kobo sync in Basic settings')}</a>
+                <Link href={visibility.disabledSettingsUrl}>{t('Enable Kobo sync in Basic settings')}</Link>
               ) : t('An administrator needs to enable Kobo sync.')}
             </p>
           )}

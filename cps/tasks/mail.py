@@ -44,9 +44,23 @@ class EmailBase:
         self.progress = 0
         return (code, resp)
 
+    signing_in = False
+
+    def auth(self, *args, **kwargs):
+        # AUTH LOGIN and CRAM-MD5 send the password on lines of its own, which
+        # nothing in the text gives away.
+        self.signing_in = True
+        try:
+            return super().auth(*args, **kwargs)
+        finally:
+            self.signing_in = False
+
     def send(self, strg):
         """Send `strg' to the server."""
-        log.debug_no_auth('send: {}'.format(strg[:300]))
+        if self.signing_in:
+            log.debug("send: <sign-in details>")
+        else:
+            log.debug_no_auth('send: {}'.format(strg[:300]))
         if hasattr(self, 'sock') and self.sock:
             try:
                 if self.transferSize:
@@ -142,7 +156,7 @@ class TaskEmail(CalibreTask):
         message['Subject'] = self.subject
         message['Date'] = formatdate(localtime=True)
         message['Message-ID'] = make_msgid(domain=self.get_msgid_domain())
-        message.set_content(self.text.encode('UTF-8'), "text", "plain")
+        message.set_content(str(self.text), cte="base64")   # as text, so that it names its charset
         # Fork #225: add the HTML alternative before any attachment so the
         # resulting structure is multipart/alternative (then nested under
         # multipart/mixed if an attachment is also present).

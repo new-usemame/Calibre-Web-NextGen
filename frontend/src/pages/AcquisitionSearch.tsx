@@ -94,7 +94,9 @@ export function AcquisitionSearch({ connections, onBrowse, renderCatalog }: {
         <h2>{source.label}</h2>
         {pending.includes(source.id) && <p className={styles.muted}>{t('Searching this catalog…')}</p>}
         {result?.state === 'failed' && <div className={`${styles.sectionError} ${styles.searchFailure}`} role="alert">
-          <p>{t('This catalog could not be searched. Results from other catalogs are still available.')}</p>
+          <p>{result.tooSlow
+            ? t('This source was still searching after 50 seconds. Try again: it may have the results ready by then.')
+            : t('This catalog could not be searched. Results from other catalogs are still available.')}</p>
           <button type="button" className={styles.secondary} disabled={pending.length > 0}
             onClick={() => void run([source], query, false)}>{t('Try again')}</button>
         </div>}

@@ -159,7 +159,8 @@ jobs:
         # 25, not 15: by 2026-11-19 a healthy run of this step took 12-15 min on
         # main and killed two PRs whose tests were still passing (90% done). The
         # job cap moves from 25 to 35 to keep room for the installs before it.
-        timeout-minutes: 25
+        # ci-time-budget 2026-12-22: raise 25 -> 30 min; p50 16.0, p95 18.0, max 18.7 min over 45 main runs; p90 17.7 min is 71% of the 25-min limit.
+        timeout-minutes: 30
         env:
           PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/scripts
           # The whole-suite lane audit in test_ci_test_lanes.py (~85 s) runs on
@@ -271,7 +272,7 @@ jobs:
 
       - name: Run ISBN extraction tests
         run: |
-          .\.venv-ci\Scripts\python.exe -u -m pytest tests/unit/test_isbn_validators.py tests/unit/test_file_isbn_extract.py tests/unit/test_isbn_platform_windows.py tests/unit/test_file_helper_windows_libmagic.py -q -p no:cacheprovider --timeout=30
+          .\.venv-ci\Scripts\python.exe -u -m pytest tests/unit/test_isbn_validators.py tests/unit/test_file_isbn_extract.py tests/unit/test_isbn_platform_windows.py tests/unit/test_file_helper_windows_libmagic.py tests/unit/test_2233_windows_server.py -q -p no:cacheprovider --timeout=30
 
   # ============================================================================
   # JOB 1b: Frontend Build (SPA bundle)
@@ -358,11 +359,11 @@ jobs:
     # - any PR labeled safe-tier-2 (gating)
     # - any PR touching the build definition (gating)
     #
-    # `always()` is load-bearing: changed_paths does not run for pushes or
+    # `!cancelled()` is load-bearing: changed_paths does not run for pushes or
     # tags, and a skipped dependency would otherwise skip this job on main
     # too — silently deleting the integration coverage auto-revert reads.
     if: |
-      always() && (
+      !cancelled() && (
       github.ref == 'refs/heads/main' ||
       github.ref == 'refs/heads/dev' ||
       (github.event_name == 'workflow_dispatch' && inputs.run_integration) ||
@@ -405,9 +406,13 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e '.[dev]'
 
+      # GitHub's registry now and then refuses a base image (429). Layers already
+      # fetched or built are kept, so the second try repeats only what failed.
       - name: Build Docker image
+        id: image_build_1_first
+        continue-on-error: true
         uses: docker/build-push-action@v7
-        with:
+        with: &image_build_1
           context: .
           push: false
           load: true
@@ -428,6 +433,15 @@ jobs:
           # `ghcr`. Pinned byte-for-byte by tests/unit/test_dockerfile_contributor_build.py.
           build-args: |
             PBS_SOURCE=${{ github.event.pull_request.head.repo.fork == true && 'upstream' || 'ghcr' }}
+
+      - name: Wait before the second try
+        if: steps.image_build_1_first.outcome == 'failure'
+        run: sleep 90
+
+      - name: Build Docker image, second try
+        if: steps.image_build_1_first.outcome == 'failure'
+        uses: docker/build-push-action@v7
+        with: *image_build_1
 
       - name: Set test UID/GID
         run: |
@@ -548,10 +562,12 @@ jobs:
     # ships libicu78), which failed every WebKit project. Move this pin only
     # together with a Playwright release that supports the newer image.
     runs-on: ubuntu-24.04
-    # `always()` matters: changed_paths only runs on PRs, and without it a
+    # `!cancelled()` matters: changed_paths only runs on PRs, and without it a
     # skipped dependency would drag the tag and dispatch runs down with it —
     # silently turning the release gate off, which is the exact class of
     # failure this whole change exists to remove.
+    # Not `always()`: that also survives the cancel a newer push sends, so the
+    # outdated run finished anyway and the newest head's run waited behind it.
     needs: [changed_paths, integration-tests]
     # Release gate + manual dispatch. The SPA e2e matrix (Layer 2 of the
     # verification system, frontend/e2e/) is the "earn the release" gate;
@@ -581,7 +597,7 @@ jobs:
     # head locally, including concurrency changes: their read-only producer
     # cannot publish a head-SHA image. All paths run the same Playwright suite.
     if: |
-      always() && (
+      !cancelled() && (
       startsWith(github.ref, 'refs/tags/v') ||
       (github.event_name == 'workflow_dispatch' && inputs.run_e2e) ||
       (github.event_name == 'pull_request' && (
@@ -649,14 +665,18 @@ jobs:
       # For backend/build PRs, changed_paths already made integration-tests build
       # this exact tree; reuse its GHA cache and load a full-stack image. Forks
       # always build the checked-out head without private mirror credentials.
+      # GitHub's registry now and then refuses a base image (429). Layers already
+      # fetched or built are kept, so the second try repeats only what failed.
       - name: Build full-stack PR image
+        id: image_build_2_first
+        continue-on-error: true
         if: >-
           github.event_name == 'pull_request' &&
           (github.event.pull_request.head.repo.fork == true ||
            (needs.changed_paths.outputs.build == 'true' &&
             needs.changed_paths.outputs.concurrency != 'true'))
         uses: docker/build-push-action@v7
-        with:
+        with: &image_build_2
           context: .
           push: false
           load: true
@@ -665,6 +685,15 @@ jobs:
           cache-to: type=gha,mode=max
           build-args: |
             PBS_SOURCE=${{ github.event.pull_request.head.repo.fork == true && 'upstream' || 'ghcr' }}
+
+      - name: Wait before the second try
+        if: steps.image_build_2_first.outcome == 'failure'
+        run: sleep 90
+
+      - name: Build full-stack PR image, second try
+        if: steps.image_build_2_first.outcome == 'failure'
+        uses: docker/build-push-action@v7
+        with: *image_build_2
 
       - name: Resolve image to test
         id: img
@@ -1041,6 +1070,16 @@ jobs:
         run: |
           version=$(node -p "require('./package-lock.json').packages['node_modules/playwright-core'].version")
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "image=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+
+      # The browsers need about 120 Ubuntu packages. Fetching them each time
+      # took 1 to 20 minutes depending on the mirror. The runner image's
+      # version is in the key, so the packages always fit what it has.
+      - name: Cache the browsers' Ubuntu packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/browser-debs
+          key: browser-debs-${{ steps.playwright-version.outputs.image }}-${{ runner.arch }}-${{ steps.playwright-version.outputs.version }}
 
       - name: Cache Playwright browsers
         uses: actions/cache@v6
@@ -1062,10 +1101,24 @@ jobs:
       # a hang. PR #2993 raised the limit to 20m for those runs. The marker
       # below records the current window and the prior limit for rollback.
       - name: Install Playwright browsers
-        # ci-time-budget 2026-12-11: shorten 20 -> 10 min; p50 0.6, p95 1.2, max 1.3 min over 25 main runs; p95 1.2 min is 6% of the 20-min limit.
-        timeout-minutes: 10
+        # ci-time-budget: keep at least 579s for install stalls (test_ci_e2e_install_resiliency).
+        # ci-time-budget 2026-12-25: back to 20 min; 25 quick runs set 10, then a slow mirror (106 kB/s, job 159897788636) ran out of time
+        timeout-minutes: 20
         working-directory: frontend
-        run: npx playwright install --with-deps chromium webkit
+        run: |
+          debs="$HOME/.cache/browser-debs"
+          # apt, not dpkg -i: some of these upgrade packages that only move together.
+          if ls "$debs"/*.deb >/dev/null 2>&1 && sudo apt-get install -y --no-install-recommends --allow-downgrades "$debs"/*.deb >/dev/null; then
+            echo "Ubuntu packages came from the cache"
+            npx playwright install chromium webkit
+          else
+            sudo apt-get install -y --fix-broken
+            mkdir -p "$debs/partial"
+            printf 'Dir::Cache::Archives "%s";\nAPT::Keep-Downloaded-Packages "true";\n' "$debs" | sudo tee /etc/apt/apt.conf.d/99browser-debs
+            npx playwright install --with-deps chromium webkit
+            sudo rm -rf "$debs/partial" "$debs/lock"
+            du -sh "$debs"
+          fi
 
       # Same-repo frontend-only PRs reuse a digest-pinned :dev backend to
       # avoid a full multi-arch build for a static-bundle change. Overlay their

@@ -21,7 +21,7 @@ from .options import locale_options, book_language_options
 from ..helper import valid_password, valid_email
 from ..email_change import address_to_confirm, apply_code, change_own_email, send_code
 from ..kobo_sync_status import needs_shelf_reconciliation, reconcile_shelves_safely
-from ..services import app_passwords, hardcover, parallel
+from ..services import app_passwords, hardcover, parallel, sign_ins
 from ..ui_themes import ALLOWED_THEME_SLUGS, theme_slug, theme_code
 from ..ui_font_preferences import ALLOWED_UI_FONT_BODY, ALLOWED_UI_FONT_DISPLAY
 from ..user_preferences import (NAMED_BOOLEAN_PREFERENCE_PATHS,
@@ -119,6 +119,9 @@ def _serialize_account():
         # Same settings valid_password() enforces, so the SPA can show the rules
         # up front instead of only after a rejected save (#2632).
         "password_policy": _password_policy(),
+        # Accounts auto-created by reverse-proxy header login have no password
+        # yet (#2572); the form then asks only for the new one.
+        "has_password": bool(current_user.password),
         # Picker options for the settings form.
         "locales": locales,
         "languages": lang_options,
@@ -170,6 +173,7 @@ def update_library_mode():
         user_library.set_library_mode(current_user, mode, commit=False)
         if auto_add is not None:
             user_library.set_auto_add(current_user, auto_add)
+            user_library.end_rule(current_user)
         ub.session.commit()
     except user_library.UserLibraryError as ex:
         ub.session.rollback()
@@ -336,12 +340,23 @@ def change_password():
     if not (current_user.role_passwd() or current_user.role_admin()):
         return _err("forbidden", "You are not allowed to change your password", 403)
 
-    data = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return _err("invalid_request", "Expected a JSON object", 400)
     current_password = data.get("current_password") or ""
-    new_password = data.get("new_password") or ""
+    new_password = data.get("new_password")
+    # Even with the optional complexity policy off, a first password must
+    # be a real credential. Never hash a missing field as an empty password.
+    if not isinstance(new_password, str) or not new_password.strip():
+        return _err("invalid_request", "A new password is required", 400)
+    if not isinstance(current_password, str):
+        return _err("invalid_request", "Invalid current password", 400)
 
     # Verify the current password — never let a session change the password blind.
-    if not current_user.password or not check_password_hash(current_user.password, current_password):
+    # An account with no password at all (reverse-proxy auto-create, #2572) has
+    # nothing to verify, so its signed-in session may set the first one, as the
+    # classic profile page already allows.
+    if current_user.password and not check_password_hash(current_user.password, current_password):
         return _err("invalid_credentials", "Current password is incorrect", 400)
 
     try:
@@ -350,6 +365,7 @@ def change_password():
         return _err("invalid_request", str(ex), 400)
 
     current_user.password = generate_password_hash(validated)
+    sign_ins.end_others(current_user.id)
     try:
         ub.session.commit()
     except Exception as ex:
@@ -401,6 +417,39 @@ def revoke_app_password(app_password_id):
     return "", 204
 
 
+@api_v1.route("/account/sign-ins")
+def list_sign_ins():
+    guard = _require_real_user()
+    if guard:
+        return guard
+    response = jsonify({"sign_ins": sign_ins.listing(current_user.id)})
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
+@api_v1.route("/account/sign-ins/<int:sign_in_id>/end", methods=["POST"])
+def end_sign_in(sign_in_id):
+    return _end_sign_ins(lambda: sign_ins.end(current_user.id, sign_in_id))
+
+
+@api_v1.route("/account/sign-ins/end-others", methods=["POST"])
+def end_other_sign_ins():
+    return _end_sign_ins(lambda: sign_ins.end_others(current_user.id))
+
+
+def _end_sign_ins(end):
+    guard = _require_real_user()
+    if guard:
+        return guard
+    try:
+        end()  # One that is gone already is signed out, which is what was asked.
+        ub.session.commit()
+    except Exception as ex:
+        ub.session.rollback()
+        return _err("db_error", "Could not sign out: %s" % ex, 500)
+    return "", 204
+
+
 @api_v1.route("/account/sidebar", methods=["POST"])
 def update_sidebar():
     """Fork #585 v2 — the logged-in user customizes their own sidebar from the
@@ -409,8 +458,9 @@ def update_sidebar():
     Body (both keys optional): ``{"visibility": {key: bool}, "order": [key,...]}``.
       * ``visibility`` flips the user's ``sidebar_view`` bitmask — the SAME
         per-user store the classic UI + OPDS honour, so a toggle here also
-        reflects in the classic UI (one config, by design). Keys must be known
-        (``SIDEBAR_VISIBILITY_BITS``); unknown → 400.
+        reflects in the classic UI (one config, by design). ``smart_shelves``
+        exists only here and is kept in ``view_settings['sidebar']``. Unknown
+        keys → 400.
       * ``order`` persists into ``view_settings['sidebar']['order']`` (per-user,
         no schema change — same mechanism as shelf reorder #237). Must be a list
         of known, unique orderable keys (``ORDERABLE_SIDEBAR_KEYS``); anything
@@ -433,7 +483,7 @@ def update_sidebar():
         if not isinstance(visibility, dict):
             return _err("invalid_request", "visibility must be an object", 400)
         for key in visibility:
-            if key not in SIDEBAR_VISIBILITY_BITS:
+            if key not in SIDEBAR_VISIBILITY_BITS and key != "smart_shelves":
                 return _err("invalid_request", "Unknown sidebar key: %s" % key, 400)
 
     if order is not None:
@@ -452,6 +502,9 @@ def update_sidebar():
         if visibility is not None:
             view = int(current_user.sidebar_view or 0)
             for key, on in visibility.items():
+                if key == "smart_shelves":
+                    current_user.set_view_property("sidebar", "hide_smart_shelves", not on)
+                    continue
                 bit = SIDEBAR_VISIBILITY_BITS[key]
                 if on:
                     view |= bit

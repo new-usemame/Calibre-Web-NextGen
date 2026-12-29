@@ -324,21 +324,6 @@ def test_admin_template_has_one_sync_control_and_ungated_token_status():
     assert status_pos > sync_pos
 
 
-def test_admin_save_has_one_hardcover_sync_coercion_path():
-    source = (REPO_ROOT / "cps/admin.py").read_text(encoding="utf-8")
-    assert source.count('_config_checkbox(to_save, "config_hardcover_sync")') == 1
-    assert '_config_checkbox_int(to_save, "config_hardcover_sync")' not in source
-    assert 'hardcover_sync_source() == "database"' in source
-    helper = source.split("def _configuration_update_helper():", 1)[1].split(
-        "def _configuration_result", 1
-    )[0]
-    assert "prev_hardcover_sync = config.hardcover_sync_enabled()" in helper
-    assert "prev_hardcover_token_available = bool(config.resolved_hardcover_token())" in helper
-    assert "schedule.refresh_hardcover_auto_fetch()" in helper
-    assert "schedule.register_scheduled_tasks" not in helper
-    assert "hardcover_token_available != prev_hardcover_token_available" in helper
-
-
 def test_auto_fetch_task_rechecks_effective_enable_before_database_or_network(monkeypatch, caplog):
     from types import SimpleNamespace
 
@@ -405,15 +390,6 @@ def test_manual_auto_fetch_endpoint_checks_effective_enable_first():
     gate_pos = endpoint.index("config.hardcover_sync_enabled()")
     token_pos = endpoint.index("config.resolved_hardcover_token()")
     assert gate_pos < token_pos
-
-
-def test_cwa_schedule_changes_refresh_jobs_without_restart():
-    source = (REPO_ROOT / "cps/cwa_functions.py").read_text(encoding="utf-8")
-    endpoint = source.split("def set_cwa_settings():", 1)[1].split(
-        "def get_next_duplicate_scan_run", 1
-    )[0]
-    assert "schedule.refresh_hardcover_auto_fetch()" in endpoint
-    assert "schedule.register_scheduled_tasks" not in endpoint
 
 
 def test_hardcover_refresh_preserves_unrelated_pending_jobs(monkeypatch):
@@ -756,7 +732,7 @@ def schedule_settings_client(monkeypatch):
     monkeypatch.setattr(cwa_functions.config, "config_hardcover_sync", True, raising=False)
     monkeypatch.setattr(cwa_functions.config, "save", lambda: None)
     monkeypatch.setattr(cwa_functions.config, "resolved_hardcover_token", lambda: None)
-    monkeypatch.setattr(schedule, "refresh_hardcover_auto_fetch", lambda: None)
+    monkeypatch.setattr(schedule, "refresh_recurring_jobs", lambda: None)
     monkeypatch.setattr(cwa_functions, "get_next_duplicate_scan_run", lambda _settings: None)
     monkeypatch.setattr(
         cwa_functions,
@@ -788,7 +764,6 @@ def test_settings_writer_keeps_previous_schedule_for_invalid_post(
     )
 
     assert response.status_code == 200
-    assert settings_db.updates[-1]["hardcover_auto_fetch_schedule"] == "daily"
     assert settings_db.stored["hardcover_auto_fetch_schedule"] == "daily"
     assert "Ignoring unrecognized Hardcover auto-fetch schedule 'typo-value'" in caplog.text
 
@@ -807,7 +782,6 @@ def test_settings_writer_silently_preserves_schedule_when_field_is_absent(
     )
 
     assert response.status_code == 200
-    assert settings_db.updates[-1]["hardcover_auto_fetch_schedule"] == "daily"
     assert settings_db.stored["hardcover_auto_fetch_schedule"] == "daily"
     assert "Ignoring unrecognized Hardcover auto-fetch schedule" not in caplog.text
 

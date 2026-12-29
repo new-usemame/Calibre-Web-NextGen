@@ -28,6 +28,7 @@ from .updater import Updater
 from . import config_sql
 from . import cache_buster
 from . import ub, db, magic_shelf
+from .sqlite_utils import log_sqlite_modes
 
 try:
     from flask_limiter import Limiter
@@ -191,6 +192,36 @@ def _register_sleep_screen_upload_limiter(application):
         return None
 
     application.extensions["cps_sleep_screen_upload_limiter_registered"] = True
+
+
+def _rollback_failed_app_session():
+    """Roll back ``ub.session`` when a failed flush has deactivated its transaction.
+
+    A flush that fails (``database is locked``, a constraint) leaves the one
+    app.db Session every request shares needing a rollback; until it gets one,
+    every later request that reads app.db raises PendingRollbackError (#2562).
+
+    A failed flush records its exception on the transaction that needs
+    cleanup. Inactivity alone also covers a commit in progress. Only clean
+    up a failed root transaction. Savepoints belong to their context
+    managers, which must see the original error and keep outer writes
+    (e.g. the bookmark saved before optional progress sharing) intact.
+    """
+    session = ub.session
+    try:
+        if hasattr(session, "get_transaction"):
+            transaction = session.get_transaction()
+        else:
+            # SQLAlchemy 1.3 exposes the current transaction directly.
+            transaction = getattr(session, "transaction", None)
+            if getattr(transaction, "nested", False):
+                return
+        # SQLAlchemy stores the flush error here for PendingRollbackError.
+        # If unavailable, leave the shared session alone.
+        if getattr(transaction, "_rollback_exception", None) is not None and not transaction.is_active:
+            transaction.rollback()
+    except Exception as e:  # teardown must not raise; the next request will report it
+        log.warning("Could not roll back the app.db session after a failed write: %s", e)
 
 
 def _configure_base_app(application, runtime_config=None):
@@ -427,14 +458,19 @@ def apply_https_runtime_config(application=None, runtime_config=None):
     """Refresh cookie security flags from the current saved config."""
     application = application or (current_app._get_current_object() if has_app_context() else app)
     runtime_config = runtime_config or application.extensions.get("cps_config", config)
-    if (runtime_config.config_login_type == constants.LOGIN_OAUTH
-            or getattr(runtime_config, 'config_use_https', False)):
+    explicit = os.environ.get('SESSION_COOKIE_SECURE', '').strip().lower()
+    # OAuth providers expect HTTPS, so OAuth keeps secure cookies unless the
+    # administrator opts out with SESSION_COOKIE_SECURE=false (plain HTTP over
+    # a VPN, for example).
+    oauth_wants_secure = (runtime_config.config_login_type == constants.LOGIN_OAUTH
+                          and explicit != 'false')
+    if getattr(runtime_config, 'config_use_https', False) or oauth_wants_secure:
         application.config['SESSION_COOKIE_SECURE'] = True
         application.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
-        log.info("Enforcing SESSION_COOKIE_SECURE=True (OAuth enabled or HTTPS enforced)")
+        log.info("Enforcing SESSION_COOKIE_SECURE=True (Use via HTTPS is checked, or OAuth without SESSION_COOKIE_SECURE=false)")
     else:
-        application.config['SESSION_COOKIE_SECURE'] = os.environ.get('SESSION_COOKIE_SECURE', 'False').lower() == 'true'
-        log.info(f"SESSION_COOKIE_SECURE set to {application.config['SESSION_COOKIE_SECURE']} (Standard/LDAP login)")
+        application.config['SESSION_COOKIE_SECURE'] = explicit == 'true'
+        log.info(f"SESSION_COOKIE_SECURE set to {application.config['SESSION_COOKIE_SECURE']}")
 
 
 # Last-logged magic-shelf filter snapshot per user_id; the before_request
@@ -552,7 +588,7 @@ def create_app(config=None, services=None):
     oauth_config.prepare_application(application, runtime_config)
 
     # Intelligent Security Configuration
-    # Force SESSION_COOKIE_SECURE if OAuth is enabled OR if "Use via HTTPS" is checked.
+    # Force SESSION_COOKIE_SECURE if "Use via HTTPS" is checked.
     if config is None:
         apply_https_runtime_config()
     else:
@@ -649,6 +685,8 @@ def create_app(config=None, services=None):
 
     cache_buster.init_cache_busting(application)
     log.info('Starting Calibre Web...')
+    if first_process_initialization:
+        log_sqlite_modes(log)
     Principal(application)
     app_login_manager.init_app(application)
     application.secret_key = os.getenv('SECRET_KEY', config_sql.get_flask_session_key(ub.session))
@@ -719,13 +757,13 @@ def create_app(config=None, services=None):
                 inspector = inspect(ub.session.bind)
                 required_tables = ['magic_shelf', 'hidden_magic_shelf_templates']
                 existing_tables = inspector.get_table_names()
-                
+
                 missing_tables = [t for t in required_tables if t not in existing_tables]
                 if missing_tables:
                     log.error(f"Magic shelf tables missing from database: {missing_tables}. Run migration to create them.")
                     g.magic_shelves_access = []
                     return
-                
+
                 # Get hidden items for this user (both system templates and custom shelves)
                 hidden_items = ub.session.query(
                     ub.HiddenMagicShelfTemplate.template_key,
@@ -733,10 +771,10 @@ def create_app(config=None, services=None):
                 ).filter(
                     ub.HiddenMagicShelfTemplate.user_id == current_user.id
                 ).all()
-                
+
                 hidden_template_keys = {item.template_key for item in hidden_items if item.template_key}
                 hidden_shelf_ids = {item.shelf_id for item in hidden_items if item.shelf_id}
-                
+
                 # Get user's own shelves + public shelves (will filter hidden ones below)
                 g.magic_shelves_access = ub.session.query(ub.MagicShelf).filter(
                     or_(
@@ -890,6 +928,7 @@ def create_app(config=None, services=None):
 
     @application.teardown_appcontext
     def shutdown_session(exception=None):
+        _rollback_failed_app_session()
         # Close before session_factory.remove(): they operate on different objects (concrete
         # Session vs scoped proxy), and NullPool needs an explicit close to drop the connection.
         if calibre_db._desktop_compat and calibre_db.session is not None:

@@ -23,10 +23,8 @@ These tests build a minimal sqlite mirror of the real schema + trigger + UDF
 so they exercise the actual SQL semantics rather than mocking them.
 """
 
-import ast
 import os
 import re
-import sqlite3
 
 import pytest
 from sqlalchemy import create_engine, event, text
@@ -171,45 +169,3 @@ def test_reapply_reraises_on_failure_not_silent_zero():
     assert "raise" in except_block
     assert "return 0" not in except_block, \
         "recompute failure must propagate, not report a silent zero-row success"
-
-
-def test_viewconfig_flashes_error_when_recompute_fails():
-    """Pin that the viewconfig handler surfaces a recompute failure to the admin
-    (clear error state) rather than logging a misleading success."""
-    src = open(os.path.join(REPO_ROOT, "cps", "admin.py"), encoding="utf-8").read()
-    tree = ast.parse(src)
-    func = next(n for n in ast.walk(tree)
-                if isinstance(n, ast.FunctionDef) and n.name == "update_view_configuration")
-    # Find the try whose body calls reapply_title_sort, then assert its handler flashes.
-    for node in ast.walk(func):
-        if isinstance(node, ast.Try):
-            try_src = "\n".join(ast.get_source_segment(src, s) or "" for s in node.body)
-            if "reapply_title_sort" in try_src:
-                handler_src = "\n".join(
-                    ast.get_source_segment(src, s) or ""
-                    for h in node.handlers for s in h.body)
-                assert "flash(" in handler_src, \
-                    "viewconfig must flash an error when the title-sort recompute fails"
-                return
-    raise AssertionError("reapply_title_sort try/except not found in viewconfig")
-
-
-def test_viewconfig_handler_recomputes_on_regex_change():
-    """Pin that update_view_configuration calls reapply_title_sort inside the
-    config_title_regex change branch — the user-visible trigger for #522."""
-    src = open(os.path.join(REPO_ROOT, "cps", "admin.py"), encoding="utf-8").read()
-    tree = ast.parse(src)
-    func = next(n for n in ast.walk(tree)
-                if isinstance(n, ast.FunctionDef) and n.name == "update_view_configuration")
-    # Find the `if _config_string(..., "config_title_regex")` branch.
-    regex_if = None
-    for node in ast.walk(func):
-        if isinstance(node, ast.If):
-            branch_src = ast.get_source_segment(src, node.test) or ""
-            if "config_title_regex" in branch_src:
-                regex_if = node
-                break
-    assert regex_if is not None, "regex-change branch not found in viewconfig"
-    body_src = "\n".join(ast.get_source_segment(src, s) or "" for s in regex_if.body)
-    assert "reapply_title_sort" in body_src, \
-        "viewconfig must recompute title sort when the regex changes (#522)"

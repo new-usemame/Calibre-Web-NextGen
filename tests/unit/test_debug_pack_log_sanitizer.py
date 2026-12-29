@@ -196,3 +196,79 @@ class TestSanitizerRedactsInstallPaths:
         out = debug_info._sanitize_log_bytes(raw, debug_info._LogScrubber())
         assert b"jane" not in out
         assert out == b"Opening <config>/app.db\nScanning <library>/A/b.epub\n"
+
+
+@pytest.mark.unit
+class TestSanitizerStripsSqlParameters:
+    """#2728: bound values in a SQLAlchemy error are private."""
+
+    @staticmethod
+    def _real_error_text():
+        from sqlalchemy import create_engine, exc, text
+
+        engine = create_engine("sqlite://")
+        with engine.connect() as conn:
+            conn.execute(text("CREATE TABLE shelf (name TEXT UNIQUE)"))
+            insert = text("INSERT INTO shelf (name) VALUES (:name)")
+            conn.execute(insert, {"name": "Divorce\nreading"})
+            with pytest.raises(exc.IntegrityError) as raised:
+                conn.execute(insert, {"name": "Divorce\nreading"})
+        return str(raised.value)
+
+    def test_real_error_loses_values_and_keeps_the_rest(self):
+        from cps.debug_info import _sanitize_log_bytes
+
+        raw = ("[2026-12-28 12:00:00,000] ERROR {cps.shelf:1} Save failed: "
+               + self._real_error_text() + "\n").encode()
+        out = _sanitize_log_bytes(raw).decode()
+
+        assert "Divorce" not in out and "reading" not in out, out
+        assert "[parameters: <redacted>]\n" in out
+        assert "UNIQUE constraint failed: shelf.name" in out
+        assert "[SQL: INSERT INTO shelf (name) VALUES (?)]" in out
+
+    @pytest.mark.parametrize("line", [
+        "[parameters: ('a]b', 2)]\n",
+        "[parameters: [('one',), ('two',)]]\r\n",
+        "boom [parameters: ('secret ... (90 characters truncated) ... tail',)]",
+    ])
+    def test_variants(self, line):
+        out = _sanitizer()(line)
+        ending = line[len(line.rstrip("\r\n")):]
+        assert out.endswith("[parameters: <redacted>]" + ending), out
+        assert _sanitizer()(out) == out
+
+
+@pytest.mark.unit
+class TestSanitizerStripsDebugCredentials:
+    """#3429: DEBUG lines that reproduce mode puts into shared packs."""
+
+    def test_kobo_store_token_at_the_end_of_the_sync_token_line(self):
+        from cps.services.SyncToken import SyncToken
+
+        token = SyncToken(raw_kobo_store_token="store.SECRET,with+more=")
+        line = "[2026-12-29 10:00:00,000] DEBUG {cps.kobo:2264} SyncToken: " + str(token) + "\n"
+        out = _sanitizer()(line)
+        assert "SECRET" not in out and "with+more" not in out, out
+        assert out.endswith(",<redacted>\n")
+        # The cursors, which are what the line is for, are kept.
+        assert str(token.books_last_modified) in out
+        assert _sanitizer()(out) == out
+
+    @pytest.mark.parametrize("message", ["Login and store session : ", "Found stored session: "])
+    def test_session_identifier(self, message):
+        out = _sanitizer()("DEBUG {cps.ub:113} " + message + "0123abcd" * 16 + "\n")
+        assert out == "DEBUG {cps.ub:113} " + message + "<redacted>\n"
+
+    @pytest.mark.parametrize("token", [
+        "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJlc2lnbmF0dXJl",
+        "eyJhbGciOiJub25lIn0.eyJzdWIiOiIxIn0.",
+        "eyJhbGciOiJkaXIifQ..aXZpdml2.Y2lwaGVy.dGFndGFn",
+    ])
+    def test_jwt(self, token):
+        out = _sanitizer()("Content: b'{\"AccessToken\": \"%s\"}'" % token)
+        assert "eyJ" not in out and "<jwt>" in out, out
+
+    def test_dotted_module_names_are_not_tokens(self):
+        line = "File cps.progress_syncing.protocols.koreader_user_files\n"
+        assert _sanitizer()(line) == line

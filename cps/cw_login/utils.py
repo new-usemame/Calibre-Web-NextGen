@@ -163,7 +163,7 @@ def login_remembered():
     return False
 
 
-def login_user(user, remember=False, duration=None, force=False, fresh=True):
+def login_user(user, remember=False, duration=None, force=False, fresh=True, nonce=None):
     """
     Logs a user in. You should pass the actual user object to this. If the
     user's `is_active` property is ``False``, they will not be logged in
@@ -186,6 +186,9 @@ def login_user(user, remember=False, duration=None, force=False, fresh=True):
     :param fresh: setting this to ``False`` will log in the user with a session
         marked as not "fresh". Defaults to ``True``.
     :type fresh: bool
+    :param nonce: for a device that signs in with every request: the same value
+        each time, so it stays one stored sign-in and isn't counted as a login.
+    :type nonce: str
     """
     if not force and not user.is_active:
         return False
@@ -194,7 +197,7 @@ def login_user(user, remember=False, duration=None, force=False, fresh=True):
     session["_user_id"] = user_id
     session["_fresh"] = fresh
     session["_id"] = current_app.login_manager._session_identifier_generator()
-    session["_random"] = os.urandom(10).hex()
+    session["_random"] = nonce or os.urandom(10).hex()
 
     if remember:
         session["_remember"] = "set"
@@ -212,15 +215,16 @@ def login_user(user, remember=False, duration=None, force=False, fresh=True):
                 ) from e
 
     # CWA Stats Logging
-    try:
-        cwa_db = CWA_DB()
-        cwa_db.log_activity(
-            user_id=user_id,
-            user_name=getattr(user, 'nickname', 'Unknown'),
-            event_type="LOGIN"
-        )
-    except Exception as e:
-        print(f"Failed to log login stats: {e}")
+    if nonce is None:
+        try:
+            cwa_db = CWA_DB()
+            cwa_db.log_activity(
+                user_id=user_id,
+                user_name=getattr(user, 'name', 'Unknown'),
+                event_type="LOGIN"
+            )
+        except Exception as e:
+            print(f"Failed to log login stats: {e}")
 
     current_app.login_manager._update_request_context_with_user(user)
     user_logged_in.send(current_app._get_current_object(), user=_get_user())

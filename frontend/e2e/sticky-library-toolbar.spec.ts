@@ -34,7 +34,8 @@ test('select and sort stay in reach down the list', async ({ page }) => {
 
   // The books being looked at stay where they are, although every card changes
   // height when its buttons make way for a checkbox.
-  await page.evaluate(() => window.scrollBy(0, -400));
+  // More than a row and the toolbar, so the last row is in full view.
+  await page.evaluate(() => window.scrollBy(0, -600));
   const place = () => page.evaluate((top) => {
     const id = (window as unknown as { heldBook?: string }).heldBook;
     const cards = [...document.querySelectorAll<HTMLElement>('[data-virtual-grid-row] > [data-book-id]')];
@@ -46,10 +47,13 @@ test('select and sort stay in reach down the list', async ({ page }) => {
   await page.waitForTimeout(300);
   const before = await place();
   expect(before).toBeDefined();
+  // The page holds the first row clear of the toolbar, which is a line taller
+  // while selecting. That can be the row after this one, and this one's own
+  // height changes by 8px. Unheld, the books move by more than 50px.
   for (const name of ['Select', 'Done']) {
     await toolbar.getByRole('button', { name, exact: true }).click();
     await page.waitForTimeout(700);
-    expect(Math.abs((await place())! - before!), `after ${name}`).toBeLessThanOrEqual(4);
+    expect(Math.abs((await place())! - before!), `after ${name}`).toBeLessThanOrEqual(12);
   }
 });
 
@@ -59,8 +63,7 @@ test('a new order starts at the top of the list', async ({ page }) => {
   const gap = () => page.evaluate(() =>
     document.querySelector('[data-testid="catalog-grid"]')!.getBoundingClientRect().top
     - document.querySelector('[data-testid="catalog-toolbar"]')!.getBoundingClientRect().bottom);
-  await expect.poll(gap).toBeGreaterThanOrEqual(0);
-  expect(await gap()).toBeLessThan(80);
+  await expect.poll(async () => { const now = await gap(); return now >= 0 && now < 80; }).toBe(true);
 });
 
 test('keyboard focus in the toolbar is never under the top bar', async ({ page }) => {
@@ -69,8 +72,7 @@ test('keyboard focus in the toolbar is never under the top bar', async ({ page }
   await toolbar.getByRole('combobox', { name: 'Sort order' }).focus();
   await page.keyboard.press('Shift+Tab');
   const focused = page.locator(':focus');
-  // On a phone the icon for advanced search sits between the two.
-  await expect(focused).toHaveText(page.viewportSize()!.width <= 600 ? 'Advanced' : 'On hold');
+  await expect(focused).toHaveText('On hold');
   const barBottom = await page.locator('header').first().evaluate((bar) => bar.getBoundingClientRect().bottom);
   await expect.poll(async () => (await focused.boundingBox())!.y).toBeGreaterThanOrEqual(barBottom);
 });

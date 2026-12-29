@@ -53,6 +53,13 @@ def http_error(status: int, url: str = "https://www.goodreads.com/search?q=x"):
                               response=response)
 
 
+def answer(text):
+    response = requests.Response()
+    response.status_code = 200
+    response._content = text.encode()
+    return response
+
+
 def provider_stub(provider_id: str):
     return Mock(__id__=provider_id)
 
@@ -70,25 +77,21 @@ def test_search_refusal_reaches_the_caller(provider, status):
 
 
 @pytest.mark.parametrize("provider,search_fixture", [
-    (Goodreads(), "goodreads_search.html"),
+    (Goodreads(), "goodreads_suggestions.json"),
     (BolCom(), "bolcom_search.html"),
 ])
 def test_refused_book_pages_report_the_refusal_when_nothing_was_read(provider, search_fixture):
     """Search matched, every page was refused: that is not an empty result."""
-    search_response = Mock(text=fixture(search_fixture))
-    search_response.raise_for_status.return_value = None
-    with patch("requests.Session.get", side_effect=[search_response, http_error(429)]):
+    search_response = answer(fixture(search_fixture))
+    with patch("requests.Session.get", side_effect=[search_response, *[http_error(429)] * 3]):
         with pytest.raises(requests.HTTPError):
             provider.search("book")
 
 
 def test_partial_book_page_refusal_still_returns_what_was_read():
     """A refusal must not throw away the records we did get."""
-    search_response = Mock(
-        text='<a href="/book/show/1.A"></a><a href="/book/show/4671.Gatsby"></a>')
-    search_response.raise_for_status.return_value = None
-    book_response = Mock(text=fixture("goodreads_book.html"))
-    book_response.raise_for_status.return_value = None
+    search_response = answer('[{"bookUrl": "/book/show/1.A"}, {"bookUrl": "/book/show/4671.Gatsby"}]')
+    book_response = answer(fixture("goodreads_book.html"))
     with patch("requests.Session.get",
                side_effect=[search_response, http_error(429), book_response]):
         records = Goodreads().search("book")

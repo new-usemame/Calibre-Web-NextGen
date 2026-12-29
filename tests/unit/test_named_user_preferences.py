@@ -29,6 +29,7 @@ _UNSET_PREFERENCES = {
     "show_original_filename": None,
     "shelf_badges_hidden": None,
     "shelf_drag_handles_hidden": None,
+    "support_ask_closed": None,
 }
 
 
@@ -73,6 +74,7 @@ def test_me_serializes_named_preference_and_unset_state():
         "show_original_filename": None,
         "shelf_badges_hidden": None,
         "shelf_drag_handles_hidden": None,
+        "support_ask_closed": None,
     }
 
 
@@ -86,6 +88,21 @@ def test_classic_book_page_keeps_personal_sections_separate_from_library_rating(
     assert ('id="personal-rating"' in html) == (personal is not False)
     assert ('id="private-book-review"' in html) == (personal is not False)
     assert ('id="detail-library-rating"' in html) == (library is not False)
+
+
+@pytest.mark.parametrize("chosen, shown", [(None, False), (False, False), (True, True)])
+def test_hiding_ratings_for_everyone_leaves_readers_their_own_choice(chosen, shown, monkeypatch):
+    """#3219: off for a household, on for the one reader who rates books."""
+    import cps
+    from cps.api.serializers import serialize_user
+    from tests.fixtures.detail_template import reader, render_detail
+
+    monkeypatch.setattr(cps.config, "config_hide_own_ratings", True, raising=False)
+    stored = {} if chosen is None else {"preferences": {"show_personal_rating_and_review": chosen}}
+    assert serialize_user(_serializable_user(stored))["preferences"]["show_personal_rating_and_review"] is shown
+    user = reader(get_view_property=lambda section, name: stored.get(section, {}).get(name))
+    page = SimpleNamespace(current_theme=0, shelves_access=[], user_hide_enabled=False, hide_own_ratings=True)
+    assert ('id="personal-rating"' in render_detail(user=user, g=page)) is shown
 
 
 def test_shelf_badge_preference_is_the_classic_grid_toggle():

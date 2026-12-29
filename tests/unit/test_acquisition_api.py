@@ -237,6 +237,25 @@ def test_admin_enable_refreshes_scheduler_and_reports_actual_unavailability(api,
     actor.id=2;assert post_job(api).status_code==503
 
 
+@pytest.mark.parametrize('nobody_has_access',[True,False])
+def test_switching_on_grants_only_the_first_admin(api,monkeypatch,nobody_has_access):
+    from cps import constants,schedule
+    client,repo,actor,module,connection,offer,database=api;actor.id=1
+    with repo.engine.begin() as con:
+        con.execute(text('UPDATE settings SET config_acquisition_enabled=0'))
+        if nobody_has_access:con.execute(text('UPDATE user SET role=CASE id WHEN 1 THEN :admin ELSE 0 END'),{'admin':constants.ROLE_ADMIN})
+    cfg=SimpleNamespace(config_acquisition_enabled=False)
+    def save():
+        with repo.engine.begin() as con:con.execute(text('UPDATE settings SET config_acquisition_enabled=1'))
+    cfg.save=save;monkeypatch.setattr(module,'config',cfg)
+    monkeypatch.setattr(schedule,'register_acquisition_task',lambda:None)
+    before=module.admission.account_grants(database)
+    assert client.patch('/api/v1/admin/acquisition',json={'enabled':True}).status_code==200
+    after={row['id']:(row['access'],row['auto_approve']) for row in module.admission.account_grants(database)}
+    if nobody_has_access:assert after=={1:(True,True),2:(False,False),3:(False,False)}
+    else:assert module.admission.account_grants(database)==before
+
+
 def test_admin_reads_do_not_create_initial_acquisition_key(api):
     client,repo,actor,module,connection,offer,database=api;actor.id=1
     with repo.engine.begin() as con:
@@ -287,6 +306,23 @@ def test_me_acquisition_capability_tracks_current_database_not_cached_user(api,m
         if change=='revoked':con.execute(text('UPDATE user SET role=0 WHERE id=2'))
         if change=='hybrid':con.execute(text("UPDATE acquisition_schema_migration SET status='needs_review'"))
     assert client.get('/api/v1/auth/me').get_json()['acquisition_access'] is False
+
+
+def test_only_administrators_are_told_how_many_requests_wait(api,monkeypatch):
+    from cps import constants,ub
+    from cps.api import auth
+    client,repo,actor,module,connection,offer,database=api
+    user=ub.User();user.id=1;user.name='Admin';user.locale='en';user.theme=1;user.role=constants.ROLE_ADMIN
+    monkeypatch.setattr(auth,'current_user',user)
+    waiting=lambda:client.get('/api/v1/auth/me').get_json()['book_requests_waiting']
+    assert waiting()==0
+    job=repo.create_job(2,offer,'needs-a-decision',requires_approval=True)
+    assert waiting()==1
+    user.role=0
+    assert waiting()==0
+    user.role=constants.ROLE_ADMIN
+    repo.reject(job.id,admin_actor=1)
+    assert waiting()==0
 
 
 def test_job_response_uses_existing_private_cache_protection(api):
@@ -534,6 +570,28 @@ def test_stale_admin_form_cannot_send_rotated_key_to_old_endpoint(api):
     assert repo.connection_config(connection.id,include_disabled=True).config['endpoint']=='https://new.invalid/feed'
 
 
+@pytest.mark.parametrize('raised,shown',[
+    ('client_category_unavailable','client_category_unavailable'),
+    ('completed_path_unreadable','completed_path_unreadable'),
+    ('redirect_limit','wrong_endpoint'),('invalid_client_response','wrong_endpoint'),
+    ('some_new_cause','source_unavailable')])
+def test_a_failed_client_test_names_the_cause_for_it_and_for_its_indexer(api,monkeypatch,raised,shown):
+    from cps.services.acquisition.http import TransportError
+    client,repo,actor,module,connection,offer,database=api;actor.id=1
+    sab=repo.create_connection('Client','sabnzbd',{},enabled=False)
+    indexer=repo.create_connection('Indexer','newznab',{'client_id':sab.id},enabled=False)
+    class Failing:
+        def __init__(self,config):pass
+        def probe(self):raise TransportError(raised)
+    monkeypatch.setitem(module.CLIENTS,'sabnzbd',Failing)
+    monkeypatch.setattr(module.IndexerService,'probe',lambda *args:{'title':'Indexer'})
+    def code(row):
+        response=client.post(f'/api/v1/admin/acquisition/connections/{row.id}/probe',json={})
+        assert response.status_code==502
+        return response.get_json()['error']['code']
+    assert (code(sab),code(indexer))==(shown,'client_test_failed')
+
+
 def test_removing_download_origin_revokes_only_its_derived_private_scope(api):
     client,repo,actor,module,connection,offer,database=api;actor.id=1
     sab=repo.create_connection('Client','sabnzbd',{},enabled=True)
@@ -625,3 +683,55 @@ def test_account_locale_is_captured_for_localized_catalog_before_private_io(api,
     assert (page['title'], book['title'], book['authors']) == ('Livres', 'Édition originale', ['Une autrice'])
     assert 'PRIVATE' not in response.get_data(as_text=True) and 'https://' not in response.get_data(as_text=True)
     assert not repo.list_jobs(actor.id)
+
+
+@pytest.mark.parametrize('raised,code',[('needs_auth','needs_auth'),('network_not_allowed','network_not_allowed'),
+    ('source_unreachable','source_unreachable'),('transfer_timeout','transfer_timeout'),
+    ('source_http_error','not_a_catalog'),('unparsable','not_a_catalog'),('insecure_redirect','source_unavailable')])
+def test_a_failed_connection_test_tells_the_administrator_the_cause(api,monkeypatch,raised,code):
+    from cps.services.acquisition.http import TransportError
+    from cps.services.acquisition.opds import CatalogParseError
+    client,repo,actor,module,connection,offer,database=api;actor.id=1
+    def refuse(*args,**kwargs):
+        raise CatalogParseError('PRIVATE page') if raised=='unparsable' else TransportError(raised)
+    monkeypatch.setattr(module.CatalogService,'_fetch',refuse)
+    response=client.post('/api/v1/admin/acquisition/connections/'+connection.id+'/probe',json={})
+    assert (response.status_code,response.get_json()['error']['code'])==(502,code)
+    assert 'PRIVATE' not in response.get_data(as_text=True)
+
+
+def test_a_sign_in_added_by_editing_is_sent_to_the_catalog(api,monkeypatch):
+    from cps.services.acquisition.http import TransportError, origin
+    client,repo,actor,module,connection,offer,database=api;actor.id=1
+    sent=[]
+    def fetch(service,configuration,url):
+        from cps.services.acquisition.catalog import policy
+        rules=policy(configuration)
+        sent.append(origin(url) in {origin(value) for value in rules.credential_origins} and bool(rules.authorization))
+        raise TransportError('source_unreachable')
+    monkeypatch.setattr(module.CatalogService,'_fetch',fetch)
+    route='/api/v1/admin/acquisition/connections/'+connection.id
+    client.post(route+'/probe',json={});assert sent==[False]
+    edited=client.patch(route,json={'label':'Test catalog','config':{'auth_kind':'basic','username':'reader','secret':'PRIVATE'}})
+    assert edited.status_code==200
+    client.post(route+'/probe',json={});assert sent==[False,True]
+
+
+def test_a_new_server_with_the_feature_off_reports_no_faults(api,monkeypatch):
+    from cps import constants,schedule
+    from cps.services import s6_status
+    from cps.services.acquisition import availability
+    client,repo,actor,module,connection,offer,database=api
+    with repo.engine.begin() as con:
+        con.execute(repo.tables.offers.delete());con.execute(repo.tables.connections.delete())
+        con.execute(text('UPDATE settings SET config_acquisition_enabled=0'))
+    database.with_name('acquisition.key').unlink()
+    monkeypatch.setattr(schedule,'use_APScheduler',True)
+    monkeypatch.setattr(schedule,'BackgroundScheduler',SimpleNamespace(_instance=SimpleNamespace(scheduler=SimpleNamespace(state=1),get_jobs=lambda:[])))
+    monkeypatch.setattr(constants,'ingest_folder',lambda:str(database.parent))
+    monkeypatch.setattr(availability,'config',SimpleNamespace(config_calibre_dir=str(database.parent)))
+    monkeypatch.setattr(s6_status,'check_s6_service_status',lambda:{'cwa-ingest-service':'up'})
+    assert actual_worker_available()=={'available':True,'reasons':[]}
+    # Once it is on, a missing import job is a real fault again.
+    with repo.engine.begin() as con:con.execute(text('UPDATE settings SET config_acquisition_enabled=1'))
+    assert actual_worker_available()['reasons']==['scheduler_unavailable']

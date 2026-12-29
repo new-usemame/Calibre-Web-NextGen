@@ -1,4 +1,4 @@
-import { BookListExportMenu } from '../components/BookListExport';
+import { CardDisplayToggles, ViewSettingsMenu } from '../components/ViewSettingsMenu';
 import { useState, useEffect, useRef, useId } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocation, useSearch } from 'wouter';
@@ -17,10 +17,10 @@ import { apiPost, type Book, type AdvancedSearchParams, type Me, type SearchCust
 import { advancedSearchFromQuery, advancedSearchScope, advancedSearchToQuery, MAX_SHELF_COUNT } from '../lib/advancedSearchUrl';
 import { SPA_ROUTES } from '../lib/routes';
 import { useT } from '../lib/i18n';
+import { PageLayout } from '../components/PageLayout';
+import { PAGE_ICONS } from '../lib/pageIcons';
 import styles from './AdvancedSearch.module.css';
-import { useCardActionsHidden } from '../lib/useCardActionsHidden';
-import { useReadingTagsHidden } from '../lib/useReadingTagsHidden';
-import { useShelfBadgesHidden } from '../lib/useShelfBadgesHidden';
+import { useCardDisplay } from '../lib/useCardDisplay';
 import { selectedCustomColumns } from '../lib/customColumnDisplay';
 
 type ReadStatus = 'all' | 'read' | 'unread' | 'in_progress' | 'did_not_finish' | 'on_hold';
@@ -109,9 +109,7 @@ function toParams(form: FormState): AdvancedSearchParams {
 }
 
 export function AdvancedSearch() {
-  const [cardActionsHidden] = useCardActionsHidden();
-  const [readingTagsHidden] = useReadingTagsHidden();
-  const [shelfBadgesHidden] = useShelfBadgesHidden();
+  const cardDisplay = useCardDisplay();
   const t = useT();
   const qc = useQueryClient();
   const me = useMe().data;
@@ -245,9 +243,8 @@ export function AdvancedSearch() {
   const formatOptions = (options?.formats ?? []).map((f) => ({ id: f, name: f }));
 
   return (
-    <main className={`${styles.container} ${selection.active ? styles.containerBulkActive : ''}`}>
-      <h1 className={styles.title}>{t('Advanced search')}</h1>
-
+    <PageLayout title={t('Advanced search')} icon={PAGE_ICONS.search} bulkBarOpen={selection.active}
+      back={{ href: '/', label: t('Back to library') }}>
       <form className={styles.form} onSubmit={onSubmit} data-testid="advanced-search-form">
         <div className={styles.grid}>
           {canBrowseArchive && (
@@ -330,9 +327,18 @@ export function AdvancedSearch() {
             <MultiSelect options={options?.series ?? []} value={form.include_serie}
               onChange={(v) => set('include_serie', v)} placeholder={t('Any series')} />
           </Field>
+          <Field label={t('Series — exclude')}>
+            <MultiSelect options={options?.series ?? []} value={form.exclude_serie}
+              onChange={(v) => set('exclude_serie', v)} placeholder={t('None')} />
+          </Field>
+
           <Field label={t('Languages — include')}>
             <MultiSelect options={options?.languages ?? []} value={form.include_language}
               onChange={(v) => set('include_language', v)} placeholder={t('Any language')} />
+          </Field>
+          <Field label={t('Languages — exclude')}>
+            <MultiSelect options={options?.languages ?? []} value={form.exclude_language}
+              onChange={(v) => set('exclude_language', v)} placeholder={t('None')} />
           </Field>
 
           <Field label={t('Formats — include')}>
@@ -408,8 +414,9 @@ export function AdvancedSearch() {
                   {data?.criteria ? ` · ${data.criteria}` : ''}
                 </p>
                 <SelectControls selection={selection} total={total} disabled={isFetching || isPlaceholderData} />
-                <BookListExportMenu disabled={isFetching || isPlaceholderData || !!error}
-                  source={{ source: 'advanced', params: { ...submitted } }} />
+                <ViewSettingsMenu exportDisabled={isFetching || isPlaceholderData || !!error}
+                  exportSource={{ source: 'advanced', params: { ...submitted } }}
+                  toggles={<CardDisplayToggles display={cardDisplay} />} />
               </div>
               {selection.error && <p role="alert">{selection.error}</p>}
               <div className={styles.resultsGrid}>
@@ -422,9 +429,9 @@ export function AdvancedSearch() {
                     addPending={add.isPending && add.variables === book.id}
                     selectable={selection.selecting} selected={selection.selected.has(book.id)}
                     selectionDisabled={selection.locked} onToggleSelect={selection.toggle}
-                    hideActions={cardActionsHidden} customColumnDefinitions={customColumns}
-                    hideReadingTags={readingTagsHidden}
-                hideShelfTags={shelfBadgesHidden}
+                    hideActions={cardDisplay.actionsHidden} customColumnDefinitions={customColumns}
+                    hideReadingTags={cardDisplay.readingTagsHidden}
+                hideShelfTags={cardDisplay.shelfTagsHidden}
                     style={{ animationDelay: i < 24 ? `${i * 35}ms` : '0ms' }} />
                 ))}
               </div>
@@ -441,7 +448,7 @@ export function AdvancedSearch() {
         qc.removeQueries({ queryKey: ['adv-search'] });
         clearResults();
       }} />
-    </main>
+    </PageLayout>
   );
 }
 

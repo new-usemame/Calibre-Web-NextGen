@@ -208,6 +208,55 @@ local function testTheLibraryListWaitsAsLongAsItIsTold()
     socketutil.set_timeout = original
 end
 
+local function testDescriptionTransport()
+    local manager = require("ui/uimanager")
+    local children, async, total = 0, 0
+    package.loaded["ui/trapper"] = {
+        wrap = function(_, fn) fn() end,
+        dismissableRunInSubprocess = function(_, fn)
+            children = children + 1
+            return true, fn()
+        end,
+    }
+    require("socketutil").set_timeout = function(_, _, seconds) total = seconds end
+    local spore = {
+        reset_middlewares = function() end,
+        enable = function(_, name)
+            if name == "AsyncHTTP" then async = async + 1 end
+        end,
+        get_book_description = function(_, args)
+            return { status = 200, body = { description = "Book " .. args.book_id } }
+        end,
+    }
+    for _, turbo in ipairs({ false, true }) do
+        manager.looper = turbo
+        local answer
+        CWNGSyncClient.get_book_description({ client = spore }, "reader", "secret",
+            "Kindle", "device", 42, function(ok, body) answer = ok and body.description end)
+        assertEqual(answer, "Book 42", "description reaches caller")
+        assertEqual(total, 3, "short socket timeout")
+    end
+    assertEqual(children, 1, "no blocking request on UI thread without Turbo")
+    assertEqual(async, 1, "Turbo uses AsyncHTTP")
+end
+
+local function testARefusedSignInIsReportedToThePlugin()
+    local told = 0
+    CWNGSyncClient.on_sign_in_refused = function() told = told + 1 end
+    CWNGSyncClient._reportOutcome(function() end, true, { status = 401 }, "test")
+    assertEqual(told, 1, "HTTP 401")
+    CWNGSyncClient._reportOutcome(function() end, false, "401 not expected", "test")
+    assertEqual(told, 2, "a 401 the spec does not list")
+    CWNGSyncClient._reportOutcome(function() end, true, { status = 503 }, "test")
+    CWNGSyncClient._reportOutcome(function() end, false, "timeout", "test")
+    CWNGSyncClient._reportOutcome(function() end, true, { status = 401 }, "test", true)
+    assertEqual(told, 2, "other failures, and one on the way to sleep, say nothing")
+    CWNGSyncClient.on_sign_in_refused = nil
+end
+
+testARefusedSignInIsReportedToThePlugin()
+testDescriptionTransport()
+
 testDescribeFailureNamesEveryShape()
 testADownloadSaysWhetherTheServerAnswered()
 testNoSyncFailureIsWrittenAtDbg()

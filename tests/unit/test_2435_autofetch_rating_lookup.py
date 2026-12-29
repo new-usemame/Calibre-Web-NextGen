@@ -32,6 +32,11 @@ class _RealCDB:
     def __init__(self, session):
         self.session = session
 
+    def ensure_session(self):
+        pass
+
+    set_metadata_dirty = db.CalibreDB.set_metadata_dirty
+
     def get_book(self, book_id):
         return self.session.get(db.Books, book_id)
 

@@ -12,6 +12,8 @@ import { BookCover } from '../components/BookCover';
 import { EmptyState } from '../components/EmptyState';
 import { Menu } from '../components/Menu';
 import { SpinnerCentered } from '../components/Spinner';
+import { PageLayout } from '../components/PageLayout';
+import { PAGE_ICONS } from '../lib/pageIcons';
 import styles from './ConnectedDevice.module.css';
 
 function formatBytes(bytes: number): string {
@@ -101,17 +103,18 @@ export function ConnectedDevice({ id }: { id: string }) {
     </div>
   );
 
+  const layout = { title: device?.name || device?.label || t('Connected device'), icon: PAGE_ICONS.connectedDevice };
   if (!device) {
     if (sources.length === 0) {
       return (
-        <div className={styles.container}>
-          <EmptyState icon={Usb} title={t('Connected device')}
+        <PageLayout {...layout}>
+          <EmptyState icon={Usb}
             message={t('This browser cannot talk to USB devices. Use Chrome or Edge on an https:// or localhost address, signed in with download permission.')} />
-        </div>
+        </PageLayout>
       );
     }
     return (
-      <div className={styles.container}>
+      <PageLayout {...layout}>
         <EmptyState icon={Usb} title={t('Device not connected')}
           message={connectError ? t(connectError) : t('Plug in your device with a USB cable, unlock it, and connect it here.')}>
           {sources.map((source) => (
@@ -121,25 +124,27 @@ export function ConnectedDevice({ id }: { id: string }) {
             </button>
           ))}
         </EmptyState>
-      </div>
+      </PageLayout>
     );
   }
 
   if (device.status === 'unsupported') {
     return (
-      <div className={styles.container}>
-        <EmptyState icon={Usb} title={device.label}
+      <PageLayout {...layout}>
+        <EmptyState icon={Usb}
           message={t('This browser cannot talk to USB devices. Use Chrome or Edge on an https:// or localhost address, signed in with download permission.')} />
-      </div>
+      </PageLayout>
     );
   }
 
-  if (device.status === 'connecting') return <SpinnerCentered size={40} />;
+  if (device.status === 'connecting') {
+    return <PageLayout {...layout}><SpinnerCentered size={40} /></PageLayout>;
+  }
 
   if (device.status !== 'connected') {
     const ejected = device.status === 'ejected';
     return (
-      <div className={styles.container}>
+      <PageLayout {...layout}>
         <EmptyState icon={Usb}
           title={ejected ? t('{name} ejected', { name: device.name || device.label }) : t('No {name} connected', { name: device.label })}
           message={device.error ? t(device.error)
@@ -152,7 +157,7 @@ export function ConnectedDevice({ id }: { id: string }) {
           </button>
           {ejectError && <p role="alert">{t('Could not confirm safe eject. Keep the Kindle connected and try again.')}</p>}
         </EmptyState>
-      </div>
+      </PageLayout>
     );
   }
 
@@ -160,17 +165,13 @@ export function ConnectedDevice({ id }: { id: string }) {
   const others = device.entries.filter((e) => !e.book);
 
   return (
-    <div className={styles.container}>
-      <header className={styles.header}>
-        <div>
-          <h1 className={styles.title} tabIndex={-1} data-testid="device-heading">{device.name}</h1>
-          <p className={styles.sub}>
-            {t('{count} books on the device', { count: device.entries.length })}
-            {device.space ? ` · ${t('{free} free of {total}', {
-              free: formatBytes(device.space.free), total: formatBytes(device.space.capacity) })}` : ''}
-          </p>
-        </div>
-        <div className={styles.actions}>
+    <PageLayout {...layout} titleTestId="device-heading" titleFocusable
+      hint={<>
+        {t('{count} books on the device', { count: device.entries.length })}
+        {device.space ? ` · ${t('{free} free of {total}', {
+          free: formatBytes(device.space.free), total: formatBytes(device.space.capacity) })}` : ''}
+      </>}
+      actions={<>
           {sources.filter((s) => s.kind === device.kind).map((source) => (
             <button key={source.kind} type="button" className={styles.secondary} data-testid="device-connect-another"
               onClick={() => { void connectVia(source); }}>
@@ -195,8 +196,7 @@ export function ConnectedDevice({ id }: { id: string }) {
             <Unplug size={15} aria-hidden="true" focusable={false} />
             {t('Eject')}
           </button>
-        </div>
-      </header>
+      </>}>
       {ejectError && <p role="alert">{t('Could not confirm safe eject. Keep the Kindle connected and try again.')}</p>}
 
       {(removeError ?? connectError ?? device.error) && (
@@ -258,6 +258,6 @@ export function ConnectedDevice({ id }: { id: string }) {
           )}
         </>
       )}
-    </div>
+    </PageLayout>
   );
 }

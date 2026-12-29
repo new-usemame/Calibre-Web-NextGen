@@ -16,22 +16,7 @@
 
 echo "[cwa-preview-cache-cleanup] Starting cover-preview disk-cache LRU sweeper..."
 
-# Match localtime/TZ for log clarity, same pattern as cwa-auto-zipper.
-tz=$(printcontenv TZ)
-if [[ $tz == "" ]]; then
-    echo "[cwa-preview-cache-cleanup] No TZ env found. Defaulting to UTC..."
-else
-    region=$(echo "$tz" | awk -F '/' '{ print $1 }')
-    city=$(echo "$tz" | awk -F '/' '{ print $2 }')
-    zoneinfo_file="/usr/share/zoneinfo/$region/$city"
-    if test -f "$zoneinfo_file"; then
-        ln -sfn "$zoneinfo_file" /etc/localtime
-        echo "$tz" > '/etc/timezone'
-        echo "[cwa-preview-cache-cleanup] Timezone set to $tz."
-    else
-        echo "[cwa-preview-cache-cleanup] Zoneinfo $tz not found. Using UTC."
-    fi
-fi
+/app/calibre-web-automated/scripts/set_timezone.sh cwa-preview-cache-cleanup
 
 # The service body lives in scripts/services so it can run outside s6 (#2094).
 # Sweeps run as abc so unlink permissions match what the web app wrote.

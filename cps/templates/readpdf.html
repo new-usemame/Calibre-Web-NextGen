@@ -96,6 +96,12 @@ See https://github.com/adobe-type-tools/cmap-resources
       window.calibre.annotationsApiBase = "{{ url_for('annotations.annotations_view', book_id=pdffile) }}";
     </script>
     <script src="{{ url_for('static', filename='js/reading/annotations_pdf.js') }}"></script>
+    {% if current_user.is_authenticated and not current_user.is_anonymous and not lookup_mode %}
+    <script src="{{ url_for('static', filename='js/reading/pdf-progress.js') }}"
+            data-bookmark-url="{{ url_for('web.set_bookmark', book_id=pdffile, book_format='pdf') }}"
+            data-bookmark="{{ bookmark.bookmark_key if bookmark else '' }}"
+            data-csrf="{{ csrf_token() }}"></script>
+    {% endif %}
 
   </head>
 

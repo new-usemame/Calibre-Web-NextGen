@@ -177,6 +177,7 @@ def test_new_library_in_share_mode_belongs_to_the_app(lib, monkeypatch):
     mod, al, _cfg, library = lib
     monkeypatch.setenv("NETWORK_SHARE_MODE", "true")
     monkeypatch.setattr(mod.service_user, "service_ids", lambda: (4321, 4322))
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
     commands = []
     monkeypatch.setattr(mod.service_user.subprocess, "run", lambda command, **_kw: commands.append(command))
 

@@ -2,6 +2,7 @@ import { Link } from 'wouter';
 import { CheckCircle2, Info } from 'lucide-react';
 import { useIngestResults, useMe } from '../lib/queries';
 import { useI18n } from '../lib/i18n';
+import { browserLocale } from '../lib/locale';
 import styles from './RecentImports.module.css';
 
 /** What became of each uploaded or dropped file. Without this, a file the
@@ -16,7 +17,7 @@ export function RecentImports() {
 
   const when = (iso: string) => {
     const date = new Date(iso);
-    return Number.isNaN(date.getTime()) ? iso : date.toLocaleString(locale.replace('_', '-'), {
+    return Number.isNaN(date.getTime()) ? iso : date.toLocaleString(browserLocale(locale), {
       dateStyle: 'medium', timeStyle: 'short',
     });
   };

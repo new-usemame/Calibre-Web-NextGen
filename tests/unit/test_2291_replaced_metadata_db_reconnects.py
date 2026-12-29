@@ -227,12 +227,31 @@ def test_the_same_file_under_a_new_inode_number_does_not_reconnect(library):
     os.utime(path, (past, past))  # long settled, so only the guard can stop a reconnect
     assert _next_request(cdb, app_db) is False
     engine = db.CalibreDB.engine
+    device, inode = db.CalibreDB._metadata_db_identity
+    db.CalibreDB._metadata_db_identity = (device, inode + 1)
+
+    assert _next_request(cdb, app_db) is False
+    assert db.CalibreDB.engine is engine
+
+
+@pytest.mark.parametrize("share_mode", ["true", "false"])
+def test_a_title_edit_works_after_an_identical_copy_is_put_in_place(library, monkeypatch, share_mode):
+    """#3302: a restored copy with its times kept left every edit failing or lost."""
+    lib, app_db, cdb = library
+    monkeypatch.setenv("NETWORK_SHARE_MODE", share_mode)
+    assert cdb.reconnect_db(db.CalibreDB.config, app_db) is True
+    path = os.path.join(lib, "metadata.db")
+    past = time.time() - 60
+    os.utime(path, (past, past))
+    assert _next_request(cdb, app_db) is False
     staged = os.path.join(lib, ".metadata.db.copy")
     shutil.copy2(path, staged)
     os.replace(staged, path)
 
+    assert _next_request(cdb, app_db) is True
+    _edit(cdb, "Edited after the copy")
     assert _next_request(cdb, app_db) is False
-    assert db.CalibreDB.engine is engine
+    assert _titles_in_file(lib) == ["Edited after the copy"]
 
 
 @pytest.mark.parametrize("library", [True], indirect=True)

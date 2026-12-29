@@ -48,7 +48,7 @@ from flask_babel import gettext as _
 from sqlalchemy import and_, case, false, func, literal, or_, select, union_all
 from sqlalchemy.exc import SQLAlchemyError
 
-from . import calibre_db, logger, ub
+from . import calibre_db, db, logger, ub
 from .admin import admin_required
 from .cw_login import current_user
 from .db import FilteredBookVisibilityUnavailable
@@ -62,7 +62,9 @@ from .services.annotation_colors import (
     to_display_name,
     to_storage_color,
 )
-from .services import calibre_annotations, device_capabilities, device_delivery, device_registry
+from .services import (
+    calibre_annotations, clippings, device_capabilities, device_delivery, device_registry, highlight_sharing,
+)
 from .services.kobo_import import (
     KoboUploadError,
     MAX_KOBO_DATABASE_UPLOAD_BYTES,
@@ -271,6 +273,8 @@ def _device_json(device, annotation_count=0, inventory_report=None, storage_snap
         "active": bool(device.active),
         "share_place": bool(device.share_place),
         "align_percent": bool(device.align_percent),
+        "share_highlights": bool(device.share_highlights),
+        "can_share_highlights": highlight_sharing.can_share(device),
         "place_control": device_registry.place_control(device),
         "book_scope": scope_payload,
     }
@@ -803,7 +807,40 @@ def list_annotation_devices(*, user_id, session, active_only=False, inactive_onl
         scopes=scopes,
         session=session,
     )
+    last_read = _last_read_by_device(devices, owner, scopes, session)
+    for device, row in zip(devices, rows):
+        row["last_read"] = last_read.get(device.id)
     return (rows, total) if return_total else rows
+
+
+def _last_read_by_device(devices, owner, scopes, session):
+    """``{device id: the visible book its newest place is in}``, for the owner's device list."""
+    if not devices or owner is None:
+        return {}
+    calibre_db.ensure_session()
+    if calibre_db.session is None:  # no library open: the devices still have to show
+        return {}
+    from .api.serializers import cover_url_for
+    place = ub.DeviceReadingPosition
+    read_at = func.coalesce(place.client_modified_at, place.server_modified_at)
+    newest = session.query(
+        place.device_id, place.book_id, place.progress_percent, read_at.label("read_at"),
+        func.row_number().over(
+            partition_by=place.device_id, order_by=(read_at.desc(), place.book_id),
+        ).label("nth"),
+    ).filter(
+        place.device_id.in_([device.id for device in devices]),
+        _device_book_in_scope(place.device_id, place.book_id, devices, scopes),
+    ).subquery()
+    rows = session.query(newest).filter(newest.c.nth == 1).all()
+    books = _visible_books_for_owner(owner, (row.book_id for row in rows))
+    return {row.device_id: {
+        "book_id": row.book_id,
+        "title": books[row.book_id].title,
+        "cover_url": cover_url_for(books[row.book_id], "sm"),
+        "progress_percent": row.progress_percent,
+        "read_at": _device_timestamp_json(row.read_at),
+    } for row in rows if row.book_id in books}
 
 
 _DEVICE_SETTING_UNSET = object()
@@ -813,6 +850,10 @@ class InvalidSharePlace(ValueError):
     """The sharing setting must be a JSON boolean, not a truthy value."""
 
 
+class InvalidShareHighlights(ValueError):
+    """The highlight setting must be a JSON boolean, for a device that can share."""
+
+
 class InvalidAlignPercent(ValueError):
     """The percentage setting must be a JSON boolean, for a Kobo only."""
 
@@ -820,7 +861,8 @@ class InvalidAlignPercent(ValueError):
 def rename_annotation_device(public_id, *, user_id, label=_DEVICE_SETTING_UNSET,
                              share_place=_DEVICE_SETTING_UNSET,
                              book_scope=_DEVICE_SETTING_UNSET,
-                             align_percent=_DEVICE_SETTING_UNSET, session, commit):
+                             align_percent=_DEVICE_SETTING_UNSET,
+                             share_highlights=_DEVICE_SETTING_UNSET, session, commit):
     """Update the owner's label and/or sharing choice in a single commit.
 
     Resolve ownership before validation and validate every field before any
@@ -835,13 +877,18 @@ def rename_annotation_device(public_id, *, user_id, label=_DEVICE_SETTING_UNSET,
     if align_percent is not _DEVICE_SETTING_UNSET and (
             not isinstance(align_percent, bool) or device.kind != "kobo"):
         raise InvalidAlignPercent("align_percent must be a boolean, for a Kobo")
+    if share_highlights is not _DEVICE_SETTING_UNSET and (
+            not isinstance(share_highlights, bool)
+            or share_highlights and not highlight_sharing.can_share(device)):
+        raise InvalidShareHighlights("this device cannot share highlights")
     from .services import device_book_scope
     if book_scope is not _DEVICE_SETTING_UNSET:
         book_scope = device_book_scope.validate(
             book_scope, _device_owner(device, session), device, session)
     if (label is _DEVICE_SETTING_UNSET and share_place is _DEVICE_SETTING_UNSET
             and book_scope is _DEVICE_SETTING_UNSET
-            and align_percent is _DEVICE_SETTING_UNSET):
+            and align_percent is _DEVICE_SETTING_UNSET
+            and share_highlights is _DEVICE_SETTING_UNSET):
         raise ValueError("device label or share_place is required")
     if label is not _DEVICE_SETTING_UNSET:
         if not isinstance(label, str) or label != label.strip() or not 1 <= len(label) <= 60:
@@ -853,6 +900,8 @@ def rename_annotation_device(public_id, *, user_id, label=_DEVICE_SETTING_UNSET,
         device.display_name = label
     if align_percent is not _DEVICE_SETTING_UNSET:
         device.align_percent = align_percent
+    if share_highlights is not _DEVICE_SETTING_UNSET:
+        device.share_highlights = share_highlights
     if book_scope is not _DEVICE_SETTING_UNSET:
         device.book_scope = (None if book_scope["mode"] == "unset"
                              else json.dumps(book_scope, sort_keys=True))
@@ -1206,6 +1255,7 @@ def annotation_device_summary(public_id):
 @user_login_required
 def annotation_device_positions(public_id):
     """Return visible per-book position rows for one owned device."""
+    from .api.serializers import cover_url_for
     try:
         device = _owned_device(public_id, current_user.id, ub.session)
         if device is None:
@@ -1239,6 +1289,7 @@ def annotation_device_positions(public_id):
                 "book": {
                     "id": row.book_id,
                     "title": getattr(books[row.book_id], "title", None),
+                    "cover_url": cover_url_for(books[row.book_id], "sm"),
                 },
                 "location_source": row.location_source,
                 "location_type": row.location_type,
@@ -1320,6 +1371,7 @@ def annotation_admin_devices():
 @user_login_required
 def annotation_device_inventory(public_id):
     """Return one bounded page of the latest inventory for an owned device."""
+    from .api.serializers import cover_url_for
     try:
         device = _owned_device(public_id, current_user.id, ub.session)
         if device is None:
@@ -1392,6 +1444,8 @@ def annotation_device_inventory(public_id):
             "books": [{
                 "inventory_item_id": item.id,
                 "book_id": item.book_id,
+                "title": getattr(books.get(item.book_id), "title", None),
+                "cover_url": cover_url_for(books[item.book_id], "sm") if item.book_id in books else None,
                 "lpath": item.lpath,
                 "checksum": item.checksum,
                 "size": item.size,
@@ -1472,6 +1526,7 @@ def annotation_device_rename(public_id):
             share_place=data.get("share_place", _DEVICE_SETTING_UNSET),
             book_scope=data.get("book_scope", _DEVICE_SETTING_UNSET),
             align_percent=data.get("align_percent", _DEVICE_SETTING_UNSET),
+            share_highlights=data.get("share_highlights", _DEVICE_SETTING_UNSET),
             session=ub.session, commit=ub.session_commit,
         )
     except device_book_scope.InvalidBookScope:
@@ -1480,6 +1535,8 @@ def annotation_device_rename(public_id):
         return jsonify({"error": "invalid_share_place"}), 400
     except InvalidAlignPercent:
         return jsonify({"error": "invalid_align_percent"}), 400
+    except InvalidShareHighlights:
+        return jsonify({"error": "invalid_share_highlights"}), 400
     except ValueError as error:
         return jsonify({"error": "invalid_label", "message": str(error)}), 400
     except (RuntimeError, SQLAlchemyError):
@@ -1553,6 +1610,14 @@ def annotations_import_form():
     )
 
 
+@annotations_bp.route("/api/annotations/calibre-readers")
+@user_login_required
+@admin_required
+def annotations_calibre_readers():
+    """Whose highlights from Calibre's own viewer this library holds."""
+    return jsonify({"readers": calibre_annotations.readers(calibre_db.session)})
+
+
 @annotations_bp.route("/annotations/import/calibre", methods=["POST"])
 @user_login_required
 @admin_required
@@ -1575,6 +1640,39 @@ def annotations_import_calibre():
     except SQLAlchemyError:
         return _database_error_response("Calibre import")
     return jsonify(summary)
+
+
+@annotations_bp.route("/annotations/import/clippings", methods=["POST"])
+@user_login_required
+def annotations_import_clippings():
+    """Copy the highlights and notes of a Kindle's ``My Clippings.txt`` into this account.
+
+    One call does a part, as for Calibre's highlights. With ``book_id``, only the
+    book headed ``title`` and ``author`` in the file, into that one here.
+    """
+    upload = request.files.get("file")
+    raw = upload.read(clippings.MAX_BYTES + 1) if upload else b""
+    if len(raw) > clippings.MAX_BYTES:
+        return jsonify({"error": "too_large", "message": _(
+            "File exceeds %(max)d MB.", max=clippings.MAX_BYTES // (1024 * 1024))}), 413
+    found = clippings.parse(raw)
+    if not found:
+        return jsonify({"error": "not_clippings", "message": _(
+            "This file holds no Kindle highlights.")}), 400
+    visible = {"allow_show_archived": True, "allow_show_hidden": True, "allow_show_global": True}
+    book_id = request.form.get("book_id", type=int)
+    try:
+        return jsonify(clippings.import_clippings(
+            found, user_id=current_user.id,
+            library=lambda: [clippings.Book(*row) for row in calibre_db.session.query(
+                db.Books.id, db.Books.title, db.Books.author_sort).filter(calibre_db.common_filters(**visible))],
+            book_lookup=lambda one: calibre_db.get_filtered_book(one, **visible),
+            epub_lookup=lambda book: _book_format_path(book, "EPUB"),
+            session=ub.session, commit=ub.session_commit,
+            only=((request.form.get("title", ""), request.form.get("author", "")), book_id) if book_id else None,
+            after=max(0, request.form.get("after", 0, type=int))))
+    except SQLAlchemyError:
+        return _database_error_response("Clippings import")
 
 
 @annotations_bp.route("/annotations/import", methods=["POST"])

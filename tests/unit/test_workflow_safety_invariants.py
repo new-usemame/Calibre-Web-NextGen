@@ -169,6 +169,49 @@ def test_pull_request_target_never_checks_out_pr_head():
                 )
 
 
+def test_no_workflow_relies_on_pull_request_target():
+    """GitHub refuses to start pull_request_target workflows in public
+    repositories by default since 2026-12-02. tier-label-guard depended on it
+    and ended in startup_failure on every run for 19 days: a guard that looks
+    installed and never runs.
+    """
+    users = [p.name for p in all_workflows()
+             if "pull_request_target" in (_trigger(_load(p)) or {})]
+    assert users == []
+
+
+@pytest.mark.parametrize("head, code", [
+    ("someone/Calibre-Web-NextGen", 0),        # an outside contributor's fork
+    ("new-usemame/Calibre-Web-NextGen", 1),    # our own branch, wrong committer
+])
+def test_validate_author_judges_our_branches_not_contributors_forks(tmp_path, head, code):
+    """Run the real step on a commit whose committer is not new-usemame."""
+    import subprocess
+    git = lambda *a: subprocess.run(
+        ["git", "-c", "user.name=Outside", "-c", "user.email=outside@example.org", *a],
+        cwd=tmp_path, check=True, capture_output=True, text=True).stdout.strip()
+    git("init", "-q")
+    git("commit", "-q", "--allow-empty", "-m", "base")
+    base = git("rev-parse", "HEAD")
+    git("commit", "-q", "--allow-empty", "-m", "their work")
+    step = next(s for _, s in _every_step(_load(VALIDATE_AUTHOR)) if "ALLOWED_RE" in str(s.get("run")))
+    values = {
+        "toJSON(github.event.pull_request.labels.*.name)": "[]",
+        "github.event.pull_request.user.login": "someone",
+        "github.repository": "new-usemame/Calibre-Web-NextGen",
+        "github.event.pull_request.head.repo.full_name": head,
+        "github.event.pull_request.base.sha": base,
+        "github.event.pull_request.head.sha": git("rev-parse", "HEAD"),
+    }
+    script = re.sub(r"\$\{\{\s*(.+?)\s*\}\}", lambda m: values[m.group(1)], step["run"])
+    (tmp_path / "gh").write_text("#!/bin/sh\necho read\n")
+    (tmp_path / "gh").chmod(0o755)
+    done = subprocess.run(["bash", "-c", script], cwd=tmp_path, capture_output=True, text=True,
+                          env={"PATH": f"{tmp_path}:/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin",
+                               "HOME": str(tmp_path)})
+    assert done.returncode == code, done.stdout + done.stderr
+
+
 # ─── Wall 4: no workflow grants permissions: actions: write ────────────
 
 _DANGEROUS_TOP_LEVEL_PERMS = {
@@ -1067,8 +1110,8 @@ def test_integration_tests_gate_keys_on_changed_paths():
     # changed_paths is PR-only, so a plain `needs` would drag main/dev pushes
     # and tag runs into `skipped` — silently turning integration coverage off
     # everywhere. Same trap the e2e job documents.
-    assert "always()" in condition, (
-        "integration-tests needs `always()` in its `if:` — changed_paths is "
+    assert "!cancelled()" in condition, (
+        "integration-tests needs `!cancelled()` in its `if:` — changed_paths is "
         "PR-only, and a skipped dependency would otherwise skip this job on "
         "main/dev pushes too"
     )
@@ -1447,6 +1490,7 @@ def _evaluate_e2e_condition(condition: str | bool, context: dict) -> bool:
     operators = {"&&": "and", "||": "or", "!": "not", "true": "True", "false": "False"}
     functions = {
         "always": lambda: True,
+        "cancelled": lambda: False,
         "success": lambda: not context["failed"],
         "failure": lambda: context["failed"],
         "startsWith": str.startswith,
@@ -1496,6 +1540,8 @@ def test_fork_prs_run_e2e_but_do_not_hard_gate_on_it_yet(frontend: bool, concurr
         "needs.changed_paths.outputs.build": str(concurrency).lower(),
         # Keep the tag-only notification unreachable even if its secret exists.
         "env.DISCORD_WEBHOOK": "configured",
+        # Reach the second image build, so its steps are checked too.
+        "steps.image_build_2_first.outcome": "failure",
         "failed": False,
     }
     assert _evaluate_e2e_condition(job.get("if", True), context), "Fork PR must run E2E"
@@ -1622,3 +1668,12 @@ def test_spa_e2e_uploads_its_playwright_report():
             "the upload must run on failure — that is the only run whose "
             "evidence anyone needs"
         )
+
+
+@pytest.mark.parametrize("job", ["integration-tests", "e2e-tests"])
+def test_a_newer_push_can_cancel_the_long_jobs(job):
+    """`always()` keeps a job running through a cancel, so an outdated run held
+    its branch's concurrency slot and the newest head waited behind it."""
+    condition = str(_load(WF_DIR / "tests.yml")["jobs"][job]["if"])
+    assert "always()" not in condition
+    assert "!cancelled()" in condition

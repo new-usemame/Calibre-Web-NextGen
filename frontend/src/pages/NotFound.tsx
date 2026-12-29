@@ -2,6 +2,8 @@ import { Link } from 'wouter';
 import { BASE_PREFIX } from '../lib/api';
 import { useT } from '../lib/i18n';
 import { classicFallbackPath } from '../lib/classicFallback';
+import { PageLayout } from '../components/PageLayout';
+import { PAGE_ICONS } from '../lib/pageIcons';
 
 /** Graceful in-SPA 404. Reached when no route matches (e.g. an old bookmark or a
  *  not-yet-built page) — shows a clear message + a way home instead of a blank
@@ -15,17 +17,15 @@ export function NotFound() {
   // literally rather than as a wildcard.
   const legacyPath = classicFallbackPath(window.location.pathname, BASE_PREFIX);
   return (
-    <main style={{ padding: '48px 24px', maxWidth: 560, margin: '0 auto', textAlign: 'center' }}>
-      <h1 style={{ fontSize: 'var(--fs-lg)' }}>
-        {legacyPath ? t("This page doesn't exist here.") : t('This page is not available to this account.')}
-      </h1>
-      {legacyPath && <p style={{ color: 'var(--text-muted)', marginTop: 8 }}>
+    <PageLayout width="text" icon={PAGE_ICONS.notFound}
+      title={legacyPath ? t("This page doesn't exist here.") : t('This page is not available to this account.')}>
+      {legacyPath && <p style={{ color: 'var(--text-muted)' }}>
         {t('It may have moved, or it might still live in the classic interface.')}
       </p>}
-      <div style={{ display: 'flex', gap: 12, justifyContent: 'center', marginTop: 20, flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: 12, marginTop: 20, flexWrap: 'wrap' }}>
         <Link href="/" style={{ color: 'var(--accent)', fontWeight: 600 }}>{t('Go to your library')}</Link>
         {legacyPath && <a href={legacyPath} style={{ color: 'var(--text-muted)' }}>{t('Open the classic interface')}</a>}
       </div>
-    </main>
+    </PageLayout>
   );
 }

@@ -57,6 +57,7 @@ from .cw_login import login_user, current_user
 from flask_babel import gettext as _
 
 from . import logger, ub, lm, limiter, rate_limits
+from .services import sign_ins
 from .render_template import render_title_template
 from .usermanagement import user_login_required
 
@@ -103,6 +104,9 @@ def revoke_auth_token(user_id):
     ub.session.query(ub.RemoteAuthToken).filter(
         ub.RemoteAuthToken.user_id == user_id
     ).filter(ub.RemoteAuthToken.token_type == 1).delete()
+    # The cookie it left with the Kobo ends with it.
+    ub.session.query(ub.User_Sessions).filter(
+        ub.User_Sessions.user_id == user_id, ub.User_Sessions.way == sign_ins.KOBO).delete()
 
 
 @kobo_auth.route("/generate_auth_token/<int:user_id>")
@@ -185,7 +189,8 @@ def requires_kobo_auth(f):
                 .first()
             )
             if user is not None:
-                login_user(user)
+                sign_ins.by(sign_ins.KOBO)
+                login_user(user, nonce=sign_ins.kobo_nonce(auth_token))
                 try:
                     from .services.device_registry import (
                         KoboDeviceLimitReached,

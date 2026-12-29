@@ -2,23 +2,24 @@ import { test, expect } from './fixtures';
 import AxeBuilder from '@axe-core/playwright';
 import { randomUUID } from 'node:crypto';
 
+interface Settings { sections: { fields: { key: string; value: unknown }[] }[] }
+const fontDefaults = ({ sections }: Settings) => Object.fromEntries(sections.flatMap((section) => section.fields)
+  .filter((field) => field.key.startsWith('config_default_ui_font_')).map((field) => [field.key, field.value]));
+
 test('admin UI font defaults seed new account profiles while existing profiles remain personal', async ({ page, browser }, testInfo) => {
   const desktop = { width: 1280, height: 800 };
   const mobile = { width: 375, height: 812 };
   await page.setViewportSize(desktop);
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
-  await page.goto('/app/admin');
-  await expect(page.getByRole('heading', { name: 'Library settings', exact: true })).toBeVisible();
+  await page.goto('/app/admin/library');
+  await expect(page.getByRole('heading', { name: 'Library and display', exact: true })).toBeVisible();
 
   const accountBefore = await page.request.get('/api/v1/account');
   expect(accountBefore.ok(), await accountBefore.text()).toBeTruthy();
   const existingFonts = (await accountBefore.json()) as { ui_font_body: string; ui_font_display: string };
-  const configBefore = await page.request.get('/api/v1/admin/config');
+  const configBefore = await page.request.get('/api/v1/admin/display');
   expect(configBefore.ok(), await configBefore.text()).toBeTruthy();
-  const previousDefaults = (await configBefore.json()) as {
-    config_default_ui_font_body: string;
-    config_default_ui_font_display: string;
-  };
+  const previousDefaults = fontDefaults(await configBefore.json());
   const csrfResponse = await page.request.get('/api/v1/auth/csrf');
   expect(csrfResponse.ok(), await csrfResponse.text()).toBeTruthy();
   const csrf = ((await csrfResponse.json()) as { csrf_token: string }).csrf_token;
@@ -26,17 +27,17 @@ test('admin UI font defaults seed new account profiles while existing profiles r
   let userId: number | undefined;
   let context: Awaited<ReturnType<typeof browser.newContext>> | undefined;
 
-  const settings = page.locator('#library-settings');
+  const settings = page.locator('main');
   try {
     // Save through the New UI, then verify the classic admin form reads it.
     await settings.getByLabel('Default UI body font for new users').selectOption('serif');
     await settings.getByLabel('Default UI display font for new users').selectOption('mono');
     await settings.getByRole('button', { name: 'Save settings', exact: true }).click();
-    await expect(settings.getByRole('status')).toContainText('Settings saved.');
+    await expect(settings.getByText('Settings saved.')).toBeVisible();
 
-    const savedConfig = await page.request.get('/api/v1/admin/config');
+    const savedConfig = await page.request.get('/api/v1/admin/display');
     expect(savedConfig.ok(), await savedConfig.text()).toBeTruthy();
-    expect(await savedConfig.json()).toMatchObject({
+    expect(fontDefaults(await savedConfig.json())).toEqual({
       config_default_ui_font_body: 'serif',
       config_default_ui_font_display: 'mono',
     });
@@ -57,15 +58,15 @@ test('admin UI font defaults seed new account profiles while existing profiles r
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.locator('#config_default_ui_font_body')).toHaveValue('mono');
     await expect(page.locator('#config_default_ui_font_display')).toHaveValue('serif');
-    const classicSaved = await page.request.get('/api/v1/admin/config');
+    const classicSaved = await page.request.get('/api/v1/admin/display');
     expect(classicSaved.ok(), await classicSaved.text()).toBeTruthy();
-    expect(await classicSaved.json()).toMatchObject({
+    expect(fontDefaults(await classicSaved.json())).toEqual({
       config_default_ui_font_body: 'mono',
       config_default_ui_font_display: 'serif',
     });
 
-    await page.goto('/app/admin');
-    await expect(page.getByRole('heading', { name: 'Library settings', exact: true })).toBeVisible();
+    await page.goto('/app/admin/library');
+    await expect(page.getByRole('heading', { name: 'Library and display', exact: true })).toBeVisible();
     const accountAfter = await page.request.get('/api/v1/account');
     expect(accountAfter.ok(), await accountAfter.text()).toBeTruthy();
     expect(await accountAfter.json()).toMatchObject(existingFonts);
@@ -113,9 +114,9 @@ test('admin UI font defaults seed new account profiles while existing profiles r
 
     await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
     await page.setViewportSize(desktop);
-    await page.goto('/app/admin');
-    await expect(page.getByRole('heading', { name: 'Library settings', exact: true })).toBeVisible();
-    const axe = await new AxeBuilder({ page }).include('#library-settings').analyze();
+    await page.goto('/app/admin/library');
+    await expect(page.getByRole('heading', { name: 'Library and display', exact: true })).toBeVisible();
+    const axe = await new AxeBuilder({ page }).include('main').analyze();
     expect(axe.violations.filter(issue => ['critical', 'serious'].includes(issue.impact ?? ''))).toEqual([]);
     await settings.scrollIntoViewIfNeeded();
     await page.screenshot({
@@ -126,12 +127,12 @@ test('admin UI font defaults seed new account profiles while existing profiles r
 
     await page.setViewportSize(mobile);
     await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
-    await page.goto('/app/admin');
-    await expect(page.getByRole('heading', { name: 'Library settings', exact: true })).toBeVisible();
+    await page.goto('/app/admin/library');
+    await expect(page.getByRole('heading', { name: 'Library and display', exact: true })).toBeVisible();
     await settings.scrollIntoViewIfNeeded();
     await expect(settings.getByLabel('Default UI body font for new users')).toHaveValue('mono');
     await expect(settings.getByLabel('Default UI display font for new users')).toHaveValue('serif');
-    const mobileAxe = await new AxeBuilder({ page }).include('#library-settings').analyze();
+    const mobileAxe = await new AxeBuilder({ page }).include('main').analyze();
     expect(mobileAxe.violations.filter(issue => ['critical', 'serious'].includes(issue.impact ?? ''))).toEqual([]);
     await page.screenshot({
       path: testInfo.outputPath('admin-font-defaults-375.jpg'),
@@ -148,9 +149,9 @@ test('admin UI font defaults seed new account profiles while existing profiles r
         expect([204, 404]).toContain(deleted.status());
       }
     } finally {
-      const restored = await page.request.post('/api/v1/admin/config', {
+      const restored = await page.request.post('/api/v1/admin/display', {
         headers: { 'X-CSRFToken': csrf },
-        data: previousDefaults,
+        data: { values: previousDefaults },
       });
       expect(restored.status(), await restored.text()).toBe(200);
     }

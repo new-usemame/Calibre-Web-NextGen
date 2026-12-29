@@ -350,27 +350,16 @@ test.describe('Recent library sort', () => {
     // Newest order puts this intentionally oldest fixture beyond the first
     // measured phone page. Follow real paging controls before checking that
     // the author contains it; cold-load sort/menu assertions above stay intact.
-    for (let loaded = 0; loaded < 250 && !(await renderedIds(page)).includes(readBookId); loaded++) {
-      const before = JSON.stringify(await renderedIds(page));
-      const more = page.getByRole('button', { name: 'Load more', exact: true });
-      await expect(more, `${readBookTitle} must remain reachable through the author's pages`).toBeVisible();
-      const nextPage = page.waitForResponse((response) => {
-        const url = new URL(response.url());
-        return url.pathname.endsWith('/api/v1/books') && url.searchParams.get('author') === String(author.id)
-          && Number(url.searchParams.get('page')) > 1
-          && response.request().method() === 'GET' && response.status() === 200;
-      });
-      await more.press('Enter');
-      const loadedPage = await nextPage;
-      expect(new URL(loadedPage.url()).searchParams.get('sort'), 'each author page must request newest added').toBe('new');
-      // The final response may remove Load more before the book paints.
-      // Wait on the actual cards, without waiting again on that removed control.
-      await expect.poll(async () => JSON.stringify(await renderedIds(page)),
-        { message: 'Load more must display the next author page' }).not.toBe(before);
-    }
-    await expect.poll(async () => (await renderedIds(page)).includes(readBookId),
-      { message: `${readBookTitle} must be in this author's listing for the check to bite` })
-      .toBe(true);
+    // The list also loads its next page by itself once its end scrolls into
+    // view, so a page can arrive before or instead of this press: look at the
+    // cards, never at which press brought them.
+    const more = page.getByRole('button', { name: 'Load more', exact: true });
+    await expect.poll(async () => {
+      if ((await renderedIds(page)).includes(readBookId)) return true;
+      await more.press('Enter', { timeout: 500 }).catch(() => undefined);
+      return false;
+    }, { message: `${readBookTitle} must be in this author's listing for the check to bite`,
+      timeout: 30_000, intervals: [100] }).toBe(true);
     expect(sorts.filter((sort) => sort !== 'new'), 'paging must keep the author on newest added').toEqual([]);
 
     // Worth a picture: this is the surface the Library's new default would have

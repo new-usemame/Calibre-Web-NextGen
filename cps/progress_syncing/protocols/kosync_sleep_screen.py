@@ -3,6 +3,7 @@
 """Identity-scoped KOReader sleep-screen manifest, image and receipt."""
 import hashlib
 import json
+from datetime import datetime, timezone
 
 from flask import jsonify, make_response, request
 from sqlalchemy.exc import SQLAlchemyError
@@ -73,6 +74,10 @@ def report_sleep_screen_device():
         device = ub.session.get(ub.Device, device_id, populate_existing=True)
         if device is None:
             raise screens.SleepScreenError('not_found', 'Device not found', 404)
+        # Every plugin that sends this report also names itself when it asks
+        # for a place, so "Share my place" works here from now on (#2693).
+        if device.cwng_header_seen_at is None:
+            device.cwng_header_seen_at = datetime.now(timezone.utc)
         if not device.active:
             row = screens.remove(device)
         else:

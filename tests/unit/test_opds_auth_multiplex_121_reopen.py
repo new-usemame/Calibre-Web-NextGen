@@ -351,18 +351,24 @@ class TestSixQuadrantBehavioralMatrix:
         assert resp.get_json()["user_name"] == "cwng84test"
         from_header.assert_not_called()
 
-    def test_reverse_proxy_user_without_basic_credentials(self, app_with_decorator, mocker):
+    @pytest.mark.parametrize("trusted, status", [(True, 200), (False, 401)])
+    def test_reverse_proxy_user_without_basic_credentials(self, app_with_decorator, mocker, trusted, status):
+        """The header alone opens OPDS only when the admin says the proxy checks
+        there too: many proxies let /opds through, so anyone could send it."""
         app, um = app_with_decorator
         mocker.patch.object(um.config, "config_anonbrowse", 0, create=True)
         mocker.patch.object(um.config, "config_allow_reverse_proxy_header_login", 1, create=True)
+        mocker.patch.object(um.config, "config_reverse_proxy_header_for_devices", trusted, create=True)
+        mocker.patch.object(um.config, "config_reverse_proxy_login_header_name", "Remote-User", create=True)
+        mocker.patch.object(um.config, "config_reverse_proxy_access_team_domain", "", create=True)
         mocker.patch.object(um, "load_user_from_reverse_proxy_header",
                             return_value=self._make_user_stub("proxied"))
-        authenticate = mocker.patch.object(um.auth, "authenticate", return_value=None)
+        mocker.patch.object(um.auth, "authenticate", return_value=None)
 
-        resp = app.test_client().get("/opds/")
-        assert resp.status_code == 200
-        assert resp.get_json()["user_name"] == "proxied"
-        authenticate.assert_not_called()
+        resp = app.test_client().get("/opds/", headers={"Remote-User": "proxied"})
+        assert resp.status_code == status
+        if trusted:
+            assert resp.get_json()["user_name"] == "proxied"
 
 
 @pytest.mark.unit

@@ -366,6 +366,7 @@ class TestPurge:
             ann, state,
             ub.ReadBook(user_id=USER, book_id=LOSER, read_status=1),
             ub.Bookmark(user_id=USER, book_id=LOSER, format="EPUB", bookmark_key="k"),
+            ub.PageBookmark(user_id=USER, book_id=LOSER, cfi="epubcfi(/6/4!/4/2)"),
             ub.ArchivedBook(user_id=USER, book_id=LOSER, is_archived=False),
             ub.Downloads(user_id=USER, book_id=LOSER),
             ub.KoboSyncedBooks(user_id=USER, book_id=LOSER),
@@ -403,7 +404,7 @@ class TestPurge:
         session.commit()
 
         for model in (ub.Annotation, ub.AnnotationSyncTarget, ub.KoboReadingState,
-                      ub.KoboBookmark, ub.KoboStatistics, ub.ReadBook, ub.Bookmark,
+                      ub.KoboBookmark, ub.KoboStatistics, ub.ReadBook, ub.Bookmark, ub.PageBookmark,
                       ub.ArchivedBook, ub.Downloads, ub.BookShelf, ub.KoboSyncedBooks,
                       ub.KoboDeviceBookEntitlement, ub.KoboDevicePendingSyncPage,
                       ub.AnnotationDeviceState, ub.DeviceRetiredAssignment,

@@ -13,7 +13,8 @@ from __future__ import annotations
 
 import pytest
 
-from cps.services.hardcover import HardcoverClient, STATUS_READING
+from cps.services.hardcover import (
+    HardcoverClient, STATUS_READ, STATUS_READING, STATUS_WANT_TO_READ)
 
 pytestmark = pytest.mark.unit
 
@@ -120,11 +121,71 @@ def test_no_edition_with_pages_keeps_the_old_behaviour():
     assert api.edition_saved() == []
 
 
-def test_no_read_in_progress_writes_nothing():
-    api = FakeApi(EDITIONS, defaults={"default_ebook_edition_id": 202})
-    _client(api, reads=()).update_reading_progress({"hardcover-id": "9"}, 50)
+class Account:
+    """A Hardcover account that keeps its book, status and reads between syncs."""
 
-    assert not any("update_user_book_read" in q for q, _ in api.calls)
+    def __init__(self, status=None, refuse_reads=False):
+        self.reads, self.refuse_reads = [], refuse_reads
+        self.edition = {"id": 101, "pages": 400}
+        self.status = status
+
+    def row(self):
+        return {"id": 12, "book_id": 9, "status_id": self.status, "edition": self.edition,
+                "user_book_reads": [r for r in self.reads if not r["finished_at"]]}
+
+    def __call__(self, query, variables=None):
+        v = variables
+        if "insert_user_book_read(" in query:
+            if self.refuse_reads:
+                return {"insert_user_book_read": {"error": "refused", "user_book_read": None}}
+            self.reads.append({"id": 70 + len(self.reads), "started_at": v["startedAt"], "finished_at": None,
+                               "edition_id": v["editionId"], "progress_pages": v["pages"]})
+            return {"insert_user_book_read": {"error": None, "user_book_read": dict(self.reads[-1])}}
+        if "update_user_book_read(" in query:
+            read = next(r for r in self.reads if r["id"] == v["readId"])
+            read.update(progress_pages=v["pages"], finished_at=v["finishedAt"], edition_id=v["editionId"])
+            return {"update_user_book_read": {"id": read["id"]}}
+        if "insert_user_book(" in query:
+            self.status = v["object"]["status_id"]
+            return {"insert_user_book": {"error": None, "user_book": self.row()}}
+        if "update_user_book(" in query:
+            self.status = v["status_id"]
+            return {"update_user_book": {"error": None, "user_book": self.row()}}
+        if "user_books(" in query:
+            return {"me": [{"user_books": [self.row()] if self.status else []}]}
+        raise AssertionError(f"unexpected query: {query}")
+
+    def sync(self, percent):
+        client = HardcoverClient.__new__(HardcoverClient)
+        client.execute, client.privacy = self, 1
+        client.update_reading_progress({"hardcover-id": "9"}, percent)
+
+
+@pytest.mark.parametrize("status", [None, STATUS_WANT_TO_READ, STATUS_READING, STATUS_READ])
+def test_the_first_progress_opens_a_read_and_later_ones_reuse_it(status):
+    """#3237: a new or Want to Read book has no read yet, so its progress was dropped."""
+    account = Account(status)
+    account.sync(25)
+    assert account.status == STATUS_READING
+    assert [(r["progress_pages"], r["edition_id"], r["finished_at"]) for r in account.reads] == [(100, 101, None)]
+    account.sync(50)
+    assert [r["progress_pages"] for r in account.reads] == [200]
+
+
+@pytest.mark.parametrize("status", [None, STATUS_WANT_TO_READ])
+def test_a_book_finished_before_its_first_sync_is_read(status):
+    account = Account(status)
+    account.sync(100)
+    account.sync(100)
+    assert account.status == STATUS_READ
+    assert [r["progress_pages"] for r in account.reads] == [400]
+    assert account.reads[0]["finished_at"]
+
+
+def test_a_finished_book_is_read_even_when_hardcover_refuses_the_read():
+    account = Account(STATUS_WANT_TO_READ, refuse_reads=True)
+    account.sync(100)
+    assert account.status == STATUS_READ
 
 
 @pytest.mark.parametrize("preferred", ["own", "default", "popular"])

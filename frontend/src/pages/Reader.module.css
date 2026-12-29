@@ -4,6 +4,7 @@
   z-index: var(--z-overlay);
   display: flex;
   flex-direction: column;
+  color: var(--text);
   transition: background var(--dur-base) var(--ease);
 }
 
@@ -26,15 +27,26 @@
   --reader-chrome-hover: rgba(56, 45, 24, 0.09);
   --reader-scrim: rgba(56, 45, 24, 0.42);
 }
-.bg_dark {
-  background: #15110c;
-  --reader-chrome: rgba(20, 28, 36, 0.96);
+.bg_black { background: #000000; }
+.bg_dark { background: #15110c; }
+/* The app's blue-black beside these pages looked like another program. High contrast keeps its own. */
+:global(:root:not([data-theme="high-contrast"])) .bg_dark {
+  --surface-1: #1f1a13; --surface-2: #2b241b; --surface-3: #382f24;
+}
+:global(:root:not([data-theme="high-contrast"])) .bg_black {
+  --surface-1: #121212; --surface-2: #1f1f1f; --surface-3: #2b2b2b;
+}
+.bg_dark,
+.bg_black {
+  --reader-chrome: color-mix(in srgb, var(--surface-1) 96%, transparent);
   --reader-chrome-text: #ece8e1;
   --reader-chrome-muted: #c5cdd5;
   --reader-chrome-border: rgba(255, 255, 255, 0.12);
   --reader-chrome-hover: rgba(255, 255, 255, 0.08);
   --reader-scrim: rgba(0, 0, 0, 0.50);
 }
+
+.edge { position: fixed; left: 0; right: 0; height: 10px; }
 
 .fullCenter {
   position: fixed;
@@ -80,9 +92,14 @@
 
 /* Retain the bar's layout box and its keyboard/accessibility controls when
  * the toolbar is hidden. A toolbar focus reveals it again. */
+.bar { transition: opacity var(--dur-fast) var(--ease); }
 .barHidden {
   opacity: 0;
   pointer-events: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .barHidden { pointer-events: auto; }
+  .barHidden:hover, .barHidden:focus-within { opacity: 1; }
 }
 
 .bookTitle {
@@ -173,6 +190,39 @@
   min-width: 0;
 }
 
+/* A page narrower than the window: it sits in the middle, and the space beside
+   it turns the page. */
+.stageNarrow { justify-content: center; }
+.stageNarrow .viewer { flex: 0 1 auto; }
+@media (min-width: 601px) and (not (pointer: coarse)) {
+  .stageNarrow .navZone { flex: 1 0 64px; padding-inline: 18px; }
+  .stageNarrow .navLeft { justify-content: flex-start; }
+  .stageNarrow .navRight { justify-content: flex-end; }
+  /* Tinting a third of the window on hover would be louder than the page. */
+  .stageNarrow .navZone:hover { background: none; }
+}
+/* The book as one long page. epub.js's own box scrolls; the touch layer, the link targets and
+   the chapter buttons sit in it, so that a finger on them scrolls too. */
+.stageScrolls .viewer { container-type: size; }
+.stageScrolls .viewer :global(.epub-container) {
+  position: relative;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow-x: hidden !important;
+  overscroll-behavior: contain;
+}
+.stageScrolls .viewer :global(.epub-view) { flex-shrink: 0 !important; }
+.touchRide { position: sticky; top: 0; height: 0; order: -1; z-index: 37; }
+.touchLayer.touchLayerScrolls { inset: 0 0 auto; height: 100cqh; touch-action: pan-y; }
+.linkLayer.linkLayerScrolls { position: absolute; inset: 0 auto auto 0; width: 100%; height: 0; order: -1; }
+.chapterBefore { position: relative; z-index: 38; order: -1; flex-shrink: 0; display: flex; justify-content: center; padding: 16px; }
+.chapterBefore .choice { padding-inline: 14px; background: transparent; border-color: currentcolor; color: var(--reader-chrome-muted); }
+
+/* A phone is never wide enough for it to change anything. */
+@media (max-width: 600px) { .settingGroup.lineWidthChoice { display: none; } }
+/* epub.js shows two pages from 800px on. */
+@media (max-width: 799px) { .settingGroup.needsTwoPages { display: none; } }
+
 .navZone {
   display: flex;
   align-items: center;
@@ -204,6 +254,19 @@
   .navZone svg { width: 18px; height: 18px; }
   .navZone:focus-visible { opacity: 1; }
 }
+
+/* A finger turns or scrolls the page; the arrows are for a screen reader or a keyboard then. */
+@media (pointer: coarse) { .stageQuiet .navZone:not(:focus-visible), .stageScrolls .navZone:not(:focus-visible) { opacity: 0; pointer-events: none; } }
+
+/* Eight 44px buttons fit a 360px phone, and nothing narrower. */
+@media (max-width: 355px) { .fullscreenBtn { display: none; } }
+.choice.aloudChoice { display: none; }
+@media (max-width: 480px) {
+  .aloudBtn { display: none; }
+  .choice.aloudChoice { display: flex; flex-shrink: 0; }
+}
+/* While the book is read aloud, a small screen's bar belongs to the player. */
+@media (max-width: 720px) { .barAloud .barControls { display: none; } }
 
 @media (max-width: 600px) {
   .bar { gap: 2px; padding-inline: 2px; }
@@ -318,7 +381,6 @@
   color: var(--text);
   background: var(--danger-soft);
 }
-.placesFootnote { color: var(--text-muted); font-size: var(--fs-xs); line-height: var(--lh-base); }
 
 .settingsPanel {
   position: fixed;
@@ -371,11 +433,17 @@
   font-weight: 600;
 }
 
+/* The page stays in full light behind its settings, so that a change shows at once. */
+.settingsScrim { background: transparent; }
+
 .themeChoices {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: var(--sp-2);
 }
+
+.pageThemes { grid-template-columns: repeat(4, 1fr); }
+.pageThemes button { padding-inline: 4px; }
 
 .choice,
 .choiceActive {
@@ -439,7 +507,9 @@
 .tocEmpty { color: var(--text-muted); font-size: var(--fs-sm); }
 
 .tocItem {
-  display: block;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
   width: 100%;
   text-align: left;
   padding: var(--sp-2) var(--sp-3);
@@ -450,7 +520,10 @@
   transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 
+.tocItem > span { min-width: 0; overflow-wrap: anywhere; }
+.tocItem > .tocBegins { flex: none; font-variant-numeric: tabular-nums; opacity: .75; }
 .tocItem:hover { background: var(--surface-2); color: var(--text); }
+.tocItem[aria-current] { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
 
 /* #2253: a nested level is indented under its parent, with a rule down the
  * side so a long run of sections still reads as belonging to one chapter. */
@@ -459,6 +532,16 @@
   padding-left: var(--sp-2);
   border-left: 1px solid var(--border);
 }
+
+.contentsTabs { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+.bookmarked { fill: color-mix(in srgb, currentColor 25%, transparent); }
+.bookmarkRow { display: flex; align-items: flex-start; }
+.bookmarkRow .searchResult { flex: 1; min-width: 0; }
+.bookmarkRemove {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 44px; height: 44px; border-radius: var(--r-sm); color: var(--text-muted);
+}
+.bookmarkRemove:hover { background: var(--surface-2); color: var(--danger); }
 
 /* Search shares the TOC drawer shell, then becomes a compact form + result
  * list. All content here is on the app surface, so use app tokens regardless of
@@ -539,6 +622,31 @@
   color: var(--on-accent);
 }
 
+/* Where the page is: chapter, pages left in it, and how far through the book. */
+.placeLine {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  min-height: 26px;
+  padding-inline: var(--sp-4);
+  color: var(--reader-chrome-muted);
+  font-size: var(--fs-xs);
+  line-height: 1.3;
+}
+.placeTitle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.placeCount { flex-shrink: 0; font-variant-numeric: tabular-nums; }
+
+/* With the toolbar the place becomes a slider: beside the words on a wide screen, instead of them on a phone.
+   It says how far too, so the thin line at the edge goes. */
+.placeLineSlides + .progressBar { opacity: 0; }
+.placeLineSlides .placeTitle { max-width: 32%; }
+.placeLine:has([data-dragging]) > span { visibility: hidden; }
+@media (max-width: 799px) {
+  .placeLineSlides .placeTitle, .placeLineSlides .placeLeft { display: none; }
+}
+
 /* Progress */
 .progressBar {
   height: 3px;
@@ -560,7 +668,7 @@
 .hilitePop {
   position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%);
   display: flex; align-items: center; gap: 10px; z-index: 50;
-  background: var(--reader-chrome); border: 1px solid var(--reader-chrome-border);
+  background: var(--surface-1); border: 1px solid var(--reader-chrome-border);
   border-radius: 999px; padding: 8px 14px; box-shadow: var(--elev-3);
   max-width: calc(100vw - 16px);
 }
@@ -602,15 +710,15 @@
   border-radius: 999px; background: var(--accent); color: var(--on-accent);
   font-size: 10px; font-weight: 700; line-height: 16px; text-align: center;
 }
-.annItem { margin-bottom: var(--sp-1); }
+.annItem { display: flex; flex-wrap: wrap; align-items: flex-start; margin-bottom: var(--sp-1); }
+.annChapter { flex: 0 0 100%; margin: var(--sp-3) 0 var(--sp-1); padding-inline-start: var(--sp-2); color: var(--text-muted); font-size: var(--fs-xs); font-weight: 600; }
 .annEdit {
-  min-width: 44px; min-height: 44px; padding: var(--sp-2) var(--sp-3);
-  margin-inline-start: var(--sp-2); border-radius: var(--r-sm);
-  color: var(--text); background: var(--surface-2); cursor: pointer;
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-sm);
+  color: var(--text-muted); cursor: pointer;
 }
-.annEdit:hover { background: var(--surface-3); }
+.annEdit:hover { color: var(--text); background: var(--surface-2); }
 .annJump {
-  display: flex; gap: var(--sp-2); width: 100%; text-align: left;
+  display: flex; gap: var(--sp-2); flex: 1; min-width: 0; text-align: left;
   padding: var(--sp-2); border-radius: var(--r-sm); cursor: pointer;
   transition: background var(--dur-fast) var(--ease);
 }
@@ -625,6 +733,8 @@
   display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3;
   -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
 }
+/* A tap opens the passage. Without one, this is the only place to read it. */
+.annJump:disabled .annQuote { -webkit-line-clamp: none; line-clamp: none; }
 .annNote {
   display: flex; align-items: flex-start; gap: 4px;
   color: var(--text-muted); font-size: var(--fs-sm); line-height: 1.4;
@@ -667,6 +777,9 @@
   margin: 0;
   padding-inline: 8px;
 }
+/* Words alone, so that everything fits on one line of a phone. */
+.hilitePopTouch .hiliteNote svg { display: none; }
+.hilitePopTouch .hiliteCancel { margin-left: 0; }
 .hiliteCopyError {
   order: 1;
   flex-basis: 100%;
@@ -675,15 +788,21 @@
   text-align: center;
 }
 
-/* When the tapped highlight carries a note the popover stops being a single
- * pill row and stacks the note underneath, so the pill radius has to relax. */
-.hilitePopStack { flex-wrap: wrap; border-radius: 16px; row-gap: 6px; }
-.hiliteNoteText {
-  flex-basis: 100%; margin: 0; padding-top: 2px;
-  color: var(--reader-chrome-text); font-size: 13px; line-height: 1.45;
-  max-width: 44ch; overflow-wrap: anywhere;
-  border-top: 1px solid var(--reader-chrome-border);
+/* The bin says enough on a phone; its name stays for screen readers. */
+.hilitePopTouch .hiliteRemove { min-width: 44px; min-height: 44px; margin: 0; justify-content: center; }
+.hilitePopTouch .hiliteRemove span { display: none; }
+
+/* A highlight with a note, or from another device, says so above the tools. */
+.hilitePopStack {
+  flex-wrap: wrap; border-radius: 16px; row-gap: 6px; padding: 10px 14px;
+  width: min(36rem, calc(100vw - 16px));
 }
+.hiliteNoteText {
+  order: -1; flex-basis: 100%; margin: 0;
+  color: var(--reader-chrome-text); font-size: 13px; line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.hiliteNoteText.hiliteMadeOn { order: -2; color: var(--reader-chrome-muted); }
 
 /* #325 — note composer. A panel rather than a pill: it holds a textarea, and on
  * a phone it is the full width of the screen above the keyboard. */
@@ -691,7 +810,7 @@
   position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%);
   display: flex; flex-direction: column; gap: 8px; z-index: 51;
   width: min(480px, calc(100vw - 24px));
-  background: var(--reader-chrome); border: 1px solid var(--reader-chrome-border);
+  background: var(--surface-1); border: 1px solid var(--reader-chrome-border);
   border-radius: 16px; padding: 12px 14px; box-shadow: var(--elev-3);
 }
 .noteHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -880,3 +999,24 @@
   gap: 8px;
 }
 .noteSheetActions button { min-height: 44px; }
+
+.backNotice button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+
+/* On a phone the settings open from the bottom, under the page. */
+@media (max-width: 600px) {
+  .settingsPanel {
+    top: auto;
+    width: 100%;
+    max-height: 52dvh;
+    gap: var(--sp-4);
+    padding: 0 var(--sp-4) calc(var(--sp-4) + env(safe-area-inset-bottom, 0px));
+    border-left: 0;
+    border-top: 1px solid var(--border);
+    border-radius: 16px 16px 0 0;
+    animation-name: settingsUp;
+  }
+  .settingsPanel .panelHeading { position: sticky; top: 0; z-index: 1; margin-inline: calc(-1 * var(--sp-4)); padding: var(--sp-1) var(--sp-2) 0 var(--sp-4); background: inherit; }
+  .backNotice { width: max-content; flex-wrap: nowrap; }
+  .backNotice button { border-top: 0; }
+}
+@keyframes settingsUp { from { transform: translateY(100%); } to { transform: translateY(0); } }

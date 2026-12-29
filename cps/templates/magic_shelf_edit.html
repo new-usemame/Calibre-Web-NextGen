@@ -427,6 +427,20 @@ div.help-panel > .panel-body {
                         </div>
                     </div>
 
+                    <div class="form-group">
+                        <label for="shelf-default-sort">{{_('Sort order')}}</label>
+                        <select class="form-control" id="shelf-default-sort" style="max-width: 320px;">
+                            <option value="">{{_('As last used')}}</option>
+                            {% for choice in sort_choices %}
+                            <option value="{{ choice.value }}" {{ 'selected' if shelf and shelf.default_sort == choice.value else '' }}>{{ choice.label }}</option>
+                            {% endfor %}
+                            {% if shelf and shelf.default_sort and shelf.default_sort not in sort_choices | map(attribute='value') | list %}
+                            <option value="{{ shelf.default_sort }}" selected>{{_('Custom field, not available now')}}</option>
+                            {% endif %}
+                        </select>
+                        <small class="form-text text-muted">{{_('How the shelf opens, here and in OPDS apps. Everyone can still sort it another way for themselves.')}}</small>
+                    </div>
+
                     <!-- Kobo Sync Checkbox -->
                     {% if is_owner %}
                     <div class="form-group shelf-option-card">
@@ -800,6 +814,7 @@ $(function() {
             name: shelfName,
             icon: $('#shelf-icon').val(),
             rules: rules,
+            default_sort: $('#shelf-default-sort').val(),
             {% if is_owner %}
             kobo_sync: $('#shelf-kobo-sync').is(':checked'),
             {% endif %}

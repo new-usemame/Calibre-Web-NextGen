@@ -16,6 +16,809 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.114] - 2026-12-29
+
+### Added
+
+- **Book details from the French national library (BnF).** It knows nearly every book published in France, with summary, publisher, page count, series and often the cover, and needs no key. Turn it on when you fetch metadata for a book, or add it to the provider order for new books. Asked for by @raphaelbahat. (#3427)
+- **Reproduce mode: DEBUG logging that ends by itself.** Start it from the Admin pages, repeat the problem and get the support pack. It lasts 15 minutes and never changes your saved log level. Thanks to @sgreadly. (#3429)
+
+### Changed
+
+- **The devices on your Account page open their own page**, and show when each one was last seen.
+- **The classic KOReader page is short and in your language.** It now gives the same setup steps as the new interface. The introductions of the classic EPUB Fixer and Convert Library pages are shorter too. (#3386)
+
+### Fixed
+
+- **The rest of the classic interface's help text can be translated.** The KOReader sync page, the introductions of the EPUB Fixer and Convert Library pages, and the book labels on the duplicates page were always shown in English. Reported by @iroQuai, fixed by @drdixit. (#3386)
+
+### Security
+
+- **Support packs hide sign-in and store tokens in DEBUG logs.** The Kobo store sync token, session identifiers and JWTs are redacted from the shareable pack and the public log copy; the private debug download keeps them. Thanks to @sgreadly. (#3429)
+- **DEBUG logs no longer copy the Kobo store's answers.** Only the size is logged, so a shared support pack cannot list the books someone bought. Thanks to @sgreadly. (#3429)
+
+## [v4.1.113] - 2026-12-28
+
+### Security
+
+- **OPDS and KOReader sync no longer accept a reverse proxy's sign-in header by itself.** Many proxies let these addresses through unchecked, because e-readers can't use a sign-in page. Anyone who could reach them could then send the header and be let in as any user. They now ask for the account's password or an app password. This only concerns servers with "Allow Reverse Proxy Authentication" on. If your proxy does check who is calling there, switch on "Accept the header for OPDS and KOReader too" in the classic Basic Configuration. With Cloudflare Access set up there, nothing changes.
+- **Signing in through an OpenID Connect provider no longer opens an administrator's account just because the name or email is the same.** An administrator who has not signed in this way before signs in with their password once and links the provider on the profile page, or belongs to the provider's admin group. Accounts that are already linked work as before.
+- **The mail server's password no longer appears in debug logs.** With servers that use the LOGIN sign-in method, such as Microsoft 365, it was written there in an easily readable form when the log level was DEBUG. If you shared such a log, change that password. The support pack now also removes it from older logs.
+- Setting a password from the command line signs that account out everywhere, as changing it in the app already did.
+
+## [v4.1.112] - 2026-12-28
+
+### Added
+
+- **Imports can take the title and author from the file name.** Choose the formats under Admin, Import and automation, New books, for example only PDF, and say whether your files are named "Title - Author" or "Author - Title". An ISBN in the name is kept too, which helps the metadata search. Off until you choose a format. (#3215)
+- **The ingest folder can import the books inside ZIP, RAR and 7Z files.** Every book in the archive is imported by itself, so a series becomes several books. An archive of pictures comes in as a comic. An archive without a book, with a password, cut short or split over several files goes to the failed folder, and the Tasks page says why. Switch it on under Admin, Import and automation, New books. (#3218)
+
+### Changed
+
+- Before a job under Admin, Tools goes through the library, the question says what happens to your files and whether copies are kept. Restore missing covers and Find moved book files are listed there too. (#3098)
+
+### Security
+
+- **Security scanners no longer flag the classic interface for an old underscore.js.** The bundled copy is now 1.13.8, which fixes CVE-2026-27601. No page of the app was found to be open to it. Thanks to @drdixit. (#3402)
+
+## [v4.1.111] - 2026-12-28
+
+### Added
+
+- **Go from a highlight to its place in the book.** Every highlight under a book's "Highlights and notes", and on each device's page, has an "Open in book" link. It opens the web reader at that passage and leaves your own reading place alone.
+- **Tap a highlight in the web reader to see which device it came from.**
+- **The support pack answers more questions by itself.** It now shows how requests reach the app (which reverse-proxy headers arrived and were trusted, by name only), which OPDS apps connect, when each scheduled job last ran and last failed, and how recent imports went. No filenames, addresses or browser strings are kept. Thanks to @sgreadly. (#2728)
+
+### Changed
+
+- **The docs say plainly what this build adds to Calibre-Web-Automated.** The
+  [Differences page](https://wiki.calibrewebnextgen.com/differences-from-upstream/)
+  compares the two feature by feature, checked against CWA v4.0.8. The home
+  page no longer lists Kobo sync of chosen shelves as an addition, because CWA
+  has it too.
+
+### Fixed
+
+- **Highlights from KOReader, Kindle files and other apps show in the web reader after the book's file was replaced.** They are found again by their words, as Kobo highlights already were. Different line breaks and spacing no longer get in the way.
+
+## [v4.1.110] - 2026-12-28
+
+### Changed
+
+- **Your devices show what you're reading on them.** Under Account, Devices and browsers, each e-reader now shows its current book, with the cover and how far you are, instead of a page full of settings. Tap one to open it.
+- **Every device has its own page.** What you've read there with a button to read on from that spot, what it shares, which books it keeps, its highlights, and the books on it by title and cover. Renaming and removing it moved there too. Counts that only meant something to us, such as "Quarantined books", are gone; an administrator still finds them under Device administration.
+- **Where you're signed in** lists the five you used last, with the rest one tap away.
+
+### Fixed
+
+- **Replacing a book's file no longer loses your page in the web reader.** When the new copy didn't have the exact spot you had reached, the book opened at the start of a chapter, and the next page you turned was saved as your place. It now opens about as far in as you were.
+- **"Back to where you were" no longer covers the last line while you read on.** It leaves with the reader's bar, and a tap in the middle of the page brings both back.
+- **An update of the KOReader plugin always carries its new version number.** The first plugin file of v4.1.109 still called itself 4.1.106, so KOReader went on offering the update. That file has been replaced.
+
+### Security
+
+- **Support packs no longer include the values from failed database statements.** A database error in the log printed the data it was saving, such as a shelf name. The shareable support pack and the public log copy now show `[parameters: <redacted>]`; the private debug download keeps the values. By @sgreadly. (#2728)
+
+## [v4.1.109] - 2026-12-27
+
+### Fixed
+
+- **Series labels in the KOReader plugin's library all sit at the foot of the cover.** On a book that wasn't downloaded yet the label was higher than on the others. Reported by @iroQuai. (cwngsync.koplugin#4)
+
+## [v4.1.108] - 2026-12-27
+
+### Changed
+
+- **The web reader's contents say how far into the book each chapter begins.**
+
+- **Highlights in the web reader are in the order of the book, under the chapter they are in.** Each has a small pencil for editing.
+
+- **Reading places in the web reader is said in plainer words.**
+
+- **A book you put on hold or didn't finish shows how far you got.** The percentage is in the reading status on the book's page, also for books read in the browser. Asked for by @iroQuai. (#3410)
+
+## [v4.1.107] - 2026-12-27
+
+### Changed
+
+- **The reading status on a book's page takes one line.** It is a single pill now; tap it to choose another status. Asked for by @iroQuai. (#3410)
+
+### Fixed
+
+- **Editing a book no longer removes its language.** A language without a name in the list showed as "Unknown", and saving anything else in the classic editor then took it off the book; the new editor reported an error on every save. Such languages now show their name. In some interface languages this also happened to common ones, such as Greek. (#3403)
+
+## [v4.1.106] - 2026-12-27
+
+### Changed
+
+- **The picture of your year in books carries your server's name.** The line at its foot always said "Calibre-Web NextGen". It now shows the title set in the admin settings. Asked for by @recruiterguy. (#3407)
+
+- **The KOReader plugin speaks Dutch, French, German, Italian and Spanish.** Most of it was in English there. Reported by @iroQuai. (cwngsync.koplugin#4)
+
+### Fixed
+
+- **Long highlights and notes can be read in full on a book's highlights page.** The page in the new interface cut a highlight off after two lines and a note after one. Fixed by @drdixit, reported by @iroQuai. (#3408, #3409)
+
+- **The highlights panel in the web reader shows the whole text when it can't take you to the passage.** It stopped after three lines, with nowhere to read the rest. (#3408)
+
+- **With ZenOS, series labels sit on their own covers.** In the KOReader plugin's library they were all drawn at the left edge of the screen. Reported by @iroQuai. (cwngsync.koplugin#4)
+
+## [v4.1.105] - 2026-12-27
+
+### Added
+
+- **Drag through a book in the web reader.** With the toolbar showing, the line under the page has a handle. While you move it you see the chapter you would land in. Nothing is saved as your reading place until you turn a page there, and "Back to where you were" returns you.
+
+## [v4.1.104] - 2026-12-27
+
+### Changed
+
+- **On an iPhone, Safari's bars take the colour of the book's page.** The areas around the clock and the address stayed dark blue around a light, sepia or black page.
+
+- **Highlighting on a phone takes less of the page.** The colours, Add note, Look up and Copy sit in one row, and the text no longer shines through behind them.
+
+- **Reading appearance on a phone leaves out Columns**, which did nothing there: two pages need a wider screen.
+
+- **The shareable support pack shows only a short list of settings by value.** `settings.txt` now keeps the value of switches, numbers and settings picked from a fixed list, and shows every other setting only as "set" or "unset". A setting added later stays hidden until it is listed. The private debug download is unchanged. Thanks @sgreadly. (#2728)
+
+### Fixed
+
+- **Signing in from a link opens the page behind the link.** If you followed a link to a book and had to sign in first, you ended up in the library.
+
+- **Reloading metadata from disk keeps the book description when the file has none.** An embedded description still updates the library. Thanks @jusbenny0. (#3400)
+
+## [v4.1.103] - 2026-12-27
+
+### Changed
+
+- **The web reader's panels match the page you read.** Contents, search, highlights and Reading appearance opened dark blue over a light page. They now follow the page theme, and on a computer the page stays in full light while you change its look.
+
+- **Contents show where you are.** The chapter you're reading is marked, and the list opens at it.
+
+- **A book that names no font is set in Literata** instead of the browser's plain default. If you chose a font, that stays.
+
+- **More room between two pages side by side.**
+
+### Fixed
+
+- **"Book default" keeps the book's own font.** The new reader replaced the font a book sets for its whole text with the browser's.
+
+- **Nothing from one page runs over the next.** A row of stars or a very long word that didn't fit on a phone's screen was drawn on top of the following page's text.
+
+- **Text a book colours for white paper can be read on the dark and black pages**, where dark blue or black letters used to disappear.
+
+- **Looking something up no longer moves your place when you read by scrolling.** Opening a search result or a highlight was saved as where you are reading. (Since v4.1.101.)
+
+- **Search results in a book start and end with whole words** and name the chapter the match is in, also when one file of the book holds several chapters.
+
+- **On a computer, the button that closes Reading appearance can be seen** on a light page.
+
+## [v4.1.102] - 2026-12-27
+
+### Added
+
+- **Put the book you're looking at in someone's library.** On a book's page, an administrator finds "Add to a user's library" in the menu with more actions, with the accounts that have their own library. It used to take selecting the book in the library first. Thanks @iroQuai. (#3393)
+
+- **The KOReader plugin's own releases say what changed.** Each one lists the entries about KOReader since the plugin's release before it, so you can read them in a plugin store before you update. Thanks @iroQuai. (cwngsync.koplugin#8)
+
+- **Four more fonts in the web reader.** Bitter and EB Garamond for books, Atkinson Hyperlegible Next for letters that are easy to tell apart, and OpenDyslexic. They come with the server, so they work without installing or uploading anything, in the classic reader too.
+
+### Changed
+
+- **On a computer, the reader's bar leaves when you turn a page**, as it already did on a phone. Move the mouse to the top of the window and it's back.
+
+- **A wide window shows two pages side by side**, unless you chose one column under Reading appearance.
+
+- **On a phone, the highlights square sits in the top row of a book's page**, right after the pencil, instead of dropping to the last row. Thanks @iroQuai. (#882)
+
+### Fixed
+
+- **Long words in a book's title stay whole on a phone.** The title beside the cover is a little smaller there.
+
+- **A My Library rule says why it can't set a value.** With a condition such as "contains", the choice to set the value when a book is added by hand was missing without a word. The page now says which condition it needs. Thanks @iroQuai. (#3394)
+
+- **Some texts were back in English in every other language.** Among them "Ejecting…" for a Kindle on the cable, "Set sleep screen" on a device's page and "Your rating (stars)" in the advanced search. Their translations are back.
+
+## [v4.1.101] - 2026-12-26
+
+### Added
+
+- **Continue reading.** A book you've begun in the browser says how far you are, on its cover and on its page. Other devices still only hear about it if you share your place.
+
+- **Back to where you were.** After opening a search result, a chapter, a link, a highlight or a bookmark in the web reader, one tap returns you to the page you left. The word you searched for is marked on the page.
+
+- **See the series and volume when you pick a book in KOReader.** In the plugin's library, covers carry a small label such as "Dune #2"; inside a series it is only the number. The plain list and a book's menu show it too. Asked for by @uschi1. (#3261)
+
+- **Scroll through a book in the web reader.** Under Reading appearance, "Moving through the book" lets you choose between turning pages and scrolling. The chapters follow each other. Highlights, links, search, reading aloud and your reading place work the same in both.
+
+- **Choose how the text lines up in the web reader:** as in the book, left, or justified.
+
+### Changed
+
+- **On a phone, Reading appearance leaves the page in sight**, with the text size at the top, so you see what a change does.
+
+- **On a phone or tablet, the bar and the arrows leave when you turn a page.** Tap the middle of the page to bring them back.
+
+- **With a mouse, the highlight colours appear next to the words you selected.**
+
+- **Marking several books as read or unread asks first**, because the opposite button can't bring back which ones were read before. Asked for by @iroQuai. (#3376)
+
+- **Long words are split at the end of a line in the web reader**, as on an e-reader, so justified text on a phone no longer has wide gaps. It works in the languages your browser knows.
+
+### Fixed
+
+- **Links in a book can be read on a dark page.**
+
+- **A double-click that missed the text no longer saves an empty highlight.**
+
+- **You can see which words you picked on an iPhone.** Holding a word in the web reader brought up the colours but marked nothing in the text.
+
+- **Highlights stay on their words in the web reader.** When the font arrived after the page was laid out, a highlight could sit on the words beside it, and the number of pages left was off.
+
+- **A book file that can't be read says so** in the web reader. It used to keep loading forever.
+
+- **Chapters no longer turn red under the mouse in some books**, among them many from Project Gutenberg.
+
+## [v4.1.100] - 2026-12-26
+
+### Fixed
+
+- **The page stays its size when you type on an iPhone.** Tapping a field, already at sign-in, made Safari zoom in and stay there, with the edges of every page cut off.
+
+- **Reading aloud marks the sentence it is on, on iPhones and iPads too.** Safari left earlier sentences marked and marked only part of the current one.
+
+## [v4.1.99] - 2026-12-26
+
+### Added
+
+- **Change one permission for many accounts.** On Admin ▸ Users, "By permission" shows who has a permission and gives it to everyone, or takes it away, at once. With many accounts there is a search. (#584)
+
+### Changed
+
+- **The library's location is part of the new interface.** Admin ▸ Library location shows which library is in use and how many books it has. If you enter another folder, the page first says what is there. Another library deletes what your readers stored with the old books, so you have to agree to that; before, it happened without a word. (#584)
+
+- **Accounts can be imported from LDAP in the new interface.** When people sign in with LDAP, the button is on Admin ▸ Users. (#584)
+
+- **A book's highlights are one tap away.** When a book has highlights, its page shows a square with their number beside the other buttons, and it opens them. Before, they were only in the menu. Asked for by @iroQuai. (#882)
+
+- **CrossInk and other CrossPoint forks get the smaller pictures too.** Since
+  #3170, an EPUB that a CrossPoint reader downloads from the OPDS catalog gets
+  grayscale pictures sized for its screen. Forks that send their own name, such
+  as CrossInk (and CrumBLE and YACP, which send CrossInk's), InkPoint X,
+  CrossMux, CrossPlay and Witch(hunt) Reader, got the original book.
+  They now get the same copy. Forks that still send CrossPoint's name, such as
+  CPR-vCodex, CrossPet, Matcha Reader and Inx, already got it.
+
+### Fixed
+
+- **"Email Your Users" lines up with the button next to it** in the classic admin page. (#3386)
+
+## [v4.1.98] - 2026-12-26
+
+### Added
+
+- **Read a book in the browser without a connection.** Choose **Keep on this device** under Files on a book's page, and the web reader opens it on the train or while your server is off. Your place is sent to your account once the library can be reached again, unless you read further on another device in the meantime. The books you kept are listed under your account menu, and signing out removes them. New highlights and bookmarks need a connection. It works for EPUB books and needs an https address, because browsers don't allow it without one. (#325)
+
+- **Your year in books.** A page with every book you finished in a year, month by month, with your highlights and hours. You find it under your name at the top right; around New Year the library points to it. "Make a picture to share" turns the covers into one picture for your friends. If a date is wrong, tap it to change it; books you once marked as read all together can be left out in one go. Only you can see your page.
+
+- **Import your highlights and notes from a Kindle.** On your account page, choose "Import highlights and notes" and then the file My Clippings.txt from the Kindle. Each highlight goes to its book and its place in the text, with the note you wrote to it, in any language the Kindle was set to. If a book isn't recognised, you can choose it yourself. The same file from KOReader or an Xteink reader works too. (#883, asked for by @iroQuai)
+
+- **Statistics in the new interface.** Admin → Statistics shows who uses your server, which books they open, download or send, how your library grows, what the server did by itself, and failed sign-ins. Pick a period or one person, and save everything as a spreadsheet. ([#584](https://github.com/new-usemame/Calibre-Web-NextGen/issues/584))
+
+- **My Library can fill itself by a rule.** Under "Library contents" (your account, or an account under Admin) choose "Add books that match a rule" and use the same conditions as a smart shelf, for example "Collections is Kids". Matching books join now and whenever a book starts to match, also when you set the value later in Calibre. A book you take out stays out. If you want, books that stop matching leave again. (#3271)
+
+- **And the other way round: a book added by hand gets the value.** When the rule is one value in a tag or a column that holds several, adding a book to that library can set the value and taking it out can clear it. The column's other values stay. (#3330)
+
+- **Archive several books at once in the new interface.** Select books in your library or on a shelf and choose **Archive**. On the Archived page the same button takes them back out. (#2184, asked for by cammarata.m on Discord)
+
+- **Take several books off a shelf at once in the new interface.** Select them on the shelf and choose **Remove from shelf**. The books stay in your library.
+
+- **A smart shelf can have its own sort order.** Set it under Edit: by title, author, series, date, rating, or a custom field an administrator made sortable. The shelf then opens that way in both interfaces, in every browser, and in OPDS apps. Anyone can still pick another order for themselves, and duplicating the shelf keeps it.
+
+- **An admin can hide personal ratings and reviews on book pages for everyone.** It's in Admin under Library and display, and leaves more room for the description. Readers who do rate their books turn it back on in their own account. (#3219, asked for by @marcbela85)
+
+- **Bookmarks in the web reader.** The bookmark button marks the open page, as many as you like, and shows filled when you are on a marked page. The Contents drawer has a Bookmarks tab with the chapter, the first words and how far in each one is. Going to a bookmark doesn't move your reading place until you turn a page. A bookmark stays with its words when you change the font or switch device, and only you can see yours (#325).
+
+- **The web reader can read a book aloud.** Press the headphones in the reader's bar, or "Read aloud" under Reading appearance on a phone. It uses the voices of your own device, marks the sentence it is reading and turns the page as it goes. You can pick a voice and a speed, skip a sentence, or let it stop after 15, 30 or 60 minutes. (#325)
+
+- **Look up a word while you read.** Select a word in the web reader and choose Look up: its meaning opens over the page, from Wiktionary, in English. A form such as "went" also brings up "go". Your server asks Wiktionary, so Wiktionary never sees who is reading (#325).
+
+- **Basic settings are part of the new interface.** Uploads, Kobo sync, registration, anonymous browsing, covers, Hardcover and Google Books keys, password rules, log files and more are under Admin ▸ Basic settings, with a search to find one quickly. Only what you change is saved, and if a setting needs a restart the page says so first and waits for the server to come back. (#584, asked for by @Glennza1962 and @alva-seal)
+
+- **CWA settings and Scheduled tasks are part of the new interface.** They are now one page, Admin ▸ Import and automation: what happens to new books, conversion, metadata providers, duplicates, Hardcover, backups and scheduled tasks. Settings that don't apply stay out of the way until you turn on what they belong to, and only what you change is saved. (#584)
+
+- **The classic "UI Configuration" page is part of the new interface.** Admin ▸ Library and display holds the site title, announcement, sidebar links, support link and custom CSS, books per page, sorting, custom columns, tags for uploads, the OPDS catalog, and what new accounts start with: permissions, theme, language, fonts, sidebar entries and which tags they see. Only what you change is saved. (#584)
+
+- **Administrators can edit an account in the new interface.** Admin ▸ Users ▸ Edit changes the name, email, password, language, e-reader addresses, Kobo and OPDS shelves, the sidebar, and which books the account may see by tag or custom column. (#584)
+
+- **The Guest account is on the list of accounts while anonymous browsing is on.** There you choose what visitors can do and which books they see. (#584)
+
+- **The server's log is part of the new interface.** Admin ▸ Logs shows the newest entries first, with a search and a filter for warnings and errors. "For a bug report" gives you the entries on screen without account names, addresses and sign-in tokens, ready to copy. (#584)
+
+- **The tools for the whole library and the server are part of the new interface.** Admin ▸ Tools converts the library, repairs its EPUB files, or writes covers and details into the files, and shows how far it is and what it did. You can also make the cover thumbnails again, reconnect the library, restart or shut down the server, and download the support pack. It says so when the import isn't running. To repair a single EPUB, use Repair under Files on the book's page. (#584, thanks @Glennza1962 and @alva-seal)
+
+- **See where you're signed in.** "Devices and browsers" on your account page lists every browser signed in to your account, with when it was last used and how it got in, and signs any of them out from there. App passwords are in the same list. (#3383)
+
+- **A magic link tells your other browsers.** When a link lets a new browser in, the ones you were already using say so once, and one click signs it out again. (#3383)
+
+- **The library in KOReader has an X to close it.** It sits at the top right, beside the search, and takes you back to the screen you came from. (cwngsync.koplugin#6, asked for by @iroQuai)
+
+- **The Tags page can add a clean-up rule.** Renaming, merging or deleting a tag stays a one-off edit, but an admin can tick "Also add a rule in Metadata clean-up" to keep it: a rename stores "old becomes new", a delete stores a drop, and rules that produced the old name follow the change. The page says which rule was added and links to Metadata clean-up, where the rule can be changed or removed. Tags page edits are also listed in the clean-up page's History, where Undo puts the books back and then any rule it added, skipping anything changed since (Discussion #2481, #2438).
+
+### Changed
+
+- **Importing highlights stays in the new interface.** The Import button on a book's highlights no longer opens the old one. The page says where on your Kobo the file is, and afterwards lists only what actually happened. Administrators can also import from Calibre's own viewer there. (#584)
+
+- **Writing to all accounts is part of the new interface.** Admin ▸ Email your users sends an email to everyone or to the people you tick, with a test to yourself first. Paragraphs and line breaks now arrive as you typed them, without writing HTML. (#584)
+
+- **Uncertain Hardcover matches are part of the new interface.** Admin ▸ Tools ▸ "Check uncertain matches" shows your book beside the ones it might be. Choose one, or none of them, which you can undo. Below it are the books without a Hardcover ID. (#584)
+
+- **The KOReader plugin downloads straight from the Devices page.** "Set up by hand" used to send you to the old interface for it. (#584)
+
+- **The Dutch and French translations are complete again.** Every text that can be translated now is, including the help texts on the classic admin pages, and many odd Dutch texts have been rewritten in plain Dutch (#1700, reported by @iroQuai).
+
+- **KOReader no longer interrupts you while your library syncs by itself.** The notices that count the books of a large sync now show only after Sync now and while a device is first set up. To see them every time, turn on Advanced ▸ Show progress of automatic library syncs. (#2708, asked for by @magdalar)
+
+- **On a phone, the bar for selected books can show what its icons mean.** Tap "Show names" to open it into a list with every action's icon and name. The icons are also larger and easier to hit. (#3376, asked for by @iroQuai)
+
+- **A new password signs out every other browser.** Before, a browser that was already signed in stayed signed in. (#3383)
+
+- **The support link offers GitHub Sponsors as well as Ko-fi.** The link in the Help menu and in the classic interface now opens a page on our own site with both.
+
+- **The message that asks for support waits a month and shows once.** Only the administrator sees it, and closing it closes it on every device. If you closed the old one, it stays closed.
+
+### Fixed
+
+- **A server without a library can be set up again.** With the new interface as the default, a new installation outside Docker, or a server whose library folder wasn't mounted, answered every browser with "too many redirects". You now get the sign-in page, and after it the page where you choose the library.
+
+- **The web reader no longer goes back a page after a heading with a very long word.** With large text on a phone such a word reached into the next page, so the reading place and a bookmark made there opened one page too early. (#325)
+
+- **Choosing a Hardcover match keeps the book's own ISBN.** The ISBN of the book on Hardcover replaced it, even when that was another edition.
+
+- **Accented letters arrive intact in plain-text emails.** Every email CWNG sent left out which character set its text uses, so some mail apps showed "Ã©" instead of "é".
+
+- **Statistics count what happens in the new interface.** Opening a book in the web reader, searching and wrong passwords were only counted in the classic interface, so those numbers were too low. "All time" now covers everything; most charts stopped at the last 30 days.
+
+- **You stay signed in as long as you use the app.** A browser had to sign in again every month, even one used every day. (#3383)
+
+- **Signing out no longer ends another browser's sign-in.** Two computers at home with the same browser version shared one, so logging out of the first signed out both. (#3383)
+
+- **A syncing Kobo no longer counts as hundreds of logins.** Every request it made was stored as a new sign-in and counted in the statistics. (#3383)
+
+- **Kobo finds books that aren't in English.** Fetching details from Kobo always searched the US store, which leaves out other languages. New books are now looked up in the store for their own language, and a search by hand uses the language of your interface: French, German, Spanish, Italian, Dutch, Portuguese and Japanese, and the US store for the rest. Kobo can also look a book up by its ISBN. (#3342, thanks @iceyy-y, reported by @mchainey97)
+
+- **Screen readers say who wrote a book in the library's grid.** They announced only the title, so two books with the same title sounded alike. The author and the fields you chose to show now follow it.
+
+- **`NETWORK_SHARE_MODE` and `DESKTOP_COMPAT_MODE` no longer fill the log.** What they do is logged once, when the server starts. It used to come back as a warning with every imported book. (#2082, reported by @magdalar)
+
+- **"Convert missing KEPUBs now" says what happened.** It now tells you that the conversion started, or that one is already running, and where to follow it. Before, it only said the configuration was updated, and a conversion that was already running looked like a wrong setting. (#1674)
+
+- **Two messages after saving a settings page no longer cover each other.** With the dark classic theme, "configuration updated" and a warning were drawn on top of one another, so neither could be read. They now appear one under the other.
+
+- **KOReader says when its sign-in is no longer accepted.** After replacing the old cwasync plugin, or changing or removing a password, every sync failed without a word. The plugin now says so and offers to connect again, with a code or a password. It never asks over an open book (#2693).
+
+- **KOReader: a sync that ends while you open a book finishes properly.** The plugin tried to refresh the file browser you had just left, and that error stopped the sync before its last step. A book sent from the website could then stay in the queue although it had arrived.
+
+- **"Share my place" shows for a KOReader device as soon as it has synced.** Until a reading place had been sent, the Devices page said the device always shares its place (#2693, #2722).
+
+- **Searching slow book sources no longer stops after 15 seconds.** Prowlarr and Jackett often need longer, so a search now waits up to 50 seconds, and says so when that wasn't enough. Reported by @guindous (discussion #3100).
+
+- **Send to Kindle: two more kinds of broken books are repaired.** A chapter that is listed but isn't in the file, which Amazon refuses with E999, is taken out of the reading order. Letters that would show as � because the book claims the wrong encoding are put right. The Kindle EPUB Fixer does this, and it is on unless you turned it off. Found by @sjoblom, with test files (discussion #3224).
+
+- **Highlights are no longer lost on the way to Hardcover when it is busy.** Hardcover refuses requests when many come at once, for example after syncing a book full of highlights. CWNG now waits and tries again. Highlights that were refused earlier, or that were still waiting when the server stopped, are sent the next time you sync a highlight, with their page. (#3223, reported by @nioc)
+
+- **Editing a note no longer shows as a failed Hardcover sync.** The change did arrive, but CWNG recorded it as an error.
+
+- **A jump from the table of contents in KOReader now reaches the Kobo and the web reader.** KOReader then names the whole chapter as its place, which CWNG couldn't look up, so the Kobo stayed on its old page until you turned a page in KOReader. (#324, thanks @xVolta)
+
+- **The debug log says why a Kobo keeps its own page.** When CWNG doesn't recognise the copy of a book in KOReader, it now says so and names the file, instead of only "never converted". (#324, thanks @xVolta)
+
+- **The web reader reopens a book on the page you left.** In books whose text has line breaks in the file, as Project Gutenberg's do, it often opened one page earlier, every time. Search results and highlights in those books could open a page early too. Fixed in the new and the classic reader (#325).
+
+- **The CWNG library fills on KOReader 2025.04.** Every cover was thrown away there, so the library stayed empty and **Sync now** ended with "Your library is updated, except" all your books. On a KOReader older than that, where the plugin can't run, the menu now says to update KOReader instead of showing nothing (#3362).
+
+- **Scheduled duplicate scans run when their schedule contains a comma.** A schedule such as `0 3 * * 1,3`, for Mondays and Wednesdays, was accepted but the scan never ran.
+
+- **Weekdays in the duplicate scan schedule mean what they do in cron.** `0 3 * * 1` now runs on Monday; it used to run on Tuesday, and 0 ran on Monday instead of Sunday. If you had shifted your days to make up for it, shift them back.
+
+- **A new schedule for duplicate scans or the clean-up of archived books applies at once.** It used to wait for a restart of the server.
+
+- **Ignoring one format no longer ticks others on the settings page.** With only KEPUB ignored, EPUB was shown as ignored too, and saving the page then really ignored it.
+
+- **Books waiting to be sent to an e-reader are still sent after you change the scheduled tasks.** Saving that page used to drop them until the next restart.
+
+- **The settings page names the server's real time zone.** It always said UTC, while schedules follow the time zone the server is set to.
+
+- **A mistake in the rule for ignoring custom columns no longer breaks every book page.** The rule was saved as it was and each book then ended in an error. Now a rule that isn't valid is refused, with the reason. The rule for sorting titles is checked too.
+
+- **Saving the classic "UI Configuration" page keeps the default theme for new accounts.** Its theme menu had only one choice left, dark, and replaced whatever you had picked in the new interface.
+
+- **Lists by series in KOReader show your whole library.** KOReader only learned a book's series and authors once its cover had been on screen, so its own series view, or that of plugins such as Bookshelf, missed most books until you had paged through the library. They are now read in the background after a sync. (cwngsync.koplugin#4, reported by @cpp-10)
+
+## [v4.1.97] - 2026-12-25
+
+### Added
+
+- **Choose who can use Book sources on each account's card** in User administration, next to their other permissions. They're the same two switches as on the Book sources page, and they show up while Book sources is on. (#2639)
+
+- **The web reader shows where you are:** the chapter, how many pages are left in it and how far through the book you are, in a line under the page (#325).
+
+- **"Tags for uploaded books" suggests the tags you already have.** It works as in the book editor, also after a comma when you enter several (#3343).
+
+- **Choose which trusted accounts a service token can manage.** Under Admin →
+  Service tokens, tick Upload books, Edit metadata or Delete books, and an
+  invitation service such as Wizarr can also create, update and remove accounts
+  with those rights. You can change this on an existing token without replacing
+  it. Nothing is ticked unless you do it, and admins, the Guest account and
+  accounts whose book requests are approved automatically stay out of reach.
+  Requested and built by @mstewart14. (#3350)
+
+### Changed
+
+- **The plugin docs explain how to move from DeACSM to ACSM Input.** They cover the June 2027 cut-off, signing in with a ByteBooks ID, backing up, merging the new key and rolling back (#3126).
+
+- **Lines in the web reader stay a comfortable length on wide screens** instead of running across the whole window (#325). The space beside the page turns it. "Full width" under Reading appearance brings the old layout back.
+
+### Fixed
+
+- **No more false ownership and time zone errors when the container runs as an ordinary user**, as with rootless Podman and `--user`. CWNG no longer tries to hand your library to another account or to write the system time zone files, which it can't do there and doesn't need. A folder it really can't write to is still reported. (#3212)
+
+- **Time zones such as `America/Indiana/Knox` are recognised at startup.** Only names with two parts were. (#3212)
+
+- **A book opens in the web reader again after its file was replaced by a shorter one.** A saved place in a part that no longer exists stopped it with "No Section Found"; it now opens at the beginning.
+
+- **The web reader's Black theme is black across the whole window.**
+
+- **"Send to e-reader" is hidden when no mail server is set up.** Clearing the server field and saving counted as set up, so the button stayed. The classic book page showed it to anyone with an e-reader address, mail server or not (#3345).
+
+- **Running `python cps.py` from a source checkout no longer leaves cover thumbnails, `user_profiles.json` and other generated files in `git status`** (#3351). The Google sign-in files it can keep there are ignored too, so they can't be committed by accident. Thanks to @Rol3333 for reporting it.
+
+- **With "Automatic Metadata enforcement" off, automatically fetched details now reach the `metadata.opf` file beside the book** at the next metadata backup. That file kept the details from the import for good, so apps that read it, such as Audiobookshelf, never saw the new ones.
+
+- **A Kobo no longer gets the same collection again on every sync.** This could happen after you added a book to a shelf, until the shelf changed again.
+
+- **OPDS paging stays on feeds whose address contains characters such as `#`, `?` or `+`.** For example, following Next in a path-based search for C# or C++ now opens the next results page instead of repeating page one.
+
+## [v4.1.96] - 2026-12-24
+
+### Added
+
+- **Advanced search in the new interface can leave out languages and series.** Only tags and formats could be excluded there; the classic search form already had all four.
+
+- **You can type the magic link's code instead of scanning it.** Open `/pair` on your server from a signed-in device and enter the code the new one shows.
+
+### Changed
+
+- **Books already waiting when the server starts are imported sooner.** The importer used to watch each one for 2.5 seconds to see whether it was still being copied. It now does that only for files that changed in the last minute (#2907).
+
+- **Import messages about Adobe `.acsm` tickets name the current plugin.** They pointed to DeACSM and its folder; the plugin is now called ACSM Input and keeps its account in `plugins/ACSMInput`. They also say that versions before 0.1.1 stop working after June 2027. (#3126)
+
+### Fixed
+
+- **Running the server directly on Windows: folders work, and a timed-out export leaves nothing behind.** Uploads, library refresh and conversion refused every folder, including valid ones such as `C:\Books\ingest`. And when an export took too long, Calibre's worker process kept running after the export was stopped. (#2233, #2601)
+
+- **Downloads with metadata embedding include the current library cover.** Changing a book's cover left the previous image inside OPDS and other embedded downloads, even though the catalog already showed the new one. The export now writes the updated cover into the delivered file and removes the leftover cover image from the temp directory. (#3236)
+
+- **Guests can no longer mark books as read.** All guests share one account, so one person's mark showed up for everyone. The option is gone for guests in the new interface, the server refuses the change, and marks guests had already set are removed (#3337).
+
+- **Excluding languages in Advanced Search now excludes books in those languages instead of books in a series.** Books in the excluded language stayed in the results, and every book that belongs to a series was dropped.
+
+### Security
+
+- **The magic link now asks first.** Opening the link or QR code on a signed-in device shows which kind of device wants to sign in, as whom, and the code it shows. Nothing happens until you choose Yes. The link no longer contains what the new device signs in with, and that isn't written to the log. Only servers with the magic link switched on are affected; it's off by default.
+
+## [v4.1.95] - 2026-12-24
+
+### Added
+
+- **Header login can check the Cloudflare Access token.** Admin > Security (and the classic Configuration page) has two new optional fields under reverse-proxy login, the Cloudflare Access team domain and the application AUD tag. When both are set, a header login is only accepted if the request also carries a valid `Cf-Access-Jwt-Assertion` for that team and application, and its email matches the header. Leave both empty and nothing changes; one without the other can't be saved. The team domain is checked when saved, and a token whose signing keys can't be fetched refuses the login instead of erroring. Adds PyJWT. Offered in #2480.
+
+- **You can share highlights between your own devices.** Tick "Share my highlights" under Account → Devices on each KOReader device and Kobo you want to include, and on the web reader. Those devices then show each other's highlights and notes, and changing or deleting one changes it on all of them. It's off for every device until you tick it. Update the NextGen Sync plugin on each KOReader device first. A Kobo shows the others' highlights when you open a book or sync, once you've made a highlight on that Kobo. Asked for by @nioc in #3310.
+
+- **The Library can show books in pages instead of loading more as you scroll.** Choose it under View settings, Long lists. Each page holds the number of books set as Books per page in the server settings, and you can step through the pages or type the one you want. The page is in the address, so Back, a reload and a bookmark all return to it. Shelves and smart shelves follow the same choice. Reported by @TangentFoxy in #1625.
+
+- **Smart shelves can be sorted by author, series, publication date and your rating.** The sort menu on a smart shelf only had Newest, Oldest and Title. It now has the Library's other choices too, and each shelf remembers the one you picked. Requested by @imagineit83 in #3275.
+
+### Changed
+
+- **Adding a download client is easier to fill in.** Name and address come first, the address field shows what each client's address looks like, and **This connection is on my home or local network** starts switched on for download clients.
+
+- **Book sources work for you as soon as you switch them on.** The admin who turned them on was still told that Find books wasn't available to their account, and then had to approve their own requests. They now get access right away, without needing approval. Everyone else still starts without access, and you can change both in the list on the same page.
+
+- **Force full Kobo sync now says what it does to the books on your Kobo.** The Kobo shows them as not downloaded afterwards, so you have to download the ones you want again. The question you confirm didn't mention that.
+
+### Fixed
+
+- **Books you marked as read long ago show as read on your Kobo.** Read marks from older versions were never sent, so after a reset, or on a new Kobo, those books came back as unread. They now arrive as read when **Share my place** is on for that Kobo (Account → Devices). Reported by @stripeymonkey in #1606.
+
+- **A finished book you mark as unread stays unread in the classic reader.** Opening it again jumped back to the last page and marked it as read once more, because the browser still had the old place. It now starts at the beginning. Reported by @TangentFoxy in #1626.
+
+- **Duplicate scans find a book when only one copy lists a second author.** With the hybrid scan method, a copy by one author and a copy that also names a co-author were kept apart and never compared. (#3238)
+
+- **Edits are saved again after `metadata.db` is replaced by an identical copy.** Restoring or re-copying the library file with its times kept left the server on the old file. With `NETWORK_SHARE_MODE` on, saving a title failed with "attempt to write a readonly database"; with it off, the edit looked saved but never reached the new file. The server now switches to the new file by itself within seconds, without **Reconnect Calibre Database**. Reported by @delightfuldude. (#3302)
+
+- **A note you add in the web reader to a highlight made on a Kobo now shows as a note on the Kobo.** The Kobo got the text but showed no note symbol for it.
+
+- **Comics, PDFs, text files and audiobooks remember where you were.** In the new interface, comics, text files and audiobooks opened at the start every time, and a PDF's page was only remembered in the browser you used. Your place is now kept in your account, so it's there on your other computers and phones too. If you share the web reader's place with your e-readers, these books count as well. Reported by @jaimedomoticaiot-maker in #3315.
+
+- **Turning on Book sources before adding a source no longer fills the log with warnings.** The background worker tried to open an encryption key that is only created with the first source, and warned every 5 seconds. The warning for other failures now names the exception type and where it was raised, without its message. (#3318)
+
+- **A requested book no longer stays on "Importing" forever.** The finished download was placed in the ingest folder, but the ingest service could miss it, and the book only arrived after a restart.
+
+- **Testing a download client or indexer now says what to fix.** Under **Admin → Book sources**, a missing category, a folder CWNG can't open or a wrong address all ended in "The connection did not answer with a response we can read". Each now has its own message, and an indexer whose download client fails says so.
+
+- **Find books no longer calls an indexer empty before you search.** An indexer has no list to browse, so the page now asks for a title or author.
+
+- **A server stopped during its very first start now sets itself up again.** Until now it stayed broken: every later start ended with "no such table: settings", and you had to delete `app.db` by hand. The incomplete file is kept next to the new one as `app.db.unfinished-` and the time. A database with settings, shelves or added accounts is never touched.
+
+- **Pressing Escape while dragging a smart shelf no longer opens it.** After Escape, letting go of the mouse over the same card counted as a click and opened the shelf.
+
+## [v4.1.94] - 2026-12-23
+
+### Added
+
+- **Admins see when someone's book request is waiting.** The account button gets
+  a dot and its menu says how many requests to approve. Before, a request showed
+  only at the bottom of the Book sources page. It now comes first there.
+
+- **Books without a cover can stay without one.** Importing an EPUB with no
+  cover gave it a picture of its first page, and a converted book got a plain
+  title card, so a smart shelf could not list the books still missing a cover.
+  A new setting, "Leave a new book without a cover if its file has none", stops
+  that. It is off unless you turn it on. Asked for by @TangentFoxy.
+
+- **Put your smart shelves in the order you want.** Drag a card on the Smart shelves page, by mouse or by its handle on a phone, and the sidebar follows. The arrow keys move a shelf from its handle too. The order is saved to your account, so it is the same on every device and nobody else's changes. New shelves go last, and **Sort A–Z** puts everything back. Requested by @iroQuai.
+
+- **You can sign in with a password when your reverse proxy signs you in.** Choose **Sign in with a password** in the account menu, or open `/login?local=1`, and that browser asks for a username and password. An admin with a local account no longer has to go around the proxy. **Continue as** on the sign-in page goes back to the proxy's account, and so does signing out.
+
+- **Turning on the proxy sign-in no longer locks you out of the settings.** If the proxy's account isn't an admin, the browser you saved from keeps its sign-in and tells you so.
+
+- **Smart shelves have their own place in the sidebar.** Customize lets you drag
+  the Smart shelves section anywhere, apart from Shelves, or hide it. Asked for
+  by @alva-seal.
+
+### Changed
+
+- **Every page in the new interface now has the same layout.** The title stays in the same spot and at the same size as you move around, with the icon you clicked in the menu beside it. It also stays put while a page loads, when there is nothing to show and when something goes wrong. Grids and tables share one width, forms and reading pages a narrower one. Reported by @chloeroform.
+
+- **Installing without Docker on Python 3.14 now stops at once and says why.** Before, pip failed partway through compiling a package. Python 3.11 to 3.13 work. On Windows use 3.11 or 3.12, where nothing has to be compiled.
+
+- **The Smart shelves page uses the Order Mode from your profile.** It was always alphabetical, even when your sidebar was not. The smart shelf choices for Discover and for an e-reader's books follow the same order.
+
+- **The Tasks page says when a scanned PDF was not converted, and why.** Under Recent imports such a file now reads "Added as a PDF. It was not converted, because its scanned pages are too large." Before, only the container log said so. Reported by @budget-coder.
+
+- **"Kobo two-way annotation sync" is now called "Kobo highlight restore".** The old name sounded as if it shared highlights between your e-readers. It gives a Kobo its own highlights back, for example after you download a book again. You still see the highlights from all your devices together on the book's highlights page and in the web reader. Reported by @nioc.
+
+### Fixed
+
+- **Find books no longer sits on a spinner on a slow disk.** Opening a catalog
+  page saved every link on it separately, which could take over 40 seconds and
+  held up other changes meanwhile. It now saves the page once.
+
+- **Searching Project Gutenberg in Find books works.** Gutenberg points apps to
+  a search file it no longer has, so every search failed. Its results also name
+  the author now, so editions with the same title can be told apart, and a
+  book's language is written out instead of shown as a code like "eng".
+
+- **The My Library card no longer pushes the User administration title down the page.** The card now comes below the title, so the page starts where the others do.
+
+- **Choosing books for an account no longer scrolls sideways on a phone.** The **Select all** button gets its own line there.
+
+- **Discover follows the Book density setting.** Its covers stayed the same size
+  whichever size you chose for the Library. Reported by @TangentFoxy.
+
+- **The stand-in for a missing cover stays readable when it is small.** In
+  Discover and in dense grids the title ran into the author's name.
+
+- **"Design a cover for books that arrive without one" now designs them.** The
+  picture made from an EPUB's first page counted as a cover, so many books never
+  got the design you had chosen.
+
+- **Searching for metadata follows your provider list.** The search screen
+  listed providers alphabetically, whatever order you had saved. Databáze knih
+  and Wikidata also stayed on offer there while the settings page showed them
+  unticked. Change anything in the list and save, and what you see is what the
+  search offers. Reported by @iroQuai.
+
+- **A Kobo opens at the right chapter when KOReader stops at a chapter's title image.** At a chapter that starts with an image, a line or a hidden anchor, the Kobo got the new percentage but opened at the old page. It now opens at that chapter's first words, and a Kobo's title image reaches KOReader the same way. (#324)
+
+- **Authors found by automatic metadata fetch sort by last name.** A new book whose author was fetched kept "Unknown" as its author sort, and a new author was filed under their first name. Libraries set to ASCII file names also kept the old folder, for example `Unknown/`, after a fetch; it now follows the new title and author. (#3287)
+
+- **New books without an author are matched better.** Automatic metadata fetch searched for the title plus the word "Unknown", which found junk records and could file the book under "unknown author". It now searches for the title alone and ignores such names. (#3287)
+
+- **A PDF downloads exactly as it is in your library.** With **Embed Metadata to Ebook File** on, which is the default, Calibre rewrote every PDF to add its title and author. That was slow and could make the file many times larger: one 3 MB PDF arrived as 81 MB. Downloads and email now send the stored file. EPUB and the other formats still get the current metadata. (#3288)
+
+- **Adding a tag such as `to_read` no longer renames another tag.** `_` and `%` in a new tag, author, series, publisher or custom column value worked as wildcards, so `to_read` could match the existing `to-read` and rename it on every book. They are now ordinary characters.
+
+- **View settings on a phone no longer ignores a tap.** After using a keyboard,
+  the menu could move as you touched an option, and nothing changed.
+
+## [v4.1.93] - 2026-12-23
+
+### Added
+
+- **Smart shelves can filter on file format.** Pick Format in either rule
+  builder to collect, say, every PDF. The picker lists the formats your library
+  actually has, and "is empty" finds books with no files at all. In the new
+  interface, choosing any field with a picker now uses the option you see
+  straight away; before, the rule stayed empty until you
+  changed it. ([#1285](https://github.com/new-usemame/Calibre-Web-NextGen/issues/1285))
+
+### Changed
+
+- **The next books load before you reach them.** Long lists in the new interface now fetch more books one screen ahead, instead of when you've already scrolled to the end. (#628)
+
+- **The Account page starts with you.** Your name, picture and profile settings come first in the new interface, followed by your devices and library settings, and the email message box sits with the other email settings. (#628)
+
+### Fixed
+
+- **Converting a book to KEPUB can no longer delete its EPUB.** With **Embed Metadata to Ebook File** on, which is the default, the conversion works on a temporary copy and removes it afterwards. When Calibre couldn't make that copy, because it was busy, timed out or failed, the EPUB in your library was removed instead. This could happen since v4.1.5. A book it happened to still lists EPUB, but the download fails: restore the file from a backup or upload it again.
+
+- **Arabic, Hebrew and Farsi titles read correctly on classic theme book cards.**
+  Titles, authors and series now follow their own language's direction on the
+  library, search, shelf, author and series pages, so they line up on the right
+  and punctuation stays at the correct end. ([#1671](https://github.com/new-usemame/Calibre-Web-NextGen/issues/1671))
+
+- **Fetching metadata from Goodreads finds books again.** Goodreads changed its
+  site, so searches came back with no results and the books it did find had no
+  description, tags, publisher, date or series. Those are filled in again. A
+  book with an ISBN is looked up by it first. When Goodreads turns the server
+  away, the search now says so instead of "No results". Goodreads is still off
+  until you turn it on. Reported by @briffaantoine. (#303)
+
+- **Books downloaded in KOReader show their description outside the CWNG library too.** When a book's file has no description, the plugin now keeps your library's description beside it, so **Book description** works in KOReader's file browser, inside the book and offline. The book file isn't changed, a description you wrote in KOReader is kept, and books already on the device get theirs the next time you open their description in the CWNG library. (#3232)
+
+- **The first reading progress of a book reaches Hardcover.** Progress was dropped when the book was new to your Hardcover library or on Want to Read, and a book you finished before its first sync stayed on Reading. Both now show the right page and status. (#3237)
+
+- **A contributor's pull request no longer opens with a failed check.** The check
+  on who committed the work is only about our own branches, but it failed every
+  pull request from a fork until a maintainer added a label. (#3278)
+
+- **The Tasks page opens in Chinese again.** With the language set to Simplified or Traditional Chinese, the new interface showed an error there as soon as a book had been uploaded. Dates in What's New are written in your language too. Reported by @atogumo, who also found the cause. (#3286)
+
+- **The same name in more places.** The page behind **About** is now headed About, and in the classic theme the Discover page and the smart shelf sorting setting no longer use the older names "Random Books" and "Magic Shelves". (#1097)
+
+- **Setting up a book source tells you what to fix.** A failed connection test now says whether the other server wants a sign-in, the address is on your own network and not allowed yet, nothing answered, or the address isn't a catalog. A sign-in added while editing a connection is now sent to the other server; before, it was saved and never used. A new server no longer lists missing parts under **Book sources** before you've switched it on.
+
+- **An empty library says how to add your first books.** Accounts that can upload get a button for it, and administrators are pointed to the ingest folder.
+
+## [v4.1.92] - 2026-12-22
+
+### Added
+
+- **The ingest folder can take extra file extensions.** List them under **Extra File Extensions** in the NextGen settings, and those files are imported exactly as they are, never converted. With a Calibre plugin that reads the format, the title and cover come along. Asked for by @fernando-mesquita, who catalogs printed books beside digital ones. (#3246)
+
+- **Library search suggests matching titles and authors as you type.** Tap a suggestion or use the arrow keys and Enter. Press Enter without choosing one to search for exactly what you typed. Escape closes suggestions, then clears the field on a second press. (#3270)
+
+### Changed
+
+- **View settings is on every page that shows books.** Shelves, smart shelves, author and other filtered pages, search results and the global library now have the same gear as the library, with the options for what covers show. **Export CSV** and **Export TXT** moved into it from their own button. (#2475)
+
+### Fixed
+
+- **The global library's toolbar fits on a phone.** Its buttons are no longer cut off, and covers no longer show through it while you scroll. (#2475)
+
+- **Importing a book no longer checks your whole library afterwards.** After every book, the importer and the bulk converter checked the owner of every file in the library, though they run as a user who can't change it. On an 87,000-book library that took 53 seconds per book. (#3258)
+
+- **A Kobo gets its collections after a full sync or a move to another account.** Shelves that hadn't changed lately were skipped, so their collections never appeared on the Kobo. **Force full sync** now sends them again to every Kobo on the account. Found and diagnosed by @Domoel. (#3265)
+
+- **Select all and Done stay readable on phones.** Grid and list buttons sit beside Sort. Search counts now sit above the books so Upload stays beside the title. Open Advanced search from the search bar and return with Back to library. Refresh shows a brief confirmation or error without moving the books. (#3269)
+
+## [v4.1.91] - 2026-12-21
+
+### Fixed
+
+- **Highlights stay on your Kobo when "Proxy unknown requests to Kobo Store" is off.** Books from a Kobo's first sync, and older books added to a synced shelf later, could lose their highlights when you closed or reopened them, though CWNG had saved them. CWNG now gives the Kobo the highlights it holds for that Kobo. (#3035)
+
+## [v4.1.90] - 2026-12-21
+
+### Changed
+
+- **Shared smart shelves show everything on them.** If your account can browse the global library, someone else's shared smart shelf now lists every book your account may see, not only the ones already in My Library. Books you don't have get an **Add** button, on ordinary shared shelves too. Private shelves and what syncs to your e-reader stay as they were. (#2719)
+
+- **A shared "Currently Reading" shelf shows what its owner is reading.** The New UI showed your own reading there. Classic already worked this way. (#2719)
+
+### Fixed
+
+- **Custom column pages show the category path properly.** The heading above the books reads Fiction › Horror instead of `Fiction.Horror`. (#1809)
+
+- **Kobo sync no longer stops when the Kobo Store refuses a request.** With "Proxy unknown requests to Kobo Store" on, some accounts got an error from the store before the library sync began, and no books arrived. CWNG now carries on with your library. (#3091)
+
+- **Your reverse proxy's headers no longer go to Kobo.** They can hold your IP address, server name and login name. (#3091)
+
+- **KOReader shows your library’s book descriptions before and after download.** Long-press a book in the CWNG library and choose Book description or Book information. Offline, KOReader uses the description in the file when available. (#3232)
+
+- **KOReader, Kobo and the web reader can now share your exact page after a title or cover change.** This also works when an OPDS or web download adds book details to the EPUB. Copies you downloaded that way before this update need downloading again. (#324)
+
+- **KOReader can now share the exact page with Kobo and the web reader when you match books by filename.** With the updated plugin, you can pick up where you left off if your EPUB matches the library copy. (#324)
+
+- **OAuth sign-in can work over plain HTTP.** Secure session cookies were forced on whenever OAuth was the login type, so a browser reaching the app over HTTP (for example inside a VPN) dropped the session cookie and the login never stuck. Setting `SESSION_COOKIE_SECURE=false` now turns that off. Without it, OAuth keeps secure cookies as before, and "Use via HTTPS" still forces them for every login type.
+
+## [v4.1.89] - 2026-12-21
+
+### Added
+
+- **Download a whole shelf, series or author to KOReader in one tap.** In the
+  CWNG library on your reader, open a list (Recent, a shelf, an author, a series
+  or a search), tap the menu at the top left and choose **Download N books from
+  this list**. Every book in it that isn't on the reader yet downloads, one
+  after another, and if one fails the rest still come. To pick books yourself,
+  use **Browse files**, select them with **+** > **Select files**, then tap
+  **+** again and choose **Download N books** (KOReader 2025.10 or later).
+  Requested by @magdalar. (#2530)
+
+### Changed
+
+- **Release images are now signed with Cosign 3.1.5.** The signature check for a
+  release image works the same way as before. (#3053)
+
+### Fixed
+
+- **Changing only the capitals of a title no longer deletes the book on some network shares.** On a library stored on a share that gives each spelling of a file name its own file number (for example a Windows or NAS share mounted over SMB/CIFS), renaming "WHITE AS SNOW" to "White as Snow" took the book file for a duplicate of itself and removed it. The folder and file are now renamed in place, and a rename never deletes an identical file before moving the book over it. (#3249)
+
+## [v4.1.88] - 2026-12-20
+
+### Fixed
+
+- **A PocketBook now sends your place when you press the power button.** Its
+  KOReader puts the device to sleep without telling plugins, so the CWNG plugin
+  only sent your place when you closed the book or pushed it by hand. With
+  "Turn on Wi-Fi to send my place" on, the plugin now sends it as the device
+  goes to sleep, turning Wi-Fi on if needed. If that fails, the plugin turns Wi-Fi
+  on to send it when the device wakes and doesn't reconnect by itself. Closing a
+  book while Wi-Fi is still connecting from a few pages earlier now waits for
+  that connection instead of skipping the send. Update the KOReader plugin to
+  get this. Reported by @uschi1. (#2972)
+
+### Security
+
+- **The bundled Calibre is now 9.21.0, up from 9.20.0.** Calibre fixed two bugs
+  that a specially made book file could use to read files on the server: an
+  EPUB whose cover points outside the book could pull in any JPEG the server can
+  read, and a DOCX with linked pictures could copy local files into the
+  converted book. A third fix is in the optional Calibre Content Server. If you
+  import or convert books from places you don't fully trust, update soon.
+
+## [v4.1.87] - 2026-12-20
+
+### Added
+
+- **List view on every book page.** The grid and list buttons that only a series had are now on the library, authors, tags, publishers, languages, ratings, formats, Hot and Discover too. A row shows the cover, title, authors, and the series with the book's number when it has one. Your choice is remembered for each kind of page, and "Show books as" in the library's View settings sets what the other pages start with. (#1721)
+
+- **Read and Reading labels in list view.** Rows now show the same labels as covers, along with your shelves, chosen custom fields and the ⋯ menu, and Select works in the list instead of switching back to covers. (#1716)
+
+- **Admins can find books whose files moved without the library noticing.** If the server stopped or lost its drive while a book was being renamed, the book stayed in the library but wouldn't open. Admin has a new section, "Find moved book files", that looks for such books and shows where their files are now. Repairing corrects the library and never touches a file. It also lists books whose files are really gone. (#2073)
+
+- **Import the highlights you made in Calibre.** If you read in Calibre's own e-book viewer, your library already holds those highlights and notes. An admin can now copy them into their account from a book's highlights page, under Import. They then show up in the web reader and on synced devices. You can run it again at any time: it adds only what is new, and a highlight you deleted here stays deleted. Bookmarks are not imported. (#2808)
+
+- **Let an invitation service such as Wizarr create and manage reader accounts.** Admins make a service token under Admin → Service tokens in the new UI. A token can list, create, update, delete and reset passwords of reader accounts and nothing else: the Guest account and anyone who can administer the server or upload, edit or delete books are out of its reach, it can't grant those rights, and it can be revoked at any time. Every request made with a token is logged. Admins can now also set another user's password from the new UI's API, as the classic admin page already allowed. See `docs/service-tokens.md`. Requested by @mstewart14. (#548)
+
+- **Download a book from its cover.** On a computer, pointing at a book or
+  reaching it with the keyboard now shows a Download button under Read now. A
+  book with one file downloads straight away; with several, you pick the
+  format. Each book's ⋯ menu lists Download for every format right after Read
+  now, on phones too. It shows only for accounts allowed to download, and the
+  "Show Read now and edit buttons" setting hides it with the others. Related
+  to #757 and #1412.
+
+### Changed
+
+- **One list for metadata providers.** The settings page had one list for their order and another for which ones are on. Each provider now has its checkbox in the ordered list, turns grey when you untick it, and keeps its place. The list also works by touch and with the arrow keys. (#1695)
+
+### Fixed
+
+- **Saving the CWA settings page no longer switches on Goodreads and Bol.com.** They are off until you choose them, but the page showed them as on and saved that with any other change. (#1695)
+
+- **Saving the CWA settings page before the provider list has loaded keeps your provider order.** It could be stored as empty. (#1695)
+
+- **The web UI recovers on its own after a "database is locked" error.** When a write to app.db failed while another process held the database, every later page load could fail with an internal server error until the container was restarted. The request that hit the failed write now cleans it up when it finishes, so the pages after it load normally. Reported by @Glennza1962 in #2562; fix by @theluckystrike (#2584).
+
+- **An account created by reverse-proxy login can now set its first password from Account in the new interface.** These accounts start with no password, and the form refused every attempt with "Current password is incorrect", so they could never set one for OPDS or KOReader sign-in. The form now asks only for the new password until the account has one, as the classic profile page already allowed. Reported by @splitsec2 in #2572.
+
+- **Book sources settings no longer disappear after a restart.** With book sources turned on, the background import job could start loading the web pages' code at the same moment the server was setting them up. When the two overlapped, the book sources admin page and search answered "Not Found" until the next restart, and the log repeated "The setup method 'route' can no longer be called" every five seconds. The background job no longer loads any web page code. #2648.
+
+- **With the Kobo store proxy off, highlights made on a Kobo no longer vanish from it (#3035).** For a book first downloaded through CWNG, the Kobo asked Kobo's own servers for the book's highlights, was refused, and then removed them from the device although CWNG had saved them. CWNG now answers those requests itself when it can tell its saved highlights are that Kobo's own, and waits while a book is still downloading instead of sending highlights early. Books already on the Kobo behave as before. With the store proxy on, only that wait is new. Reported by @sgreadly.
+
 ## [v4.1.86] - 2026-12-19
 
 ### Changed

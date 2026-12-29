@@ -91,6 +91,8 @@ class _Settings(_Base):
     config_author_sort_as_written = Column(Boolean, default=False)
     # #3062: sort new books by the library's rules, not the file's sort names.
     config_ignore_file_sort = Column(Boolean, default=False)
+    # For accounts that never chose for themselves (#3219).
+    config_hide_own_ratings = Column(Boolean, default=False)
     config_theme = Column(Integer, default=1)
 
     config_log_level = Column(SmallInteger, default=logger.DEFAULT_LOG_LEVEL)
@@ -204,6 +206,9 @@ class _Settings(_Base):
     # because it writes a cover file into a book folder without being asked.
     config_cover_generator_default_preset = Column(String, default="classic")
     config_cover_generator_auto_enabled = Column(Boolean, default=False)
+    # Import a book that has no cover without one, instead of with the picture
+    # Calibre makes up for it (#1664).
+    config_import_no_made_up_covers = Column(Boolean, default=False)
 
     # Kobo cover aspect-ratio padding. Pads server-side so the device shows
     # full-screen artwork instead of letterboxing tall publisher covers.
@@ -290,6 +295,9 @@ class _Settings(_Base):
     config_reverse_proxy_login_header_name = Column(String)
     config_allow_reverse_proxy_header_login = Column(Boolean, default=False)
     config_reverse_proxy_auto_create_users = Column(Boolean, default=False)
+    config_reverse_proxy_header_for_devices = Column(Boolean, default=False)
+    config_reverse_proxy_access_team_domain = Column(String)
+    config_reverse_proxy_access_aud = Column(String)
     config_ldap_auto_create_users = Column(Boolean, default=True)
     config_oauth_redirect_host = Column(String, default='')
     config_disable_standard_login = Column(Boolean, default=False)
@@ -540,8 +548,11 @@ class ConfigSQL(object):
         return bool(oauth_check)
 
     def get_mail_server_configured(self):
-        return bool((self.mail_server != constants.DEFAULT_MAIL_SERVER and self.mail_server_type == 0)
-                    or (self.mail_gmail_token != {} and self.mail_server_type == 1))
+        # A cleared server field is stored as "", which is no more set up than
+        # the example address a new install starts with (#3345).
+        server = (self.mail_server or "").strip()
+        return bool((server not in ("", constants.DEFAULT_MAIL_SERVER) and self.mail_server_type == 0)
+                    or (self.mail_gmail_token and self.mail_server_type == 1))
 
     def get_scheduled_task_settings(self):
         return {k: v for k, v in self.__dict__.items() if k.startswith('schedule_')}

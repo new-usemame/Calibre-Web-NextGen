@@ -113,8 +113,13 @@ if [[ -d "$tmp/repo/cwasync.koplugin" ]]; then
     rm -rf "$tmp/repo/cwasync.koplugin"
     git -C "$tmp/repo" add -A -- cwasync.koplugin
 fi
+# What the repository shipped last, for the release notes.
+previous_version=$(sed -n 's/.*version = "\([0-9][0-9.]*\)".*/\1/p' \
+    "$tmp/repo/cwngsync.koplugin/_meta.lua" 2>/dev/null | head -1 || true)
 mkdir -p "$tmp/repo/cwngsync.koplugin"
-rsync -a --delete --exclude='.DS_Store' "$SOURCE/" "$tmp/repo/cwngsync.koplugin/"
+# By content: both trees are written within the same second on a runner, and 4.1.106 and 4.1.109
+# are equally long, so by size and time rsync left the version files out of v4.1.109.
+rsync -a --checksum --delete --exclude='.DS_Store' "$SOURCE/" "$tmp/repo/cwngsync.koplugin/"
 
 # Is a publish owed? The dedicated repository's main branch IS the last thing we
 # shipped, so staging the synced tree answers it exactly. `git add <dir>` stages
@@ -186,7 +191,10 @@ fi
     grep -qx 'cwngsync.koplugin/_meta.lua' <<<"$zip_listing"
 )
 
+python3 "$ROOT/scripts/plugin_release_notes.py" --tag "$TAG" ${previous_version:+--since "$previous_version"} >"$tmp/notes.md"
+
 if ((PUBLISH == 0)); then
+    cat "$tmp/notes.md"
     printf 'DRY RUN: validated %s for %s\n' "$TAG" "$TARGET_REPO"
     git -C "$tmp/repo" status --short
     unzip -l "$tmp/repo/cwngsync.koplugin.zip"
@@ -202,7 +210,7 @@ git -C "$tmp/repo" push origin HEAD:main "$TAG"
 gh release create "$TAG" "$tmp/repo/cwngsync.koplugin.zip" \
     --repo "$TARGET_REPO" \
     --title "NextGen Progress Sync $TAG" \
-    --notes "Built from the published Calibre-Web NextGen $TAG source tag."
+    --notes-file "$tmp/notes.md"
 
 # The application release gets the same validated zip — but only from here, inside
 # the publish path, which is reached only when the plugin actually changed. That

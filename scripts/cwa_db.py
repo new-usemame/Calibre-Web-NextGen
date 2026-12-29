@@ -9,7 +9,7 @@ import sys
 import os
 from sqlite3 import Error as sqlError
 import re
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from tabulate import tabulate
 
@@ -123,10 +123,12 @@ JSON_SETTINGS = [
     'duplicate_format_priority',
 ]
 
-# This is a scalar lookup key such as ``#owner``. It must not pass through
-# the legacy generic comma-separated settings decoder: a custom-column label
-# may contain punctuation and still names one column.
-COMMA_SCALAR_SETTINGS = {"auto_ingest_folder_label_target"}
+# File formats, stored separated by commas. These are always read as a list, also
+# when they hold one format or none: in the text "kepub", "epub" would be found
+# too. Every other text stays as it is, since a comma can belong to it, as in the
+# schedule "0 3 * * 1,3".
+FORMAT_LIST_SETTINGS = {"auto_convert_ignored_formats", "auto_ingest_ignored_formats", "auto_convert_retained_formats",
+                        "auto_ingest_filename_formats"}
 
 
 class CWA_DB:
@@ -752,11 +754,8 @@ class CWA_DB:
         for header in headers:
             if isinstance(cwa_settings[header], int) and header not in INTEGER_SETTINGS and header not in FLOAT_SETTINGS:
                 cwa_settings[header] = bool(cwa_settings[header])
-            elif (isinstance(cwa_settings[header], str)
-                  and ',' in cwa_settings[header]
-                  and header not in JSON_SETTINGS
-                  and header not in COMMA_SCALAR_SETTINGS):
-                cwa_settings[header] = cwa_settings[header].split(',')
+            elif header in FORMAT_LIST_SETTINGS:
+                cwa_settings[header] = [fmt for fmt in (cwa_settings[header] or '').split(',') if fmt]
 
         return cwa_settings
 
@@ -764,7 +763,7 @@ class CWA_DB:
     def update_cwa_settings(self, result) -> None:
         """Sets settings using POST request from set_cwa_settings()"""
         for setting in result.keys():
-            if setting == "auto_convert_ignored_formats" or setting == "auto_ingest_ignored_formats" or setting == "auto_convert_retained_formats":
+            if setting in FORMAT_LIST_SETTINGS:
                 result[setting] = ','.join(result[setting])
 
             # Skip updates for unset values to avoid NOT NULL constraint failures
@@ -1136,6 +1135,25 @@ class CWA_DB:
             print(f"[cwa-db] ERROR fetching pending scheduled jobs for {job_type}: {e}")
             return []
 
+    @staticmethod
+    def _period(days=None, start_date=None, end_date=None, column="timestamp") -> str:
+        """SQL for a period: from one date through another, the last ``days``, or all time."""
+        if start_date and end_date:
+            first, last = (date.fromisoformat(str(value)).isoformat() for value in (start_date, end_date))
+            return f"{column} BETWEEN date('{first}') AND date('{last}', '+1 day')"
+        if days:
+            return f"{column} >= date('now', '-{int(days)} days')"
+        return "1=1"
+
+    def searched_recently(self, user_id, term, minutes) -> bool:
+        """Whether this account searched for the same words within the last ``minutes``."""
+        return self.cur.execute("""
+            SELECT 1 FROM cwa_user_activity
+            WHERE user_id = ? AND event_type = 'SEARCH'
+              AND CASE WHEN json_valid(extra_data) THEN json_extract(extra_data, '$.format') = ? END
+              AND timestamp >= datetime('now', ?) LIMIT 1
+        """, (user_id, term, f"-{int(minutes)} minutes")).fetchone() is not None
+
     def log_activity(self, user_id, user_name, event_type, item_id=None, item_title=None, extra_data=None):
         """Logs a user activity event to the database with device detection."""
         try:
@@ -1203,11 +1221,7 @@ class CWA_DB:
         """
         try:
             # Build date filter
-            if start_date and end_date:
-                date_filter = f"timestamp BETWEEN date('{start_date}') AND date('{end_date}', '+1 day')"
-            else:
-                days = days or 30
-                date_filter = f"timestamp >= date('now', '-{days} days')"
+            date_filter = self._period(days, start_date, end_date)
             
             # Add user filter if provided
             user_filter = self._build_user_filter(user_id)
@@ -1241,11 +1255,7 @@ class CWA_DB:
         """
         try:
             # Build date filter
-            if start_date and end_date:
-                date_filter = f"timestamp BETWEEN date('{start_date}') AND date('{end_date}', '+1 day')"
-            else:
-                days = days or 30
-                date_filter = f"timestamp >= date('now', '-{days} days')"
+            date_filter = self._period(days, start_date, end_date)
             
             # Add user filter if provided
             user_filter = self._build_user_filter(user_id)
@@ -1278,11 +1288,7 @@ class CWA_DB:
         """
         try:
             # Build date filter
-            if start_date and end_date:
-                date_filter = f"timestamp BETWEEN date('{start_date}') AND date('{end_date}', '+1 day')"
-            else:
-                days = days or 30
-                date_filter = f"timestamp >= date('now', '-{days} days')"
+            date_filter = self._period(days, start_date, end_date)
             
             self.cur.execute(f"""
                 SELECT 
@@ -1315,11 +1321,7 @@ class CWA_DB:
             metadata_cur = metadata_con.cursor()
             
             # Build date filter
-            if start_date and end_date:
-                date_filter = f"timestamp BETWEEN date('{start_date}') AND date('{end_date}', '+1 day')"
-            else:
-                days = days or 365  # Default to 1 year for growth chart
-                date_filter = f"timestamp >= date('now', '-{days} days')"
+            date_filter = self._period(days, start_date, end_date)
             
             metadata_cur.execute(f"""
                 SELECT 
@@ -1351,12 +1353,7 @@ class CWA_DB:
             metadata_cur = metadata_con.cursor()
             
             # Build date filter for current period
-            if start_date and end_date:
-                date_filter = f"timestamp BETWEEN date('{start_date}') AND date('{end_date}', '+1 day')"
-            elif days:
-                date_filter = f"timestamp >= date('now', '-{days} days')"
-            else:
-                date_filter = "1=1"  # All time - no filter
+            date_filter = self._period(days, start_date, end_date)
             
             # Get current period count
             metadata_cur.execute(f"""
@@ -1433,12 +1430,7 @@ class CWA_DB:
             metadata_cur = metadata_con.cursor()
             
             # Build date filter
-            if start_date and end_date:
-                date_filter = f"WHERE books.timestamp BETWEEN date('{start_date}') AND date('{end_date}', '+1 day')"
-            elif days:
-                date_filter = f"WHERE books.timestamp >= date('now', '-{days} days')"
-            else:
-                date_filter = ""  # No filter, show all time
+            date_filter = "WHERE " + self._period(days, start_date, end_date, "books.timestamp")
             
             metadata_cur.execute(f"""
                 SELECT 
@@ -1467,12 +1459,7 @@ class CWA_DB:
         """
         try:
             # Build date filter
-            if start_date and end_date:
-                date_filter = f"timestamp BETWEEN date('{start_date}') AND date('{end_date}', '+1 day')"
-            elif days:
-                date_filter = f"timestamp >= date('now', '-{days} days')"
-            else:
-                date_filter = "1=1"  # All time - no filter
+            date_filter = self._period(days, start_date, end_date)
             
             # Get current period stats - all logged conversions are successful
             self.cur.execute(f"""
@@ -1652,11 +1639,7 @@ class CWA_DB:
         """
         try:
             # Build date filter
-            if start_date and end_date:
-                date_filter = f"timestamp BETWEEN date('{start_date}') AND date('{end_date}', '+1 day')"
-            else:
-                days = days or 30
-                date_filter = f"timestamp >= date('now', '-{days} days')"
+            date_filter = self._period(days, start_date, end_date)
             
             # Add user filter if provided
             user_filter = self._build_user_filter(user_id)
@@ -1746,13 +1729,9 @@ class CWA_DB:
         """
         try:
             # Build date filter
-            if start_date and end_date:
-                date_filter = f"timestamp BETWEEN date('{start_date}') AND date('{end_date}', '+1 day')"
-                date_filter_prev = None
-            else:
-                days = days or 30
-                date_filter = f"timestamp >= date('now', '-{days} days')"
-                date_filter_prev = f"timestamp >= date('now', '-{days * 2} days') AND timestamp < date('now', '-{days} days')"
+            date_filter = self._period(days, start_date, end_date)
+            date_filter_prev = None if not days or (start_date and end_date) else (
+                f"timestamp >= date('now', '-{days * 2} days') AND timestamp < date('now', '-{days} days')")
             
             # Add user filter if provided
             user_filter = self._build_user_filter(user_id)
@@ -1840,11 +1819,7 @@ class CWA_DB:
             import json
             
             # Build date filter
-            if start_date and end_date:
-                date_filter = f"timestamp BETWEEN date('{start_date}') AND date('{end_date}', '+1 day')"
-            else:
-                days = days or 30
-                date_filter = f"timestamp >= date('now', '-{days} days')"
+            date_filter = self._period(days, start_date, end_date)
             
             # Add user filter if provided
             user_filter = self._build_user_filter(user_id)
@@ -1892,11 +1867,7 @@ class CWA_DB:
         """
         try:
             # Build date filter
-            if start_date and end_date:
-                date_filter = f"timestamp BETWEEN date('{start_date}') AND date('{end_date}', '+1 day')"
-            else:
-                days = days or 30
-                date_filter = f"timestamp >= date('now', '-{days} days')"
+            date_filter = self._period(days, start_date, end_date)
             
             # Add user filter if provided
             user_filter = self._build_user_filter(user_id)
@@ -1942,11 +1913,7 @@ class CWA_DB:
             import json
             
             # Build date filter
-            if start_date and end_date:
-                date_filter = f"timestamp BETWEEN date('{start_date}') AND date('{end_date}', '+1 day')"
-            else:
-                days = days or 30
-                date_filter = f"timestamp >= date('now', '-{days} days')"
+            date_filter = self._period(days, start_date, end_date)
             
             # Add user filter if provided
             user_filter = self._build_user_filter(user_id)
@@ -2014,11 +1981,7 @@ class CWA_DB:
         """
         try:
             # Build date filter
-            if start_date and end_date:
-                date_filter = f"timestamp BETWEEN date('{start_date}') AND date('{end_date}', '+1 day')"
-            else:
-                days = days or 30
-                date_filter = f"timestamp >= date('now', '-{days} days')"
+            date_filter = self._period(days, start_date, end_date)
             
             # Add user filter if provided
             user_filter = self._build_user_filter(user_id)
@@ -2271,11 +2234,7 @@ class CWA_DB:
         """
         try:
             # Build date filter
-            if start_date and end_date:
-                date_filter = f"timestamp BETWEEN date('{start_date}') AND date('{end_date}', '+1 day')"
-            else:
-                days = days or 30
-                date_filter = f"timestamp >= date('now', '-{days} days')"
+            date_filter = self._period(days, start_date, end_date)
             
             # Add user filter if provided
             user_filter = self._build_user_filter(user_id)
@@ -2304,11 +2263,7 @@ class CWA_DB:
         """
         try:
             # Build date filter
-            if start_date and end_date:
-                date_filter = f"timestamp BETWEEN date('{start_date}') AND date('{end_date}', '+1 day')"
-            else:
-                days = days or 30
-                date_filter = f"timestamp >= date('now', '-{days} days')"
+            date_filter = self._period(days, start_date, end_date)
             
             # Add user filter if provided
             user_filter = self._build_user_filter(user_id)
@@ -2336,11 +2291,7 @@ class CWA_DB:
         """
         try:
             # Build date filter
-            if start_date and end_date:
-                date_filter = f"timestamp BETWEEN date('{start_date}') AND date('{end_date}', '+1 day')"
-            else:
-                days = days or 30
-                date_filter = f"timestamp >= date('now', '-{days} days')"
+            date_filter = self._period(days, start_date, end_date)
             
             # Add user filter if provided
             user_filter = self._build_user_filter(user_id)
@@ -2376,11 +2327,7 @@ class CWA_DB:
         """
         try:
             # Use date range if provided, otherwise fall back to days
-            if start_date and end_date:
-                date_filter = f"timestamp BETWEEN date('{start_date}') AND date('{end_date}', '+1 day')"
-            else:
-                days = days or 30  # Default to 30 days
-                date_filter = f"timestamp >= date('now', '-{days} days')"
+            date_filter = self._period(days, start_date, end_date)
             
             # Add user filter if provided
             user_filter = self._build_user_filter(user_id)

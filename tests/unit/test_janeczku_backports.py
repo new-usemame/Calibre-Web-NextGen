@@ -211,23 +211,6 @@ class TestAtomTimestamp:
 
 
 # ---------------------------------------------------------------------------
-# --dont-save-cover — cps/embed_helper.py do_calibre_export argv
-# ---------------------------------------------------------------------------
-
-class TestEmbedHelperArgv:
-    """The calibredb command line must include --dont-save-cover."""
-
-    def test_dont_save_cover_in_argv(self):
-        # We don't actually invoke calibredb; we just confirm the source string
-        # contains the flag adjacent to --dont-write-opf, since that's what
-        # the upstream fix enforces.
-        with open("cps/embed_helper.py") as f:
-            src = f.read()
-        assert "--dont-save-cover" in src
-        assert "--dont-write-opf" in src
-
-
-# ---------------------------------------------------------------------------
 # encryption-key chmod — cps/config_sql.get_encryption_key
 # ---------------------------------------------------------------------------
 

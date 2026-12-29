@@ -12,12 +12,13 @@ from sqlalchemy.sql.expression import func
 from .cw_login import login_required
 
 from flask import request, g, make_response
+from flask import session as flask_session
 from flask_httpauth import HTTPBasicAuth
 from werkzeug.datastructures import Authorization
 from werkzeug.security import check_password_hash
 
-from . import lm, ub, config, logger, limiter, constants, services, rate_limits
-from .services import app_passwords
+from . import lm, ub, config, logger, limiter, constants, services, rate_limits, cloudflare_access
+from .services import app_passwords, sign_ins
 from .ui_themes import config_theme_code
 from .ui_font_preferences import seed_new_user_ui_font_defaults
 
@@ -349,8 +350,8 @@ def requires_basic_auth_if_no_ano(f):
         authorisation = auth.get_auth()
         status = None
         user = None
-        if config.config_allow_reverse_proxy_header_login and not authorisation:
-            user = load_user_from_reverse_proxy_header(request)
+        if not authorisation:
+            user = load_device_user_from_reverse_proxy_header(request)
         # Issue #121: when anonymous browsing is enabled, the previous code
         # only substituted Guest when no auth header was present at all —
         # so a client sending credentials with an empty or wrong username
@@ -427,21 +428,83 @@ def user_login_required(func):
     return decorated_view
 
 
+# Set in a browser's signed session when it chose the password sign-in over the
+# proxy's (#3289). It only ever switches the header login off: whoever holds it
+# is signed out until they sign in some other way. The value is the proxy's
+# account that made the choice, so it ends when the proxy names someone else.
+LOCAL_SIGN_IN_KEY = "_cwng_local_sign_in"
+
+
+def reverse_proxy_username(req):
+    """The account name the reverse proxy sent with this request, or None."""
+    if not config.config_reverse_proxy_login_header_name:
+        return None
+    return (req.headers.get(config.config_reverse_proxy_login_header_name) or "").strip() or None
+
+
+def _header_login_enabled():
+    # Bootstrap and test configs may lack the setting; missing means off.
+    return bool(getattr(config, "config_allow_reverse_proxy_header_login", False))
+
+
+def local_sign_in_chosen():
+    """Whether this browser chose the password sign-in. Ignored while there is no
+    password form to offer, so nobody is left without a way in."""
+    return bool(flask_session.get(LOCAL_SIGN_IN_KEY)) and not config.standard_login_disabled()
+
+
+def end_local_sign_in_of_another_proxy_account(req):
+    """On a shared browser, the next person the proxy names must not find the last
+    one's password sign-in: end that session together with the choice."""
+    chosen_by, name = flask_session.get(LOCAL_SIGN_IN_KEY), reverse_proxy_username(req)
+    if chosen_by and name and name.lower() != chosen_by:
+        from .logout import cleanup_local_logout
+        cleanup_local_logout()
+
+
+def can_choose_local_sign_in():
+    """Whether the proxy signed this request in and the password form is on offer."""
+    return bool(_header_login_enabled()
+                and g.get("flask_httpauth_user") is not None
+                and g.get("api_basic_auth_user") is None
+                and not config.standard_login_disabled())
+
+
+def proxy_account_to_return_to():
+    """The proxy's account name, for a browser that chose the password sign-in."""
+    if _header_login_enabled() and local_sign_in_chosen():
+        return reverse_proxy_username(request)
+    return None
+
+
+def keep_admin_signed_in_locally():
+    """Called after header login was switched on or changed. The proxy's account
+    takes over from the next request; when it isn't an admin, the admin who saved
+    would lose these pages. Keep this browser on its own sign-in instead and
+    return the proxy's account name."""
+    if (not _header_login_enabled() or config.standard_login_disabled()
+            or g.get("flask_httpauth_user") is not None or flask_session.get(LOCAL_SIGN_IN_KEY)):
+        return None
+    name = reverse_proxy_username(request)
+    if not name:
+        return None
+    user = ub.session.query(ub.User).filter(func.lower(ub.User.name) == name.lower()).first()
+    if user.role_admin() if user else not config.config_reverse_proxy_auto_create_users:
+        return None  # an admin, or a name nobody will be signed in as
+    flask_session[LOCAL_SIGN_IN_KEY] = name.lower()
+    return name
+
+
 def load_user_from_reverse_proxy_header(req):
     """Load user from reverse proxy header, optionally creating new users"""
-    rp_header_name = config.config_reverse_proxy_login_header_name
-    if not rp_header_name:
+    end_local_sign_in_of_another_proxy_account(req)
+    rp_header_username = reverse_proxy_username(req)
+    if not rp_header_username or local_sign_in_chosen():
         return None
-        
-    rp_header_username = req.headers.get(rp_header_name)
-    if not rp_header_username:
+
+    if not cloudflare_access.header_login_permitted(req, rp_header_username, config):
         return None
-        
-    # Clean username (strip whitespace, etc.)
-    rp_header_username = rp_header_username.strip()
-    if not rp_header_username:
-        return None
-    
+
     # Look for existing user first
     user = _fresh_user(ub.session.query(ub.User).filter(func.lower(ub.User.name) == rp_header_username.lower()).first())
     if user:
@@ -469,6 +532,25 @@ def load_user_from_reverse_proxy_header(req):
     return None
 
 
+def load_device_user_from_reverse_proxy_header(req):
+    """The header login on the addresses e-readers use (OPDS and KOReader sync).
+
+    A proxy often lets these through unchecked, because a device can't use its
+    sign-in page. The header then comes from whoever is calling, so it counts
+    only when it is signed or the administrator says the proxy checks here too.
+    """
+    if not config.config_allow_reverse_proxy_header_login:
+        return None
+    if (cloudflare_access.verifies_header(config)
+            or getattr(config, "config_reverse_proxy_header_for_devices", False)):
+        return load_user_from_reverse_proxy_header(req)
+    if reverse_proxy_username(req) and not req.authorization:
+        log.warning("Not signing in by the proxy's header at %s: it asks for a password. If your proxy "
+                    "checks who calls this address, switch on 'Accept the header for OPDS and KOReader too' "
+                    "in Basic Configuration.", req.path.split("/")[1])
+    return None
+
+
 @lm.user_loader
 def load_user(user_id, random, session_key):
     try:
@@ -479,6 +561,7 @@ def load_user(user_id, random, session_key):
         if not user:
             return None
             
+        entry = None
         if session_key:
             entry = ub.session.query(ub.User_Sessions).filter(ub.User_Sessions.random == random,
                                                               ub.User_Sessions.session_key == session_key).first()
@@ -488,6 +571,8 @@ def load_user(user_id, random, session_key):
             entry = ub.session.query(ub.User_Sessions).filter(ub.User_Sessions.random == random).first()
             if not entry or entry.user_id != user.id:
                 return None
+        if entry is not None:
+            sign_ins.note_use(entry)
         return user
     except (ValueError, TypeError) as e:
         log.error("Invalid user_id in load_user: %s", e)

@@ -50,6 +50,7 @@ CWA_CONFIG_ROOT="${CWA_CONFIG_ROOT:-/config}"
 CWA_DIRS_JSON="${CWA_DIRS_JSON:-${CWA_APP_ROOT}/dirs.json}"
 CWA_OWNER_USER="${CWA_OWNER_USER:-abc}"
 CWA_CHOWN="${CWA_CHOWN:-chown}"
+CWA_FIND="${CWA_FIND:-find}"
 CWA_PYTHON="${CWA_PYTHON:-python3}"
 CWA_SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 CWA_APP_PATHS="${CWA_APP_PATHS:-${CWA_SCRIPT_DIR}/app_paths.py}"
@@ -163,6 +164,26 @@ dedupe_paths() {
   printf '%s\n' ${out[@]+"${out[@]}"}
 }
 
+# Hand over what belongs to someone else, and only that. `chown -R` writes to every
+# file at every start, also when nothing is wrong: 47 s to 3m49 on a library of
+# 170,000 entries, where looking takes 5 s (#3448). -h and -P treat links as
+# `chown -R` does: the link itself is changed, never what it points at.
+take_ownership() {
+  if "${CWA_FIND}" -P "$1" \( ! -uid "${OWNER_UID}" -o ! -gid "${OWNER_GID}" \) \
+      -exec "${CWA_CHOWN}" -h "${OWNER_UID}:${OWNER_GID}" {} +; then
+    log "Successfully set permissions for '$1'!"
+  else
+    log "Service could not successfully set permissions for '$1' (see errors above)."
+  fi
+}
+
+# True for a Calibre library whose folder and database already belong to the
+# runtime user. The app can start on it; a stray file inside can be fixed meanwhile.
+library_is_ready() {
+  [ -f "$1/metadata.db" ] || return 1
+  [ -z "$(find "$1" "$1/metadata.db" -maxdepth 0 \( ! -uid "${OWNER_UID}" -o ! -gid "${OWNER_GID}" \) 2>&1)" ]
+}
+
 main() {
   local -a candidates=("${CWA_CONFIG_ROOT}")
   local dir resolved_dirs resolved_count
@@ -215,6 +236,11 @@ main() {
     [ -n "$dir" ] && requiredDirs+=("$dir")
   done < <(dedupe_paths "${candidates[@]}")
 
+  if ! OWNER_UID="$(id -u "${CWA_OWNER_USER}")" || ! OWNER_GID="$(id -g "${CWA_OWNER_USER}")"; then
+    log "ERROR: there is no user '${CWA_OWNER_USER}'; refusing ownership pass"
+    return 1
+  fi
+
   local dirs
   dirs="$(printf ', %s' ${requiredDirs[@]+"${requiredDirs[@]}"})"
   dirs="${dirs:2}"
@@ -226,10 +252,11 @@ main() {
       continue
     fi
 
-    if "${CWA_CHOWN}" -R "${CWA_OWNER_USER}:${CWA_OWNER_USER}" "$dir"; then
-      log "Successfully set permissions for '${dir}'!"
+    if library_is_ready "$dir"; then
+      log "${dir} already belongs to ${CWA_OWNER_USER}; checking the files in it while the app starts"
+      take_ownership "$dir" &
     else
-      log "Service could not successfully set permissions for '${dir}' (see errors above)."
+      take_ownership "$dir"
     fi
   done
 }

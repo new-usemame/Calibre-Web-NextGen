@@ -50,10 +50,10 @@ printf '\0' >> "$CWA_TEST_CHOWN_LOG"
 exit 0
 """
 
-FAILING_CHOWN_STUB = r"""#!/bin/sh
+FIND_STUB = r"""#!/bin/sh
 printf '%s\0' "$@" >> "$CWA_TEST_CHOWN_LOG"
 printf '\0' >> "$CWA_TEST_CHOWN_LOG"
-exit 1
+exit "${CWA_TEST_FIND_EXIT:-0}"
 """
 
 
@@ -74,6 +74,10 @@ class Harness:
         self.chown = tmp_path / "chown-stub"
         self.chown.write_text(chown_stub)
         self.chown.chmod(0o755)
+
+        self.find = tmp_path / "find-stub"
+        self.find.write_text(FIND_STUB)
+        self.find.chmod(0o755)
 
         self.dirs_json = self.app_root / "dirs.json"
         self.write_dirs_json(
@@ -105,6 +109,7 @@ class Harness:
                 # so own the fake tree as whoever is running the suite.
                 "CWA_OWNER_USER": str(os.getuid()),
                 "CWA_CHOWN": str(self.chown),
+                "CWA_FIND": str(self.find),
                 "CWA_TEST_CHOWN_LOG": str(self.chown_log),
                 # In the container this pass runs as root, and since #947 it
                 # skips itself entirely when it is not (nothing it does can
@@ -127,7 +132,7 @@ class Harness:
         )
 
     def chowned_paths(self) -> list[str]:
-        """Paths passed to a recursive chown, in order, one entry per call.
+        """Paths walked for wrong owners, in order, one entry per call.
 
         Trailing slashes are stripped: ``chown -R /lib`` and ``chown -R /lib/``
         walk the same tree twice, and a test that compared them as raw strings
@@ -138,9 +143,9 @@ class Harness:
         paths = []
         for invocation in self.chown_log.read_bytes().split(b"\0\0"):
             parts = [os.fsdecode(arg) for arg in invocation.split(b"\0")]
-            if "-R" not in parts:
-                continue  # the marker's own non-recursive chown
-            path = parts[-1]
+            if parts[0] != "-P":
+                continue
+            path = parts[1]
             while len(path) > 1 and path.endswith("/"):
                 path = path[:-1]
             paths.append(path)
@@ -465,3 +470,23 @@ def test_cwa_init_invokes_set_ownership():
     assert "declare -a requiredDirs=(" not in body, (
         "the inline duplicate-prone list must not come back"
     )
+
+
+def test_only_files_with_the_wrong_owner_are_changed(harness: Harness):
+    """A start with nothing wrong writes to no file; chown -R wrote to all of them (#3448)."""
+    book = harness.library / "Author" / "Title (1)" / "book.epub"
+    book.parent.mkdir(parents=True)
+    book.write_text("x")
+    assert harness.run(CWA_FIND="find").returncode == 0
+    assert not harness.chown_log.exists()
+    result = harness.run(CWA_FIND="find", CWA_OWNER_USER="nobody")
+    assert result.returncode == 0
+    assert os.fsencode(book) in harness.chown_log.read_bytes().split(b"\0")
+
+
+def test_a_ready_library_is_checked_while_the_app_starts(harness: Harness):
+    """The web server waited for the whole walk and the container turned unhealthy (#3448)."""
+    assert "while the app starts" not in harness.run().stdout
+    (harness.library / "metadata.db").write_text("x")
+    assert "while the app starts" in harness.run().stdout
+    assert "while the app starts" not in harness.run(CWA_OWNER_USER="nobody").stdout

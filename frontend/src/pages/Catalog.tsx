@@ -19,7 +19,8 @@ import { EmptyState } from '../components/EmptyState';
 import { DiscoverSource } from '../components/DiscoverSource';
 import { DiscoverSection } from '../components/DiscoverSection';
 import { VirtualizedGridRows } from '../components/VirtualizedGridRows';
-import { refreshLibraryViews, useUpdateCatalogCustomFields, useDiscoverSource, useBooks, useAdvancedSearch, useEntityList, ENTITY_PLURAL, useMe, useRenameTag, useDeleteTag, tagConflictOf, useMyLibraryRemovalImpact, useRemoveFromMyLibrary } from '../lib/queries';
+import { usePersistentBool } from '../lib/usePersistentBool';
+import { refreshLibraryViews, useGlobalLibrary, useUpdateCatalogCustomFields, useDiscoverSource, useBooks, useAdvancedSearch, useEntityList, ENTITY_PLURAL, useMe, useRenameTag, useDeleteTag, tagConflictOf, useMyLibraryRemovalImpact, useRemoveFromMyLibrary } from '../lib/queries';
 import type { TagConflict } from '../lib/queries';
 import type { EntityKind, ReadFilter, DiscoveryView } from '../lib/queries';
 import { apiPost, apiGet, ApiError, type Book, type AdvancedSearchParams } from '../lib/api';
@@ -595,6 +596,14 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
     ? entityListQuery.data?.items.find((e) => String(e.id) === String(entityId))?.name
     : undefined;
   const entityFailed = filtered && !!entityListQuery.error;
+  // How many more books by this author, or in this series, are in the global library (#3442).
+  const [moreHidden, setMoreHidden] = usePersistentBool('cwng:hide-more-in-global', false);
+  const globalKind = entityKind === 'author' || entityKind === 'series' ? entityKind : null;
+  const elsewhere = useGlobalLibrary({ page: 1, perPage: 1, filter: 'not_in_my_library',
+    of: globalKind ? { kind: globalKind, id: String(entityId) } : null,
+    enabled: !!globalKind && personalLibrary && !!me?.role?.browse_global });
+  const more = globalKind ? elsewhere.data?.total ?? 0 : 0;
+  const globalHref = `/global?${globalKind}=${encodeURIComponent(String(entityId))}`;
   const entityMissing = filtered && !entityListQuery.isPending && !!entityListQuery.data && !entityName;
 
   // Seed the search box from a ?q= query param (the persistent top-bar search
@@ -923,7 +932,7 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
       ? entityFailed
         ? t('Could not load this page')
         : entityMissing
-          ? t('Page not found')
+          ? (elsewhere.data?.of?.name ?? (elsewhere.isLoading ? '…' : t('Page not found')))
           : (entityName ?? '…')
       : t('Your Library');
   const renameTriggerRef = useRef<HTMLButtonElement>(null);
@@ -1496,6 +1505,11 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
                 ? t('No {filter} books here.', { filter: t(READ_FILTERS.find(rf => rf.value === readFilter)!.label) })
                 : view === 'discover' ? t('No unread books in this Discover source.') : t('No books here.')
           }>
+          {more > 0 && !search && readFilter === 'all' && (
+            <Link href={globalHref} className={styles.uploadLink}>
+              {more === 1 ? t('See 1 book in the global library') : t('See {n} books in the global library', { n: more })}
+            </Link>
+          )}
           {search && !filtered && personalLibrary && me?.role?.browse_global && (
             <Link href={`/global?q=${encodeURIComponent(search)}`} className={styles.uploadLink}>
               {t('Search the global library for "{query}" instead', { query: search })}
@@ -1504,6 +1518,17 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
         </EmptyState>
         }</>
       ) : null)}
+
+      {!isFirstLoad && !error && allBooks.length > 0 && !hasMore && more > 0 && !moreHidden && (
+        <p className={styles.moreGlobal}>
+          <Link href={globalHref}>
+            {more === 1 ? t('1 more in the global library') : t('{n} more in the global library', { n: more })}
+          </Link>
+          <button type="button" onClick={() => setMoreHidden(true)} aria-label={t('Don’t show this again')} title={t('Don’t show this again')}>
+            <X size={14} aria-hidden="true" focusable={false} />
+          </button>
+        </p>
+      )}
 
       {!isFirstLoad && !error && allBooks.length > 0 && hasMore && (
             <div ref={sentinelRef} className={styles.loadMore}>

@@ -6,7 +6,7 @@ import { useT, useI18n } from '../lib/i18n';
 import { BookCover } from './BookCover';
 import { BookStatusBadge } from './BookStatusBadge';
 import { getPrimaryReadTarget } from '../lib/readerTarget';
-import { AuthorLinks } from './AuthorLinks';
+import { AuthorLinks, entityHref } from './AuthorLinks';
 import { formatAuthors } from '../lib/authors';
 import { customFieldLines } from '../lib/customFieldLines';
 import { useTouchInput } from '../lib/useMediaQuery';
@@ -255,7 +255,7 @@ function BookCardInner({
   const about = (linked: boolean) => (
     <div id={aboutId} className={styles.info}>
       <p className={styles.author} dir="auto">
-        {linked ? <AuthorLinks book={book} /> : authorStr}
+        {linked ? <AuthorLinks book={book} global={!!membership} /> : authorStr}
       </p>
       {fieldLines.map((field) => (
         <p key={field.id} className={styles.customField} dir="auto" title={field.text}>{field.text}</p>
@@ -327,7 +327,7 @@ function BookCardInner({
       )}
       {about(detailsEnabled)}
       {seriesLine && (detailsEnabled && book.series_id != null ? (
-        <Link href={`/series/${book.series_id}`} className={`${styles.series} ${styles.seriesLink}`}
+        <Link href={entityHref('series', book.series_id, !!membership)} className={`${styles.series} ${styles.seriesLink}`}
           dir="auto" data-testid="book-card-series" title={seriesTitle!}>
           {seriesContent}
         </Link>

@@ -1201,11 +1201,19 @@ def _smart_shelf_export_query(shelf_id, params, *, classic_owner_rules=False):
     ).distinct().order_by(*resolved.order_by)
 
 
+def _books_of(kind, chosen):
+    """The books of one author, or of one series."""
+    if kind == "author":
+        return db.Books.authors.any(db.Authors.id == chosen)
+    return db.Books.series.any(db.Series.id == chosen)
+
+
 def _global_export_query(params):
     if (not current_user.is_authenticated or current_user.is_anonymous
             or not current_user.role_browse_global()):
         raise BookExportRequestError("forbidden", "Global library access required", 403)
-    params = _export_params_object(params, {"search", "filter", "sort"}, "Global library")
+    params = _export_params_object(
+        params, {"search", "filter", "sort", "author", "series"}, "Global library")
     filter_name = params.get("filter", "all")
     if filter_name not in ("all", "not_in_my_library"):
         raise BookExportRequestError("invalid_filter", "Unsupported global-library filter", 400)
@@ -1215,6 +1223,10 @@ def _global_export_query(params):
     filters = []
     if filter_name == "not_in_my_library":
         filters.append(user_library.global_missing_filter(current_user, cdb=calibre_db))
+    for kind in ("author", "series"):
+        chosen = _strict_int(params.get(kind), kind.capitalize() + " ID", optional=True)
+        if chosen is not None:
+            filters.append(_books_of(kind, chosen))
     if term.strip():
         like = "%" + term.strip() + "%"
         filters.append(or_(
@@ -1751,6 +1763,20 @@ def list_global_library():
             db.Books.authors.any(func.lower(db.Authors.name).ilike(func.lower(like))),
             db.Books.series.any(func.lower(db.Series.name).ilike(func.lower(like))),
         ))
+    # One author's or series' books, as on their page in My Library (#3442).
+    of = None
+    for kind in ("author", "series"):
+        chosen = request.args.get(kind, type=int)
+        if chosen is None:
+            continue
+        filters.append(_books_of(kind, chosen))
+        # The name only goes to someone who may see a book that carries it.
+        if of is None and calibre_db.session.query(db.Books.id).filter(
+                _books_of(kind, chosen), calibre_db.common_filters(allow_show_global=True)).first():
+            model = db.Authors if kind == "author" else db.Series
+            name = calibre_db.session.query(model.name).filter(model.id == chosen).scalar()
+            of = {"kind": kind, "id": chosen,
+                  "name": name.replace("|", ",") if kind == "author" else name}
     global_filter = and_(*filters) if filters else True
     series_join = (
         db.books_series_link,
@@ -1773,6 +1799,7 @@ def list_global_library():
         "total": pagination.total_count,
         "library_mode": user_library.mode_for_user(current_user),
         "filter": filter_name,
+        "of": of,
     }, sort_context))
 
 

@@ -1,3 +1,4 @@
+import { entityHref } from '../components/AuthorLinks';
 import { BookReview } from '../components/BookReview';
 import { PersonalRating } from '../components/PersonalRating';
 import { useState, useEffect, useLayoutEffect, useRef, useCallback, Fragment } from 'react';
@@ -477,6 +478,8 @@ export function BookDetail() {
   const changeManaged = useChangeManagedLibrary();
   const selectionMode = me?.library_mode === 'personal_library';
   const inLibrary = !!book && (!selectionMode || book.in_my_library !== false);
+  // Someone looking at a book they don't have came from the global library.
+  const seeGlobal = !inLibrary && !!me?.role?.browse_global;
   // A book on a public shelf can be read and downloaded, and carries the
   // reader's own notes and progress, without personal membership. Membership
   // actions (shelves, favorites, archive, removal) still require inLibrary.
@@ -1178,14 +1181,14 @@ export function BookDetail() {
                 {book.authors.map((a, i) => (
                   <span key={a.id}>
                     {i > 0 && AUTHOR_SEPARATOR}
-                    <Link href={`/authors/${a.id}`} className={styles.metaLink}>{a.name}</Link>
+                    <Link href={entityHref('author', a.id, seeGlobal)} className={styles.metaLink}>{a.name}</Link>
                   </span>
                 ))}
               </p>
             )}
             {book.series && (
               <p className={styles.series} dir="auto">
-                <Link href={`/series/${book.series.id}`} className={styles.metaLink}>
+                <Link href={entityHref('series', book.series.id, seeGlobal)} className={styles.metaLink}>
                   {book.series.name}
                 </Link>
                 {' · '}

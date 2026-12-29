@@ -22,6 +22,7 @@ test('indexer setup binds a client, keeps credentials private during edit, and c
     } else if (path.endsWith('/connections') && req.method() === 'GET') result = { connections: rows };
     else if (path.endsWith('/users')) result = { users: [] };
     else if (path.endsWith('/jobs')) result = { jobs: [] };
+    else if (path.endsWith('/probe')) result = { title: '', protocol: 'newznab', search_advertised: true };
     else if (req.method() === 'GET') result = settings;
     else result = { ok: true };
     await route.fulfill({ contentType: 'application/json', body: JSON.stringify(result) });

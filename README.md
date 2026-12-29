@@ -856,7 +856,7 @@ Completion refreshes automatically on every push to `main`, via [`scripts/genera
 | English (source) | 100% | source | n/a |
 | Dutch (`nl`) | `████████████████████` 100% | 5293/5293 | 0 |
 | French (`fr`) | `████████████████████` 100% | 5293/5293 | 0 |
-| Portuguese (`pt`) | `███████████████████░` 94% | 4994/5293 | 0 |
+| Portuguese (`pt`) | `████████████████████` 98% | 5208/5293 | 0 |
 | Hungarian (`hu`) | `█████████████████░░░` 83% | 4382/5293 | 0 |
 | German (`de`) | `████████████████░░░░` 82% | 4366/5293 | 0 |
 | Slovak (`sk`) | `████████████████░░░░` 82% | 4365/5293 | 0 |

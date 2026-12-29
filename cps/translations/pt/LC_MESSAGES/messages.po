@@ -6144,7 +6144,8 @@ msgid ""
 "has to be one condition only: “{column}”, “{is}” and the whole value."
 msgstr ""
 "Um livro adicionado manualmente também pode receber o valor sozinho. Para "
-"isso, a regra tem de ter apenas uma condição: “{column}”, “{is}” e o valor completo."
+"isso, a regra tem de ter apenas uma condição: “{column}”, “{is}” e o valor "
+"completo."
 
 #: cps/spa_strings.py
 msgid "A copy was already in the library; it was kept."
@@ -6187,13 +6188,6 @@ msgstr "Algumas escolhas aleatórias da tua fonte Descobrir"
 #, python-brace-format
 msgid "A magic link let it into your account {when}."
 msgstr "Uma ligação mágica permitiu o acesso à tua conta {when}."
-
-#: cps/spa_strings.py
-msgid ""
-"A new catalog is added switched off. Test it first, then make it available."
-msgstr ""
-"Um novo catálogo é adicionado desativado. Testa-o primeiro e depois "
-"disponibiliza-o."
 
 #: cps/spa_strings.py
 msgid "A new password stops them, and signs out every other browser."
@@ -6291,6 +6285,10 @@ msgid "Active people"
 msgstr "Pessoas ativas"
 
 #: cps/spa_strings.py
+msgid "Add Project Gutenberg"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Add a connection"
 msgstr "Adicionar uma ligação"
 
@@ -6371,6 +6369,11 @@ msgid ""
 msgstr ""
 "Adicionar {format} a todos os livros que não o tenham? Os ficheiros que tens "
 "agora mantêm-se."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Add {format} to library"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -6553,6 +6556,12 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "An administrator needs to enable Kobo sync."
 msgstr "É necessário que um administrador ative a sincronização Kobo."
+
+#: cps/spa_strings.py
+msgid ""
+"An indexer finds books, and a download client fetches them. Add your "
+"download client first."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "An unexpected error occurred"
@@ -7526,12 +7535,12 @@ msgid "Connection deleted."
 msgstr "Ligação eliminada."
 
 #: cps/spa_strings.py
-msgid "Connection saved. Test it, then switch it on."
-msgstr "Ligação guardada. Testa-a e depois ativa-a."
-
-#: cps/spa_strings.py
 msgid "Connection type"
 msgstr "Tipo de ligação"
+
+#: cps/spa_strings.py
+msgid "Connection works and is switched on."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Connection works."
@@ -7996,7 +8005,9 @@ msgstr "Não foi possível guardar o filtro predefinido da biblioteca."
 
 #: cps/spa_strings.py
 msgid "Could not save the new order. The shelves are back where they were."
-msgstr "Não foi possível guardar a nova ordem. As estantes voltaram ao lugar onde estavam."
+msgstr ""
+"Não foi possível guardar a nova ordem. As estantes voltaram ao lugar onde "
+"estavam."
 
 #: cps/spa_strings.py
 msgid "Could not save the preset. Try again."
@@ -8690,7 +8701,9 @@ msgstr "Transferências"
 
 #: cps/spa_strings.py
 msgid "Drag shelves into the order you want. The sidebar uses the same order."
-msgstr "Arrasta as estantes para a ordem que quiseres. A barra lateral usa a mesma ordem."
+msgstr ""
+"Arrasta as estantes para a ordem que quiseres. A barra lateral usa a mesma "
+"ordem."
 
 #: cps/spa_strings.py
 msgid "Drag to a shelf, or choose a shelf"
@@ -9005,7 +9018,8 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Every browser you sign in with shares one place in each book."
-msgstr "Cada navegador onde inicias sessão partilha o mesmo local em cada livro."
+msgstr ""
+"Cada navegador onde inicias sessão partilha o mesmo local em cada livro."
 
 #: cps/spa_strings.py
 msgid "Every filled field will replace each book's existing values."
@@ -9322,8 +9336,8 @@ msgid ""
 "For books that do not open because their files are no longer where the "
 "library expects them."
 msgstr ""
-"Para livros que não abrem porque os ficheiros já não estão onde a "
-"biblioteca espera."
+"Para livros que não abrem porque os ficheiros já não estão onde a biblioteca "
+"espera."
 
 #: cps/spa_strings.py
 msgid "For covers that look blurred, or are not the ones you chose."
@@ -9331,7 +9345,8 @@ msgstr "Para capas que pareçam desfocadas ou não sejam as que escolheste."
 
 #: cps/spa_strings.py
 msgid "For example every book with “Kids” in one of your Calibre columns."
-msgstr "Por exemplo, todos os livros com “Kids” numa das tuas colunas do Calibre."
+msgstr ""
+"Por exemplo, todos os livros com “Kids” numa das tuas colunas do Calibre."
 
 #: cps/spa_strings.py
 msgid ""
@@ -9516,7 +9531,8 @@ msgstr "Ir para este local"
 
 #: cps/spa_strings.py
 msgid "Go to where you are on another device. Nothing changes on that device."
-msgstr "Vai para o local onde estás noutro dispositivo. Nada muda nesse dispositivo."
+msgstr ""
+"Vai para o local onde estás noutro dispositivo. Nada muda nesse dispositivo."
 
 #: cps/spa_strings.py
 msgid "Go to your library"
@@ -9942,6 +9958,12 @@ msgstr ""
 "Já pode desligar em segurança. Volte a ligar para ver os respetivos livros."
 
 #: cps/spa_strings.py
+msgid ""
+"It is tested as soon as you save it. A new one is switched on when the test "
+"passes."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "It may have moved, or it might still live in the classic interface."
 msgstr "Pode ter mudado de sítio, ou pode ainda estar na interface clássica."
 
@@ -10190,11 +10212,9 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
-"Leave the credential blank to keep it. Saving switches the connection off "
-"and expires old selections; test it before enabling it again."
+"Leave the credential blank to keep it. Saving tests the connection again. "
+"People who had search results open have to search again."
 msgstr ""
-"Deixa a credencial em branco para a manter. Guardar desativa a ligação e faz "
-"expirar as seleções antigas; testa-a antes de a voltares a ativar."
 
 #: cps/spa_strings.py
 msgid "Leave them out"
@@ -10240,22 +10260,17 @@ msgid ""
 "them for that token."
 msgstr ""
 "Permite que um serviço de convites, como o Wizarr, crie e gira contas de "
-"leitor por ti. Um token só pode listar, criar, atualizar, eliminar e "
-"repor palavras-passe de contas de leitor. Não pode ver nem alterar a conta "
-"de convidado nem quem possa administrar o servidor, e não pode usar "
-"qualquer outra parte da aplicação. As contas que podem carregar, editar ou "
-"eliminar livros também estão bloqueadas, a menos que o permitas para esse token."
+"leitor por ti. Um token só pode listar, criar, atualizar, eliminar e repor "
+"palavras-passe de contas de leitor. Não pode ver nem alterar a conta de "
+"convidado nem quem possa administrar o servidor, e não pode usar qualquer "
+"outra parte da aplicação. As contas que podem carregar, editar ou eliminar "
+"livros também estão bloqueadas, a menos que o permitas para esse token."
 
 #: cps/spa_strings.py
 msgid ""
-"Let people request books from an OPDS catalog or an indexer connected to a "
-"download client. A requested book is imported into this library through the "
-"normal ingest path, credited to the account that asked for it."
+"Let people find books in a catalog, or through an indexer and a download "
+"client, and request them. A requested book is added to this library."
 msgstr ""
-"Permite que as pessoas peçam livros a partir de um catálogo OPDS ou de um "
-"indexador ligado a um cliente de transferências. Um livro pedido é importado "
-"para esta biblioteca através do percurso normal de ingestão, sendo atribuído "
-"à conta que o pediu."
 
 #: cps/spa_strings.py
 msgid "Lettering"
@@ -10669,6 +10684,14 @@ msgid "More"
 msgstr "Mais"
 
 #: cps/spa_strings.py
+msgid "More like this"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "More options"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "More settings"
 msgstr "Mais definições"
 
@@ -10861,7 +10884,9 @@ msgstr "Novos livros na minha biblioteca"
 
 #: cps/spa_strings.py
 msgid "New books stay in the global library until someone adds them here."
-msgstr "Os novos livros permanecem na biblioteca global até que alguém os adicione aqui."
+msgstr ""
+"Os novos livros permanecem na biblioteca global até que alguém os adicione "
+"aqui."
 
 #: cps/spa_strings.py
 msgid "New books will be added to your library."
@@ -11260,8 +11285,8 @@ msgid ""
 "Nothing answered at that address. Check the address and the port, and that "
 "the other server is running."
 msgstr ""
-"Nada respondeu nesse endereço. Verifica o endereço e a porta, e se o "
-"outro servidor está em execução."
+"Nada respondeu nesse endereço. Verifica o endereço e a porta, e se o outro "
+"servidor está em execução."
 
 #: cps/spa_strings.py
 msgid "Nothing applied yet."
@@ -11368,7 +11393,8 @@ msgstr ""
 "Desativado por predefinição. Quando isto está ativo, um Kobo que perca os "
 "destaques de um livro, por exemplo porque transferiste o livro novamente, "
 "recupera-os. Cada Kobo recebe apenas os destaques feitos nele. Vês os "
-"destaques de todos os teus dispositivos em conjunto na página de destaques do livro e no leitor web."
+"destaques de todos os teus dispositivos em conjunto na página de destaques "
+"do livro e no leitor web."
 
 #: cps/spa_strings.py
 msgid "Older entries are in the file you can download."
@@ -11486,6 +11512,10 @@ msgid "Open Account"
 msgstr "Abrir conta"
 
 #: cps/spa_strings.py
+msgid "Open Find books"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid ""
 "Open NextGen using an address your e-reader can reach before copying these "
 "settings. Localhost only points back to the device itself."
@@ -11582,6 +11612,10 @@ msgid ""
 msgstr ""
 "Aderir não sincroniza um livro de imediato. Cada livro é configurado e "
 "verificado primeiro — o estado real é mostrado aqui."
+
+#: cps/spa_strings.py
+msgid "Optional"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -11856,6 +11890,10 @@ msgstr ""
 "Hardcover."
 
 #: cps/spa_strings.py
+msgid "Project Gutenberg"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Published after"
 msgstr "Publicado após"
 
@@ -11984,6 +12022,10 @@ msgstr "Estado de leitura actualizado"
 #: cps/spa_strings.py
 msgid "Ready to run requests."
 msgstr "Pronto para executar pedidos."
+
+#: cps/spa_strings.py
+msgid "Ready to use."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Ready-made plugin (USB)"
@@ -12268,7 +12310,8 @@ msgid ""
 "no copy is kept: backups of repaired files are off."
 msgstr ""
 "Reparar os ficheiros EPUB de todos os livros? Os ficheiros com falha são "
-"reescritos e não é mantida nenhuma cópia: as cópias de segurança dos ficheiros reparados estão desativadas."
+"reescritos e não é mantida nenhuma cópia: as cópias de segurança dos "
+"ficheiros reparados estão desativadas."
 
 #: cps/spa_strings.py
 msgid ""
@@ -12590,7 +12633,8 @@ msgid ""
 "name from the address to host_whitelist, in SABnzbd under Config → Special."
 msgstr ""
 "O SABnzbd recusou o pedido. Verifica a chave de API. Se estiver correta, "
-"adiciona o nome do anfitrião do endereço a host_whitelist, no SABnzbd em Config → Special."
+"adiciona o nome do anfitrião do endereço a host_whitelist, no SABnzbd em "
+"Config → Special."
 
 #: cps/spa_strings.py
 msgid "SMTP server"
@@ -12806,11 +12850,20 @@ msgstr "Pesquisar em todos os catálogos"
 
 #: cps/spa_strings.py
 msgid "Search for a title or author. This source has no list to browse."
-msgstr "Pesquisa por um título ou autor. Esta origem não tem nenhuma lista para explorar."
+msgstr ""
+"Pesquisa por um título ou autor. Esta origem não tem nenhuma lista para "
+"explorar."
 
 #: cps/spa_strings.py
 msgid "Search for the book"
 msgstr "Pesquisar o livro"
+
+#: cps/spa_strings.py
+msgid ""
+"Search free catalogs or your own indexers from here, and add what you find "
+"to the library. Your account has no access yet. You turn it on under Book "
+"sources."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Search in"
@@ -13127,14 +13180,19 @@ msgid ""
 "header as before. A wrong AUD tag refuses every header login, so keep an "
 "admin account with a local password."
 msgstr ""
-"Define ambos para verificar o token assinado do Cloudflare Access em cada início de sessão por cabeçalho; "
-"o cabeçalho tem de corresponder ao e-mail desse token. Deixa ambos vazios para confiar no "
-"cabeçalho como antes. Uma etiqueta AUD incorreta recusa todos os inícios de sessão por cabeçalho, por isso mantém uma "
-"conta de administrador com palavra-passe local."
+"Define ambos para verificar o token assinado do Cloudflare Access em cada "
+"início de sessão por cabeçalho; o cabeçalho tem de corresponder ao e-mail "
+"desse token. Deixa ambos vazios para confiar no cabeçalho como antes. Uma "
+"etiqueta AUD incorreta recusa todos os inícios de sessão por cabeçalho, por "
+"isso mantém uma conta de administrador com palavra-passe local."
 
 #: cps/spa_strings.py
 msgid "Set sleep screen"
 msgstr "Definir ecrã de suspensão"
+
+#: cps/spa_strings.py
+msgid "Set up Book sources"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Set up Kobo sync first — then this preference becomes available."
@@ -13620,6 +13678,12 @@ msgstr ""
 msgid "Start the only OAuth provider automatically"
 msgstr "Iniciar automaticamente o único fornecedor OAuth"
 
+#: cps/spa_strings.py
+msgid ""
+"Start with free books: more than 70,000 from Project Gutenberg, no account "
+"needed."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Started reading"
 msgstr "Leitura iniciada"
@@ -13819,6 +13883,10 @@ msgstr "Testar ligação"
 msgid "Test email queued for {email}. Check Tasks for the result."
 msgstr ""
 "E-mail de teste em fila para {email}. Consulta Tarefas para ver o resultado."
+
+#: cps/spa_strings.py
+msgid "Testing the connection…"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Text alignment"
@@ -14195,7 +14263,8 @@ msgid ""
 "connection and check “Completed folder as the download client sees it”."
 msgstr ""
 "O cliente de transferências guarda esta categoria numa pasta diferente. "
-"Edita a ligação e verifica “Pasta concluída tal como o cliente de transferências a vê”."
+"Edita a ligação e verifica “Pasta concluída tal como o cliente de "
+"transferências a vê”."
 
 #: cps/spa_strings.py
 msgid "The email is on its way."
@@ -14246,8 +14315,8 @@ msgid ""
 "The indexer works, but its download client did not pass its test. Test the "
 "download client to see why."
 msgstr ""
-"O indexador funciona, mas o respetivo cliente de transferências não passou no "
-"teste. Testa o cliente de transferências para ver o motivo."
+"O indexador funciona, mas o respetivo cliente de transferências não passou "
+"no teste. Testa o cliente de transferências para ver o motivo."
 
 #: cps/spa_strings.py
 msgid "The ingest folder could not be found."
@@ -14340,7 +14409,8 @@ msgstr "Não foi possível parar o pedido."
 
 #: cps/spa_strings.py
 msgid "The rule is off. The books it added stay in the library."
-msgstr "A regra está desativada. Os livros que adicionou mantêm-se na biblioteca."
+msgstr ""
+"A regra está desativada. Os livros que adicionou mantêm-se na biblioteca."
 
 #: cps/spa_strings.py cps/templates/book_edit.html
 msgid "The scan reached its limit. More ISBNs may be present in the file."
@@ -14408,8 +14478,8 @@ msgid ""
 "The server writes its log to the console instead of a file. Read it there, "
 "for example with “docker logs”, or change it under Basic settings."
 msgstr ""
-"O servidor escreve o registo na consola em vez de num ficheiro. Lê-o aí, "
-"por exemplo com “docker logs”, ou altera-o em Definições básicas."
+"O servidor escreve o registo na consola em vez de num ficheiro. Lê-o aí, por "
+"exemplo com “docker logs”, ou altera-o em Definições básicas."
 
 #: cps/spa_strings.py
 msgid "The service sends it as: Authorization: Bearer <token>"
@@ -14517,9 +14587,9 @@ msgid ""
 "network addresses, and sign-in tokens. Book titles stay. Have a look before "
 "you post it."
 msgstr ""
-"Estas são as entradas abaixo sem os nomes das tuas contas, endereços de "
-"e-mail e de rede e tokens de sessão. Os títulos dos livros mantêm-se. Dá "
-"uma vista de olhos antes de publicares."
+"Estas são as entradas abaixo sem os nomes das tuas contas, endereços de e-"
+"mail e de rede e tokens de sessão. Os títulos dos livros mantêm-se. Dá uma "
+"vista de olhos antes de publicares."
 
 #: cps/spa_strings.py
 msgid "These results could not be refreshed and may be out of date."
@@ -14738,8 +14808,8 @@ msgid ""
 "This is still off for the whole server. An administrator can allow it in the "
 "classic server settings."
 msgstr ""
-"Isto continua desativado para todo o servidor. Um administrador pode "
-"permiti-lo nas definições clássicas do servidor."
+"Isto continua desativado para todo o servidor. Um administrador pode permiti-"
+"lo nas definições clássicas do servidor."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -15248,8 +15318,8 @@ msgid ""
 "Upload your first books, or copy them into the ingest folder and they are "
 "added for you."
 msgstr ""
-"Carrega os teus primeiros livros ou copia-os para a pasta de ingestão e "
-"eles serão adicionados por ti."
+"Carrega os teus primeiros livros ou copia-os para a pasta de ingestão e eles "
+"serão adicionados por ti."
 
 #: cps/spa_strings.py
 msgid "Uploaded reader fonts"
@@ -15533,7 +15603,8 @@ msgid ""
 "books” ticked, a leaked token can delete books."
 msgstr ""
 "Quem possuir este token pode iniciar sessão em qualquer conta que este "
-"girir. Com “Eliminar livros” assinalado, um token exposto pode eliminar livros."
+"girir. Com “Eliminar livros” assinalado, um token exposto pode eliminar "
+"livros."
 
 #: cps/spa_strings.py
 msgid "Width (px)"
@@ -15660,6 +15731,10 @@ msgstr ""
 "O teu feed OPDS inclui todas as estantes visíveis. Ativa a opção apenas "
 "estantes selecionadas nas definições da tua conta para escolheres estantes "
 "individuais."
+
+#: cps/spa_strings.py
+msgid "Your account cannot use this yet. Ask your administrator for access."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -17085,7 +17160,8 @@ msgid ""
 msgstr ""
 "Para ficheiros nestes formatos, o nome do ficheiro é usado em vez do título "
 "e do autor guardados no ficheiro. Os PDF têm frequentemente um título "
-"errado. Um ISBN no nome também é mantido. O que o nome não indicar continua a ser lido a partir do ficheiro."
+"errado. Um ISBN no nome também é mantido. O que o nome não indicar continua "
+"a ser lido a partir do ficheiro."
 
 #: cps/api/admin_automation.py cps/templates/cwa_settings.html
 msgid "How those files are named"
@@ -17421,7 +17497,8 @@ msgstr ""
 
 #: cps/api/admin_automation.py
 msgid "Add a Hardcover API key in Basic settings first."
-msgstr "Adiciona primeiro uma chave de API do Hardcover nas definições básicas."
+msgstr ""
+"Adiciona primeiro uma chave de API do Hardcover nas definições básicas."
 
 #: cps/api/admin_automation.py cps/templates/cwa_settings.html
 msgid ""
@@ -18000,7 +18077,9 @@ msgstr "Apenas livros com estas etiquetas"
 
 #: cps/api/admin_display.py
 msgid "Separate several with commas. Leave empty to show books with any tag."
-msgstr "Separa várias com vírgulas. Deixa vazio para mostrar livros com qualquer etiqueta."
+msgstr ""
+"Separa várias com vírgulas. Deixa vazio para mostrar livros com qualquer "
+"etiqueta."
 
 #: cps/api/admin_display.py
 msgid "Never books with these tags"
@@ -18370,7 +18449,8 @@ msgstr "Não foi possível ler o registo: %(error)s"
 msgid ""
 "The names of your accounts could not be removed from the log. Try again."
 msgstr ""
-"Não foi possível remover os nomes das tuas contas do registo. Tenta novamente."
+"Não foi possível remover os nomes das tuas contas do registo. Tenta "
+"novamente."
 
 #: cps/api/admin_server.py
 #, python-format
@@ -18869,7 +18949,8 @@ msgid ""
 msgstr ""
 "Desativado por predefinição. Um Kobo que perca os realces de um livro, por "
 "exemplo depois de o livro ser transferido novamente, recupera-os. Cada Kobo "
-"recebe apenas os realces feitos nele. Um administrador também tem de permitir isto no servidor."
+"recebe apenas os realces feitos nele. Um administrador também tem de "
+"permitir isto no servidor."
 
 #: cps/api/admin_user.py cps/templates/user_edit.html
 msgid "Account Information"
@@ -19095,7 +19176,8 @@ msgstr "Não foi possível criar o valor"
 
 #: cps/api/library_rules.py
 msgid "This account sees the global library, so there is nothing to fill."
-msgstr "Esta conta vê a biblioteca global, por isso não há nada para preencher."
+msgstr ""
+"Esta conta vê a biblioteca global, por isso não há nada para preencher."
 
 #: cps/api/library_rules.py
 msgid "Add at least one condition."
@@ -19107,7 +19189,9 @@ msgstr "Preenche primeiro todas as condições."
 
 #: cps/api/library_rules.py
 msgid "One of the conditions can't be used. Its column may have been deleted."
-msgstr "Uma das condições não pode ser utilizada. A respetiva coluna pode ter sido eliminada."
+msgstr ""
+"Uma das condições não pode ser utilizada. A respetiva coluna pode ter sido "
+"eliminada."
 
 #: cps/api/magicshelves.py
 msgid "You are not allowed to view this shelf"
@@ -21010,11 +21094,13 @@ msgid ""
 "on only if your proxy also checks who is calling there. With Cloudflare "
 "Access set up below, the header is checked and accepted without it."
 msgstr ""
-"Os leitores de e-books não conseguem usar uma página de início de sessão, por isso muitos proxies deixam passar /opds e /kosync "
-"sem verificação. Qualquer pessoa poderia então enviar o cabeçalho e entrar como qualquer "
-"utilizador. Por isso, estes endereços pedem uma palavra-passe ou uma palavra-passe de "
-"aplicação. Ativa isto apenas se o teu proxy também verificar quem está a "
-"chamar. Com o Cloudflare Access configurado abaixo, o cabeçalho é verificado e aceite sem isso."
+"Os leitores de e-books não conseguem usar uma página de início de sessão, "
+"por isso muitos proxies deixam passar /opds e /kosync sem verificação. "
+"Qualquer pessoa poderia então enviar o cabeçalho e entrar como qualquer "
+"utilizador. Por isso, estes endereços pedem uma palavra-passe ou uma palavra-"
+"passe de aplicação. Ativa isto apenas se o teu proxy também verificar quem "
+"está a chamar. Com o Cloudflare Access configurado abaixo, o cabeçalho é "
+"verificado e aceite sem isso."
 
 #: cps/templates/config_edit.html
 msgid "Cloudflare Access Team Domain"
@@ -21035,14 +21121,16 @@ msgid ""
 "refuses every header login, so keep an admin account with a local password "
 "to fix it."
 msgstr ""
-"Se usares o Cloudflare Access, preenche ambos os campos para verificar o token assinado Cf-Access-"
-"Jwt-Assertion em cada início de sessão por cabeçalho. O cabeçalho tem então de corresponder ao "
-"e-mail nesse token. Sem isto, qualquer pessoa que consiga alcançar este servidor sem passar pela "
+"Se usares o Cloudflare Access, preenche ambos os campos para verificar o "
+"token assinado Cf-Access-Jwt-Assertion em cada início de sessão por "
+"cabeçalho. O cabeçalho tem então de corresponder ao e-mail nesse token. Sem "
+"isto, qualquer pessoa que consiga alcançar este servidor sem passar pela "
 "Cloudflare pode iniciar sessão como qualquer utilizador enviando o "
 "cabeçalho. Deixa ambos vazios para confiar no cabeçalho como antes. O "
 "domínio de equipa é verificado ao guardar; a etiqueta AUD só pode ser "
 "verificada num início de sessão real, e uma incorreta recusa todos os "
-"inícios de sessão por cabeçalho, por isso mantém uma conta de administrador com palavra-passe local para o corrigir."
+"inícios de sessão por cabeçalho, por isso mantém uma conta de administrador "
+"com palavra-passe local para o corrigir."
 
 #: cps/templates/config_edit.html
 msgid "Login type"
@@ -25621,6 +25709,33 @@ msgstr "Expor estantes selecionadas no OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Mostrar secção Lidos/Por ler"
+
+#~ msgid ""
+#~ "A new catalog is added switched off. Test it first, then make it "
+#~ "available."
+#~ msgstr ""
+#~ "Um novo catálogo é adicionado desativado. Testa-o primeiro e depois "
+#~ "disponibiliza-o."
+
+#~ msgid "Connection saved. Test it, then switch it on."
+#~ msgstr "Ligação guardada. Testa-a e depois ativa-a."
+
+#~ msgid ""
+#~ "Leave the credential blank to keep it. Saving switches the connection off "
+#~ "and expires old selections; test it before enabling it again."
+#~ msgstr ""
+#~ "Deixa a credencial em branco para a manter. Guardar desativa a ligação e "
+#~ "faz expirar as seleções antigas; testa-a antes de a voltares a ativar."
+
+#~ msgid ""
+#~ "Let people request books from an OPDS catalog or an indexer connected to "
+#~ "a download client. A requested book is imported into this library through "
+#~ "the normal ingest path, credited to the account that asked for it."
+#~ msgstr ""
+#~ "Permite que as pessoas peçam livros a partir de um catálogo OPDS ou de um "
+#~ "indexador ligado a um cliente de transferências. Um livro pedido é "
+#~ "importado para esta biblioteca através do percurso normal de ingestão, "
+#~ "sendo atribuído à conta que o pediu."
 
 #~ msgid "Download the support pack"
 #~ msgstr "Transferir o pacote de suporte"

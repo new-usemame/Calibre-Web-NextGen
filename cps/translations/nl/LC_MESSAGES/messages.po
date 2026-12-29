@@ -23308,134 +23308,134 @@ msgstr "%(count)s geselecteerd"
 
 #: cps/templates/duplicates.html
 msgid "Please select at least 2 books to merge."
-msgstr ""
+msgstr "Selecteer minstens 2 boeken om samen te voegen."
 
 #: cps/templates/duplicates.html
 msgid "No books selected! Please select books to delete."
-msgstr ""
+msgstr "Geen boeken geselecteerd. Selecteer de boeken die u wilt verwijderen."
 
 #: cps/templates/duplicates.html
 #, python-format
 msgid ""
 "Error loading the book list. Status: %(status)s. Check browser console for "
 "details."
-msgstr ""
+msgstr "De boekenlijst kan niet worden geladen. Status: %(status)s. Bekijk de browserconsole voor details."
 
 #: cps/templates/duplicates.html
 msgid "Selected books have been merged successfully!"
-msgstr ""
+msgstr "De geselecteerde boeken zijn samengevoegd."
 
 #: cps/templates/duplicates.html
 msgid ""
 "An error occurred while merging books. Check browser console for details."
-msgstr ""
+msgstr "Er is een fout opgetreden bij het samenvoegen van de boeken. Bekijk de browserconsole voor details."
 
 #: cps/templates/duplicates.html
 msgid ""
 "An error occurred while deleting books. Check browser console for details."
-msgstr ""
+msgstr "Er is een fout opgetreden bij het verwijderen van de boeken. Bekijk de browserconsole voor details."
 
 #: cps/templates/duplicates.html
 msgid "Unknown error occurred"
-msgstr ""
+msgstr "Er is een onbekende fout opgetreden"
 
 #: cps/templates/duplicates.html
 msgid "Show this duplicate group"
-msgstr ""
+msgstr "Deze groep duplicaten tonen"
 
 #: cps/templates/duplicates.html
 msgid "Failed to update duplicate group"
-msgstr ""
+msgstr "De groep duplicaten kan niet worden bijgewerkt"
 
 #: cps/templates/duplicates.html
 msgid "Scanning..."
-msgstr ""
+msgstr "Bezig met scannen…"
 
 #: cps/templates/duplicates.html
 msgid "Duplicate scan is queued."
-msgstr ""
+msgstr "De duplicatenscan staat in de wachtrij."
 
 #: cps/templates/duplicates.html
 msgid "Duplicate scan finished. Updating results..."
-msgstr ""
+msgstr "Duplicatenscan voltooid. Resultaten worden bijgewerkt…"
 
 #: cps/templates/duplicates.html
 msgid "Scan completed."
-msgstr ""
+msgstr "Scan voltooid."
 
 #: cps/templates/duplicates.html
 #, python-format
 msgid "Scan completed. Duplicate groups found: %(count)s."
-msgstr ""
+msgstr "Scan voltooid. Gevonden groepen duplicaten: %(count)s."
 
 #: cps/templates/duplicates.html
 msgid "Duplicate Scan Blocked"
-msgstr ""
+msgstr "Duplicatenscan geblokkeerd"
 
 #: cps/templates/duplicates.html
 msgid "Import is in progress. Run a full duplicate scan after ingest finishes."
-msgstr ""
+msgstr "Er loopt een import. Start een volledige duplicatenscan zodra die klaar is."
 
 #: cps/templates/duplicates.html
 msgid "Duplicate Books Found"
-msgstr ""
+msgstr "Dubbele boeken gevonden"
 
 #: cps/templates/duplicates.html
 #, python-format
 msgid "Duplicate groups found: %(count)s. Refresh the page to review them."
-msgstr ""
+msgstr "Gevonden groepen duplicaten: %(count)s. Vernieuw de pagina om ze te bekijken."
 
 #: cps/templates/duplicates.html
 msgid "Refresh Page"
-msgstr ""
+msgstr "Pagina vernieuwen"
 
 #: cps/templates/duplicates.html
 msgid "Summary"
-msgstr ""
+msgstr "Samenvatting"
 
 #: cps/templates/duplicates.html
 msgid "Groups to resolve:"
-msgstr ""
+msgstr "Op te lossen groepen:"
 
 #: cps/templates/duplicates.html
 msgid "Books to keep:"
-msgstr ""
+msgstr "Te behouden boeken:"
 
 #: cps/templates/duplicates.html
 msgid "Books to delete:"
-msgstr ""
+msgstr "Te verwijderen boeken:"
 
 #: cps/templates/duplicates.html
 msgid "Executing..."
-msgstr ""
+msgstr "Bezig met uitvoeren…"
 
 #: cps/templates/duplicates.html
 msgid "Failed to execute resolution. Check browser console for details."
-msgstr ""
+msgstr "De oplossing kan niet worden uitgevoerd. Bekijk de browserconsole voor details."
 
 #: cps/templates/duplicates.html
 msgid "Errors occurred:"
-msgstr ""
+msgstr "Er zijn fouten opgetreden:"
 
 #: cps/templates/duplicates.html
 msgid "Resolution Failed"
-msgstr ""
+msgstr "Oplossen mislukt"
 
 #: cps/templates/duplicates.html
 msgid "Resolution Complete"
-msgstr ""
+msgstr "Oplossen voltooid"
 
 #: cps/templates/duplicates.html
 msgid "Groups Resolved"
-msgstr ""
+msgstr "Opgeloste groepen"
 
 #: cps/templates/duplicates.html
 msgid "Books Kept"
-msgstr ""
+msgstr "Behouden boeken"
 
 #: cps/templates/duplicates.html
 msgid "Books Deleted"
-msgstr ""
+msgstr "Verwijderde boeken"
 
 #: cps/templates/email_edit.html
 msgid "Email Account Type"

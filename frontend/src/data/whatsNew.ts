@@ -56,6 +56,17 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.115',
+    date: '2026-12-29',
+    items: [
+      {
+        title: 'Books you change here are updated in KOReader',
+        body: 'KOReader kept the old title and cover of a book you had already downloaded. The next library sync now replaces it, and your place, highlights and notes stay. Update the KOReader plugin to 4.1.115 first.',
+        category: 'Sync',
+      },
+    ],
+  },
+  {
     version: 'v4.1.114',
     date: '2026-12-29',
     items: [

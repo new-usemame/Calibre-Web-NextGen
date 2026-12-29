@@ -6032,12 +6032,6 @@ msgid "A magic link let it into your account {when}."
 msgstr ""
 
 #: cps/spa_strings.py
-msgid ""
-"A new catalog is added switched off. Test it first, then make it available."
-msgstr ""
-"Nový katalóg sa pridá vypnutý. Najskôr ho otestujte, potom ho sprístupnite."
-
-#: cps/spa_strings.py
 msgid "A new password stops them, and signs out every other browser."
 msgstr ""
 
@@ -6128,6 +6122,10 @@ msgid "Active people"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Add Project Gutenberg"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Add a connection"
 msgstr "Pridať pripojenie"
 
@@ -6205,6 +6203,11 @@ msgstr "Pridať do knižnice"
 msgid ""
 "Add {format} to every book that does not have it? The files you have now "
 "stay."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Add {format} to library"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -6384,6 +6387,12 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "An administrator needs to enable Kobo sync."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"An indexer finds books, and a download client fetches them. Add your "
+"download client first."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -7328,12 +7337,12 @@ msgid "Connection deleted."
 msgstr "Pripojenie bolo zmazané."
 
 #: cps/spa_strings.py
-msgid "Connection saved. Test it, then switch it on."
-msgstr "Pripojenie bolo uložené. Otestujte ho a potom ho zapnite."
-
-#: cps/spa_strings.py
 msgid "Connection type"
 msgstr "Typ pripojenia"
+
+#: cps/spa_strings.py
+msgid "Connection works and is switched on."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Connection works."
@@ -9693,6 +9702,12 @@ msgid "It is safe to unplug. Connect again to see its books."
 msgstr ""
 
 #: cps/spa_strings.py
+msgid ""
+"It is tested as soon as you save it. A new one is switched on when the test "
+"passes."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "It may have moved, or it might still live in the classic interface."
 msgstr "Mohla byť presunutá alebo sa ešte stále nachádza v klasickom rozhraní."
 
@@ -9941,12 +9956,9 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
-"Leave the credential blank to keep it. Saving switches the connection off "
-"and expires old selections; test it before enabling it again."
+"Leave the credential blank to keep it. Saving tests the connection again. "
+"People who had search results open have to search again."
 msgstr ""
-"Ak chcete prihlasovacie údaje ponechať, nechajte pole prázdne. Uložením sa "
-"pripojenie vypne a staré výbery stratia platnosť; pred opätovným zapnutím ho "
-"otestujte."
 
 #: cps/spa_strings.py
 msgid "Leave them out"
@@ -9993,13 +10005,9 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
-"Let people request books from an OPDS catalog or an indexer connected to a "
-"download client. A requested book is imported into this library through the "
-"normal ingest path, credited to the account that asked for it."
+"Let people find books in a catalog, or through an indexer and a download "
+"client, and request them. A requested book is added to this library."
 msgstr ""
-"Umožnite ľuďom žiadať knihy z katalógu OPDS alebo z indexera prepojeného so "
-"sťahovacím klientom. Vyžiadaná kniha sa do tejto knižnice importuje bežnou "
-"cestou ingestu a pripíše sa účtu, ktorý o ňu požiadal."
 
 #: cps/spa_strings.py
 msgid "Lettering"
@@ -10405,6 +10413,14 @@ msgstr "Model"
 #: cps/spa_strings.py
 msgid "More"
 msgstr "Viac"
+
+#: cps/spa_strings.py
+msgid "More like this"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "More options"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "More settings"
@@ -11200,6 +11216,10 @@ msgid "Open Account"
 msgstr "Otvoriť účet"
 
 #: cps/spa_strings.py
+msgid "Open Find books"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid ""
 "Open NextGen using an address your e-reader can reach before copying these "
 "settings. Localhost only points back to the device itself."
@@ -11295,6 +11315,10 @@ msgid ""
 msgstr ""
 "Prihlásenie nezačne synchronizovať knihu okamžite. Každá kniha sa najskôr "
 "nastaví a skontroluje — jej skutočný stav sa zobrazuje tu."
+
+#: cps/spa_strings.py
+msgid "Optional"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -11568,6 +11592,10 @@ msgid ""
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Project Gutenberg"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Published after"
 msgstr "Vydané po"
 
@@ -11691,6 +11719,10 @@ msgstr "Stav čítania bol aktualizovaný"
 #: cps/spa_strings.py
 msgid "Ready to run requests."
 msgstr "Pripravené na vybavovanie žiadostí."
+
+#: cps/spa_strings.py
+msgid "Ready to use."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Ready-made plugin (USB)"
@@ -12503,6 +12535,13 @@ msgid "Search for the book"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid ""
+"Search free catalogs or your own indexers from here, and add what you find "
+"to the library. Your account has no access yet. You turn it on under Book "
+"sources."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Search in"
 msgstr ""
 
@@ -12820,6 +12859,10 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Set sleep screen"
 msgstr "Nastaviť obrazovku spánku"
+
+#: cps/spa_strings.py
+msgid "Set up Book sources"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Set up Kobo sync first — then this preference becomes available."
@@ -13296,6 +13339,12 @@ msgstr ""
 msgid "Start the only OAuth provider automatically"
 msgstr "Automaticky spustiť jediného poskytovateľa OAuth"
 
+#: cps/spa_strings.py
+msgid ""
+"Start with free books: more than 70,000 from Project Gutenberg, no account "
+"needed."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Started reading"
 msgstr "Začaté čítanie"
@@ -13493,6 +13542,10 @@ msgstr "Otestovať pripojenie"
 #, python-brace-format
 msgid "Test email queued for {email}. Check Tasks for the result."
 msgstr "Testovací e-mail pre {email} je vo fronte. Výsledok nájdete v Úlohách."
+
+#: cps/spa_strings.py
+msgid "Testing the connection…"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Text alignment"
@@ -15243,6 +15296,10 @@ msgid ""
 msgstr ""
 "Váš kanál OPDS obsahuje všetky viditeľné police. Ak chcete vyberať "
 "jednotlivé police, zapnite v nastaveniach účtu možnosť len vybraných políc."
+
+#: cps/spa_strings.py
+msgid "Your account cannot use this yet. Ask your administrator for access."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -24956,6 +25013,33 @@ msgstr "Sprístupniť vybrané police cez OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Zobraziť sekciu Prečítané/Neprečítané"
+
+#~ msgid ""
+#~ "A new catalog is added switched off. Test it first, then make it "
+#~ "available."
+#~ msgstr ""
+#~ "Nový katalóg sa pridá vypnutý. Najskôr ho otestujte, potom ho "
+#~ "sprístupnite."
+
+#~ msgid "Connection saved. Test it, then switch it on."
+#~ msgstr "Pripojenie bolo uložené. Otestujte ho a potom ho zapnite."
+
+#~ msgid ""
+#~ "Leave the credential blank to keep it. Saving switches the connection off "
+#~ "and expires old selections; test it before enabling it again."
+#~ msgstr ""
+#~ "Ak chcete prihlasovacie údaje ponechať, nechajte pole prázdne. Uložením "
+#~ "sa pripojenie vypne a staré výbery stratia platnosť; pred opätovným "
+#~ "zapnutím ho otestujte."
+
+#~ msgid ""
+#~ "Let people request books from an OPDS catalog or an indexer connected to "
+#~ "a download client. A requested book is imported into this library through "
+#~ "the normal ingest path, credited to the account that asked for it."
+#~ msgstr ""
+#~ "Umožnite ľuďom žiadať knihy z katalógu OPDS alebo z indexera prepojeného "
+#~ "so sťahovacím klientom. Vyžiadaná kniha sa do tejto knižnice importuje "
+#~ "bežnou cestou ingestu a pripíše sa účtu, ktorý o ňu požiadal."
 
 #~ msgid "1 annotation assigned to this source"
 #~ msgstr "1 anotácia priradená k tomuto zdroju"

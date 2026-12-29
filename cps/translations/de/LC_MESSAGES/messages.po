@@ -6148,13 +6148,6 @@ msgid "A magic link let it into your account {when}."
 msgstr ""
 
 #: cps/spa_strings.py
-msgid ""
-"A new catalog is added switched off. Test it first, then make it available."
-msgstr ""
-"Ein neuer Katalog wird im deaktivierten Zustand hinzugefügt. Testen Sie ihn "
-"zuerst und stellen ihn anschließend bereit."
-
-#: cps/spa_strings.py
 msgid "A new password stops them, and signs out every other browser."
 msgstr ""
 
@@ -6247,6 +6240,10 @@ msgid "Active people"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Add Project Gutenberg"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Add a connection"
 msgstr "Eine Verbindung hinzufügen"
 
@@ -6326,6 +6323,11 @@ msgstr "Zur Bibliothek hinzufügen"
 msgid ""
 "Add {format} to every book that does not have it? The files you have now "
 "stay."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Add {format} to library"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -6508,6 +6510,12 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "An administrator needs to enable Kobo sync."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"An indexer finds books, and a download client fetches them. Add your "
+"download client first."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -7470,13 +7478,12 @@ msgid "Connection deleted."
 msgstr "Verbindung gelöscht."
 
 #: cps/spa_strings.py
-msgid "Connection saved. Test it, then switch it on."
-msgstr ""
-"Verbindung gespeichert. Testen Sie sie und aktivieren Sie sie anschließend."
-
-#: cps/spa_strings.py
 msgid "Connection type"
 msgstr "Verbindungstyp"
+
+#: cps/spa_strings.py
+msgid "Connection works and is switched on."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Connection works."
@@ -9888,6 +9895,12 @@ msgid "It is safe to unplug. Connect again to see its books."
 msgstr ""
 
 #: cps/spa_strings.py
+msgid ""
+"It is tested as soon as you save it. A new one is switched on when the test "
+"passes."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "It may have moved, or it might still live in the classic interface."
 msgstr ""
 "Es wurde möglicherweise verschoben oder befindet sich womöglich noch in der "
@@ -10139,12 +10152,9 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
-"Leave the credential blank to keep it. Saving switches the connection off "
-"and expires old selections; test it before enabling it again."
+"Leave the credential blank to keep it. Saving tests the connection again. "
+"People who had search results open have to search again."
 msgstr ""
-"Lassen Sie das Feld für Zugangsdaten leer, um sie beizubehalten. Speichern "
-"deaktiviert die Verbindung und lässt alte Auswahlen ablaufen; testen Sie sie "
-"vor dem erneuten Aktivieren."
 
 #: cps/spa_strings.py
 msgid "Leave them out"
@@ -10192,13 +10202,9 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
-"Let people request books from an OPDS catalog or an indexer connected to a "
-"download client. A requested book is imported into this library through the "
-"normal ingest path, credited to the account that asked for it."
+"Let people find books in a catalog, or through an indexer and a download "
+"client, and request them. A requested book is added to this library."
 msgstr ""
-"Ermöglichen Sie Buchanfragen aus einem OPDS-Katalog oder einem Indexer mit "
-"Download-Client. Angefragte Bücher werden über den normalen Importweg in "
-"diese Bibliothek übernommen und dem anfragenden Konto zugeordnet."
 
 #: cps/spa_strings.py
 msgid "Lettering"
@@ -10608,6 +10614,14 @@ msgstr "Modell"
 #: cps/spa_strings.py
 msgid "More"
 msgstr "Mehr"
+
+#: cps/spa_strings.py
+msgid "More like this"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "More options"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "More settings"
@@ -11419,6 +11433,10 @@ msgid "Open Account"
 msgstr "Konto öffnen"
 
 #: cps/spa_strings.py
+msgid "Open Find books"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid ""
 "Open NextGen using an address your e-reader can reach before copying these "
 "settings. Localhost only points back to the device itself."
@@ -11519,6 +11537,10 @@ msgstr ""
 "Die Anmeldung führt nicht zu einer sofortigen Synchronisierung eines Buches. "
 "Jedes Buch wird zunächst eingerichtet und überprüft – der aktuelle Status "
 "wird hier angezeigt."
+
+#: cps/spa_strings.py
+msgid "Optional"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -11798,6 +11820,10 @@ msgid ""
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Project Gutenberg"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Published after"
 msgstr "Veröffentlicht nach"
 
@@ -11923,6 +11949,10 @@ msgstr "Lesestatus aktualisiert"
 #: cps/spa_strings.py
 msgid "Ready to run requests."
 msgstr "Bereit für Anfragen."
+
+#: cps/spa_strings.py
+msgid "Ready to use."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Ready-made plugin (USB)"
@@ -12744,6 +12774,13 @@ msgid "Search for the book"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid ""
+"Search free catalogs or your own indexers from here, and add what you find "
+"to the library. Your account has no access yet. You turn it on under Book "
+"sources."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Search in"
 msgstr ""
 
@@ -13062,6 +13099,10 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Set sleep screen"
 msgstr "Ruhebildschirm einrichten"
+
+#: cps/spa_strings.py
+msgid "Set up Book sources"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Set up Kobo sync first — then this preference becomes available."
@@ -13544,6 +13585,12 @@ msgstr ""
 msgid "Start the only OAuth provider automatically"
 msgstr "Den einzigen OAuth-Anbieter automatisch starten"
 
+#: cps/spa_strings.py
+msgid ""
+"Start with free books: more than 70,000 from Project Gutenberg, no account "
+"needed."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Started reading"
 msgstr "Mit dem Lesen begonnen"
@@ -13746,6 +13793,10 @@ msgstr "Verbindung testen"
 msgid "Test email queued for {email}. Check Tasks for the result."
 msgstr ""
 "Test-E-Mail für {email} eingeplant. Das Ergebnis sehen Sie unter „Aufgaben“."
+
+#: cps/spa_strings.py
+msgid "Testing the connection…"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Text alignment"
@@ -15573,6 +15624,10 @@ msgstr ""
 "Ihr OPDS-Feed enthält alle sichtbaren Regale. Aktivieren Sie in Ihren "
 "Kontoeinstellungen die Option „Nur ausgewählte Regale“, um einzelne Regale "
 "auszuwählen."
+
+#: cps/spa_strings.py
+msgid "Your account cannot use this yet. Ask your administrator for access."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -25485,6 +25540,35 @@ msgstr "Ausgewählte Regale für OPDS freigeben"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Zeige Gelesen/Ungelesen-Abschnitt"
+
+#~ msgid ""
+#~ "A new catalog is added switched off. Test it first, then make it "
+#~ "available."
+#~ msgstr ""
+#~ "Ein neuer Katalog wird im deaktivierten Zustand hinzugefügt. Testen Sie "
+#~ "ihn zuerst und stellen ihn anschließend bereit."
+
+#~ msgid "Connection saved. Test it, then switch it on."
+#~ msgstr ""
+#~ "Verbindung gespeichert. Testen Sie sie und aktivieren Sie sie "
+#~ "anschließend."
+
+#~ msgid ""
+#~ "Leave the credential blank to keep it. Saving switches the connection off "
+#~ "and expires old selections; test it before enabling it again."
+#~ msgstr ""
+#~ "Lassen Sie das Feld für Zugangsdaten leer, um sie beizubehalten. "
+#~ "Speichern deaktiviert die Verbindung und lässt alte Auswahlen ablaufen; "
+#~ "testen Sie sie vor dem erneuten Aktivieren."
+
+#~ msgid ""
+#~ "Let people request books from an OPDS catalog or an indexer connected to "
+#~ "a download client. A requested book is imported into this library through "
+#~ "the normal ingest path, credited to the account that asked for it."
+#~ msgstr ""
+#~ "Ermöglichen Sie Buchanfragen aus einem OPDS-Katalog oder einem Indexer "
+#~ "mit Download-Client. Angefragte Bücher werden über den normalen Importweg "
+#~ "in diese Bibliothek übernommen und dem anfragenden Konto zugeordnet."
 
 #~ msgid "1 annotation assigned to this source"
 #~ msgstr "1 Anmerkung dieser Quelle zugewiesen"

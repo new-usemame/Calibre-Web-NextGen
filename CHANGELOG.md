@@ -16,6 +16,14 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.119] - 2026-12-29
+
+### Fixed
+
+- **The Highlights page follows your own library.** With a personal library, it also listed books that aren't in it, which can't be opened. They are left out now; a line at the end says how many highlights those books hold and shows them, so you can still read or delete them. (#3438)
+
+- **The library on KOReader works with buttons.** On e-readers without a touch screen, such as the Kindle Keyboard, the directional pad now reaches the tabs, the menu, search and close, the Menu key opens the menu, and Home goes back to the first tab. (#3453)
+
 ## [v4.1.118] - 2026-12-29
 
 ### Added

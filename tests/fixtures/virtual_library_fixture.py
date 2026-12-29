@@ -23,7 +23,7 @@ with zipfile.ZipFile(out, 'w') as book:
     book.writestr('nav.xhtml', '<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>Contents</title></head><body><nav epub:type="toc"><ol><li><a href="chapter.xhtml">Local fixture</a></li></ol></nav></body></html>')
 EPUB = out.getvalue()
 MESSAGE_ID = 'cwng-original-fixture@local.test'
-NZB = f'<?xml version="1.0"?><nzb xmlns="http://www.newzbin.com/DTD/2003/nzb"><file poster="fixture@local.test" date="1790726400" subject="CWNG Local Fixture - &quot;fixture.epub&quot; yEnc (1/1)"><groups><group>alt.binaries.ebooks</group></groups><segments><segment bytes="{len(EPUB)}" number="1">{MESSAGE_ID}</segment></segments></file></nzb>'.encode()
+NZB = f'<?xml version="1.0" encoding="iso-8859-1" ?><!DOCTYPE nzb PUBLIC "-//newzBin//DTD NZB 1.1//EN" "http://www.newzbin.com/DTD/nzb/nzb-1.1.dtd"><nzb xmlns="http://www.newzbin.com/DTD/2003/nzb"><file poster="fixture@local.test" date="1790726400" subject="CWNG Local Fixture - &quot;fixture.epub&quot; yEnc (1/1)"><groups><group>alt.binaries.ebooks</group></groups><segments><segment bytes="{len(EPUB)}" number="1">{MESSAGE_ID}</segment></segments></file></nzb>'.encode()
 CAPS = b'<caps><server title="CWNG offline fixture"/><limits max="100" default="50"/><registration available="no" open="no"/><searching><search available="yes" supportedParams="q"/><tv-search available="no"/><movie-search available="no"/><audio-search available="no"/><book-search available="yes" supportedParams="q,author,title"/></searching><categories><category id="7000" name="Books"><subcat id="7020" name="EBook"/></category></categories></caps>'
 COUNTS = {'search': 0, 'nzb': 0, 'article': 0}
 

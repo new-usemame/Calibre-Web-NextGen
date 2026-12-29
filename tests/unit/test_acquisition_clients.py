@@ -23,6 +23,19 @@ def config(tmp_path, adapter):
         'category': 'books', 'remote_path': '/downloads', 'local_path': str(tmp_path)})
 
 
+def test_an_nzb_may_name_its_document_type_and_nothing_more(tmp_path):
+    """Real indexers send the standard line; it was refused with the entity tricks (#3445)."""
+    c = clients()
+    body = b'<nzb xmlns="http://www.newzbin.com/DTD/2003/nzb"><file/></nzb>'
+    for line in (b'<!DOCTYPE nzb PUBLIC "-//newzBin//DTD NZB 1.1//EN" "http://www.newzbin.com/DTD/nzb/nzb-1.1.dtd">',
+                 b'<!DOCTYPE nzb SYSTEM "nzb.dtd">', b'<!DOCTYPE nzb>'):
+        c.validate_nzb(b'<?xml version="1.0" encoding="iso-8859-1" ?>\n' + line + b'\n' + body)
+    for line in (b'<!DOCTYPE nzb [<!ENTITY a "aaaa">]>', b'<!DOCTYPE nzb SYSTEM "x" [<!ENTITY a SYSTEM "file:///etc/passwd">]>',
+                 b'<!DOCTYPE nzb><!DOCTYPE nzb>'):
+        with pytest.raises(c.ClientError, match='invalid_nzb'):
+            c.validate_nzb(line + body)
+
+
 def test_nzbget_24_positional_append_and_restricted_credentials(tmp_path):
     c = clients(); calls = []
     def transfer(url, policy, **kw):

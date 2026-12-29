@@ -208,7 +208,12 @@ def open_completed_file(config, path):
 
 
 def validate_nzb(nzb):
-    root = xml_document(nzb)
+    try:
+        root = xml_document(nzb, nzb=True)
+    except TransportError as error:
+        if error.code == 'invalid_indexer_response':
+            raise ClientError('invalid_nzb') from None
+        raise
     if root.tag.split('}')[-1] != 'nzb' or not list(root):
         raise ClientError('invalid_nzb')
 

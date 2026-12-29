@@ -25771,6 +25771,12 @@ msgstr "Geselecteerde boekenplanken via OPDS tonen"
 msgid "Show Read/Unread Section"
 msgstr "Sectie Gelezen/Ongelezen tonen"
 
+msgid "Cover view"
+msgstr "Omslagweergave"
+
+msgid "Longest ago"
+msgstr "Langst geleden"
+
 #~ msgid ""
 #~ "Browse the catalogs your administrator has added. A book you pick is "
 #~ "imported into the library here — it is not just downloaded to your device."

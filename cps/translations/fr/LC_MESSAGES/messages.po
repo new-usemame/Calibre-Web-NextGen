@@ -26195,6 +26195,12 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
 
+msgid "Cover view"
+msgstr "Vue par couvertures"
+
+msgid "Longest ago"
+msgstr "Les plus anciens"
+
 #~ msgid ""
 #~ "Browse the catalogs your administrator has added. A book you pick is "
 #~ "imported into the library here — it is not just downloaded to your device."

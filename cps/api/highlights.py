@@ -18,6 +18,7 @@ from ..services.annotation_order import ReadingOrder
 from ..usermanagement import login_required_if_no_ano
 
 _BOOKS_PER_PAGE = 10
+_COVERS_PER_PAGE = 60
 _SHOWN = 4                      # of each book, until it is opened
 
 
@@ -52,13 +53,16 @@ def highlights_by_book():
     """One page of books with highlights, each with its first few in reading order.
 
     ``q`` searches words, notes, titles and authors. ``sort``: ``recent``
-    (default), ``title`` or ``count``. ``book``: that book alone, in full.
+    (default), ``oldest``, ``title``, ``author`` or ``count``. ``book``: that book
+    alone, in full. ``view=covers``: more books a page, without their highlights.
     """
     if current_user.is_anonymous:
         return jsonify({"error": {"code": "unauthorized", "message": "Sign in to see highlights"}}), 401
     query = (request.args.get("q") or "").strip()[:200]
     only = request.args.get("book", type=int)
     page = max(request.args.get("page", 1, type=int), 1)
+    covers = request.args.get("view") == "covers"
+    per_page = _COVERS_PER_PAGE if covers else _BOOKS_PER_PAGE
 
     when = func.max(func.coalesce(ub.Annotation.created_at, ub.Annotation.last_synced))
     totals = {book_id: [count, latest] for book_id, count, latest in
@@ -77,12 +81,15 @@ def highlights_by_book():
     sort = request.args.get("sort", "recent")
     if sort == "count":
         order.sort(key=lambda book_id: -counts[book_id])
-    elif sort != "title":
-        order.sort(key=lambda book_id: (totals[book_id][1] is not None, totals[book_id][1] or 0), reverse=True)
-    shown = order[(page - 1) * _BOOKS_PER_PAGE:page * _BOOKS_PER_PAGE]
+    elif sort == "author":
+        order.sort(key=lambda book_id: " ".join(books[book_id]["authors"]).casefold())
+    elif sort != "title":           # by the latest highlight; one without a date is the oldest
+        order.sort(key=lambda book_id: (totals[book_id][1] is not None, totals[book_id][1] or 0),
+                   reverse=sort != "oldest")
+    shown = order[(page - 1) * per_page:page * per_page]
 
     rows = defaultdict(list)
-    for row in _live(ub.Annotation).filter(ub.Annotation.book_id.in_(shown)):
+    for row in () if covers else _live(ub.Annotation).filter(ub.Annotation.book_id.in_(shown)):
         if matches is None or row.id in matches:
             rows[row.book_id].append(row)
     records = {book.id: book for book in
@@ -94,10 +101,10 @@ def highlights_by_book():
         ordered = place.sort(rows[book_id])
         items.append({"id": book_id, "title": books[book_id]["title"], "authors": books[book_id]["authors"],
                       "series": books[book_id]["series"], "series_index": books[book_id]["series_index"],
-                      "cover_url": cover_url_for(book, "sm"), "formats": [entry.format for entry in book.data],
+                      "cover_url": cover_url_for(book, "md" if covers else "sm"), "formats": [entry.format for entry in book.data],
                       "count": counts[book_id],
                       "highlights": [_row(row, place) for row in (ordered if only else ordered[:_SHOWN])]})
     response = jsonify({"items": items, "books": len(order), "highlights": sum(counts.values()),
-                        "next_page": page + 1 if page * _BOOKS_PER_PAGE < len(order) else None})
+                        "next_page": page + 1 if page * per_page < len(order) else None})
     response.headers["Cache-Control"] = "private, no-store"
     return response

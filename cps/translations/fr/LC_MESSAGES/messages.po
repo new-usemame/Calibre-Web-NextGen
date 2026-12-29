@@ -7981,7 +7981,7 @@ msgstr "Impossible d’ouvrir ce résultat de recherche."
 msgid "Could not open the synced position."
 msgstr "Impossible d’ouvrir la position synchronisée."
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/duplicates.html
 msgid "Could not preview the resolution."
 msgstr "Impossible d’afficher l’aperçu de la résolution."
 
@@ -8155,7 +8155,7 @@ msgstr "Impossible d’envoyer le livre à l’appareil."
 msgid "Could not sign it out. Try again."
 msgstr "La déconnexion a échoué. Réessayez."
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/duplicates.html
 msgid "Could not start the duplicate scan."
 msgstr "Impossible de lancer la recherche de doublons."
 
@@ -10107,7 +10107,7 @@ msgstr "La synchronisation KOReader n’est pas activée sur ce serveur."
 msgid "KaiTi"
 msgstr "KaiTi"
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/duplicates.html
 msgid "Keep"
 msgstr "Conserver"
 
@@ -13395,7 +13395,7 @@ msgid "Shelves sorted A–Z."
 msgstr "Étagères triées de A à Z."
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
-#: cps/templates/readcbr.html
+#: cps/templates/duplicates.html cps/templates/readcbr.html
 msgid "Show"
 msgstr "Afficher"
 
@@ -19637,7 +19637,7 @@ msgstr "Reconnexion de la base de données de Calibre"
 msgid "Clean archived book references"
 msgstr "Nettoyer les références aux livres archivés"
 
-#: cps/tasks/duplicate_scan.py
+#: cps/tasks/duplicate_scan.py cps/templates/duplicates.html
 msgid "Duplicate scan"
 msgstr "Recherche de doublons"
 
@@ -20488,7 +20488,7 @@ msgstr ""
 "à une limitation de débit. Les clés sont enregistrées une seule fois pour "
 "toute l’instance — réservées aux administrateurs."
 
-#: cps/templates/book_edit.html
+#: cps/templates/book_edit.html cps/templates/duplicates.html
 msgid "Loading..."
 msgstr "Chargement..."
 
@@ -23682,6 +23682,142 @@ msgstr "Les livres en double sélectionnés ont été supprimés avec succès !"
 msgid "An error occurred while processing your request."
 msgstr "Une erreur est survenue pendant le traitement de votre requête."
 
+#: cps/templates/duplicates.html cps/templates/shelf.html
+#, python-format
+msgid "%(count)s selected"
+msgstr "%(count)s sélectionné(s)"
+
+#: cps/templates/duplicates.html
+msgid "Please select at least 2 books to merge."
+msgstr ""
+
+#: cps/templates/duplicates.html
+msgid "No books selected! Please select books to delete."
+msgstr ""
+
+#: cps/templates/duplicates.html
+#, python-format
+msgid ""
+"Error loading the book list. Status: %(status)s. Check browser console for "
+"details."
+msgstr ""
+
+#: cps/templates/duplicates.html
+msgid "Selected books have been merged successfully!"
+msgstr ""
+
+#: cps/templates/duplicates.html
+msgid ""
+"An error occurred while merging books. Check browser console for details."
+msgstr ""
+
+#: cps/templates/duplicates.html
+msgid ""
+"An error occurred while deleting books. Check browser console for details."
+msgstr ""
+
+#: cps/templates/duplicates.html
+msgid "Unknown error occurred"
+msgstr ""
+
+#: cps/templates/duplicates.html
+msgid "Show this duplicate group"
+msgstr ""
+
+#: cps/templates/duplicates.html
+msgid "Failed to update duplicate group"
+msgstr ""
+
+#: cps/templates/duplicates.html
+msgid "Scanning..."
+msgstr ""
+
+#: cps/templates/duplicates.html
+msgid "Duplicate scan is queued."
+msgstr ""
+
+#: cps/templates/duplicates.html
+msgid "Duplicate scan finished. Updating results..."
+msgstr ""
+
+#: cps/templates/duplicates.html
+msgid "Scan completed."
+msgstr ""
+
+#: cps/templates/duplicates.html
+#, python-format
+msgid "Scan completed. Duplicate groups found: %(count)s."
+msgstr ""
+
+#: cps/templates/duplicates.html
+msgid "Duplicate Scan Blocked"
+msgstr ""
+
+#: cps/templates/duplicates.html
+msgid "Import is in progress. Run a full duplicate scan after ingest finishes."
+msgstr ""
+
+#: cps/templates/duplicates.html
+msgid "Duplicate Books Found"
+msgstr ""
+
+#: cps/templates/duplicates.html
+#, python-format
+msgid "Duplicate groups found: %(count)s. Refresh the page to review them."
+msgstr ""
+
+#: cps/templates/duplicates.html
+msgid "Refresh Page"
+msgstr ""
+
+#: cps/templates/duplicates.html
+msgid "Summary"
+msgstr ""
+
+#: cps/templates/duplicates.html
+msgid "Groups to resolve:"
+msgstr ""
+
+#: cps/templates/duplicates.html
+msgid "Books to keep:"
+msgstr ""
+
+#: cps/templates/duplicates.html
+msgid "Books to delete:"
+msgstr ""
+
+#: cps/templates/duplicates.html
+msgid "Executing..."
+msgstr ""
+
+#: cps/templates/duplicates.html
+msgid "Failed to execute resolution. Check browser console for details."
+msgstr ""
+
+#: cps/templates/duplicates.html
+msgid "Errors occurred:"
+msgstr ""
+
+#: cps/templates/duplicates.html
+msgid "Resolution Failed"
+msgstr ""
+
+#: cps/templates/duplicates.html
+msgid "Resolution Complete"
+msgstr ""
+
+#: cps/templates/duplicates.html
+msgid "Groups Resolved"
+msgstr ""
+
+#: cps/templates/duplicates.html
+msgid "Books Kept"
+msgstr ""
+
+#: cps/templates/duplicates.html
+msgid "Books Deleted"
+msgstr ""
+
 #: cps/templates/email_edit.html
 msgid "Email Account Type"
 msgstr "Type de compte e-mail"
@@ -25032,11 +25168,6 @@ msgstr "Désactiver la modification de l’ordre"
 #: cps/templates/shelf.html
 msgid "Enable Change order"
 msgstr "Activer la modification de l’ordre"
-
-#: cps/templates/shelf.html
-#, python-format
-msgid "%(count)s selected"
-msgstr "%(count)s sélectionné(s)"
 
 #: cps/templates/shelf.html
 #, python-format

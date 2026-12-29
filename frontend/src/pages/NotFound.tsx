@@ -29,3 +29,21 @@ export function NotFound() {
     </PageLayout>
   );
 }
+
+/** Find books for an account that can't use it: how to get it, instead of "no such page". */
+export function FindBooksOff({ admin }: { admin: boolean }) {
+  const t = useT();
+  return (
+    <PageLayout width="text" icon={PAGE_ICONS.findBooks} title={t('Find books')}>
+      <p style={{ color: 'var(--text-muted)' }}>
+        {admin
+          ? t('Search free catalogs or your own indexers from here, and add what you find to the library. Your account has no access yet. You turn it on under Book sources.')
+          : t('Your account cannot use this yet. Ask your administrator for access.')}
+      </p>
+      <div style={{ display: 'flex', gap: 12, marginTop: 20, flexWrap: 'wrap' }}>
+        {admin && <Link href="/admin/acquisition" style={{ color: 'var(--accent)', fontWeight: 600 }}>{t('Set up Book sources')}</Link>}
+        <Link href="/" style={{ color: 'var(--accent)', fontWeight: 600 }}>{t('Go to your library')}</Link>
+      </div>
+    </PageLayout>
+  );
+}

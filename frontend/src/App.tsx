@@ -12,7 +12,7 @@ import { Catalog } from './pages/Catalog';
 import { BookDetail } from './pages/BookDetail';
 import { BrowseList } from './pages/BrowseList';
 import { TagsBrowse, TagGroup } from './pages/TagsBrowse';
-import { NotFound } from './pages/NotFound';
+import { FindBooksOff, NotFound } from './pages/NotFound';
 import { Shelves } from './pages/Shelves';
 import { ConnectedDevice } from './pages/ConnectedDevice';
 import { canUseKindleUsb } from './lib/permissions';
@@ -370,7 +370,7 @@ export function App() {
           {/* Virtual library — hidden entirely unless the server says this
               account may use it (feature on AND granted). */}
           <Route path={SPA_ROUTES.findBooks}>
-            {() => me.acquisition_access ? <FindBooks /> : <NotFound />}
+            {() => me.acquisition_access ? <FindBooks /> : <FindBooksOff admin={!!me.role?.admin} />}
           </Route>
 
           {/* Info pages */}

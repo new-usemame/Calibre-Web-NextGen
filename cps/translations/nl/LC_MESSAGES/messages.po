@@ -25589,6 +25589,15 @@ msgstr "{format} aan bibliotheek toevoegen"
 msgid "More like this"
 msgstr "Meer zoals dit"
 
+msgid "Search free catalogs or your own indexers from here, and add what you find to the library. Your account has no access yet. You turn it on under Book sources."
+msgstr "Zoek hier in gratis catalogi of je eigen indexers en voeg toe wat je vindt aan de bibliotheek. Je account heeft nog geen toegang. Je zet het aan onder ‘Boekbronnen’."
+
+msgid "Your account cannot use this yet. Ask your administrator for access."
+msgstr "Je account kan dit nog niet gebruiken. Vraag je beheerder om toegang."
+
+msgid "Set up Book sources"
+msgstr "Boekbronnen instellen"
+
 #~ msgid "Download the support pack"
 #~ msgstr "Het ondersteuningspakket downloaden"
 

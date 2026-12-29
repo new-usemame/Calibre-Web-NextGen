@@ -26008,6 +26008,15 @@ msgstr "Ajouter {format} à la bibliothèque"
 msgid "More like this"
 msgstr "Dans le même genre"
 
+msgid "Search free catalogs or your own indexers from here, and add what you find to the library. Your account has no access yet. You turn it on under Book sources."
+msgstr "Cherchez ici dans des catalogues gratuits ou vos propres indexeurs, et ajoutez vos trouvailles à la bibliothèque. Votre compte n’y a pas encore accès. L’activation se fait dans « Sources de livres »."
+
+msgid "Your account cannot use this yet. Ask your administrator for access."
+msgstr "Votre compte ne peut pas encore utiliser cette page. Demandez l’accès à votre administrateur."
+
+msgid "Set up Book sources"
+msgstr "Configurer les sources de livres"
+
 #~ msgid "Download the support pack"
 #~ msgstr "Télécharger le dossier d’assistance"
 

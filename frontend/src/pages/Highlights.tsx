@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'wouter';
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { Search } from 'lucide-react';
+import { LayoutGrid, List, Search } from 'lucide-react';
 import { apiGet } from '../lib/api';
 import { annotationSourceLabel, highlightHref, isInBook } from '../lib/annotationDevices';
 import { formatAuthors } from '../lib/authors';
 import { useI18n, useT } from '../lib/i18n';
 import { PAGE_ICONS } from '../lib/pageIcons';
 import { SPA_ROUTES } from '../lib/routes';
+import { usePersistentBool } from '../lib/usePersistentBool';
 import { BookCover } from '../components/BookCover';
 import { Button } from '../components/Button';
 import { EmptyState } from '../components/EmptyState';
@@ -36,25 +37,37 @@ export function Highlights() {
   const [draft, setDraft] = useState('');
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState('recent');
+  const [covers, setCovers] = usePersistentBool('cwng:highlights-covers', false);
   useEffect(() => {
     const timer = setTimeout(() => setQuery(draft.trim()), 250);
     return () => clearTimeout(timer);
   }, [draft]);
 
   const pages = useInfiniteQuery({
-    queryKey: [KEY, query, sort],
+    queryKey: [KEY, query, sort, covers],
     queryFn: ({ pageParam, signal }) => apiGet<HighlightsPage>(
-      `/api/v1/annotations/books?${new URLSearchParams({ q: query, sort, page: String(pageParam) })}`, { signal }),
+      `/api/v1/annotations/books?${new URLSearchParams({ q: query, sort, page: String(pageParam), ...(covers ? { view: 'covers' } : {}) })}`, { signal }),
     initialPageParam: 1,
     getNextPageParam: (last) => last.next_page ?? undefined,
-    placeholderData: keepPreviousData,
+    // Another search or order keeps what is shown meanwhile. The two views hold different things.
+    placeholderData: (previous, before) => (before?.queryKey[3] === covers ? keepPreviousData(previous) : undefined),
   });
   const books = pages.data?.pages.flatMap((page) => page.items) ?? [];
   const total = pages.data?.pages[0];
   const empty = !!total && total.books === 0;
 
   return (
-    <PageLayout width="text" title={t('Highlights')} icon={PAGE_ICONS.annotations} count={total?.highlights}>
+    <PageLayout width={covers ? 'wide' : 'text'} title={t('Highlights')} icon={PAGE_ICONS.annotations} count={total?.highlights}
+      actions={!(empty && !query) && (
+        <div className={styles.views} role="group" aria-label={t('View')}>
+          <button type="button" onClick={() => setCovers(false)} aria-pressed={!covers} aria-label={t('List view')} title={t('List view')}>
+            <List size={17} aria-hidden="true" focusable={false} />
+          </button>
+          <button type="button" onClick={() => setCovers(true)} aria-pressed={covers} aria-label={t('Cover view')} title={t('Cover view')}>
+            <LayoutGrid size={17} aria-hidden="true" focusable={false} />
+          </button>
+        </div>
+      )}>
       {!(empty && !query) && (
         <div className={styles.controls}>
           <label className={styles.search}>
@@ -64,7 +77,9 @@ export function Highlights() {
           </label>
           <select value={sort} onChange={(event) => setSort(event.target.value)} aria-label={t('Sort by')}>
             <option value="recent">{t('Latest highlight')}</option>
+            <option value="oldest">{t('Longest ago')}</option>
             <option value="title">{t('Book title')}</option>
+            <option value="author">{t('Author')}</option>
             <option value="count">{t('Most highlights')}</option>
           </select>
         </div>
@@ -82,8 +97,10 @@ export function Highlights() {
               </EmptyState>
         ) : (
           <>
-            <ul className={styles.books} role="list">
-              {books.map((book) => <BookHighlights key={`${book.id}-${query}`} book={book} query={query} />)}
+            <ul className={covers ? styles.covers : styles.books} role="list">
+              {books.map((book) => (covers
+                ? <BookTile key={book.id} book={book} />
+                : <BookHighlights key={`${book.id}-${query}`} book={book} query={query} />))}
             </ul>
             {pages.hasNextPage && (
               <div className={styles.more}>
@@ -95,6 +112,24 @@ export function Highlights() {
           </>
         )}
     </PageLayout>
+  );
+}
+
+/** A cover with the number of highlights in it; it opens them. */
+function BookTile({ book }: { book: HighlightedBook }) {
+  const t = useT();
+  const count = book.count === 1 ? t('1 highlight or note') : t('{n} highlights and notes', { n: book.count });
+  return (
+    <li>
+      <Link href={`/book/${book.id}/annotations`} className={styles.tile} aria-label={`${book.title}, ${count}`} title={count}>
+        <span className={styles.tileCover}>
+          <BookCover coverUrl={book.cover_url} title={book.title} authors={book.authors} />
+          <span className={styles.badge}>{book.count}</span>
+        </span>
+        <span className={styles.tileTitle} dir="auto">{book.title}</span>
+        <span className={styles.muted} dir="auto">{formatAuthors(book.authors)}</span>
+      </Link>
+    </li>
   );
 }
 

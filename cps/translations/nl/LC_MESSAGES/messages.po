@@ -25799,6 +25799,17 @@ msgstr "Verwijderd."
 
 msgid "Delete: {text}"
 msgstr "Verwijderen: {text}"
+msgid "Turn off password sign-in"
+msgstr "Aanmelden met wachtwoord uitzetten"
+
+msgid "With password sign-in off, everyone signs in through your proxy. E-readers and apps can still use their passwords. If the proxy ever stops working, start the server with CWNG_ALLOW_PASSWORD_SIGN_IN=1 to get back in."
+msgstr "Staat aanmelden met wachtwoord uit, dan meldt iedereen zich aan via je proxy. E-readers en apps kunnen hun wachtwoorden blijven gebruiken. Werkt de proxy ooit niet meer, start de server dan met CWNG_ALLOW_PASSWORD_SIGN_IN=1 om weer binnen te komen."
+
+msgid "Password sign-in is off here. Open the library at its usual address, so your proxy can sign you in."
+msgstr "Aanmelden met wachtwoord staat hier uit. Open de bibliotheek op het gewone adres, zodat je proxy je kan aanmelden."
+
+msgid "Password sign-in can only be off when your proxy signs this browser in as an admin. Nothing was saved."
+msgstr "Aanmelden met wachtwoord kan alleen uit als je proxy deze browser als beheerder aanmeldt. Er is niets opgeslagen."
 
 #~ msgid ""
 #~ "Browse the catalogs your administrator has added. A book you pick is "

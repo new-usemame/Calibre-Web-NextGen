@@ -175,6 +175,7 @@ _SAFE_SETTINGS = frozenset({
     "config_restricted_column",
     "config_reverse_proxy_auto_create_users",
     "config_reverse_proxy_header_for_devices",
+    "config_reverse_proxy_only_sign_in",
     "config_session",
     "config_theme",
     "config_unicode_filename",

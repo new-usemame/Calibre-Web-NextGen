@@ -298,6 +298,7 @@ class _Settings(_Base):
     config_reverse_proxy_header_for_devices = Column(Boolean, default=False)
     config_reverse_proxy_access_team_domain = Column(String)
     config_reverse_proxy_access_aud = Column(String)
+    config_reverse_proxy_only_sign_in = Column(Boolean, default=False)
     config_ldap_auto_create_users = Column(Boolean, default=True)
     config_oauth_redirect_host = Column(String, default='')
     config_disable_standard_login = Column(Boolean, default=False)
@@ -536,7 +537,18 @@ class ConfigSQL(object):
         and a provider is registered to sign in with instead. The flag survives
         a switch back to standard or LDAP login and every provider being turned
         off; honouring it then hides the only way in (discussion #2272).
+
+        Header login has its own setting (#3451), because the older flag may be
+        ticked on such a server without ever having had an effect. An
+        environment variable brings the form back when the proxy is broken.
         """
+        if os.environ.get("CWNG_ALLOW_PASSWORD_SIGN_IN", "").strip().lower() in ("1", "true", "yes", "on"):
+            return False
+        # Bootstrap and test configs may lack these; missing means off.
+        if all(getattr(self, name, None) for name in (
+                "config_reverse_proxy_only_sign_in", "config_allow_reverse_proxy_header_login",
+                "config_reverse_proxy_login_header_name")):
+            return True
         if not self.config_disable_standard_login:
             return False
         if self.config_login_type != constants.LOGIN_OAUTH:

@@ -431,6 +431,11 @@
         <div class="help-block">{{_('Automatically create user accounts when valid reverse proxy headers are received. Only enable if your reverse proxy authentication is properly secured.')}}</div>
       </div>
       <div class="form-group">
+        <input type="checkbox" id="config_reverse_proxy_only_sign_in" name="config_reverse_proxy_only_sign_in" {% if config.config_reverse_proxy_only_sign_in %}checked{% endif %}>
+        <label for="config_reverse_proxy_only_sign_in">{{_('Turn off password sign-in')}}</label>
+        <div class="help-block">{{_('With password sign-in off, everyone signs in through your proxy. E-readers and apps can still use their passwords. If the proxy ever stops working, start the server with CWNG_ALLOW_PASSWORD_SIGN_IN=1 to get back in.')}}</div>
+      </div>
+      <div class="form-group">
         <input type="checkbox" id="config_reverse_proxy_header_for_devices" name="config_reverse_proxy_header_for_devices" {% if config.config_reverse_proxy_header_for_devices %}checked{% endif %}>
         <label for="config_reverse_proxy_header_for_devices">{{_('Accept the header for OPDS and KOReader too')}}</label>
         <div class="help-block">{{_('E-readers can not use a sign-in page, so many proxies let /opds and /kosync through unchecked. Anyone could then send the header and be let in as any user. So these addresses ask for a password or an app password. Switch this on only if your proxy also checks who is calling there. With Cloudflare Access set up below, the header is checked and accepted without it.')}}</div>

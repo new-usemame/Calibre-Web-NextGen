@@ -6,6 +6,7 @@
 # See CONTRIBUTORS for full list of authors.
 
 from functools import wraps
+from types import SimpleNamespace
 
 from sqlalchemy import inspect
 from sqlalchemy.sql.expression import func
@@ -13,6 +14,7 @@ from .cw_login import login_required
 
 from flask import request, g, make_response
 from flask import session as flask_session
+from flask_babel import gettext as _
 from flask_httpauth import HTTPBasicAuth
 from werkzeug.datastructures import Authorization
 from werkzeug.security import check_password_hash
@@ -433,6 +435,40 @@ def user_login_required(func):
 # is signed out until they sign in some other way. The value is the proxy's
 # account that made the choice, so it ends when the proxy names someone else.
 LOCAL_SIGN_IN_KEY = "_cwng_local_sign_in"
+
+
+PROXY_SIGN_IN_SETTINGS = (
+    "config_allow_reverse_proxy_header_login", "config_reverse_proxy_only_sign_in",
+    "config_reverse_proxy_login_header_name",
+    "config_reverse_proxy_access_team_domain", "config_reverse_proxy_access_aud",
+)
+
+
+def proxy_sign_in_settings(**changes):
+    """The header login's settings as stored, with ``changes`` on top."""
+    stored = {name: getattr(config, name, None) for name in PROXY_SIGN_IN_SETTINGS}
+    return {name: value.strip() if isinstance(value, str) else value or ""
+            for name, value in {**stored, **changes}.items()}
+
+
+def proxy_only_sign_in_problem(req, before, after):
+    """Why the password sign-in can't be off with the settings ``after``, or None.
+
+    It may go off, and the header's settings may change while it is off, only
+    when this very request would then be signed in as an admin: otherwise a wrong
+    header name leaves nobody able to come back and correct it (#3451)."""
+    enabled, only, header, team_domain, audience = (after[name] for name in PROXY_SIGN_IN_SETTINGS)
+    if not (enabled and only) or after == before:
+        return None
+    name = (req.headers.get(header) or "").strip() if header else ""
+    if name and cloudflare_access.header_login_permitted(req, name, SimpleNamespace(
+            config_reverse_proxy_access_team_domain=team_domain,
+            config_reverse_proxy_access_aud=audience)):
+        user = ub.session.query(ub.User).filter(func.lower(ub.User.name) == name.lower()).first()
+        if user and user.role_admin():
+            return None
+    return _("Password sign-in can only be off when your proxy signs this browser in as an admin. "
+             "Nothing was saved.")
 
 
 def reverse_proxy_username(req):

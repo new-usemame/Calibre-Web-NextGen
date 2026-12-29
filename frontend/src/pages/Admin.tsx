@@ -827,7 +827,15 @@ function SecurityConfigForm() {
             <input value={f.reverse_proxy.header_name} onChange={(e) => setRp('header_name', e.target.value)} placeholder="Remote-User" /></label>
           <label className={styles.checkField}><input type="checkbox" checked={f.reverse_proxy.auto_create_users}
             onChange={(e) => setRp('auto_create_users', e.target.checked)} /><span>{t('Auto-create users')}</span></label>
+          {f.reverse_proxy.enabled && (
+            <label className={styles.checkField}><input type="checkbox" checked={f.reverse_proxy.only_sign_in}
+              aria-describedby="proxy-only-hint"
+              onChange={(e) => setRp('only_sign_in', e.target.checked)} /><span>{t('Turn off password sign-in')}</span></label>
+          )}
         </div>
+        {f.reverse_proxy.enabled && (
+          <p id="proxy-only-hint" className={styles.fieldHint}>{t('With password sign-in off, everyone signs in through your proxy. E-readers and apps can still use their passwords. If the proxy ever stops working, start the server with CWNG_ALLOW_PASSWORD_SIGN_IN=1 to get back in.')}</p>
+        )}
         <div className={styles.newRow}>
           <label className={styles.field}><span>{t('Cloudflare Access team domain')}</span>
             <input value={f.reverse_proxy.access_team_domain} onChange={(e) => setRp('access_team_domain', e.target.value)}

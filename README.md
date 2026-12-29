@@ -852,8 +852,8 @@ Completion refreshes automatically on every push to `main`, via [`scripts/genera
 | Language | Completion | Strings | Fuzzy |
 |---|---|---:|---:|
 | English (source) | 100% | source | n/a |
-| Dutch (`nl`) | `████████████████████` 99% | 5240/5271 | 0 |
-| French (`fr`) | `████████████████████` 99% | 5240/5271 | 0 |
+| Dutch (`nl`) | `████████████████████` 100% | 5271/5271 | 0 |
+| French (`fr`) | `████████████████████` 100% | 5271/5271 | 0 |
 | Portuguese (`pt`) | `███████████████████░` 95% | 4998/5271 | 0 |
 | Hungarian (`hu`) | `█████████████████░░░` 83% | 4386/5271 | 0 |
 | Chinese (Simplified, China) (`zh_Hans_CN`) | `█████████████████░░░` 83% | 4368/5271 | 0 |

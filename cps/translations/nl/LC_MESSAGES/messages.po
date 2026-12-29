@@ -6079,9 +6079,17 @@ msgstr "1 boek voldoet."
 msgid "1 change"
 msgstr "1 wijziging"
 
+#: cps/spa_strings.py
+msgid "1 highlight or note"
+msgstr "1 markering of notitie"
+
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "1 level"
 msgstr "1 niveau"
+
+#: cps/spa_strings.py
+msgid "1 more in the global library"
+msgstr "Nog 1 in de globale bibliotheek"
 
 #: cps/spa_strings.py
 msgid "1 page left in chapter"
@@ -6930,6 +6938,12 @@ msgid "Books awaiting authority"
 msgstr "Boeken wachten op autoriteit"
 
 #: cps/spa_strings.py
+msgid "Books cannot be added right now. This page checks again by itself."
+msgstr ""
+"Er kunnen nu geen boeken worden toegevoegd. Deze pagina controleert het "
+"vanzelf opnieuw."
+
+#: cps/spa_strings.py
 msgid "Books finished"
 msgstr "Boeken uitgelezen"
 
@@ -7004,15 +7018,6 @@ msgstr "Haal binnen wat je op een Kindle of Kobo hebt gemarkeerd."
 #: cps/spa_strings.py
 msgid "Browse by Column"
 msgstr "Bladeren per kolom"
-
-#: cps/spa_strings.py
-msgid ""
-"Browse the catalogs your administrator has added. A book you pick is "
-"imported into the library here — it is not just downloaded to your device."
-msgstr ""
-"Blader door de catalogi die je beheerder heeft toegevoegd. Een boek dat je "
-"kiest wordt hier in de bibliotheek geïmporteerd — het wordt niet alleen naar "
-"je apparaat gedownload."
 
 #: cps/spa_strings.py
 msgid "Browse this catalog"
@@ -7295,6 +7300,11 @@ msgstr "Een ander formaat kiezen"
 #: cps/spa_strings.py
 msgid "Choose another place"
 msgstr "Een andere positie kiezen"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Choose at most {n} books to number them."
+msgstr "Kies hoogstens {n} boeken om ze te nummeren."
 
 #: cps/spa_strings.py
 msgid "Choose fields"
@@ -8599,6 +8609,10 @@ msgstr "Leesvoortgang van dit boek niet versturen"
 msgid "Done reordering"
 msgstr "Klaar met herschikken"
 
+#: cps/spa_strings.py
+msgid "Don’t show this again"
+msgstr "Niet meer tonen"
+
 #: cps/spa_strings.py cps/templates/admin.html cps/templates/detail.html
 #: cps/templates/shelf.html cps/templates/user_table.html
 msgid "Download"
@@ -8975,8 +8989,16 @@ msgstr ""
 "behouden."
 
 #: cps/spa_strings.py
+msgid "Every book by this author in the global library."
+msgstr "Alle boeken van deze auteur in de globale bibliotheek."
+
+#: cps/spa_strings.py
 msgid "Every book has its files where the library expects them."
 msgstr "De bestanden van alle boeken staan waar de bibliotheek ze verwacht."
+
+#: cps/spa_strings.py
+msgid "Every book of this series in the global library."
+msgstr "Alle boeken van deze serie in de globale bibliotheek."
 
 #: cps/spa_strings.py
 msgid ""
@@ -9133,6 +9155,10 @@ msgstr ""
 #, python-brace-format
 msgid "Files that could not be parsed: {formats}"
 msgstr "Bestanden die niet konden worden gelezen: {formats}"
+
+#: cps/spa_strings.py
+msgid "Fill in the series above first."
+msgstr "Vul hierboven eerst de serie in."
 
 #: cps/api/admin_server.py cps/spa_strings.py cps/templates/config_edit.html
 #: cps/templates/cover_picker.html
@@ -10165,6 +10191,10 @@ msgid "Last used {when}"
 msgstr "Laatst gebruikt: {when}"
 
 #: cps/spa_strings.py
+msgid "Latest highlight"
+msgstr "Laatste markering"
+
+#: cps/spa_strings.py
 msgid "Leave a field empty to use its default."
 msgstr "Laat een veld leeg om de standaardwaarde te gebruiken."
 
@@ -10510,6 +10540,14 @@ msgstr "Boekenplanken beheren"
 msgid "Manual order"
 msgstr "Handmatige volgorde"
 
+#: cps/spa_strings.py
+msgid ""
+"Mark a passage while you read, here or on your e-reader, and it shows up on "
+"this page."
+msgstr ""
+"Markeer een passage tijdens het lezen, hier of op je e-reader, en die "
+"verschijnt op deze pagina."
+
 #: cps/spa_strings.py cps/templates/_book_organizer.html
 #: cps/templates/book_table.html
 msgid "Mark as read"
@@ -10684,6 +10722,10 @@ msgstr "Meer hulpmiddelen"
 #: cps/spa_strings.py
 msgid "Most books first"
 msgstr "Meeste boeken eerst"
+
+#: cps/spa_strings.py
+msgid "Most highlights"
+msgstr "Meeste markeringen"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -11057,6 +11099,14 @@ msgid "No failed sign-ins in this time."
 msgstr "Geen mislukte aanmeldingen in deze periode."
 
 #: cps/spa_strings.py
+msgid "No highlight, note or book matches that."
+msgstr "Geen markering, notitie of boek gevonden."
+
+#: cps/spa_strings.py
+msgid "No highlights yet"
+msgstr "Nog geen markeringen"
+
+#: cps/spa_strings.py
 msgid "No highlights yet. Select text in the book to make one."
 msgstr "Nog geen markeringen. Selecteer tekst in het boek om er een te maken."
 
@@ -11337,6 +11387,15 @@ msgid "Number of shelves"
 msgstr "Aantal boekenplanken"
 
 #: cps/spa_strings.py
+msgid "Number these books in the series"
+msgstr "Deze boeken in de serie nummeren"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Number {n} is the next one in this series. You can change it."
+msgstr "Nummer {n} is het volgende in deze serie. Je kunt het aanpassen."
+
+#: cps/spa_strings.py
 msgid "Numbered list"
 msgstr "Genummerde lijst"
 
@@ -11490,8 +11549,16 @@ msgid "Open Account"
 msgstr "Account openen"
 
 #: cps/spa_strings.py
+msgid "Open Book sources"
+msgstr "Boekbronnen openen"
+
+#: cps/spa_strings.py
 msgid "Open Find books"
 msgstr "Open ‘Boeken zoeken’"
+
+#: cps/spa_strings.py
+msgid "Open Highlights"
+msgstr "Markeringen openen"
 
 #: cps/spa_strings.py
 msgid ""
@@ -11637,6 +11704,11 @@ msgstr "Paginathema"
 #, python-brace-format
 msgid "Page {number}"
 msgstr "Pagina {number}"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Page {n}"
+msgstr "Pagina {n}"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -12829,6 +12901,10 @@ msgid "Search all catalogs"
 msgstr "Alle catalogi doorzoeken"
 
 #: cps/spa_strings.py
+msgid "Search for a book and add it to this library."
+msgstr "Zoek een boek en voeg het toe aan deze bibliotheek."
+
+#: cps/spa_strings.py
 msgid "Search for a title or author. This source has no list to browse."
 msgstr ""
 "Zoek op titel of auteur. Deze bron heeft geen lijst om door te bladeren."
@@ -12846,6 +12922,10 @@ msgstr ""
 "Zoek hier in gratis catalogi of je eigen indexers en voeg toe wat je vindt "
 "aan de bibliotheek. Je account heeft nog geen toegang. Je zet het aan onder "
 "‘Boekbronnen’."
+
+#: cps/spa_strings.py
+msgid "Search highlights, notes and books"
+msgstr "Zoek in markeringen, notities en boeken"
 
 #: cps/spa_strings.py
 msgid "Search in"
@@ -12942,6 +13022,10 @@ msgid "Security settings saved."
 msgstr "Beveiligingsinstellingen opgeslagen."
 
 #: cps/spa_strings.py
+msgid "See 1 book in the global library"
+msgstr "1 boek in de globale bibliotheek bekijken"
+
+#: cps/spa_strings.py
 msgid "See how each cover looks padded for your device"
 msgstr "Bekijk hoe elke omslag eruitziet opgevuld voor je apparaat"
 
@@ -12960,6 +13044,11 @@ msgstr "Bekijk wat er met elk bestand is gebeurd"
 #: cps/spa_strings.py
 msgid "See your devices"
 msgstr "Je apparaten bekijken"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "See {n} books in the global library"
+msgstr "{n} boeken in de globale bibliotheek bekijken"
 
 #: cps/spa_strings.py
 msgid "Seeded books"
@@ -13326,6 +13415,10 @@ msgid "Show every value again"
 msgstr "Alle waarden weer tonen"
 
 #: cps/spa_strings.py
+msgid "Show fewer"
+msgstr "Minder tonen"
+
+#: cps/spa_strings.py
 msgid "Show fewer tags"
 msgstr "Minder labels tonen"
 
@@ -13348,6 +13441,10 @@ msgstr "Bibliotheekbeoordeling tonen"
 #: cps/spa_strings.py
 msgid "Show more"
 msgstr "Meer tonen"
+
+#: cps/spa_strings.py
+msgid "Show more books"
+msgstr "Meer boeken tonen"
 
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "Show my rating and review on book pages"
@@ -13410,6 +13507,11 @@ msgstr ""
 "De globale bibliotheek weer tonen aan {name}? De selectie blijft bewaard "
 "maar wordt niet meer gebruikt, en de e-reader synchroniseert de globale "
 "bibliotheek bij de volgende update."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Show {n} more"
+msgstr "Nog {n} tonen"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -13583,6 +13685,14 @@ msgstr "Effen: meest voorkomende kleur in de omslag"
 
 #: cps/spa_strings.py
 msgid ""
+"Some of the chosen books aren’t loaded yet. Scroll down to load them, or "
+"choose fewer."
+msgstr ""
+"Sommige gekozen boeken zijn nog niet geladen. Scrol omlaag om ze te laden, "
+"of kies er minder."
+
+#: cps/spa_strings.py
+msgid ""
 "Some of your settings are still on the classic profile page, such as sending "
 "new books to your e-reader automatically, linked sign-ins and the order of "
 "the OPDS menu."
@@ -13614,6 +13724,11 @@ msgstr "Er is iets misgegaan. Probeer het opnieuw."
 #: cps/spa_strings.py
 msgid "Sort A–Z"
 msgstr "Sorteer A–Z"
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/templates/shelf_reorder.html
+msgid "Sort by"
+msgstr "Sorteren op"
 
 #: cps/spa_strings.py cps/templates/magic_shelf_edit.html
 msgid "Sort order"
@@ -13656,6 +13771,10 @@ msgstr ""
 "dezelfde boeken bij de volgende update."
 
 #: cps/spa_strings.py
+msgid "Start at"
+msgstr "Beginnen bij"
+
+#: cps/spa_strings.py
 msgid "Start the only OAuth provider automatically"
 msgstr "Start de enige OAuth-provider automatisch"
 
@@ -13683,6 +13802,10 @@ msgstr "Statistieken"
 #: cps/templates/tasks.html
 msgid "Status"
 msgstr "Status"
+
+#: cps/spa_strings.py
+msgid "Step"
+msgstr "Stap"
 
 #: cps/spa_strings.py
 msgid "Stock Kobo"
@@ -16410,6 +16533,11 @@ msgstr "{n} gevonden"
 #, python-brace-format
 msgid "{n} highlights and notes"
 msgstr "{n} markeringen en notities"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} more in the global library"
+msgstr "Nog {n} in de globale bibliotheek"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -21483,10 +21611,6 @@ msgstr "Aantal willekeurige boeken op de startpagina (1-30)."
 msgid "No. of Authors to Display Before Hiding (0=Disable Hiding)"
 msgstr "Aantal te tonen auteurs alvorens te verbergen (0=nooit verbergen)"
 
-#: cps/templates/config_view_edit.html cps/templates/shelf_reorder.html
-msgid "Sort by"
-msgstr "Sorteren op"
-
 #: cps/templates/config_view_edit.html
 msgid "Custom column hierarchy"
 msgstr "Hiërarchie van aangepaste kolommen"
@@ -25647,86 +25771,13 @@ msgstr "Geselecteerde boekenplanken via OPDS tonen"
 msgid "Show Read/Unread Section"
 msgstr "Sectie Gelezen/Ongelezen tonen"
 
-msgid "Number {n} is the next one in this series. You can change it."
-msgstr "Nummer {n} is het volgende in deze serie. Je kunt het aanpassen."
-
-msgid "Search highlights, notes and books"
-msgstr "Zoek in markeringen, notities en boeken"
-
-msgid "Latest highlight"
-msgstr "Laatste markering"
-
-msgid "Most highlights"
-msgstr "Meeste markeringen"
-
-msgid "No highlight, note or book matches that."
-msgstr "Geen markering, notitie of boek gevonden."
-
-msgid "No highlights yet"
-msgstr "Nog geen markeringen"
-
-msgid "Mark a passage while you read, here or on your e-reader, and it shows up on this page."
-msgstr "Markeer een passage tijdens het lezen, hier of op je e-reader, en die verschijnt op deze pagina."
-
-msgid "Show more books"
-msgstr "Meer boeken tonen"
-
-msgid "1 highlight or note"
-msgstr "1 markering of notitie"
-
-msgid "Show fewer"
-msgstr "Minder tonen"
-
-msgid "Show {n} more"
-msgstr "Nog {n} tonen"
-
-msgid "Page {n}"
-msgstr "Pagina {n}"
-
-msgid "Open Highlights"
-msgstr "Markeringen openen"
-
-msgid "Open Book sources"
-msgstr "Boekbronnen openen"
-
-msgid "Every book by this author in the global library."
-msgstr "Alle boeken van deze auteur in de globale bibliotheek."
-
-msgid "Every book of this series in the global library."
-msgstr "Alle boeken van deze serie in de globale bibliotheek."
-
-msgid "See 1 book in the global library"
-msgstr "1 boek in de globale bibliotheek bekijken"
-
-msgid "See {n} books in the global library"
-msgstr "{n} boeken in de globale bibliotheek bekijken"
-
-msgid "1 more in the global library"
-msgstr "Nog 1 in de globale bibliotheek"
-
-msgid "{n} more in the global library"
-msgstr "Nog {n} in de globale bibliotheek"
-
-msgid "Don’t show this again"
-msgstr "Niet meer tonen"
-
-msgid "Number these books in the series"
-msgstr "Deze boeken in de serie nummeren"
-
-msgid "Choose at most {n} books to number them."
-msgstr "Kies hoogstens {n} boeken om ze te nummeren."
-
-msgid "Some of the chosen books aren’t loaded yet. Scroll down to load them, or choose fewer."
-msgstr "Sommige gekozen boeken zijn nog niet geladen. Scrol omlaag om ze te laden, of kies er minder."
-
-msgid "Fill in the series above first."
-msgstr "Vul hierboven eerst de serie in."
-
-msgid "Start at"
-msgstr "Beginnen bij"
-
-msgid "Step"
-msgstr "Stap"
+#~ msgid ""
+#~ "Browse the catalogs your administrator has added. A book you pick is "
+#~ "imported into the library here — it is not just downloaded to your device."
+#~ msgstr ""
+#~ "Blader door de catalogi die je beheerder heeft toegevoegd. Een boek dat "
+#~ "je kiest wordt hier in de bibliotheek geïmporteerd — het wordt niet "
+#~ "alleen naar je apparaat gedownload."
 
 #~ msgid ""
 #~ "A new catalog is added switched off. Test it first, then make it "
@@ -25761,12 +25812,6 @@ msgstr "Stap"
 #~ msgstr ""
 #~ "Updates Manager en AppStore, twee andere plug-ins voor KOReader, kunnen "
 #~ "deze bijwerken. Geef ze dit adres:"
-
-msgid "Search for a book and add it to this library."
-msgstr "Zoek een boek en voeg het toe aan deze bibliotheek."
-
-msgid "Books cannot be added right now. This page checks again by itself."
-msgstr "Er kunnen nu geen boeken worden toegevoegd. Deze pagina controleert het vanzelf opnieuw."
 
 #~ msgid "Download the support pack"
 #~ msgstr "Het ondersteuningspakket downloaden"

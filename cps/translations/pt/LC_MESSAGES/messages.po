@@ -6116,9 +6116,17 @@ msgstr "1 livro corresponde."
 msgid "1 change"
 msgstr "1 alteração"
 
+#: cps/spa_strings.py
+msgid "1 highlight or note"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "1 level"
 msgstr "1 nível"
+
+#: cps/spa_strings.py
+msgid "1 more in the global library"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "1 page left in chapter"
@@ -6961,6 +6969,10 @@ msgid "Books awaiting authority"
 msgstr "Livros aguardar autorização"
 
 #: cps/spa_strings.py
+msgid "Books cannot be added right now. This page checks again by itself."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Books finished"
 msgstr "Livros concluídos"
 
@@ -7034,15 +7046,6 @@ msgstr "Importa o que marcaste num Kindle ou num Kobo."
 #: cps/spa_strings.py
 msgid "Browse by Column"
 msgstr "Navegar por coluna"
-
-#: cps/spa_strings.py
-msgid ""
-"Browse the catalogs your administrator has added. A book you pick is "
-"imported into the library here — it is not just downloaded to your device."
-msgstr ""
-"Explora os catálogos que o teu administrador adicionou. Um livro que "
-"escolhas é importado para a biblioteca aqui — não é apenas transferido para "
-"o teu dispositivo."
 
 #: cps/spa_strings.py
 msgid "Browse this catalog"
@@ -7325,6 +7328,11 @@ msgstr "Escolher outro formato"
 #: cps/spa_strings.py
 msgid "Choose another place"
 msgstr "Escolher outro local"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Choose at most {n} books to number them."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Choose fields"
@@ -8628,6 +8636,10 @@ msgstr "Não enviar o progresso de leitura deste livro"
 msgid "Done reordering"
 msgstr "Reordenação concluída"
 
+#: cps/spa_strings.py
+msgid "Don’t show this again"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/admin.html cps/templates/detail.html
 #: cps/templates/shelf.html cps/templates/user_table.html
 msgid "Download"
@@ -9006,8 +9018,16 @@ msgstr ""
 "valores e depois usa Unir no que deve permanecer."
 
 #: cps/spa_strings.py
+msgid "Every book by this author in the global library."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Every book has its files where the library expects them."
 msgstr "Todos os livros têm os ficheiros onde a biblioteca espera."
+
+#: cps/spa_strings.py
+msgid "Every book of this series in the global library."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -9166,6 +9186,10 @@ msgstr ""
 #, python-brace-format
 msgid "Files that could not be parsed: {formats}"
 msgstr "Ficheiros que não foi possível processar: {formats}"
+
+#: cps/spa_strings.py
+msgid "Fill in the series above first."
+msgstr ""
 
 #: cps/api/admin_server.py cps/spa_strings.py cps/templates/config_edit.html
 #: cps/templates/cover_picker.html
@@ -10190,6 +10214,10 @@ msgid "Last used {when}"
 msgstr "Última utilização {when}"
 
 #: cps/spa_strings.py
+msgid "Latest highlight"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Leave a field empty to use its default."
 msgstr "Deixe um campo vazio para usar o valor padrão."
 
@@ -10531,6 +10559,12 @@ msgstr "Gerir estantes"
 msgid "Manual order"
 msgstr "Ordem manual"
 
+#: cps/spa_strings.py
+msgid ""
+"Mark a passage while you read, here or on your e-reader, and it shows up on "
+"this page."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/_book_organizer.html
 #: cps/templates/book_table.html
 msgid "Mark as read"
@@ -10706,6 +10740,10 @@ msgstr "Mais ferramentas"
 #: cps/spa_strings.py
 msgid "Most books first"
 msgstr "Mais livros primeiro"
+
+#: cps/spa_strings.py
+msgid "Most highlights"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -11079,6 +11117,14 @@ msgid "No failed sign-ins in this time."
 msgstr "Sem tentativas de início de sessão falhadas neste período."
 
 #: cps/spa_strings.py
+msgid "No highlight, note or book matches that."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "No highlights yet"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "No highlights yet. Select text in the book to make one."
 msgstr "Ainda não há destaques. Seleciona texto no livro para criar um."
 
@@ -11358,6 +11404,15 @@ msgid "Number of shelves"
 msgstr "Número de estantes"
 
 #: cps/spa_strings.py
+msgid "Number these books in the series"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Number {n} is the next one in this series. You can change it."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Numbered list"
 msgstr "Lista numerada"
 
@@ -11512,7 +11567,15 @@ msgid "Open Account"
 msgstr "Abrir conta"
 
 #: cps/spa_strings.py
+msgid "Open Book sources"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Open Find books"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Open Highlights"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -11659,6 +11722,11 @@ msgstr "Tema da página"
 #, python-brace-format
 msgid "Page {number}"
 msgstr "Página {number}"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Page {n}"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -12849,6 +12917,10 @@ msgid "Search all catalogs"
 msgstr "Pesquisar em todos os catálogos"
 
 #: cps/spa_strings.py
+msgid "Search for a book and add it to this library."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Search for a title or author. This source has no list to browse."
 msgstr ""
 "Pesquisa por um título ou autor. Esta origem não tem nenhuma lista para "
@@ -12863,6 +12935,10 @@ msgid ""
 "Search free catalogs or your own indexers from here, and add what you find "
 "to the library. Your account has no access yet. You turn it on under Book "
 "sources."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Search highlights, notes and books"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -12960,6 +13036,10 @@ msgid "Security settings saved."
 msgstr "Definições de segurança guardadas."
 
 #: cps/spa_strings.py
+msgid "See 1 book in the global library"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "See how each cover looks padded for your device"
 msgstr "Vê como cada capa fica com margem para o teu dispositivo"
 
@@ -12978,6 +13058,11 @@ msgstr "Ver o que aconteceu a cada ficheiro"
 #: cps/spa_strings.py
 msgid "See your devices"
 msgstr "Ver os teus dispositivos"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "See {n} books in the global library"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Seeded books"
@@ -13345,6 +13430,10 @@ msgid "Show every value again"
 msgstr "Mostrar novamente todos os valores"
 
 #: cps/spa_strings.py
+msgid "Show fewer"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Show fewer tags"
 msgstr "Mostrar menos tags"
 
@@ -13367,6 +13456,10 @@ msgstr "Mostrar pontuação da biblioteca"
 #: cps/spa_strings.py
 msgid "Show more"
 msgstr "Mostrar mais"
+
+#: cps/spa_strings.py
+msgid "Show more books"
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "Show my rating and review on book pages"
@@ -13429,6 +13522,11 @@ msgstr ""
 "Mostrar novamente a biblioteca global a {name}? A seleção é mantida mas "
 "deixa de ser utilizada, e o leitor de e-books sincroniza a biblioteca global "
 "na próxima atualização."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Show {n} more"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -13602,6 +13700,12 @@ msgstr "Sólida: cor mais comum na capa"
 
 #: cps/spa_strings.py
 msgid ""
+"Some of the chosen books aren’t loaded yet. Scroll down to load them, or "
+"choose fewer."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
 "Some of your settings are still on the classic profile page, such as sending "
 "new books to your e-reader automatically, linked sign-ins and the order of "
 "the OPDS menu."
@@ -13633,6 +13737,11 @@ msgstr "Algo correu mal. Tenta novamente."
 #: cps/spa_strings.py
 msgid "Sort A–Z"
 msgstr "Ordenar de A–Z"
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/templates/shelf_reorder.html
+msgid "Sort by"
+msgstr "Ordenar por"
 
 #: cps/spa_strings.py cps/templates/magic_shelf_edit.html
 msgid "Sort order"
@@ -13675,6 +13784,10 @@ msgstr ""
 "os mesmos livros na próxima atualização."
 
 #: cps/spa_strings.py
+msgid "Start at"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Start the only OAuth provider automatically"
 msgstr "Iniciar automaticamente o único fornecedor OAuth"
 
@@ -13700,6 +13813,10 @@ msgstr "Estatísticas"
 #: cps/templates/tasks.html
 msgid "Status"
 msgstr "Estado"
+
+#: cps/spa_strings.py
+msgid "Step"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Stock Kobo"
@@ -16415,6 +16532,11 @@ msgstr "{n} encontrados"
 #, python-brace-format
 msgid "{n} highlights and notes"
 msgstr "{n} destaques e notas"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} more in the global library"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -21544,10 +21666,6 @@ msgstr "Número de livros aleatórios mostrados na página inicial (1-30)."
 msgid "No. of Authors to Display Before Hiding (0=Disable Hiding)"
 msgstr "N.º de autores a apresentar antes de ocultar (0=Desativar ocultação)"
 
-#: cps/templates/config_view_edit.html cps/templates/shelf_reorder.html
-msgid "Sort by"
-msgstr "Ordenar por"
-
 #: cps/templates/config_view_edit.html
 msgid "Custom column hierarchy"
 msgstr "Hierarquia de colunas personalizadas"
@@ -25709,6 +25827,14 @@ msgstr "Expor estantes selecionadas no OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Mostrar secção Lidos/Por ler"
+
+#~ msgid ""
+#~ "Browse the catalogs your administrator has added. A book you pick is "
+#~ "imported into the library here — it is not just downloaded to your device."
+#~ msgstr ""
+#~ "Explora os catálogos que o teu administrador adicionou. Um livro que "
+#~ "escolhas é importado para a biblioteca aqui — não é apenas transferido "
+#~ "para o teu dispositivo."
 
 #~ msgid ""
 #~ "A new catalog is added switched off. Test it first, then make it "

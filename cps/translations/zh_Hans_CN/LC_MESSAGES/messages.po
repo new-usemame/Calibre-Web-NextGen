@@ -5745,9 +5745,17 @@ msgstr ""
 msgid "1 change"
 msgstr ""
 
+#: cps/spa_strings.py
+msgid "1 highlight or note"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "1 level"
 msgstr "1 级"
+
+#: cps/spa_strings.py
+msgid "1 more in the global library"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "1 page left in chapter"
@@ -6550,6 +6558,10 @@ msgid "Books awaiting authority"
 msgstr "等待确立本地权威数据的书籍"
 
 #: cps/spa_strings.py
+msgid "Books cannot be added right now. This page checks again by itself."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Books finished"
 msgstr ""
 
@@ -6619,14 +6631,6 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Browse by Column"
 msgstr "按列浏览"
-
-#: cps/spa_strings.py
-msgid ""
-"Browse the catalogs your administrator has added. A book you pick is "
-"imported into the library here — it is not just downloaded to your device."
-msgstr ""
-"浏览管理员添加的目录。您选中的书籍将被导入这里的书库，而不只是下载到您的设"
-"备。"
 
 #: cps/spa_strings.py
 msgid "Browse this catalog"
@@ -6896,6 +6900,11 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Choose another place"
 msgstr "选择其他位置"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Choose at most {n} books to number them."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Choose fields"
@@ -8159,6 +8168,10 @@ msgstr ""
 msgid "Done reordering"
 msgstr "排序完成"
 
+#: cps/spa_strings.py
+msgid "Don’t show this again"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/admin.html cps/templates/detail.html
 #: cps/templates/shelf.html cps/templates/user_table.html
 msgid "Download"
@@ -8520,7 +8533,15 @@ msgstr ""
 "点击“合并”。"
 
 #: cps/spa_strings.py
+msgid "Every book by this author in the global library."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Every book has its files where the library expects them."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Every book of this series in the global library."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -8670,6 +8691,10 @@ msgstr ""
 #, python-brace-format
 msgid "Files that could not be parsed: {formats}"
 msgstr "无法解析的文件：{formats}"
+
+#: cps/spa_strings.py
+msgid "Fill in the series above first."
+msgstr ""
 
 #: cps/api/admin_server.py cps/spa_strings.py cps/templates/config_edit.html
 #: cps/templates/cover_picker.html
@@ -9653,6 +9678,10 @@ msgid "Last used {when}"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Latest highlight"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Leave a field empty to use its default."
 msgstr "将字段留空可使用其默认值。"
 
@@ -9974,6 +10003,12 @@ msgstr "管理书架"
 msgid "Manual order"
 msgstr "手动排序"
 
+#: cps/spa_strings.py
+msgid ""
+"Mark a passage while you read, here or on your e-reader, and it shows up on "
+"this page."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/_book_organizer.html
 #: cps/templates/book_table.html
 msgid "Mark as read"
@@ -10144,6 +10179,10 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Most books first"
 msgstr "优先显示书籍最多的项"
+
+#: cps/spa_strings.py
+msgid "Most highlights"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -10500,6 +10539,14 @@ msgid "No failed sign-ins in this time."
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "No highlight, note or book matches that."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "No highlights yet"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "No highlights yet. Select text in the book to make one."
 msgstr "还没有高亮。选中书中文字即可添加。"
 
@@ -10768,6 +10815,15 @@ msgid "Number of shelves"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Number these books in the series"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Number {n} is the next one in this series. You can change it."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Numbered list"
 msgstr "编号清单"
 
@@ -10900,7 +10956,15 @@ msgid "Open Account"
 msgstr "打开账户"
 
 #: cps/spa_strings.py
+msgid "Open Book sources"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Open Find books"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Open Highlights"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -11043,6 +11107,11 @@ msgstr "页面主题"
 #, python-brace-format
 msgid "Page {number}"
 msgstr "第 {number} 页"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Page {n}"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -12193,6 +12262,10 @@ msgid "Search all catalogs"
 msgstr "搜索所有目录"
 
 #: cps/spa_strings.py
+msgid "Search for a book and add it to this library."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Search for a title or author. This source has no list to browse."
 msgstr ""
 
@@ -12205,6 +12278,10 @@ msgid ""
 "Search free catalogs or your own indexers from here, and add what you find "
 "to the library. Your account has no access yet. You turn it on under Book "
 "sources."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Search highlights, notes and books"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -12302,6 +12379,10 @@ msgid "Security settings saved."
 msgstr "安全设置已保存。"
 
 #: cps/spa_strings.py
+msgid "See 1 book in the global library"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "See how each cover looks padded for your device"
 msgstr "查看各封面为您的设备填充边缘后的效果"
 
@@ -12319,6 +12400,11 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "See your devices"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "See {n} books in the global library"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -12670,6 +12756,10 @@ msgid "Show every value again"
 msgstr "重新显示所有值"
 
 #: cps/spa_strings.py
+msgid "Show fewer"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Show fewer tags"
 msgstr "显示较少标签"
 
@@ -12692,6 +12782,10 @@ msgstr "显示书库评分"
 #: cps/spa_strings.py
 msgid "Show more"
 msgstr "展开更多"
+
+#: cps/spa_strings.py
+msgid "Show more books"
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "Show my rating and review on book pages"
@@ -12752,6 +12846,11 @@ msgid ""
 msgstr ""
 "让 {name} 重新看到全局书库吗？其选书列表会保留，但暂不使用；电子阅读器将在下"
 "次更新时同步全局书库。"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Show {n} more"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -12920,6 +13019,12 @@ msgstr "纯色：封面中最常见的颜色"
 
 #: cps/spa_strings.py
 msgid ""
+"Some of the chosen books aren’t loaded yet. Scroll down to load them, or "
+"choose fewer."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
 "Some of your settings are still on the classic profile page, such as sending "
 "new books to your e-reader automatically, linked sign-ins and the order of "
 "the OPDS menu."
@@ -12948,6 +13053,11 @@ msgstr "发生错误，请再试一次。"
 #: cps/spa_strings.py
 msgid "Sort A–Z"
 msgstr ""
+
+#: cps/spa_strings.py cps/templates/config_view_edit.html
+#: cps/templates/shelf_reorder.html
+msgid "Sort by"
+msgstr "排序方式"
 
 #: cps/spa_strings.py cps/templates/magic_shelf_edit.html
 msgid "Sort order"
@@ -12989,6 +13099,10 @@ msgstr ""
 "前，可见内容不会改变。电子阅读器在下次更新时仍会保留相同的书籍。"
 
 #: cps/spa_strings.py
+msgid "Start at"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Start the only OAuth provider automatically"
 msgstr "自动启动唯一的 OAuth 提供商"
 
@@ -13014,6 +13128,10 @@ msgstr "统计"
 #: cps/templates/tasks.html
 msgid "Status"
 msgstr "任务状态"
+
+#: cps/spa_strings.py
+msgid "Step"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Stock Kobo"
@@ -15506,6 +15624,11 @@ msgstr "找到 {n} 个"
 #, python-brace-format
 msgid "{n} highlights and notes"
 msgstr "{n} 条高亮和笔记"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} more in the global library"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -20220,10 +20343,6 @@ msgstr "主页上显示的随机书籍数量 (1-30)。"
 msgid "No. of Authors to Display Before Hiding (0=Disable Hiding)"
 msgstr "主页中书籍作者的最大显示数量（0=不隐藏）"
 
-#: cps/templates/config_view_edit.html cps/templates/shelf_reorder.html
-msgid "Sort by"
-msgstr "排序方式"
-
 #: cps/templates/config_view_edit.html
 msgid "Custom column hierarchy"
 msgstr "自定义列层级"
@@ -24188,6 +24307,13 @@ msgstr "向 OPDS 开放选定书架"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "显示已读、未读栏目"
+
+#~ msgid ""
+#~ "Browse the catalogs your administrator has added. A book you pick is "
+#~ "imported into the library here — it is not just downloaded to your device."
+#~ msgstr ""
+#~ "浏览管理员添加的目录。您选中的书籍将被导入这里的书库，而不只是下载到您的设"
+#~ "备。"
 
 #~ msgid ""
 #~ "A new catalog is added switched off. Test it first, then make it "

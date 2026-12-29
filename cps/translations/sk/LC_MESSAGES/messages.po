@@ -8207,6 +8207,10 @@ msgstr ""
 "zostane zachovaná."
 
 #: cps/spa_strings.py
+msgid "Delete this highlight or note?"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Delete this smart shelf? Your books are not affected."
 msgstr "Zmazať túto inteligentnú policu? Vaše knihy tým nebudú ovplyvnené."
 
@@ -8248,8 +8252,18 @@ msgstr "Zmazať {name}?"
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "Delete {n} highlights and notes?"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "Delete {path} from {name} on its next sync?"
 msgstr "Zmazať {path} zo zariadenia {name} pri jeho ďalšej synchronizácii?"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Delete: {text}"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Deleted device"
@@ -8269,6 +8283,10 @@ msgstr "Zmazané hodnoty: {count}"
 #, python-brace-format
 msgid "Deleted {name}."
 msgstr "Zmazané: {name}."
+
+#: cps/spa_strings.py
+msgid "Deleted."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Deletion requested"
@@ -11491,6 +11509,12 @@ msgstr "Heslo (nechajte prázdne pre ponechanie)"
 msgid "Password requirements:"
 msgstr "Požiadavky na heslo:"
 
+#: cps/spa_strings.py
+msgid ""
+"Password sign-in is off here. Open the library at its usual address, so your "
+"proxy can sign you in."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "Paste"
 msgstr "Vložiť"
@@ -14421,6 +14445,12 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
+"This can’t be undone. Highlights made on an e-reader can stay on that e-"
+"reader until you delete them there too."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
 "This catalog could not be searched. Results from other catalogs are still "
 "available."
 msgstr ""
@@ -14821,6 +14851,10 @@ msgstr "Vyskúšať Moju knižnicu"
 #: cps/templates/cwng_feedback_popup.html
 msgid "Try again"
 msgstr "Skúsiť znova"
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid "Turn off password sign-in"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Turn off the rule"
@@ -15322,6 +15356,13 @@ msgstr ""
 "na poskytovateľa. Ak chcete zobraziť formulár s heslom, pridajte k URL "
 "prihlásenia ?local=1; funguje, kým je štandardné prihlasovanie heslom "
 "zapnuté."
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid ""
+"With password sign-in off, everyone signs in through your proxy. E-readers "
+"and apps can still use their passwords. If the proxy ever stops working, "
+"start the server with CWNG_ALLOW_PASSWORD_SIGN_IN=1 to get back in."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -16067,6 +16108,16 @@ msgstr "Knihy v poslednom inventári: {n}"
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "{n} could not be deleted. Try again."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} deleted."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{n} devices · {m} active"
 msgstr "Zariadenia: {n} · aktívne: {m}"
 
@@ -16281,6 +16332,12 @@ msgstr ""
 #: cps/updater.py
 msgid "No release information available"
 msgstr "Nie je dostupná informácia o vydaní"
+
+#: cps/usermanagement.py
+msgid ""
+"Password sign-in can only be off when your proxy signs this browser in as an "
+"admin. Nothing was saved."
+msgstr ""
 
 #: cps/web.py
 msgid "Hot Books (Most Downloaded)"

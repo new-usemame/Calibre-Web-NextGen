@@ -7827,6 +7827,10 @@ msgid "Delete this connection and its saved credentials? Request history is kept
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Delete this highlight or note?"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Delete this smart shelf? Your books are not affected."
 msgstr ""
 
@@ -7867,7 +7871,17 @@ msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "Delete {n} highlights and notes?"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "Delete {path} from {name} on its next sync?"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Delete: {text}"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -7887,6 +7901,10 @@ msgstr ""
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Deleted {name}."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Deleted."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -10997,6 +11015,12 @@ msgstr ""
 msgid "Password requirements:"
 msgstr ""
 
+#: cps/spa_strings.py
+msgid ""
+"Password sign-in is off here. Open the library at its usual address, so "
+"your proxy can sign you in."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "Paste"
 msgstr ""
@@ -13816,6 +13840,12 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
+"This can’t be undone. Highlights made on an e-reader can stay on that "
+"e-reader until you delete them there too."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
 "This catalog could not be searched. Results from other catalogs are still"
 " available."
 msgstr ""
@@ -14180,6 +14210,10 @@ msgstr ""
 #: cps/spa_strings.py cps/templates/custom_column_modal.html
 #: cps/templates/cwng_feedback_popup.html
 msgid "Try again"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid "Turn off password sign-in"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -14646,6 +14680,14 @@ msgid ""
 "With automatic start on, the login page goes straight to the provider. "
 "Add ?local=1 to the login URL to reach the password form, which keeps "
 "working as long as standard password login is left enabled."
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid ""
+"With password sign-in off, everyone signs in through your proxy. "
+"E-readers and apps can still use their passwords. If the proxy ever stops"
+" working, start the server with CWNG_ALLOW_PASSWORD_SIGN_IN=1 to get back"
+" in."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -15370,6 +15412,16 @@ msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "{n} could not be deleted. Try again."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} deleted."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{n} devices · {m} active"
 msgstr ""
 
@@ -15572,6 +15624,12 @@ msgstr ""
 
 #: cps/updater.py
 msgid "No release information available"
+msgstr ""
+
+#: cps/usermanagement.py
+msgid ""
+"Password sign-in can only be off when your proxy signs this browser in as"
+" an admin. Nothing was saved."
 msgstr ""
 
 #: cps/web.py

@@ -8109,6 +8109,10 @@ msgid ""
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Delete this highlight or note?"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Delete this smart shelf? Your books are not affected."
 msgstr "Ta bort den här smarta hyllan? Dina böcker påverkas inte."
 
@@ -8150,8 +8154,18 @@ msgstr "Ta bort {name}?"
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "Delete {n} highlights and notes?"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "Delete {path} from {name} on its next sync?"
 msgstr "Ta bort {path} från {name} vid nästa synkronisering?"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Delete: {text}"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Deleted device"
@@ -8171,6 +8185,10 @@ msgstr ""
 #, python-brace-format
 msgid "Deleted {name}."
 msgstr "Tog bort {name}."
+
+#: cps/spa_strings.py
+msgid "Deleted."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Deletion requested"
@@ -11315,6 +11333,12 @@ msgstr "Lösenord (lämna tomt för att behålla)"
 msgid "Password requirements:"
 msgstr ""
 
+#: cps/spa_strings.py
+msgid ""
+"Password sign-in is off here. Open the library at its usual address, so your "
+"proxy can sign you in."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "Paste"
 msgstr ""
@@ -14168,6 +14192,12 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
+"This can’t be undone. Highlights made on an e-reader can stay on that e-"
+"reader until you delete them there too."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
 "This catalog could not be searched. Results from other catalogs are still "
 "available."
 msgstr ""
@@ -14543,6 +14573,10 @@ msgstr "Prova Mitt bibliotek"
 #: cps/templates/cwng_feedback_popup.html
 msgid "Try again"
 msgstr "Försök igen"
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid "Turn off password sign-in"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Turn off the rule"
@@ -15026,6 +15060,13 @@ msgstr ""
 "När automatisk start är på går inloggningssidan direkt till leverantören. "
 "Lägg till ?local=1 i inloggningswebbadressen för att nå lösenordsformuläret, "
 "som fortsätter fungera så länge vanlig lösenordsinloggning är aktiverad."
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid ""
+"With password sign-in off, everyone signs in through your proxy. E-readers "
+"and apps can still use their passwords. If the proxy ever stops working, "
+"start the server with CWNG_ALLOW_PASSWORD_SIGN_IN=1 to get back in."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -15758,6 +15799,16 @@ msgstr "{n} böcker i den senaste inventeringen"
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "{n} could not be deleted. Try again."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} deleted."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{n} devices · {m} active"
 msgstr "{n} enheter · {m} aktiva"
 
@@ -15967,6 +16018,12 @@ msgstr ""
 #: cps/updater.py
 msgid "No release information available"
 msgstr "Ingen versionsinformation tillgänglig"
+
+#: cps/usermanagement.py
+msgid ""
+"Password sign-in can only be off when your proxy signs this browser in as an "
+"admin. Nothing was saved."
+msgstr ""
 
 #: cps/web.py
 msgid "Hot Books (Most Downloaded)"

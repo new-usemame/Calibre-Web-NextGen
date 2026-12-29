@@ -7956,6 +7956,10 @@ msgid ""
 msgstr "删除此连接及其保存的凭据吗？请求历史记录会保留。"
 
 #: cps/spa_strings.py
+msgid "Delete this highlight or note?"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Delete this smart shelf? Your books are not affected."
 msgstr "删除此智能书架？您的书籍不受影响。"
 
@@ -7996,8 +8000,18 @@ msgstr "删除 {name} 吗？"
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "Delete {n} highlights and notes?"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "Delete {path} from {name} on its next sync?"
 msgstr "在 {name} 下次同步时删除 {path}？"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Delete: {text}"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Deleted device"
@@ -8017,6 +8031,10 @@ msgstr "已删除 {count} 个值"
 #, python-brace-format
 msgid "Deleted {name}."
 msgstr "已删除 {name}。"
+
+#: cps/spa_strings.py
+msgid "Deleted."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Deletion requested"
@@ -11172,6 +11190,12 @@ msgstr "密码（留空以保留）"
 msgid "Password requirements:"
 msgstr "密码要求："
 
+#: cps/spa_strings.py
+msgid ""
+"Password sign-in is off here. Open the library at its usual address, so your "
+"proxy can sign you in."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "Paste"
 msgstr "粘贴"
@@ -14023,6 +14047,12 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
+"This can’t be undone. Highlights made on an e-reader can stay on that e-"
+"reader until you delete them there too."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
 "This catalog could not be searched. Results from other catalogs are still "
 "available."
 msgstr "无法搜索此目录，其他目录的结果仍可查看。"
@@ -14396,6 +14426,10 @@ msgstr "试试「我的书库」"
 #: cps/templates/cwng_feedback_popup.html
 msgid "Try again"
 msgstr "再试一次"
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid "Turn off password sign-in"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Turn off the rule"
@@ -14879,6 +14913,13 @@ msgid ""
 msgstr ""
 "开启自动跳转后，登录页面会直接转到身份提供商。在登录网址后添加 ?local=1 即可"
 "进入密码表单；只要标准密码登录保持启用，该表单就仍可使用。"
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid ""
+"With password sign-in off, everyone signs in through your proxy. E-readers "
+"and apps can still use their passwords. If the proxy ever stops working, "
+"start the server with CWNG_ALLOW_PASSWORD_SIGN_IN=1 to get back in."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -15615,6 +15656,16 @@ msgstr "最新清单中有 {n} 本书"
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "{n} could not be deleted. Try again."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} deleted."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{n} devices · {m} active"
 msgstr "{n} 台设备，{m} 台活跃"
 
@@ -15820,6 +15871,12 @@ msgstr "有新的更新。单击下面的按钮以更新到版本: %(version)s"
 #: cps/updater.py
 msgid "No release information available"
 msgstr "无可用发布信息"
+
+#: cps/usermanagement.py
+msgid ""
+"Password sign-in can only be off when your proxy signs this browser in as an "
+"admin. Nothing was saved."
+msgstr ""
 
 #: cps/web.py
 msgid "Hot Books (Most Downloaded)"

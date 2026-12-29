@@ -8415,6 +8415,10 @@ msgstr ""
 "mantido."
 
 #: cps/spa_strings.py
+msgid "Delete this highlight or note?"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Delete this smart shelf? Your books are not affected."
 msgstr "Eliminar esta estante inteligente? Os teus livros não são afetados."
 
@@ -8460,8 +8464,18 @@ msgstr "Eliminar {name}?"
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "Delete {n} highlights and notes?"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "Delete {path} from {name} on its next sync?"
 msgstr "Eliminar {path} de {name} na próxima sincronização?"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Delete: {text}"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Deleted device"
@@ -8481,6 +8495,10 @@ msgstr "{count} valores eliminados"
 #, python-brace-format
 msgid "Deleted {name}."
 msgstr "Eliminado {name}."
+
+#: cps/spa_strings.py
+msgid "Deleted."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Deletion requested"
@@ -11787,6 +11805,12 @@ msgstr "Palavra-passe (deixa em branco para manter)"
 msgid "Password requirements:"
 msgstr "Requisitos da palavra-passe:"
 
+#: cps/spa_strings.py
+msgid ""
+"Password sign-in is off here. Open the library at its usual address, so your "
+"proxy can sign you in."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "Paste"
 msgstr "Colar"
@@ -14816,6 +14840,12 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
+"This can’t be undone. Highlights made on an e-reader can stay on that e-"
+"reader until you delete them there too."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
 "This catalog could not be searched. Results from other catalogs are still "
 "available."
 msgstr ""
@@ -15238,6 +15268,10 @@ msgstr "Experimente a Minha Biblioteca"
 #: cps/templates/cwng_feedback_popup.html
 msgid "Try again"
 msgstr "Tentar novamente"
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid "Turn off password sign-in"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Turn off the rule"
@@ -15745,6 +15779,13 @@ msgstr ""
 "para o fornecedor. Adiciona ?local=1 ao URL de início de sessão para aceder "
 "ao formulário de palavra-passe, que continua a funcionar enquanto o início "
 "de sessão padrão com palavra-passe permanecer ativo."
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid ""
+"With password sign-in off, everyone signs in through your proxy. E-readers "
+"and apps can still use their passwords. If the proxy ever stops working, "
+"start the server with CWNG_ALLOW_PASSWORD_SIGN_IN=1 to get back in."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -16523,6 +16564,16 @@ msgstr "{n} livros no inventário mais recente"
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "{n} could not be deleted. Try again."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} deleted."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{n} devices · {m} active"
 msgstr "{n} dispositivos · {m} ativos"
 
@@ -16738,6 +16789,12 @@ msgstr ""
 #: cps/updater.py
 msgid "No release information available"
 msgstr "Não existem informações disponíveis sobre o lançamento"
+
+#: cps/usermanagement.py
+msgid ""
+"Password sign-in can only be off when your proxy signs this browser in as an "
+"admin. Nothing was saved."
+msgstr ""
 
 #: cps/web.py
 msgid "Hot Books (Most Downloaded)"

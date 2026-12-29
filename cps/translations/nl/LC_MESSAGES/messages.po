@@ -8388,6 +8388,10 @@ msgstr ""
 "aanvraaggeschiedenis blijft bewaard."
 
 #: cps/spa_strings.py
+msgid "Delete this highlight or note?"
+msgstr "Deze markering of notitie verwijderen?"
+
+#: cps/spa_strings.py
 msgid "Delete this smart shelf? Your books are not affected."
 msgstr "Deze slimme boekenplank verwijderen? Je boeken worden niet beïnvloed."
 
@@ -8433,8 +8437,18 @@ msgstr "{name} verwijderen?"
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "Delete {n} highlights and notes?"
+msgstr "{n} markeringen en notities verwijderen?"
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "Delete {path} from {name} on its next sync?"
 msgstr "{path} van {name} verwijderen bij de volgende synchronisatie?"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Delete: {text}"
+msgstr "Verwijderen: {text}"
 
 #: cps/spa_strings.py
 msgid "Deleted device"
@@ -8454,6 +8468,10 @@ msgstr "{count} waarde(n) verwijderd"
 #, python-brace-format
 msgid "Deleted {name}."
 msgstr "{name} verwijderd."
+
+#: cps/spa_strings.py
+msgid "Deleted."
+msgstr "Verwijderd."
 
 #: cps/spa_strings.py
 msgid "Deletion requested"
@@ -11769,6 +11787,14 @@ msgstr "Wachtwoord (laat leeg om te behouden)"
 msgid "Password requirements:"
 msgstr "Wachtwoordvereisten:"
 
+#: cps/spa_strings.py
+msgid ""
+"Password sign-in is off here. Open the library at its usual address, so your "
+"proxy can sign you in."
+msgstr ""
+"Aanmelden met wachtwoord staat hier uit. Open de bibliotheek op het gewone "
+"adres, zodat je proxy je kan aanmelden."
+
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "Paste"
 msgstr "Plakken"
@@ -14810,6 +14836,14 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
+"This can’t be undone. Highlights made on an e-reader can stay on that e-"
+"reader until you delete them there too."
+msgstr ""
+"Dit kan niet ongedaan worden gemaakt. Markeringen die op een e-reader zijn "
+"gemaakt, kunnen daar blijven staan tot je ze daar ook verwijdert."
+
+#: cps/spa_strings.py
+msgid ""
 "This catalog could not be searched. Results from other catalogs are still "
 "available."
 msgstr ""
@@ -15232,6 +15266,10 @@ msgstr "Mijn bibliotheek proberen"
 #: cps/templates/cwng_feedback_popup.html
 msgid "Try again"
 msgstr "Opnieuw proberen"
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid "Turn off password sign-in"
+msgstr "Aanmelden met wachtwoord uitzetten"
 
 #: cps/spa_strings.py
 msgid "Turn off the rule"
@@ -15742,6 +15780,17 @@ msgstr ""
 "provider. Voeg ?local=1 toe aan de inlog-URL om het wachtwoordformulier te "
 "bereiken; dat blijft werken zolang standaard inloggen met wachtwoord "
 "ingeschakeld blijft."
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid ""
+"With password sign-in off, everyone signs in through your proxy. E-readers "
+"and apps can still use their passwords. If the proxy ever stops working, "
+"start the server with CWNG_ALLOW_PASSWORD_SIGN_IN=1 to get back in."
+msgstr ""
+"Staat aanmelden met wachtwoord uit, dan meldt iedereen zich aan via je "
+"proxy. E-readers en apps kunnen hun wachtwoorden blijven gebruiken. Werkt de "
+"proxy ooit niet meer, start de server dan met CWNG_ALLOW_PASSWORD_SIGN_IN=1 "
+"om weer binnen te komen."
 
 #: cps/spa_strings.py
 msgid ""
@@ -16524,6 +16573,16 @@ msgstr "{n} boeken in de nieuwste inventaris"
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "{n} could not be deleted. Try again."
+msgstr "{n} konden niet worden verwijderd. Probeer het opnieuw."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} deleted."
+msgstr "{n} verwijderd."
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{n} devices · {m} active"
 msgstr "{n} apparaten · {m} actief"
 
@@ -16739,6 +16798,14 @@ msgstr ""
 #: cps/updater.py
 msgid "No release information available"
 msgstr "Geen update-informatie beschikbaar"
+
+#: cps/usermanagement.py
+msgid ""
+"Password sign-in can only be off when your proxy signs this browser in as an "
+"admin. Nothing was saved."
+msgstr ""
+"Aanmelden met wachtwoord kan alleen uit als je proxy deze browser als "
+"beheerder aanmeldt. Er is niets opgeslagen."
 
 #: cps/web.py
 msgid "Hot Books (Most Downloaded)"
@@ -25778,38 +25845,6 @@ msgstr "Geselecteerde boekenplanken via OPDS tonen"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Sectie Gelezen/Ongelezen tonen"
-
-msgid "This can’t be undone. Highlights made on an e-reader can stay on that e-reader until you delete them there too."
-msgstr "Dit kan niet ongedaan worden gemaakt. Markeringen die op een e-reader zijn gemaakt, kunnen daar blijven staan tot je ze daar ook verwijdert."
-
-msgid "Delete this highlight or note?"
-msgstr "Deze markering of notitie verwijderen?"
-
-msgid "Delete {n} highlights and notes?"
-msgstr "{n} markeringen en notities verwijderen?"
-
-msgid "{n} could not be deleted. Try again."
-msgstr "{n} konden niet worden verwijderd. Probeer het opnieuw."
-
-msgid "{n} deleted."
-msgstr "{n} verwijderd."
-
-msgid "Deleted."
-msgstr "Verwijderd."
-
-msgid "Delete: {text}"
-msgstr "Verwijderen: {text}"
-msgid "Turn off password sign-in"
-msgstr "Aanmelden met wachtwoord uitzetten"
-
-msgid "With password sign-in off, everyone signs in through your proxy. E-readers and apps can still use their passwords. If the proxy ever stops working, start the server with CWNG_ALLOW_PASSWORD_SIGN_IN=1 to get back in."
-msgstr "Staat aanmelden met wachtwoord uit, dan meldt iedereen zich aan via je proxy. E-readers en apps kunnen hun wachtwoorden blijven gebruiken. Werkt de proxy ooit niet meer, start de server dan met CWNG_ALLOW_PASSWORD_SIGN_IN=1 om weer binnen te komen."
-
-msgid "Password sign-in is off here. Open the library at its usual address, so your proxy can sign you in."
-msgstr "Aanmelden met wachtwoord staat hier uit. Open de bibliotheek op het gewone adres, zodat je proxy je kan aanmelden."
-
-msgid "Password sign-in can only be off when your proxy signs this browser in as an admin. Nothing was saved."
-msgstr "Aanmelden met wachtwoord kan alleen uit als je proxy deze browser als beheerder aanmeldt. Er is niets opgeslagen."
 
 #~ msgid ""
 #~ "Browse the catalogs your administrator has added. A book you pick is "

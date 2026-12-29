@@ -8523,6 +8523,10 @@ msgstr ""
 "demandes est conservé."
 
 #: cps/spa_strings.py
+msgid "Delete this highlight or note?"
+msgstr "Supprimer ce surlignage ou cette note ?"
+
+#: cps/spa_strings.py
 msgid "Delete this smart shelf? Your books are not affected."
 msgstr ""
 "Supprimer cette étagère intelligente ? Vos livres ne sont pas affectés."
@@ -8569,8 +8573,18 @@ msgstr "Supprimer {name} ?"
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "Delete {n} highlights and notes?"
+msgstr "Supprimer {n} surlignages et notes ?"
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "Delete {path} from {name} on its next sync?"
 msgstr "Supprimer {path} de {name} lors de sa prochaine synchronisation ?"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Delete: {text}"
+msgstr "Supprimer : {text}"
 
 #: cps/spa_strings.py
 msgid "Deleted device"
@@ -8590,6 +8604,10 @@ msgstr "{count} valeur(s) supprimée(s)"
 #, python-brace-format
 msgid "Deleted {name}."
 msgstr "{name} a été supprimé."
+
+#: cps/spa_strings.py
+msgid "Deleted."
+msgstr "Supprimé."
 
 #: cps/spa_strings.py
 msgid "Deletion requested"
@@ -11942,6 +11960,14 @@ msgstr "Mot de passe (laisser vide pour conserver)"
 msgid "Password requirements:"
 msgstr "Exigences du mot de passe :"
 
+#: cps/spa_strings.py
+msgid ""
+"Password sign-in is off here. Open the library at its usual address, so your "
+"proxy can sign you in."
+msgstr ""
+"La connexion par mot de passe est désactivée ici. Ouvrez la bibliothèque à "
+"son adresse habituelle pour que votre proxy puisse vous connecter."
+
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "Paste"
 msgstr "Coller"
@@ -15007,6 +15033,14 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
+"This can’t be undone. Highlights made on an e-reader can stay on that e-"
+"reader until you delete them there too."
+msgstr ""
+"Cette action est définitive. Les surlignages faits sur une liseuse peuvent y "
+"rester jusqu’à ce que vous les y supprimiez aussi."
+
+#: cps/spa_strings.py
+msgid ""
 "This catalog could not be searched. Results from other catalogs are still "
 "available."
 msgstr ""
@@ -15430,6 +15464,10 @@ msgstr "Essayer Ma bibliothèque"
 #: cps/templates/cwng_feedback_popup.html
 msgid "Try again"
 msgstr "Réessayer"
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid "Turn off password sign-in"
+msgstr "Désactiver la connexion par mot de passe"
 
 #: cps/spa_strings.py
 msgid "Turn off the rule"
@@ -15948,6 +15986,17 @@ msgstr ""
 "directement au fournisseur. Ajoutez ?local=1 à l’URL de connexion pour "
 "accéder au formulaire de mot de passe, qui continue de fonctionner tant que "
 "la connexion standard par mot de passe reste activée."
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid ""
+"With password sign-in off, everyone signs in through your proxy. E-readers "
+"and apps can still use their passwords. If the proxy ever stops working, "
+"start the server with CWNG_ALLOW_PASSWORD_SIGN_IN=1 to get back in."
+msgstr ""
+"Une fois la connexion par mot de passe désactivée, tout le monde se connecte "
+"via votre proxy. Les liseuses et les applications peuvent toujours utiliser "
+"leurs mots de passe. Si le proxy cesse un jour de fonctionner, démarrez le "
+"serveur avec CWNG_ALLOW_PASSWORD_SIGN_IN=1 pour pouvoir vous reconnecter."
 
 #: cps/spa_strings.py
 msgid ""
@@ -16737,6 +16786,16 @@ msgstr "{n} livres dans le dernier inventaire"
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "{n} could not be deleted. Try again."
+msgstr "{n} n’ont pas pu être supprimés. Réessayez."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} deleted."
+msgstr "{n} supprimés."
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{n} devices · {m} active"
 msgstr "{n} appareils · {m} actifs"
 
@@ -16950,6 +17009,14 @@ msgstr ""
 #: cps/updater.py
 msgid "No release information available"
 msgstr "Aucune information concernant cette version n’est disponible"
+
+#: cps/usermanagement.py
+msgid ""
+"Password sign-in can only be off when your proxy signs this browser in as an "
+"admin. Nothing was saved."
+msgstr ""
+"La connexion par mot de passe ne peut être désactivée que si votre proxy "
+"connecte ce navigateur en tant qu’administrateur. Rien n’a été enregistré."
 
 #: cps/web.py
 msgid "Hot Books (Most Downloaded)"
@@ -26202,38 +26269,6 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
-
-msgid "This can’t be undone. Highlights made on an e-reader can stay on that e-reader until you delete them there too."
-msgstr "Cette action est définitive. Les surlignages faits sur une liseuse peuvent y rester jusqu’à ce que vous les y supprimiez aussi."
-
-msgid "Delete this highlight or note?"
-msgstr "Supprimer ce surlignage ou cette note ?"
-
-msgid "Delete {n} highlights and notes?"
-msgstr "Supprimer {n} surlignages et notes ?"
-
-msgid "{n} could not be deleted. Try again."
-msgstr "{n} n’ont pas pu être supprimés. Réessayez."
-
-msgid "{n} deleted."
-msgstr "{n} supprimés."
-
-msgid "Deleted."
-msgstr "Supprimé."
-
-msgid "Delete: {text}"
-msgstr "Supprimer : {text}"
-msgid "Turn off password sign-in"
-msgstr "Désactiver la connexion par mot de passe"
-
-msgid "With password sign-in off, everyone signs in through your proxy. E-readers and apps can still use their passwords. If the proxy ever stops working, start the server with CWNG_ALLOW_PASSWORD_SIGN_IN=1 to get back in."
-msgstr "Une fois la connexion par mot de passe désactivée, tout le monde se connecte via votre proxy. Les liseuses et les applications peuvent toujours utiliser leurs mots de passe. Si le proxy cesse un jour de fonctionner, démarrez le serveur avec CWNG_ALLOW_PASSWORD_SIGN_IN=1 pour pouvoir vous reconnecter."
-
-msgid "Password sign-in is off here. Open the library at its usual address, so your proxy can sign you in."
-msgstr "La connexion par mot de passe est désactivée ici. Ouvrez la bibliothèque à son adresse habituelle pour que votre proxy puisse vous connecter."
-
-msgid "Password sign-in can only be off when your proxy signs this browser in as an admin. Nothing was saved."
-msgstr "La connexion par mot de passe ne peut être désactivée que si votre proxy connecte ce navigateur en tant qu’administrateur. Rien n’a été enregistré."
 
 #~ msgid ""
 #~ "Browse the catalogs your administrator has added. A book you pick is "

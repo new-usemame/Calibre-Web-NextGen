@@ -8260,6 +8260,10 @@ msgstr ""
 "megmaradnak."
 
 #: cps/spa_strings.py
+msgid "Delete this highlight or note?"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Delete this smart shelf? Your books are not affected."
 msgstr "Törlöd ezt az intelligens polcot? A könyveidet ez nem érinti."
 
@@ -8302,9 +8306,19 @@ msgstr "{name} törlése?"
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "Delete {n} highlights and notes?"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "Delete {path} from {name} on its next sync?"
 msgstr ""
 "Törlöd a(z) {path} fájlt a(z) {name} eszközről a következő szinkronizáláskor?"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Delete: {text}"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Deleted device"
@@ -8324,6 +8338,10 @@ msgstr "{count} érték törölve"
 #, python-brace-format
 msgid "Deleted {name}."
 msgstr "{name} törölve."
+
+#: cps/spa_strings.py
+msgid "Deleted."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Deletion requested"
@@ -11559,6 +11577,12 @@ msgstr "Jelszó (üresen hagyva változatlan marad)"
 msgid "Password requirements:"
 msgstr "Jelszókövetelmények:"
 
+#: cps/spa_strings.py
+msgid ""
+"Password sign-in is off here. Open the library at its usual address, so your "
+"proxy can sign you in."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "Paste"
 msgstr "Beillesztés"
@@ -14509,6 +14533,12 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
+"This can’t be undone. Highlights made on an e-reader can stay on that e-"
+"reader until you delete them there too."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
 "This catalog could not be searched. Results from other catalogs are still "
 "available."
 msgstr ""
@@ -14910,6 +14940,10 @@ msgstr "Próbáld ki a Saját könyvtárat"
 #: cps/templates/cwng_feedback_popup.html
 msgid "Try again"
 msgstr "Próbáld újra"
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid "Turn off password sign-in"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Turn off the rule"
@@ -15412,6 +15446,13 @@ msgstr ""
 "szolgáltatóhoz irányít. Ha a jelszavas űrlapot szeretnéd elérni, add hozzá "
 "a(z) ?local=1 paramétert a bejelentkezési URL-hez; ez addig működik, amíg a "
 "hagyományos jelszavas bejelentkezés engedélyezve marad."
+
+#: cps/spa_strings.py cps/templates/config_edit.html
+msgid ""
+"With password sign-in off, everyone signs in through your proxy. E-readers "
+"and apps can still use their passwords. If the proxy ever stops working, "
+"start the server with CWNG_ALLOW_PASSWORD_SIGN_IN=1 to get back in."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -16160,6 +16201,16 @@ msgstr "{n} könyv a legutóbbi leltárban"
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid "{n} could not be deleted. Try again."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} deleted."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "{n} devices · {m} active"
 msgstr "{n} eszköz · {m} aktív"
 
@@ -16372,6 +16423,12 @@ msgstr ""
 #: cps/updater.py
 msgid "No release information available"
 msgstr "Megjelenési információ nem érhető el"
+
+#: cps/usermanagement.py
+msgid ""
+"Password sign-in can only be off when your proxy signs this browser in as an "
+"admin. Nothing was saved."
+msgstr ""
 
 #: cps/web.py
 msgid "Hot Books (Most Downloaded)"

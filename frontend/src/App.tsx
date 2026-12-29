@@ -49,6 +49,7 @@ import { Table } from './pages/Table';
 import { Duplicates } from './pages/Duplicates';
 import { CcBrowse } from './pages/CcBrowse';
 import { Annotations } from './pages/Annotations';
+import { Highlights } from './pages/Highlights';
 import { WhatsNew } from './pages/WhatsNew';
 import { MagicShelf } from './pages/MagicShelf';
 import { MagicShelfView } from './pages/MagicShelfView';
@@ -243,6 +244,7 @@ export function App() {
           <Route path={SPA_ROUTES.coverPicker}>{(p) => <CoverPicker id={p.id} />}</Route>
           <Route path={SPA_ROUTES.annotations}>{(p) => <Annotations id={p.id} />}</Route>
           <Route path={SPA_ROUTES.readingYear}>{() => <ReadingYear />}</Route>
+          <Route path={SPA_ROUTES.highlights}>{() => <Highlights />}</Route>
           <Route path={SPA_ROUTES.importHighlights}>{() => <ImportHighlights />}</Route>
           <Route path={SPA_ROUTES.book} component={BookDetail} />
 

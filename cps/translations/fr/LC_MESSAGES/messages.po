@@ -26073,6 +26073,39 @@ msgstr "Afficher la section Lu / Non lu"
 msgid "Number {n} is the next one in this series. You can change it."
 msgstr "Le numéro {n} est le suivant dans cette série. Vous pouvez le modifier."
 
+msgid "Search highlights, notes and books"
+msgstr "Rechercher dans les surlignages, notes et livres"
+
+msgid "Latest highlight"
+msgstr "Dernier surlignage"
+
+msgid "Most highlights"
+msgstr "Le plus de surlignages"
+
+msgid "No highlight, note or book matches that."
+msgstr "Aucun surlignage, note ou livre ne correspond."
+
+msgid "No highlights yet"
+msgstr "Aucun surlignage pour l’instant"
+
+msgid "Mark a passage while you read, here or on your e-reader, and it shows up on this page."
+msgstr "Surlignez un passage pendant la lecture, ici ou sur votre liseuse, et il apparaîtra sur cette page."
+
+msgid "Show more books"
+msgstr "Afficher plus de livres"
+
+msgid "1 highlight or note"
+msgstr "1 surlignage ou note"
+
+msgid "Show fewer"
+msgstr "Afficher moins"
+
+msgid "Show {n} more"
+msgstr "Afficher {n} de plus"
+
+msgid "Page {n}"
+msgstr "Page {n}"
+
 #~ msgid ""
 #~ "A new catalog is added switched off. Test it first, then make it "
 #~ "available."

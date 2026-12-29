@@ -7,13 +7,13 @@ def test_serialize_book_list_item_full():
     from cps.api.serializers import serialize_book_list_item
     book = SimpleNamespace(
         id=7, title="Dune", series_index="1.0", has_cover=1,
-        authors=[SimpleNamespace(name="Frank Herbert")],
+        authors=[SimpleNamespace(id=3, name="Frank Herbert")],
         series=[SimpleNamespace(id=17, name="Dune Chronicles")],
         data=[SimpleNamespace(format="EPUB"), SimpleNamespace(format="PDF")],
     )
     assert serialize_book_list_item(book) == {
         "id": 7, "title": "Dune",
-        "authors": ["Frank Herbert"],
+        "authors": ["Frank Herbert"], "author_ids": [3],
         "series": "Dune Chronicles", "series_id": 17, "series_index": "1.0",
         "cover_url": "/cover/7/sm",
         "formats": ["EPUB", "PDF"],

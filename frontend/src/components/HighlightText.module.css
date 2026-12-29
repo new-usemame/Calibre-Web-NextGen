@@ -1,0 +1,17 @@
+.text { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; }
+.passage { display: flex; gap: var(--sp-3); min-width: 0; }
+.bar { flex: none; width: 4px; border-radius: var(--r-full); }
+/* Shown in full: this is where a highlight is read (#3408). */
+.quote {
+  margin: 0; min-width: 0; color: var(--text); font-size: var(--fs-base); line-height: 1.55;
+  white-space: pre-line; overflow-wrap: anywhere;
+}
+.note {
+  display: flex; gap: var(--sp-2); align-items: flex-start; margin: 0 0 0 calc(4px + var(--sp-3));
+  color: var(--text-muted); font-size: var(--fs-sm); line-height: 1.5; overflow-wrap: anywhere;
+}
+.note > svg { flex: none; margin-top: 3px; }
+.note > span { min-width: 0; white-space: pre-line; }
+.clamp .quote, .clamp .note > span {
+  display: -webkit-box; -webkit-line-clamp: 6; line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden;
+}

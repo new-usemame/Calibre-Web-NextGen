@@ -441,6 +441,17 @@ export function Sidebar({ open, onClose, onNavigate }: SidebarProps) {
                   </Link>
                 </li>
               )}
+              {me?.has_highlights && (
+                <li>
+                  <Link href="/highlights"
+                    className={isActive(location, '/highlights', true) ? styles.itemActive : styles.item}
+                    aria-current={isActive(location, '/highlights', true) ? 'page' : undefined}
+                    onClick={onNavigate}>
+                    <PAGE_ICONS.annotations size={18} className={styles.icon} aria-hidden="true" focusable={false} />
+                    <span>{t('Highlights')}</span>
+                  </Link>
+                </li>
+              )}
               {showFindBooks && (
                 <li>
                   <Link href="/find-books"

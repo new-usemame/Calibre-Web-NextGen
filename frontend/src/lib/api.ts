@@ -155,6 +155,8 @@ export interface Me {
    *  nav gate never has to reason about role bits. Absent on older servers →
    *  the entry stays hidden, which is the correct default-off behaviour. */
   acquisition_access?: boolean;
+  /** This account has a highlight or note somewhere. Older servers omit it. */
+  has_highlights?: boolean;
   /** Administrators only: book requests waiting for a decision. */
   book_requests_waiting?: number;
 }

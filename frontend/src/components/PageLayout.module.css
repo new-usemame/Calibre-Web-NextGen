@@ -107,10 +107,10 @@
 }
 .title:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: 4px; }
 .count {
-  min-width: 0;
   color: var(--text-muted);
   font-size: var(--fs-sm);
-  overflow-wrap: anywhere;
+  /* A number stays in one piece beside a long title. */
+  overflow-wrap: break-word;
 }
 .actions {
   display: flex;

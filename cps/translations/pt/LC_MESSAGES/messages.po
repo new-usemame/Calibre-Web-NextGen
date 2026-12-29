@@ -771,6 +771,10 @@ msgstr "Configure primeiro as definições de correio SMTP."
 msgid "Logfile viewer"
 msgstr "Visualizador do historial"
 
+#: cps/admin.py cps/api/admin_logs.py cps/spa_strings.py
+msgid "The log level is already DEBUG."
+msgstr ""
+
 #: cps/admin.py
 msgid "Requesting update package"
 msgstr "A solicitar pacote de atualização"
@@ -8632,10 +8636,6 @@ msgid "Download the NextGen Sync plugin."
 msgstr "Transfere o plugin NextGen Sync."
 
 #: cps/spa_strings.py
-msgid "Download the support pack"
-msgstr "Transferir o pacote de suporte"
-
-#: cps/spa_strings.py
 msgid "Download your highlights and notes from all your books in one file."
 msgstr ""
 "Transfere os teus destaques e notas de todos os teus livros num único "
@@ -10370,6 +10370,13 @@ msgstr "Iniciar sessão com"
 #: cps/api/admin_server.py cps/spa_strings.py
 msgid "Logs"
 msgstr "Registos"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"Logs at DEBUG for {minutes} minutes, then goes back to your log level. "
+"Repeat the problem, then get the support pack."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Long lists"
@@ -12280,8 +12287,25 @@ msgid "Report Issue on GitHub"
 msgstr "Comunicar problema no GitHub"
 
 #: cps/spa_strings.py
+msgid "Report a problem"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Report this problem"
 msgstr "Comunicar este problema"
+
+#: cps/spa_strings.py
+msgid "Reproduce mode"
+msgstr ""
+
+#: cps/spa_strings.py cps/templates/layout.html
+msgid "Reproduce mode enabled"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Reproduce mode is on: logging at DEBUG until {time}."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Request approved."
@@ -13502,10 +13526,6 @@ msgid "Something is already there. Move it first."
 msgstr "Já existe algo aí. Move-o primeiro."
 
 #: cps/spa_strings.py
-msgid "Something is wrong and you want to report it?"
-msgstr "Algo está errado e queres comunicá-lo?"
-
-#: cps/spa_strings.py
 msgid "Something went wrong"
 msgstr "Algo correu mal"
 
@@ -13622,6 +13642,10 @@ msgstr "Assunto"
 #: cps/spa_strings.py
 msgid "Subtitle"
 msgstr "Subtítulo"
+
+#: cps/spa_strings.py
+msgid "Support pack"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -13825,7 +13849,7 @@ msgid "That choice expired. Refresh the page and pick the file again."
 msgstr ""
 "Essa escolha expirou. Atualiza a página e escolhe o ficheiro novamente."
 
-#: cps/spa_strings.py
+#: cps/api/admin_logs.py cps/spa_strings.py
 msgid "That did not work. Check the log."
 msgstr "Isso não funcionou. Verifica o registo."
 
@@ -19710,6 +19734,26 @@ msgid "View Logs"
 msgstr "Ver registos"
 
 #: cps/templates/admin.html
+#, python-format
+msgid "Reproduce mode is on: logging at DEBUG until %(time)s."
+msgstr ""
+
+#: cps/templates/admin.html
+msgid "Stop reproduce mode"
+msgstr ""
+
+#: cps/templates/admin.html
+msgid "Start reproduce mode"
+msgstr ""
+
+#: cps/templates/admin.html
+#, python-format
+msgid ""
+"Logs at DEBUG for %(minutes)s minutes, then goes back to your log level. "
+"Repeat the problem, then get the support pack."
+msgstr ""
+
+#: cps/templates/admin.html
 msgid "Download Debug Package"
 msgstr "Descarregar pacote de depuração"
 
@@ -25284,6 +25328,12 @@ msgstr "Expor estantes selecionadas no OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Mostrar secção Lidos/Por ler"
+
+#~ msgid "Download the support pack"
+#~ msgstr "Transferir o pacote de suporte"
+
+#~ msgid "Something is wrong and you want to report it?"
+#~ msgstr "Algo está errado e queres comunicá-lo?"
 
 #~ msgid "1 annotation assigned to this source"
 #~ msgstr "1 anotação atribuída a esta fonte"

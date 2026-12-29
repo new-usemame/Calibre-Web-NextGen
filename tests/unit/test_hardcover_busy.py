@@ -2,7 +2,9 @@
 """Highlights reach Hardcover also when it refuses for too many requests."""
 
 import json
+import time
 from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
 
 import pytest
 from sqlalchemy import create_engine
@@ -29,7 +31,8 @@ def api(monkeypatch):
     """Hardcover, answering from a list; the seconds waited are collected."""
     answers, waited = [], []
     monkeypatch.setattr(hardcover.requests, "post", lambda *a, **kw: answers.pop(0))
-    monkeypatch.setattr(hardcover.time, "sleep", waited.append)
+    # This module's clock only: other threads of the app sleep too, and were counted here.
+    monkeypatch.setattr(hardcover, "time", SimpleNamespace(sleep=waited.append, monotonic=time.monotonic, time=time.time))
     client = hardcover.HardcoverClient.__new__(hardcover.HardcoverClient)
     client.endpoint, client.headers = "http://hardcover.invalid", {}
     return client, answers, waited

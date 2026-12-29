@@ -22,6 +22,10 @@ is for things you can see or feel when running the app.
 
 - **A Highlights page with everything you marked, from every book (#3438).** You can search your highlights and notes, sort the books, and open a highlight in its book. The page appears in the sidebar once you have a highlight or note.
 
+- **All books by an author, or in a series, in the Global Library (#3442).** Opening an author or series there lists everything the server has, with a button to add each book to your library. The author's page in your own library still shows only your books, with a small line below when there are more.
+
+- **Number several books in a series at once (#3443).** Select the books, choose **Edit metadata** and tick **Number these books in the series**. Drag them into order, or use the arrow keys, and set the first number and the step. You see each book's number before you save.
+
 - **The next number in a series is filled in for you (#3440).** When you put a book into an existing series on its edit page, it gets the number after the highest one there. You can still change it.
 
 - **Author names in the library open the author's page (#3441).** This works under covers and in the list. With several authors, each name has its own link.

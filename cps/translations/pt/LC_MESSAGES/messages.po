@@ -6572,7 +6572,7 @@ msgid ""
 "And clear it when a book is taken out by hand. Everyone on this server sees "
 "that column. Its other values stay."
 msgstr ""
-"E limpar quando um livro é removido manualmente. Todos neste servidor vêm "
+"E limpar quando um livro é removido manualmente. Todos neste servidor veem "
 "essa coluna. Os restantes valores mantêm-se."
 
 #: cps/spa_strings.py
@@ -15603,7 +15603,7 @@ msgid ""
 "books” ticked, a leaked token can delete books."
 msgstr ""
 "Quem possuir este token pode iniciar sessão em qualquer conta que este "
-"girir. Com “Eliminar livros” assinalado, um token exposto pode eliminar "
+"gerir. Com “Eliminar livros” assinalado, um token exposto pode eliminar "
 "livros."
 
 #: cps/spa_strings.py

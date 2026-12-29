@@ -610,3 +610,8 @@ p.count { margin: 0 0 var(--sp-3); }
 .dangerButton { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 40px; padding-inline: var(--sp-2); border-radius: var(--r-md); color: var(--danger); background: var(--surface-1); border: 1px solid var(--danger); }
 .dangerButton:hover:not(:disabled) { background: var(--danger); color: var(--surface-1); }
 .dangerButton:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: 2px; }
+
+/* A quiet line under the books, not a banner: they are looking at their own library. */
+.moreGlobal { display: flex; align-items: center; justify-content: center; gap: var(--sp-1); margin: var(--sp-5) 0 0; font-size: var(--fs-sm); }
+.moreGlobal a { display: inline-flex; align-items: center; min-height: 40px; color: var(--accent-text); }
+.moreGlobal button { width: 40px; height: 40px; display: grid; place-items: center; border: 0; background: none; color: var(--text-muted); cursor: pointer; }

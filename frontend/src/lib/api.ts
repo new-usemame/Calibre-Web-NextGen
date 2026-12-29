@@ -825,6 +825,8 @@ export interface MyLibraryIntroState {
 export interface GlobalLibraryPage extends BooksPage {
   library_mode: 'monolibrary' | 'personal_library';
   filter: 'all' | 'not_in_my_library';
+  /** The author or series asked for, when this account may see a book of theirs. */
+  of?: { kind: 'author' | 'series'; id: number; name: string } | null;
 }
 
 export interface LibraryRemovalImpact {

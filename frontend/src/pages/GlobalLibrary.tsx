@@ -26,12 +26,21 @@ function appendUnique(previous: Book[], incoming: Book[]) {
   return [...byId.values()];
 }
 
+/** Opening an author or series from here starts afresh: no search or loaded pages left over. */
 export function GlobalLibrary() {
+  const params = new URLSearchParams(useSearch());
+  return <GlobalBooks key={`${params.get('author') ?? ''}/${params.get('series') ?? ''}`} />;
+}
+
+function GlobalBooks() {
   const t = useT();
   const me = useMe().data;
   const [, navigate] = useLocation();
   const rawSearch = useSearch();
   const initial = new URLSearchParams(rawSearch);
+  const kind = initial.has('author') ? 'author' : initial.has('series') ? 'series' : null;
+  const ofId = kind && initial.get(kind);
+  const of = kind && ofId ? { kind, id: ofId } as const : null;
   const [onlyMissing, setOnlyMissing] = usePersistentBool(
     'cwng:global-unowned-v1', initial.get('scope') === 'unowned');
   const [query, setQuery] = useState(initial.get('q') ?? '');
@@ -43,7 +52,9 @@ export function GlobalLibrary() {
   const [page, setPage] = useState(1);
   const [books, setBooks] = useState<Book[]>([]);
   const filter = onlyMissing ? 'not_in_my_library' : 'all';
-  const listing = useGlobalLibrary({ page, search, sort, filter });
+  const listing = useGlobalLibrary({ page, search, sort, filter, of });
+  const ofName = of && listing.data?.of?.kind === of.kind && String(listing.data.of.id) === of.id
+    ? listing.data.of.name : null;
   const addProps = useAddBookToLibrary(setBooks);
   // Bumped after a bulk action: start again from the first page, even when that
   // page comes back unchanged.
@@ -51,6 +62,7 @@ export function GlobalLibrary() {
   const selection = useBookSelection(books, async () => {
     const params = new URLSearchParams({ select_all: '1', sort, filter });
     if (search) params.set('search', search);
+    if (of) params.set(of.kind, of.id);
     return (await apiGet<{ ids: number[] }>(`/api/v1/library/global?${params.toString()}`)).ids;
   });
 
@@ -60,7 +72,7 @@ export function GlobalLibrary() {
 
   const clearSelection = useRef(selection.clear);
   clearSelection.current = selection.clear;
-  useEffect(() => { clearSelection.current(); }, [onlyMissing, search]);
+  useEffect(() => { clearSelection.current(); }, [onlyMissing, search, kind, ofId]);
 
   useEffect(() => {
     setPage(1);
@@ -68,9 +80,10 @@ export function GlobalLibrary() {
     const params = new URLSearchParams();
     if (onlyMissing) params.set('scope', 'unowned');
     if (search) params.set('q', search);
+    if (kind && ofId) params.set(kind, ofId);
     const suffix = params.toString();
     window.history.replaceState(null, '', `${window.location.pathname}${suffix ? `?${suffix}` : ''}`);
-  }, [onlyMissing, search, sort]);
+  }, [onlyMissing, search, sort, kind, ofId]);
 
   useEffect(() => {
     if (!listing.data || listing.isPlaceholderData) return;
@@ -83,7 +96,8 @@ export function GlobalLibrary() {
     setSort(listing.data.sort);
   }, [listing.data, listing.isPlaceholderData, sort]);
 
-  const layout = { title: t('Global Library'), icon: PAGE_ICONS.globalLibrary };
+  const layout = { title: ofName ?? t('Global Library'), icon: PAGE_ICONS.globalLibrary,
+    ...(of ? { back: { href: '/global', label: t('Global Library') } } : {}) };
   if (me?.library_mode === 'monolibrary') return <PageLayout {...layout}><SpinnerCentered size={40} /></PageLayout>;
 
   const denied = listing.error instanceof ApiError && listing.error.status === 403;
@@ -107,7 +121,8 @@ export function GlobalLibrary() {
       count={total > 0 && <span className={catalogStyles.count} role="status">{total === 1
         ? t('{count} book', { count: total })
         : t('{count} books', { count: total })}</span>}
-      hint={t('The whole archive. Add books to your library from here.')}>
+      hint={!of ? t('The whole archive. Add books to your library from here.')
+        : of.kind === 'author' ? t('Every book by this author in the global library.') : t('Every book of this series in the global library.')}>
 
       <div ref={markerRef} aria-hidden="true" />
       <div ref={toolbarRef} className={catalogStyles.toolbar}>
@@ -134,7 +149,7 @@ export function GlobalLibrary() {
         {(total > 0 || selection.selecting) && <SelectControls selection={selection} total={total}
           disabled={listing.isFetching} />}
         {total > 0 && <ViewSettingsMenu exportDisabled={listing.isLoading || listing.isPlaceholderData || !!listing.error}
-          exportSource={{ source: 'global', params: { search, sort, filter } }}
+          exportSource={{ source: 'global', params: { search, sort, filter, ...(of ? { [of.kind]: Number(of.id) } : {}) } }}
           toggles={<CardDisplayToggles display={cardDisplay} />}>
           <DensityChoice density={density} onChange={setDensity} />
         </ViewSettingsMenu>}
@@ -149,7 +164,7 @@ export function GlobalLibrary() {
       ) : listing.error ? (
         <EmptyState message={listing.error instanceof Error ? listing.error.message : t('Failed to load books.')} />
       ) : books.length === 0 ? (
-        <EmptyState message={onlyMissing
+        <EmptyState message={onlyMissing && !search
           ? t('Every book here is already in your library.')
           : t('No books here.')} />
       ) : (

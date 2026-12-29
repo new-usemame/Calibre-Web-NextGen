@@ -376,6 +376,9 @@ export interface GlobalLibraryQuery {
   search?: string;
   sort?: string;
   filter?: 'all' | 'not_in_my_library';
+  /** Only this author's or series' books. */
+  of?: { kind: 'author' | 'series'; id: string } | null;
+  enabled?: boolean;
 }
 
 export function useGlobalLibrary(q: GlobalLibraryQuery) {
@@ -384,8 +387,10 @@ export function useGlobalLibrary(q: GlobalLibraryQuery) {
     sort: q.sort ?? 'new', filter: q.filter ?? 'all',
   });
   if (q.search) params.set('search', q.search);
+  if (q.of) params.set(q.of.kind, q.of.id);
   return useQuery<GlobalLibraryPage>({
-    queryKey: ['global-library', q.page, q.perPage ?? 24, q.search ?? '', q.sort ?? 'new', q.filter ?? 'all'],
+    enabled: q.enabled ?? true,
+    queryKey: ['global-library', q.page, q.perPage ?? 24, q.search ?? '', q.sort ?? 'new', q.filter ?? 'all', q.of?.kind ?? '', q.of?.id ?? ''],
     queryFn: () => apiGet<GlobalLibraryPage>(`/api/v1/library/global?${params.toString()}`),
     placeholderData: keepPreviousData,
     retry: false,

@@ -25689,6 +25689,27 @@ msgstr "Markeringen openen"
 msgid "Open Book sources"
 msgstr "Boekbronnen openen"
 
+msgid "Every book by this author in the global library."
+msgstr "Alle boeken van deze auteur in de globale bibliotheek."
+
+msgid "Every book of this series in the global library."
+msgstr "Alle boeken van deze serie in de globale bibliotheek."
+
+msgid "See 1 book in the global library"
+msgstr "1 boek in de globale bibliotheek bekijken"
+
+msgid "See {n} books in the global library"
+msgstr "{n} boeken in de globale bibliotheek bekijken"
+
+msgid "1 more in the global library"
+msgstr "Nog 1 in de globale bibliotheek"
+
+msgid "{n} more in the global library"
+msgstr "Nog {n} in de globale bibliotheek"
+
+msgid "Don’t show this again"
+msgstr "Niet meer tonen"
+
 #~ msgid ""
 #~ "A new catalog is added switched off. Test it first, then make it "
 #~ "available."

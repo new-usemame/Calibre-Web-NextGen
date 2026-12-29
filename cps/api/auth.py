@@ -6,6 +6,7 @@ import json
 from flask import jsonify, request, url_for
 from flask_babel import gettext as _
 from sqlalchemy import func
+from sqlalchemy.exc import SQLAlchemyError
 from werkzeug.exceptions import HTTPException
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -229,6 +230,18 @@ def _user_avatar(name):
     return value if isinstance(value, str) and value.startswith("data:image/") else None
 
 
+def _has_highlights(user):
+    if not getattr(user, "is_authenticated", False) or getattr(user, "is_anonymous", True):
+        return False
+    try:
+        return ub.session.query(ub.Annotation.id).filter(
+            ub.Annotation.user_id == user.id, ub.Annotation.hidden.isnot(True)).first() is not None
+    except SQLAlchemyError as error:    # a menu entry must not keep anyone from signing in
+        ub.session.rollback()
+        log.warning("Could not look for highlights: %s", error)
+        return False
+
+
 def _me_payload(user):
     """Single source of truth for the /me-shaped payload the SPA consumes across
     login, magic-link, and /auth/me. Keeps the three sites from drifting."""
@@ -249,10 +262,7 @@ def _me_payload(user):
         and account_allowed(ub.app_DB_path, user.id)
     )
     # The sidebar only lists Highlights once there is something on that page.
-    payload["has_highlights"] = bool(
-        getattr(user, "is_authenticated", False) and not getattr(user, "is_anonymous", True)
-        and ub.session.query(ub.Annotation.id).filter(
-            ub.Annotation.user_id == user.id, ub.Annotation.hidden.isnot(True)).first())
+    payload["has_highlights"] = _has_highlights(user)
     payload["book_requests_waiting"] = (
         requests_waiting(ub.app_DB_path)
         if user.role_admin() and instance_enabled(ub.app_DB_path) else 0

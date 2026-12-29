@@ -300,6 +300,7 @@ def test_me_acquisition_capability_tracks_current_database_not_cached_user(api,m
     client,repo,actor,module,connection,offer,database=api
     user=ub.User();user.id=2;user.name='Reader';user.locale='en';user.theme=1;user.role=0
     monkeypatch.setattr(auth,'current_user',user)
+    monkeypatch.setattr(auth,'_has_highlights',lambda _user:False)
     assert client.get('/api/v1/auth/me').get_json()['acquisition_access'] is True
     with repo.engine.begin() as con:
         if change=='off':con.execute(text('UPDATE settings SET config_acquisition_enabled=0'))
@@ -314,6 +315,7 @@ def test_only_administrators_are_told_how_many_requests_wait(api,monkeypatch):
     client,repo,actor,module,connection,offer,database=api
     user=ub.User();user.id=1;user.name='Admin';user.locale='en';user.theme=1;user.role=constants.ROLE_ADMIN
     monkeypatch.setattr(auth,'current_user',user)
+    monkeypatch.setattr(auth,'_has_highlights',lambda _user:False)
     waiting=lambda:client.get('/api/v1/auth/me').get_json()['book_requests_waiting']
     assert waiting()==0
     job=repo.create_job(2,offer,'needs-a-decision',requires_approval=True)

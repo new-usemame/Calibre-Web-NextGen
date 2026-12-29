@@ -231,7 +231,8 @@ def _user_avatar(name):
 
 
 def _has_highlights(user):
-    if not getattr(user, "is_authenticated", False) or getattr(user, "is_anonymous", True):
+    if not getattr(user, "is_authenticated", False) or getattr(user, "is_anonymous", True) \
+            or ub.session is None:      # the database isn't open yet
         return False
     try:
         return ub.session.query(ub.Annotation.id).filter(

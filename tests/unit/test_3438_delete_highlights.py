@@ -2,6 +2,7 @@
 """#3438: the Highlights page deletes an account's own highlights, several at once."""
 import pytest
 
+from cps import ub
 from tests.unit.test_2589_highlights_export import highlight, world  # noqa: F401
 
 pytestmark = pytest.mark.unit
@@ -27,3 +28,15 @@ def test_a_malformed_request_deletes_nothing(world, items):  # noqa: F811
     assert answer.status_code == 400
     world.session.expire_all()
     assert not row.hidden
+
+
+def test_books_outside_the_personal_library_are_counted_apart(world, monkeypatch):  # noqa: F811
+    monkeypatch.setattr("cps.api.highlights.calibre_db", world.cdb)
+    carol = world.add_user("carol", my_library=True)
+    world.session.add(ub.UserLibraryBook(user_id=carol.id, book_id=1))
+    highlight(world, carol, 1, "in"), highlight(world, carol, 2, "out1"), highlight(world, carol, 2, "out2")
+    browser = world.browser("carol")
+    page = browser.get("/api/v1/annotations/books").get_json()
+    assert ([book["id"] for book in page["items"]], page["highlights"], page["outside"]) == ([1], 1, 2)
+    page = browser.get("/api/v1/annotations/books?outside=1").get_json()
+    assert [(book["id"], book["in_library"]) for book in page["items"]] == [(2, False)]

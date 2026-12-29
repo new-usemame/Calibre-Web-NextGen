@@ -28,9 +28,11 @@ interface Highlight {
 }
 interface HighlightedBook {
   id: number; title: string; authors: string[]; series: string | null; series_index: number | null;
-  cover_url: string | null; formats: string[]; count: number; highlights: Highlight[];
+  cover_url: string | null; formats: string[]; count: number; in_library: boolean; highlights: Highlight[];
 }
-interface HighlightsPage { items: HighlightedBook[]; books: number; highlights: number; next_page: number | null }
+interface HighlightsPage { items: HighlightedBook[]; books: number; highlights: number;
+  /** Highlights in books outside the reader's own library. They are kept, but the reader can't open those books. */
+  outside: number; next_page: number | null }
 
 const KEY = 'highlights-by-book';
 
@@ -44,6 +46,7 @@ export function Highlights() {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState('recent');
   const [covers, setCovers] = usePersistentBool('cwng:highlights-covers', false);
+  const [outside, setOutside] = useState(false);
   const [selecting, setSelecting] = useState(false);
   const [picked, setPicked] = useState<Picked>(new Map());
   const [deleting, setDeleting] = useState(false);
@@ -56,17 +59,21 @@ export function Highlights() {
   }, [draft]);
 
   const pages = useInfiniteQuery({
-    queryKey: [KEY, query, sort, covers],
+    queryKey: [KEY, query, sort, covers, outside],
     queryFn: ({ pageParam, signal }) => apiGet<HighlightsPage>(
-      `/api/v1/annotations/books?${new URLSearchParams({ q: query, sort, page: String(pageParam), ...(covers ? { view: 'covers' } : {}) })}`, { signal }),
+      `/api/v1/annotations/books?${new URLSearchParams({ q: query, sort, page: String(pageParam), ...(covers ? { view: 'covers' } : {}), ...(outside ? { outside: '1' } : {}) })}`, { signal }),
     initialPageParam: 1,
     getNextPageParam: (last) => last.next_page ?? undefined,
     // Another search or order keeps what is shown meanwhile. The two views hold different things.
-    placeholderData: (previous, before) => (before?.queryKey[3] === covers ? keepPreviousData(previous) : undefined),
+    placeholderData: (previous, before) => (before?.queryKey[3] === covers && before?.queryKey[4] === outside ? keepPreviousData(previous) : undefined),
   });
   const books = pages.data?.pages.flatMap((page) => page.items) ?? [];
   const total = pages.data?.pages[0];
   const empty = !!total && total.books === 0;
+  const bare = empty && !query && !outside;
+
+  // The last one outside the library is gone: back to the library.
+  useEffect(() => { if (outside && total?.outside === 0 && !query) setOutside(false); }, [outside, total, query]);
 
   const stopSelecting = () => { setSelecting(false); setPicked(new Map()); };
   const pick = (ids: string[], book: number, on: boolean) => setPicked((current) => {
@@ -89,7 +96,7 @@ export function Highlights() {
 
   return (
     <PageLayout width={covers ? 'wide' : 'text'} title={t('Highlights')} icon={PAGE_ICONS.annotations} count={total?.highlights}
-      actions={!(empty && !query) && (
+      actions={!bare && (
         <div className={styles.actions}>
         {!covers && (
           <div className={styles.views}>
@@ -109,7 +116,7 @@ export function Highlights() {
         </div>
         </div>
       )}>
-      {!(empty && !query) && (
+      {!bare && (
         <div className={styles.controls}>
           <label className={styles.search}>
             <Search size={16} aria-hidden="true" focusable={false} />
@@ -131,6 +138,12 @@ export function Highlights() {
             <Trash2 size={15} aria-hidden="true" focusable={false} /> {deleting ? t('Deleting…') : t('Delete')}
           </button>
         </BulkSelectionBar>
+      )}
+      {outside && (
+        <p className={styles.outside}>
+          {t('These are in books outside your library.')}{' '}
+          <button type="button" className={styles.link} onClick={() => { setOutside(false); stopSelecting(); }}>{t('Back to my library')}</button>
+        </p>
       )}
       {problem && <p className={styles.problem} role="alert">{problem}</p>}
       {pages.isPending ? <SpinnerCentered size={40} />
@@ -162,6 +175,12 @@ export function Highlights() {
             )}
           </>
         )}
+      {!outside && !!total?.outside && !pages.hasNextPage && (
+        <p className={styles.outside}>
+          {total.outside === 1 ? t('1 more is in a book outside your library.') : t('{n} more are in books outside your library.', { n: total.outside })}{' '}
+          <button type="button" className={styles.link} onClick={() => { setOutside(true); stopSelecting(); window.scrollTo(0, 0); }}>{t('Show')}</button>
+        </p>
+      )}
     </PageLayout>
   );
 }
@@ -201,7 +220,7 @@ function BookHighlights({ book, query, picked, busy, onPick, onDelete }: {
   const all = useQuery({ ...whole, enabled: open });
   const highlights = (open && all.data?.items[0]?.highlights) || book.highlights;
   const hidden = book.count - highlights.length;
-  const readable = book.formats.some((format) => ['EPUB', 'KEPUB'].includes(format.toUpperCase()));
+  const readable = book.in_library && book.formats.some((format) => ['EPUB', 'KEPUB'].includes(format.toUpperCase()));
   const allPicked = !!picked && hidden <= 0 && highlights.every((row) => picked.has(row.annotation_id));
   // The whole book means the ones behind "Show more" too: open it, so what is picked is in sight.
   const pickBook = async (on: boolean) => {
@@ -212,16 +231,18 @@ function BookHighlights({ book, query, picked, busy, onPick, onDelete }: {
     }
     onPick(rows.map((row) => row.annotation_id), book.id, on);
   };
+  // Outside the library the book's own page may be closed to this account; its highlights never are.
+  const page = book.in_library ? `/book/${book.id}` : `/book/${book.id}/annotations`;
   const dates = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
 
   return (
     <li className={styles.book}>
       <header className={styles.head}>
-        <Link href={`/book/${book.id}`} className={styles.cover} tabIndex={-1} aria-hidden="true">
+        <Link href={page} className={styles.cover} tabIndex={-1} aria-hidden="true">
           <BookCover coverUrl={book.cover_url} title={book.title} authors={book.authors} thumbnail />
         </Link>
         <div className={styles.about}>
-          <h2 dir="auto"><Link href={`/book/${book.id}`}>{book.title}</Link></h2>
+          <h2 dir="auto"><Link href={page}>{book.title}</Link></h2>
           <p className={styles.muted} dir="auto">{formatAuthors(book.authors)}</p>
           {book.series && (
             <p className={styles.muted} dir="auto">
@@ -240,8 +261,8 @@ function BookHighlights({ book, query, picked, busy, onPick, onDelete }: {
       </header>
       <ul className={styles.list} role="list">
         {highlights.map((row) => {
-          const page = row.pdf_page ?? row.comic_page;
-          const where = page != null ? t('Page {n}', { n: page }) : row.book_percent != null ? `${row.book_percent}%` : null;
+          const pageNo = row.pdf_page ?? row.comic_page;
+          const where = pageNo != null ? t('Page {n}', { n: pageNo }) : row.book_percent != null ? `${row.book_percent}%` : null;
           return (
             <li key={row.annotation_id} className={styles.highlight}>
               <label className={picked ? styles.pickable : undefined}>

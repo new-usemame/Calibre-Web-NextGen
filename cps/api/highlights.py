@@ -58,7 +58,9 @@ def highlights_by_book():
 
     ``q`` searches words, notes, titles and authors. ``sort``: ``recent``
     (default), ``oldest``, ``title``, ``author`` or ``count``. ``book``: that book
-    alone, in full. ``view=covers``: more books a page, without their highlights.
+    alone, in full. Books outside the account's own library, which the reader
+    doesn't open, are only counted (``outside``); ``outside=1`` lists them and
+    nothing else. ``view=covers``: more books a page, without their highlights.
     """
     if current_user.is_anonymous:
         return jsonify({"error": {"code": "unauthorized", "message": "Sign in to see highlights"}}), 401
@@ -73,12 +75,18 @@ def highlights_by_book():
               _live(ub.Annotation.book_id, func.count(ub.Annotation.id), when).group_by(ub.Annotation.book_id)
               if only is None or book_id == only}
     books = _visible_books(set(totals))
+    # Their highlights are kept and still exported; only this page leaves them out.
+    own = set(_visible_books(set(books), allow_show_global=False))
     matches = _matching(query, books) if query else None
     found = defaultdict(int)
     for book_id in (matches or {}).values():
         found[book_id] += 1
     counts = {book_id: found[book_id] if query else totals[book_id][0]
               for book_id in books if not query or found[book_id]}
+    outside = sum(count for book_id, count in counts.items() if book_id not in own)
+    if only is None:
+        inside = request.args.get("outside") != "1"
+        counts = {book_id: count for book_id, count in counts.items() if (book_id in own) is inside}
 
     title = lambda book_id: (books[book_id]["title"].casefold(), book_id)
     order = sorted(counts, key=title)
@@ -106,9 +114,9 @@ def highlights_by_book():
         items.append({"id": book_id, "title": books[book_id]["title"], "authors": books[book_id]["authors"],
                       "series": books[book_id]["series"], "series_index": books[book_id]["series_index"],
                       "cover_url": cover_url_for(book, "md" if covers else "sm"), "formats": [entry.format for entry in book.data],
-                      "count": counts[book_id],
+                      "count": counts[book_id], "in_library": book_id in own,
                       "highlights": [_row(row, place) for row in (ordered if only else ordered[:_SHOWN])]})
-    response = jsonify({"items": items, "books": len(order), "highlights": sum(counts.values()),
+    response = jsonify({"items": items, "books": len(order), "highlights": sum(counts.values()), "outside": outside,
                         "next_page": page + 1 if page * per_page < len(order) else None})
     response.headers["Cache-Control"] = "private, no-store"
     return response

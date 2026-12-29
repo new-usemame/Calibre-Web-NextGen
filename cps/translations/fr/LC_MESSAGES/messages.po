@@ -26270,6 +26270,18 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
 
+msgid "These are in books outside your library."
+msgstr "Ils se trouvent dans des livres hors de votre bibliothèque."
+
+msgid "Back to my library"
+msgstr "Retour à ma bibliothèque"
+
+msgid "1 more is in a book outside your library."
+msgstr "1 autre se trouve dans un livre hors de votre bibliothèque."
+
+msgid "{n} more are in books outside your library."
+msgstr "{n} autres se trouvent dans des livres hors de votre bibliothèque."
+
 #~ msgid ""
 #~ "Browse the catalogs your administrator has added. A book you pick is "
 #~ "imported into the library here — it is not just downloaded to your device."

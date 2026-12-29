@@ -68,3 +68,5 @@
 .delete:hover:not(:disabled) { background: var(--danger-soft); }
 .delete:disabled { opacity: 0.5; }
 .problem { margin: 0 0 var(--sp-3); color: var(--danger); }
+
+.outside { margin: var(--sp-4) 0; color: var(--text-muted); font-size: var(--fs-sm); }

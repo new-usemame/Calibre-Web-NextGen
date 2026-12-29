@@ -339,7 +339,7 @@ def test_picker_reports_the_refusal_and_logs_one_summary_line(monkeypatch):
 
 
 ALL_HTTP_PROVIDERS = [
-    "amazon.Amazon", "amazonjp.AmazonJp", "apple_books.AppleBooks", "bolcom.BolCom",
+    "amazon.Amazon", "amazonjp.AmazonJp", "apple_books.AppleBooks", "bnf.BnF", "bolcom.BolCom",
     "comicvine.ComicVine", "databazeknih.DatabazeKnih", "dnb.DNB", "douban.Douban", "google.Google",
     "goodreads.Goodreads", "hardcover.Hardcover", "ibdb.IBDb", "kobo.Kobo", "litres.Litres",
     "lubimyczytac.LubimyCzytac", "openlibrary.OpenLibrary", "wikidata.Wikidata",

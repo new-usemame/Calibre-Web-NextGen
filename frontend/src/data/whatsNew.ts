@@ -56,6 +56,23 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.117',
+    date: '2026-12-29',
+    items: [
+      {
+        title: 'See which books you marked up',
+        body: 'The Highlights page can show covers now, each with the number of highlights in that book. Tap one to read them. Choose the view at the top right.',
+        category: 'Reading',
+        link: { to: '/highlights', label: 'Open Highlights' },
+      },
+      {
+        title: 'Large libraries start faster',
+        body: 'Every restart and update first went over the owner of every file in the library, which could take minutes. Now the app starts while that is checked, and only wrong ones are changed.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
     version: 'v4.1.116',
     date: '2026-12-29',
     items: [

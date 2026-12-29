@@ -26133,6 +26133,24 @@ msgstr "{n} autres dans la bibliothèque globale"
 msgid "Don’t show this again"
 msgstr "Ne plus afficher"
 
+msgid "Number these books in the series"
+msgstr "Numéroter ces livres dans la série"
+
+msgid "Choose at most {n} books to number them."
+msgstr "Choisissez au plus {n} livres pour les numéroter."
+
+msgid "Some of the chosen books aren’t loaded yet. Scroll down to load them, or choose fewer."
+msgstr "Certains des livres choisis ne sont pas encore chargés. Faites défiler pour les charger, ou choisissez-en moins."
+
+msgid "Fill in the series above first."
+msgstr "Indiquez d’abord la série ci-dessus."
+
+msgid "Start at"
+msgstr "Commencer à"
+
+msgid "Step"
+msgstr "Pas"
+
 #~ msgid ""
 #~ "A new catalog is added switched off. Test it first, then make it "
 #~ "available."

@@ -1464,11 +1464,12 @@ export function useBulkActions() {
   // Bulk metadata: apply the same partial field set and explicit relationship
   // mode to every selected book via the per-book metadata endpoint.
   const setMetadata = useMutation({
-    mutationFn: (v: { ids: number[]; fields: MetadataUpdate }) =>
+    mutationFn: (v: { ids: number[]; fields: MetadataUpdate; numbers?: Map<number, number> }) =>
       settleById(v.ids, async (id) => {
         // The endpoint answers 200 even when a field was rejected, naming it in
         // `errors`; a bulk edit must count that book as failed, not applied.
-        const result = await apiPost<BookMetadata>(`/api/v1/books/${id}/metadata`, v.fields);
+        const result = await apiPost<BookMetadata>(`/api/v1/books/${id}/metadata`,
+          v.numbers?.has(id) ? { ...v.fields, series_index: v.numbers.get(id) } : v.fields);
         const fieldErrors = Object.values(result?.errors ?? {});
         if (fieldErrors.length) throw new Error(fieldErrors.join('; '));
         return result;

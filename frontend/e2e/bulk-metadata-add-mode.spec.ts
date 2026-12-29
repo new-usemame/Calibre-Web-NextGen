@@ -302,10 +302,10 @@ test('Remove sends list_mode=remove with only the multi-value fields', async ({ 
 
   await selectBothAndOpenMetadata(page);
   const panel = page.getByRole('region', { name: 'Apply metadata' });
-  await panel.getByLabel('Series').fill('Typed before switching');
+  await panel.getByLabel('Series', { exact: true }).fill('Typed before switching');
   await panel.getByText('Remove these', { exact: true }).click();
   await expect(panel.getByRole('radio', { name: 'Remove these' })).toBeChecked();
-  await expect(panel.getByLabel('Series')).toHaveCount(0);
+  await expect(panel.getByLabel('Series', { exact: true })).toHaveCount(0);
   await panel.getByLabel('Tags (comma separated)').fill('Existing tag');
   await panel.getByRole('button', { name: 'Apply to 2 books' }).click();
 

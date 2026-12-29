@@ -15,12 +15,14 @@ interface Props {
   /** Entries can be turned off and keep their place. */
   switchable?: boolean;
   disabled?: boolean;
+  /** What stands before an entry instead of its position. */
+  place?: (place: number) => string;
 }
 
 interface Drag { from: number; startY: number; y: number; centers: number[]; pitch: number }
 
 /** Entries in order of preference, moved by their handle: drag it, or use the arrow keys. */
-export function RankingList({ names, value, onChange, switchable, disabled }: Props) {
+export function RankingList({ names, value, onChange, switchable, disabled, place: label }: Props) {
   const t = useT();
   const announce = useAnnouncer();
   const list = useRef<HTMLOListElement>(null);
@@ -44,13 +46,32 @@ export function RankingList({ names, value, onChange, switchable, disabled }: Pr
     }));
   };
 
+  // Inside a box that scrolls, everything is measured in the box, and its edges scroll it.
+  const scroller = () => list.current?.closest<HTMLElement>('[data-drag-scroll]') ?? null;
+  const pointer = useRef(0);
+  const dragging = drag !== null;
+  useEffect(() => {
+    const box = dragging ? list.current?.closest<HTMLElement>('[data-drag-scroll]') : null;
+    if (!box) return;
+    const timer = setInterval(() => {
+      const { top, bottom } = box.getBoundingClientRect();
+      const by = pointer.current < top + 48 ? -6 : pointer.current > bottom - 72 ? 6 : 0;
+      if (!by) return;
+      box.scrollTop += by;
+      setDrag((now) => now && { ...now, y: pointer.current + box.scrollTop });
+    }, 16);
+    return () => clearInterval(timer);
+  }, [dragging]);
+
   const start = (event: React.PointerEvent<HTMLButtonElement>, from: number) => {
     if (event.button !== 0 || !list.current) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     const rows = [...list.current.children].map((row) => row.getBoundingClientRect());
+    const scrolled = scroller()?.scrollTop ?? 0;
+    pointer.current = event.clientY;
     setDrag({
-      from, startY: event.clientY, y: event.clientY,
-      centers: rows.map((row) => row.top + row.height / 2),
+      from, startY: event.clientY + scrolled, y: event.clientY + scrolled,
+      centers: rows.map((row) => row.top + scrolled + row.height / 2),
       pitch: rows.length > 1 ? rows[1].top - rows[0].top : 0,
     });
   };
@@ -59,7 +80,10 @@ export function RankingList({ names, value, onChange, switchable, disabled }: Pr
   const shifts = drag ? shiftMap(drag.from, target) : null;
   const offset = (place: number) => {
     if (!drag) return undefined;
-    const by = place === drag.from ? drag.y - drag.startY : (shifts?.get(place) ?? 0) * drag.pitch;
+    const { centers, from } = drag;
+    const by = place === from
+      ? Math.max(centers[0] - centers[from], Math.min(centers[centers.length - 1] - centers[from], drag.y - drag.startY))
+      : (shifts?.get(place) ?? 0) * drag.pitch;
     return by ? { transform: `translateY(${by}px)` } : undefined;
   };
 
@@ -76,12 +100,12 @@ export function RankingList({ names, value, onChange, switchable, disabled }: Pr
             move(place, event.key === 'ArrowUp' ? place - 1 : place + 1);
           }}
           onPointerDown={(event) => start(event, place)}
-          onPointerMove={(event) => { const y = event.clientY; setDrag((now) => now && { ...now, y }); }}
+          onPointerMove={(event) => { pointer.current = event.clientY; const y = event.clientY + (scroller()?.scrollTop ?? 0); setDrag((now) => now && { ...now, y }); }}
           onPointerUp={() => { if (drag) move(drag.from, target); setDrag(null); }}
           onPointerCancel={() => setDrag(null)}>
           <GripVertical size={16} aria-hidden="true" focusable={false} />
         </button>
-        <span className={styles.place} aria-hidden="true">{place + 1}</span>
+        <span className={styles.place} aria-hidden="true">{label ? label(place) : place + 1}</span>
         {switchable ? <label className={styles.name}>
           <input type="checkbox" checked={on} disabled={disabled}
             onChange={(event) => onChange(value.map((entry) => (entry[0] === id ? [id, event.target.checked] : entry)))} />

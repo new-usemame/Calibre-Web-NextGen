@@ -7,6 +7,7 @@ import {
 } from '../lib/queries';
 import { useT } from '../lib/i18n';
 import { MetadataTypeahead } from './MetadataTypeahead';
+import { SeriesNumbering, type NumberedBook } from './SeriesNumbering';
 import { Spinner } from './Spinner';
 import { useShelfDrag } from './ShelfDrag';
 import { ApiError, type DeliveryDevice, type MetadataListMode, type MetadataUpdate } from '../lib/api';
@@ -21,7 +22,7 @@ import styles from './BulkBar.module.css';
 interface BulkBarProps {
   ids: number[];
   /** The books the page has loaded, so a failure can name the book. */
-  books: readonly { id: number; title: string; in_my_library?: boolean; archived?: boolean }[];
+  books: readonly (NumberedBook & { in_my_library?: boolean; archived?: boolean })[];
   personalLibrary: boolean;
   /** The list is a shared shelf, which can hold books outside the reader's library. */
   sharedShelf?: boolean;
@@ -163,6 +164,7 @@ export function BulkBar({ ids, books, personalLibrary, onClear, onRetryable, onC
   const changeManaged = useChangeManagedLibrary();
   const [metaOpen, setMetaOpen] = useState(false);
   const [listMode, setListMode] = useState<MetadataListMode>('add');
+  const [numbers, setNumbers] = useState<Map<number, number> | null>(null);
   const [meta, setMeta] = useState({ tags: '', series: '', publishers: '', languages: '', authors: '' });
 
   const canDelete = canDeleteBooks(me);
@@ -355,13 +357,14 @@ export function BulkBar({ ids, books, personalLibrary, onClear, onRetryable, onC
     if (meta.publishers.trim()) fields.publishers = meta.publishers.trim();
     if (meta.languages.trim()) fields.languages = meta.languages.trim();
     if (meta.authors.trim()) fields.authors = meta.authors.trim();
-    if (Object.keys(fields).length === 0) return;
-    if (listMode === 'replace' && !window.confirm(t(
+    const numbering = listMode !== 'remove' ? numbers : null;
+    if (Object.keys(fields).length === 0 && !numbering) return;
+    if (listMode === 'replace' && Object.keys(fields).length && !window.confirm(t(
       'Replace metadata for {n} selected book(s)? Those books will lose their existing values in every filled field.',
       { n: count },
     ))) return;
     fields.list_mode = listMode;
-    setMetadata.mutate({ ids, fields }, {
+    setMetadata.mutate({ ids, fields, numbers: numbering ?? undefined }, {
       onSuccess: (result) => {
         const succeeded = result.succeededIds.length;
         const failed = result.failedIds.length;
@@ -400,7 +403,7 @@ export function BulkBar({ ids, books, personalLibrary, onClear, onRetryable, onC
   return (
     <div className={styles.bulkStack}>
     {metaOpen && (
-      <div className={styles.metaPanel} role="region" aria-label={t('Apply metadata')}>
+      <div className={styles.metaPanel} data-drag-scroll role="region" aria-label={t('Apply metadata')}>
         <fieldset className={styles.modeGroup}>
           <legend>{t('How should multi-value fields be applied?')}</legend>
           <div className={styles.modeChoices}>
@@ -442,6 +445,9 @@ export function BulkBar({ ids, books, personalLibrary, onClear, onRetryable, onC
           <MetadataTypeahead field="languages" multi placeholder={t('Languages (comma separated)')} aria-label={t('Languages (comma separated)')}
             value={meta.languages} onChange={(languages) => setMeta((current) => ({ ...current, languages }))} />
         </div>
+        {count > 1 && listMode !== 'remove' && (
+          <SeriesNumbering ids={ids} books={books} series={meta.series} onChange={setNumbers} disabled={setMetadata.isPending} />
+        )}
         <button className={styles.metaApply} onClick={applyMeta} disabled={actionsBusy}>
           {setMetadata.isPending ? t('Applying…') : t('Apply to {n} books', { n: count })}
         </button>

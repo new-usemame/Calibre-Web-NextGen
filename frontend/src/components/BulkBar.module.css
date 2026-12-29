@@ -221,6 +221,13 @@
 @media (min-height: 640px) {
   .metaPanel { flex-shrink: 0; overflow: visible; }
 }
+/* With a list of books to number the panel scrolls, on any screen. Suggestions then open downwards,
+   inside it, and the button that saves stays in reach. */
+.metaPanel:has([data-numbering]) { flex-shrink: 1; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 0; }
+.metaPanel:has([data-numbering]) .metaGrid [role="listbox"] { top: calc(100% + 4px); bottom: auto; }
+.metaPanel:has([data-numbering]) .metaApply {
+  position: sticky; bottom: var(--sp-3); z-index: 2; margin-bottom: var(--sp-3); box-shadow: 0 0 0 var(--sp-2) var(--surface-1);
+}
 .metaApply {
   align-self: flex-end; background: var(--accent); color: var(--on-accent);
   border-radius: var(--r-md); padding: var(--sp-2) var(--sp-4); font-size: var(--fs-sm);

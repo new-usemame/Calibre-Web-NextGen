@@ -26203,6 +26203,27 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
 
+msgid "This can’t be undone. Highlights made on an e-reader can stay on that e-reader until you delete them there too."
+msgstr "Cette action est définitive. Les surlignages faits sur une liseuse peuvent y rester jusqu’à ce que vous les y supprimiez aussi."
+
+msgid "Delete this highlight or note?"
+msgstr "Supprimer ce surlignage ou cette note ?"
+
+msgid "Delete {n} highlights and notes?"
+msgstr "Supprimer {n} surlignages et notes ?"
+
+msgid "{n} could not be deleted. Try again."
+msgstr "{n} n’ont pas pu être supprimés. Réessayez."
+
+msgid "{n} deleted."
+msgstr "{n} supprimés."
+
+msgid "Deleted."
+msgstr "Supprimé."
+
+msgid "Delete: {text}"
+msgstr "Supprimer : {text}"
+
 #~ msgid ""
 #~ "Browse the catalogs your administrator has added. A book you pick is "
 #~ "imported into the library here — it is not just downloaded to your device."

@@ -6,19 +6,23 @@ from functools import partial
 
 from flask import jsonify, request
 from sqlalchemy import func
+from sqlalchemy.exc import SQLAlchemyError
 
 from . import api_v1
 from .annotations import _iso, _visible_books
 from .serializers import cover_url_for
-from .. import calibre_db, db, ub
-from ..annotations import _resolve_epub_path
+from .. import calibre_db, db, logger, ub
+from ..annotations import _observe_webreader_request_device, _resolve_epub_path, delete_annotation_everywhere
 from ..cw_login import current_user
 from ..services.annotation_colors import to_display_name
 from ..services.annotation_order import ReadingOrder
 from ..usermanagement import login_required_if_no_ano
 
+log = logger.create()
+
 _BOOKS_PER_PAGE = 10
 _COVERS_PER_PAGE = 60
+_DELETED_AT_ONCE = 100          # each may also be deleted at Hardcover
 _SHOWN = 4                      # of each book, until it is opened
 
 
@@ -108,3 +112,29 @@ def highlights_by_book():
                         "next_page": page + 1 if page * per_page < len(order) else None})
     response.headers["Cache-Control"] = "private, no-store"
     return response
+
+
+@api_v1.route("/annotations/delete", methods=["POST"])
+@login_required_if_no_ano
+def delete_highlights():
+    """Delete the account's own highlights: ``{"items": [{"book_id", "annotation_id"}]}``.
+
+    Answers the ids that could not be deleted. One already gone is not among them."""
+    if current_user.is_anonymous:
+        return jsonify({"error": {"code": "unauthorized", "message": "Sign in to delete highlights"}}), 401
+    items = (request.get_json(silent=True) or {}).get("items")
+    if not (isinstance(items, list) and 0 < len(items) <= _DELETED_AT_ONCE and all(
+            isinstance(item, dict) and type(item.get("book_id")) is int
+            and isinstance(item.get("annotation_id"), str) for item in items)):
+        return jsonify({"error": {"code": "invalid_request",
+                                  "message": "Send 1 to %d highlights" % _DELETED_AT_ONCE}}), 400
+    editor = _observe_webreader_request_device()
+    failed = []
+    for item in items:
+        try:
+            delete_annotation_everywhere(item["annotation_id"], item["book_id"], editor)
+        except (RuntimeError, SQLAlchemyError) as error:
+            ub.session.rollback()
+            log.error("Could not delete highlight %r: %s", item["annotation_id"], error)
+            failed.append(item["annotation_id"])
+    return jsonify({"failed": failed})

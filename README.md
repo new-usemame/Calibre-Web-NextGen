@@ -679,9 +679,11 @@ If Repository Settings says "No custom configuration file found", the file is mi
 
 **appstore.koplugin.** Use the gear icon (⚙️) ▸ **Install plugin from URL** and enter `new-usemame` and `cwngsync.koplugin`. If the plugin is already installed, use **Match with URL** to link it to that repository so updates are tracked.
 
-A CrossPoint reader (for example an Xteink) can also back up its clippings to CWNG. **First use a firmware build containing crosspoint-reader#4323**, which sends HTTP Basic login on clipping requests. The latest tagged release, CrossPoint 2.0.0, lacks this fix: turning on Sync Clippings with that version gets a 401 and stops Sync Progress.
+**Storefront.** [storefront.koplugin](https://github.com/ultimatejimmy/storefront.koplugin) can install and update it too. Look for `cwngsync.koplugin` in its plugin list, or enter `new-usemame` as the owner and `cwngsync.koplugin` as the repository.
 
-With compatible firmware, enter `http://your-host:8083/kosync`, your user name and password in its KOSync settings. Set Custom Header 1 to `X-CWNG-Device-ID: <a name for this reader>` and Custom Header 2 to `X-CWNG-Device-Name: <its display name>`, so CWNG can tell your readers apart. Then turn on Sync Clippings. Each clipping shows as a highlight in the web reader with the reader's name, and only that reader gets it back.
+A CrossPoint reader (for example an Xteink) can also back up its clippings to CWNG. **It needs CrossPoint 2.1.0 or newer.** With 2.0.0, turning on Sync Clippings gets a 401 and also stops Sync Progress.
+
+Enter `http://your-host:8083/kosync`, your user name and password in its KOSync settings. Set Custom Header 1 to `X-CWNG-Device-ID: <a name for this reader>` and Custom Header 2 to `X-CWNG-Device-Name: <its display name>`, so CWNG can tell your readers apart. Then turn on Sync Clippings. Each clipping shows as a highlight in the web reader with the reader's name, and only that reader gets it back.
 
 **Other apps that sync with a KOReader server.** Reading trackers and readers that ask for a KOReader (KOSync) server, such as [Floppy](https://github.com/dannyvfilms/Floppy), can use CWNG. Enter `http://your-host:8083/kosync` as the server, your user name, and an **app password** made on your account page. Your normal password doesn't work in apps that send it hashed, as KOReader's own sync does. Apps that can list books get every library book you have a reading place in, with its title and authors.
 

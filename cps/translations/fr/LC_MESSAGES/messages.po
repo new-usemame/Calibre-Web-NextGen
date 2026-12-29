@@ -6462,6 +6462,16 @@ msgstr "Ajouter aux favoris"
 msgid "Add to library"
 msgstr "Ajouter à la bibliothèque"
 
+# Reader: native highlights and browser reading sources
+#: cps/spa_strings.py
+#, python-brace-format
+msgid ""
+"Add {format} to every book that does not have it? The files you have now "
+"stay."
+msgstr ""
+"Ajouter {format} à chaque livre qui ne l'a pas ? Les fichiers actuels "
+"restent."
+
 # Grid-to-shelf drag (#946).
 #: cps/spa_strings.py
 #, python-brace-format
@@ -9345,6 +9355,11 @@ msgid "Find moved book files"
 msgstr "Retrouver les fichiers de livres déplacés"
 
 #: cps/spa_strings.py
+msgid "Finds books that show no cover although the file is there."
+msgstr ""
+"Trouve les livres affichés sans couverture alors que le fichier est présent."
+
+#: cps/spa_strings.py
 msgid "Finish or cancel outstanding requests before editing this connection."
 msgstr ""
 "Terminez ou annulez les demandes en cours avant de modifier cette connexion."
@@ -9428,6 +9443,14 @@ msgid ""
 msgstr ""
 "Pour une liseuse que vous pouvez brancher sur cet ordinateur. Le module "
 "connaît déjà votre serveur et votre compte : rien à saisir sur la liseuse."
+
+#: cps/spa_strings.py
+msgid ""
+"For books that do not open because their files are no longer where the "
+"library expects them."
+msgstr ""
+"Pour les livres qui ne s'ouvrent pas parce que leurs fichiers ne sont plus "
+"là où la bibliothèque les attend."
 
 #: cps/spa_strings.py
 msgid "For covers that look blurred, or are not the ones you chose."
@@ -11512,6 +11535,10 @@ msgstr ""
 "Xteink convient aussi."
 
 #: cps/spa_strings.py
+msgid "On a large library this can take hours."
+msgstr "Sur une grande bibliothèque, cela peut prendre des heures."
+
+#: cps/spa_strings.py
 msgid ""
 "On another device where you’re already signed in, scan this code or open the "
 "link below to authorise this device."
@@ -11599,6 +11626,10 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Only you can see this page."
 msgstr "Vous seul pouvez voir cette page."
+
+#: cps/spa_strings.py
+msgid "Open"
+msgstr "Ouvrir"
 
 #: cps/spa_strings.py
 msgid "Open Account"
@@ -12387,6 +12418,23 @@ msgstr "Réparer les fichiers EPUB"
 #: cps/spa_strings.py
 msgid "Repair selected books"
 msgstr "Réparer les livres sélectionnés"
+
+#: cps/spa_strings.py
+msgid ""
+"Repair the EPUB files of every book? Files with a fault are rewritten, and "
+"no copy is kept: backups of repaired files are off."
+msgstr ""
+"Réparer les fichiers EPUB de tous les livres ? Les fichiers défectueux sont "
+"réécrits sans garder de copie : la sauvegarde des fichiers réparés est "
+"désactivée."
+
+#: cps/spa_strings.py
+msgid ""
+"Repair the EPUB files of every book? Files with a fault are rewritten. A "
+"copy of each one is kept first."
+msgstr ""
+"Réparer les fichiers EPUB de tous les livres ? Les fichiers défectueux sont "
+"réécrits. Une copie de chacun est d'abord conservée."
 
 #: cps/spa_strings.py
 msgid "Repairing…"
@@ -14835,13 +14883,6 @@ msgid "This format opens in the full-screen reader."
 msgstr "Ce format s’ouvre dans le lecteur plein écran."
 
 #: cps/spa_strings.py
-msgid ""
-"This goes through every book in the library and can take hours. Start it now?"
-msgstr ""
-"Cela passe en revue tous les livres de la bibliothèque et peut prendre des "
-"heures. Lancer maintenant ?"
-
-#: cps/spa_strings.py
 msgid "This highlight has no saved position"
 msgstr "Ce surlignage n'a pas de position enregistrée"
 
@@ -15711,6 +15752,14 @@ msgstr "Écrire une note"
 #: cps/spa_strings.py
 msgid "Write a note…"
 msgstr "Écrire une note…"
+
+#: cps/spa_strings.py
+msgid ""
+"Write covers and details into every EPUB, KEPUB and AZW3 file? The files are "
+"rewritten, and no copy is kept."
+msgstr ""
+"Écrire les couvertures et les informations dans chaque fichier EPUB, KEPUB "
+"et AZW3 ? Les fichiers sont réécrits et aucune copie n'est conservée."
 
 #: cps/spa_strings.py
 msgid "Write covers and details into the files"
@@ -17208,6 +17257,49 @@ msgstr ""
 "format, le titre provient du nom du fichier. Pour pouvoir aussi téléverser "
 "ces fichiers depuis le navigateur, ajoutez les extensions aux Formats de "
 "fichiers autorisés pour le téléversement dans la configuration principale."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Import the books inside ZIP, RAR and 7Z files"
+msgstr "Importer les livres contenus dans les fichiers ZIP, RAR et 7Z"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Every book in an archive in the ingest folder is imported by itself, as if "
+"you had put it there unpacked. The archive is then removed. One that holds "
+"no book, has a password or is split over several files goes to the failed "
+"folder."
+msgstr ""
+"Chaque livre d'une archive placée dans le dossier d'importation est importé "
+"séparément, comme si vous l'y aviez mis décompressé. L'archive est ensuite "
+"supprimée. Une archive sans livre, protégée par mot de passe ou répartie sur "
+"plusieurs fichiers va dans le dossier des échecs."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Take the title and author from the file name"
+msgstr "Prendre le titre et l’auteur du nom du fichier"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"For files in these formats, the file name is used instead of the title and "
+"author stored in the file. PDFs often carry a wrong title. An ISBN in the "
+"name is kept too. What the name doesn't say is still read from the file."
+msgstr ""
+"Pour les fichiers de ces formats, le nom du fichier est utilisé à la place "
+"du titre et de l’auteur enregistrés dans le fichier. Les PDF portent souvent "
+"un mauvais titre. Un ISBN présent dans le nom est aussi conservé. Ce que le "
+"nom ne dit pas est toujours lu dans le fichier."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "How those files are named"
+msgstr "Comment ces fichiers sont nommés"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Title - Author"
+msgstr "Titre - Auteur"
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Author - Title"
+msgstr "Auteur - Titre"
 
 #: cps/api/admin_automation.py cps/templates/cwa_settings.html
 msgid "Move a misplaced ComicInfo.xml to the archive root on ingest"
@@ -19362,6 +19454,10 @@ msgid "No copy of your file was kept."
 msgstr "Aucune copie de votre fichier n’a été conservée."
 
 #: cps/services/ingest_results.py
+msgid "Unpacked. Its books are imported one by one."
+msgstr "Décompressé. Ses livres sont importés un par un."
+
+#: cps/services/ingest_results.py
 msgid ""
 "Not added yet. The file is still in the ingest folder and will be tried "
 "again."
@@ -21143,6 +21239,26 @@ msgstr ""
 "Créer automatiquement des comptes utilisateurs lorsque des en-têtes de proxy "
 "inverse valides sont reçus. N'activez cette option que si l'authentification "
 "de votre proxy inverse est correctement sécurisée."
+
+#: cps/templates/config_edit.html
+msgid "Accept the header for OPDS and KOReader too"
+msgstr "Accepter aussi l'en-tête pour OPDS et KOReader"
+
+#: cps/templates/config_edit.html
+msgid ""
+"E-readers can not use a sign-in page, so many proxies let /opds and /kosync "
+"through unchecked. Anyone could then send the header and be let in as any "
+"user. So these addresses ask for a password or an app password. Switch this "
+"on only if your proxy also checks who is calling there. With Cloudflare "
+"Access set up below, the header is checked and accepted without it."
+msgstr ""
+"Les liseuses ne peuvent pas utiliser une page de connexion ; de nombreux "
+"proxys laissent donc passer /opds et /kosync sans contrôle. N'importe qui "
+"pourrait alors envoyer l'en-tête et entrer sous le nom d'un utilisateur. Ces "
+"adresses demandent donc un mot de passe ou un mot de passe d'application. "
+"N'activez ceci que si votre proxy vérifie aussi qui appelle ces adresses. Si "
+"Cloudflare Access est configuré ci-dessous, l'en-tête est vérifié et accepté "
+"sans cette option."
 
 #: cps/templates/config_edit.html
 msgid "Cloudflare Access Team Domain"
@@ -25590,7 +25706,13 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
 
-# Reader: native highlights and browser reading sources
+#~ msgid ""
+#~ "This goes through every book in the library and can take hours. Start it "
+#~ "now?"
+#~ msgstr ""
+#~ "Cela passe en revue tous les livres de la bibliothèque et peut prendre "
+#~ "des heures. Lancer maintenant ?"
+
 #~ msgid "All annotations"
 #~ msgstr "Toutes les annotations"
 

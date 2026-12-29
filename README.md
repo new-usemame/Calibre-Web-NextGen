@@ -574,6 +574,8 @@ A `Rejected cross-site` warning comes from the New UI's API Origin guard. The gu
 
 If your proxy signs people in with a header such as `Remote-User`, every request arrives as that account. To use another account in one browser, open the account menu and choose **Sign in with a password**, or go to `/login?local=1`. You still need that account's password. **Continue as** on the sign-in page takes you back to the proxy's account, and so does signing out.
 
+OPDS and KOReader sync don't accept the header by itself: they ask for the account's password or an app password. E-readers can't use a sign-in page, so many proxies let `/opds` and `/kosync` through unchecked, and then anyone could send the header. If your proxy does check who is calling there, switch on **Accept the header for OPDS and KOReader too** in the classic Basic Configuration. With Cloudflare Access set up there, the header is signed and accepted. In every setup, have the proxy remove the header from incoming requests before it sets its own.
+
 ### Reverse proxy with a prefix
 
 To serve CWNG under a path such as `/cwa/`, the proxy forwards requests to the container and strips the prefix, and the app is told what the prefix is. With nginx:
@@ -850,35 +852,35 @@ Completion refreshes automatically on every push to `main`, via [`scripts/genera
 | Language | Completion | Strings | Fuzzy |
 |---|---|---:|---:|
 | English (source) | 100% | source | n/a |
-| Dutch (`nl`) | `████████████████████` 100% | 5207/5207 | 0 |
-| French (`fr`) | `████████████████████` 100% | 5207/5207 | 0 |
-| Portuguese (`pt`) | `███████████████████░` 96% | 5005/5207 | 0 |
-| Hungarian (`hu`) | `█████████████████░░░` 84% | 4390/5207 | 0 |
-| Chinese (Simplified, China) (`zh_Hans_CN`) | `█████████████████░░░` 84% | 4372/5207 | 0 |
-| German (`de`) | `█████████████████░░░` 84% | 4374/5207 | 0 |
-| Slovak (`sk`) | `█████████████████░░░` 84% | 4373/5207 | 0 |
-| Russian (`ru`) | `███████████████░░░░░` 77% | 4029/5207 | 0 |
-| ca (`ca`) | `███████████████░░░░░` 77% | 4029/5207 | 0 |
-| Swedish (`sv`) | `████████████░░░░░░░░` 62% | 3240/5207 | 0 |
-| Italian (`it`) | `████████████░░░░░░░░` 59% | 3060/5207 | 0 |
-| Spanish (`es`) | `████████████░░░░░░░░` 58% | 3045/5207 | 0 |
-| Chinese (Traditional, Taiwan) (`zh_Hant_TW`) | `██████████░░░░░░░░░░` 50% | 2629/5207 | 170 |
-| Polish (`pl`) | `██████████░░░░░░░░░░` 49% | 2550/5207 | 0 |
-| Arabic (`ar`) | `██████░░░░░░░░░░░░░░` 28% | 1450/5207 | 0 |
-| Portuguese (Brazil) (`pt_BR`) | `█████░░░░░░░░░░░░░░░` 27% | 1412/5207 | 293 |
-| Japanese (`ja`) | `█████░░░░░░░░░░░░░░░` 25% | 1317/5207 | 231 |
-| Slovenian (`sl`) | `█████░░░░░░░░░░░░░░░` 23% | 1214/5207 | 298 |
-| Korean (`ko`) | `████░░░░░░░░░░░░░░░░` 18% | 964/5207 | 252 |
-| Galician (`gl`) | `███░░░░░░░░░░░░░░░░░` 14% | 701/5207 | 338 |
-| Indonesian (`id`) | `███░░░░░░░░░░░░░░░░░` 14% | 702/5207 | 339 |
-| Greek (`el`) | `██░░░░░░░░░░░░░░░░░░` 10% | 534/5207 | 376 |
-| Czech (`cs`) | `██░░░░░░░░░░░░░░░░░░` 10% | 506/5207 | 385 |
-| Ukrainian (`uk`) | `██░░░░░░░░░░░░░░░░░░` 9% | 476/5207 | 354 |
-| Norwegian (`no`) | `██░░░░░░░░░░░░░░░░░░` 9% | 462/5207 | 412 |
-| Vietnamese (`vi`) | `██░░░░░░░░░░░░░░░░░░` 9% | 454/5207 | 334 |
-| Finnish (`fi`) | `█░░░░░░░░░░░░░░░░░░░` 7% | 386/5207 | 367 |
-| Turkish (`tr`) | `█░░░░░░░░░░░░░░░░░░░` 6% | 321/5207 | 364 |
-| Khmer (`km`) | `█░░░░░░░░░░░░░░░░░░░` 5% | 239/5207 | 325 |
+| Dutch (`nl`) | `████████████████████` 100% | 5224/5224 | 0 |
+| French (`fr`) | `████████████████████` 100% | 5224/5224 | 0 |
+| Portuguese (`pt`) | `███████████████████░` 96% | 5004/5224 | 0 |
+| Hungarian (`hu`) | `█████████████████░░░` 84% | 4390/5224 | 0 |
+| Chinese (Simplified, China) (`zh_Hans_CN`) | `█████████████████░░░` 84% | 4372/5224 | 0 |
+| German (`de`) | `█████████████████░░░` 84% | 4374/5224 | 0 |
+| Slovak (`sk`) | `█████████████████░░░` 84% | 4373/5224 | 0 |
+| Russian (`ru`) | `███████████████░░░░░` 77% | 4029/5224 | 0 |
+| ca (`ca`) | `███████████████░░░░░` 77% | 4029/5224 | 0 |
+| Swedish (`sv`) | `████████████░░░░░░░░` 62% | 3240/5224 | 0 |
+| Italian (`it`) | `████████████░░░░░░░░` 59% | 3060/5224 | 0 |
+| Spanish (`es`) | `████████████░░░░░░░░` 58% | 3045/5224 | 0 |
+| Chinese (Traditional, Taiwan) (`zh_Hant_TW`) | `██████████░░░░░░░░░░` 50% | 2629/5224 | 170 |
+| Polish (`pl`) | `██████████░░░░░░░░░░` 49% | 2550/5224 | 0 |
+| Arabic (`ar`) | `██████░░░░░░░░░░░░░░` 28% | 1450/5224 | 0 |
+| Portuguese (Brazil) (`pt_BR`) | `█████░░░░░░░░░░░░░░░` 27% | 1412/5224 | 293 |
+| Japanese (`ja`) | `█████░░░░░░░░░░░░░░░` 25% | 1317/5224 | 231 |
+| Slovenian (`sl`) | `█████░░░░░░░░░░░░░░░` 23% | 1214/5224 | 298 |
+| Korean (`ko`) | `████░░░░░░░░░░░░░░░░` 18% | 964/5224 | 252 |
+| Galician (`gl`) | `███░░░░░░░░░░░░░░░░░` 13% | 701/5224 | 338 |
+| Indonesian (`id`) | `███░░░░░░░░░░░░░░░░░` 13% | 702/5224 | 339 |
+| Greek (`el`) | `██░░░░░░░░░░░░░░░░░░` 10% | 534/5224 | 376 |
+| Czech (`cs`) | `██░░░░░░░░░░░░░░░░░░` 10% | 506/5224 | 385 |
+| Ukrainian (`uk`) | `██░░░░░░░░░░░░░░░░░░` 9% | 476/5224 | 354 |
+| Norwegian (`no`) | `██░░░░░░░░░░░░░░░░░░` 9% | 462/5224 | 412 |
+| Vietnamese (`vi`) | `██░░░░░░░░░░░░░░░░░░` 9% | 454/5224 | 334 |
+| Finnish (`fi`) | `█░░░░░░░░░░░░░░░░░░░` 7% | 386/5224 | 367 |
+| Turkish (`tr`) | `█░░░░░░░░░░░░░░░░░░░` 6% | 321/5224 | 364 |
+| Khmer (`km`) | `█░░░░░░░░░░░░░░░░░░░` 5% | 239/5224 | 325 |
 <!-- TRANSLATION_STATUS_END -->
 
 </details>

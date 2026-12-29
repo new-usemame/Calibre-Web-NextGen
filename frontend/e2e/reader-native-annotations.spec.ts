@@ -26,7 +26,8 @@ async function openFixture(page: Page, duplicate = false, nativeSpans = false, l
     '<p id="existing">Existing web passage remains.</p>' + (nativeSpans ? `<p><span id="kobo.15.1">${quote}</span></p>` : duplicate ? `<p>${quote}</p>` : ''),
     precedingText + (table ? table.chapter : nativeSpans ? `<p><span id="kobo.15.1">${quote}</span></p>` : `<p>😀 Before: a native <em>passage spans</em> nodes. After.</p>`),
   ], prolog);
-  const list = await (await page.request.get('/api/v1/books?per_page=1')).json();
+  // The oldest book: the newest can be another spec's temporary one, deleted halfway through this test.
+  const list = await (await page.request.get('/api/v1/books?per_page=1&sort=old')).json();
   const id = list.items[0].id;
   const bytesRequested: string[] = [];
   const bookmarkWrites: unknown[] = [];

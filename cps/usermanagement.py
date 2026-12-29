@@ -350,8 +350,8 @@ def requires_basic_auth_if_no_ano(f):
         authorisation = auth.get_auth()
         status = None
         user = None
-        if config.config_allow_reverse_proxy_header_login and not authorisation:
-            user = load_user_from_reverse_proxy_header(request)
+        if not authorisation:
+            user = load_device_user_from_reverse_proxy_header(request)
         # Issue #121: when anonymous browsing is enabled, the previous code
         # only substituted Guest when no auth header was present at all —
         # so a client sending credentials with an empty or wrong username
@@ -529,6 +529,25 @@ def load_user_from_reverse_proxy_header(req):
     else:
         log.debug("Reverse proxy authentication: user '%s' not found, auto-creation disabled", rp_header_username)
     
+    return None
+
+
+def load_device_user_from_reverse_proxy_header(req):
+    """The header login on the addresses e-readers use (OPDS and KOReader sync).
+
+    A proxy often lets these through unchecked, because a device can't use its
+    sign-in page. The header then comes from whoever is calling, so it counts
+    only when it is signed or the administrator says the proxy checks here too.
+    """
+    if not config.config_allow_reverse_proxy_header_login:
+        return None
+    if (cloudflare_access.verifies_header(config)
+            or getattr(config, "config_reverse_proxy_header_for_devices", False)):
+        return load_user_from_reverse_proxy_header(req)
+    if reverse_proxy_username(req) and not req.authorization:
+        log.warning("Not signing in by the proxy's header at %s: it asks for a password. If your proxy "
+                    "checks who calls this address, switch on 'Accept the header for OPDS and KOReader too' "
+                    "in Basic Configuration.", req.path.split("/")[1])
     return None
 
 

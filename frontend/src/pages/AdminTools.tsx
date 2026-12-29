@@ -13,7 +13,7 @@ import { serverIsBack } from '../lib/serverIsBack';
 import styles from './AdminTools.module.css';
 
 interface Job { key: string; running: boolean; log: string; at: string | null; current: number; total: number }
-interface Tools { jobs: Job[]; format: string; backup: boolean; hardcover: boolean }
+interface Tools { jobs: Job[]; format: string; keeps_repaired: boolean; backup: boolean; hardcover: boolean }
 interface Services { import: boolean | null; metadata: boolean | null }
 
 const ADDRESS = '/api/v1/admin/tools';
@@ -52,7 +52,7 @@ export function AdminTools() {
   const note = (at: string) => <p role="status" className={said?.at === at && !said.ok ? styles.bad : styles.note}>{said?.at === at ? said.text : ''}</p>;
 
   const run = (job: Job, cancel: boolean) => {
-    if (!cancel && !window.confirm(t('This goes through every book in the library and can take hours. Start it now?'))) return;
+    if (!cancel && !window.confirm(`${JOBS[job.key].asks}\n\n${t('On a large library this can take hours.')}`)) return;
     void act(job.key, async () => {
       client.setQueryData(['admin-tools'], await apiPost<Tools>(`${ADDRESS}/${job.key}`, { cancel }));
       return cancel ? t('Stopping…') : '';
@@ -80,19 +80,24 @@ export function AdminTools() {
     }
   };
 
-  const JOBS: Record<string, { title: string; about: ReactNode }> = {
+  const JOBS: Record<string, { title: string; about: ReactNode; asks: string }> = {
     convert: {
       title: t('Convert the library to {format}', { format: data.format }),
       about: <>{t('Adds {format} to every book that does not have it yet.', { format: data.format })}{' '}
         <Link href="/admin/automation#auto_convert_target_format">{t('Choose another format')}</Link></>,
+      asks: t('Add {format} to every book that does not have it? The files you have now stay.', { format: data.format }),
     },
     repair: {
       title: t('Repair EPUB files'),
       about: t('Fixes faults that make a Kindle refuse a book or show it wrong.'),
+      asks: data.keeps_repaired
+        ? t('Repair the EPUB files of every book? Files with a fault are rewritten. A copy of each one is kept first.')
+        : t('Repair the EPUB files of every book? Files with a fault are rewritten, and no copy is kept: backups of repaired files are off.'),
     },
     embed: {
       title: t('Write covers and details into the files'),
       about: t('Puts the cover, title, author and the rest, as you see them here, into the files of every book.'),
+      asks: t('Write covers and details into every EPUB, KEPUB and AZW3 file? The files are rewritten, and no copy is kept.'),
     },
   };
   const down = [
@@ -136,6 +141,10 @@ export function AdminTools() {
           note={note('thumbnails')} button={<Button variant="ghost" size="sm" disabled={busy === 'thumbnails'}
             onClick={() => { void classic('thumbnails', '/ajax/updateThumbnails'); }}>
             <Play size={14} aria-hidden="true" focusable={false} /> {t('Start')}</Button>} />
+        <Tool title={t('Restore missing covers')} about={t('Finds books that show no cover although the file is there.')}
+          button={<Link className={styles.open} href="/admin#cover-flag-repair" aria-label={`${t('Open')}: ${t('Restore missing covers')}`}>{t('Open')}</Link>} />
+        <Tool title={t('Find moved book files')} about={t('For books that do not open because their files are no longer where the library expects them.')}
+          button={<Link className={styles.open} href="/admin#moved-files" aria-label={`${t('Open')}: ${t('Find moved book files')}`}>{t('Open')}</Link>} />
         {data.backup && <Tool title={t('Back up the details of every book')} about={t('Writes a metadata.opf next to each book, as Calibre does.')}
           note={note('backup')} button={<Button variant="ghost" size="sm" disabled={busy === 'backup'}
             onClick={() => { void classic('backup', '/metadata_backup'); }}>
@@ -173,7 +182,7 @@ export function AdminTools() {
   );
 }
 
-function Tool({ title, about, button, note }: { title: string; about: ReactNode; button: ReactNode; note: ReactNode }) {
+function Tool({ title, about, button, note }: { title: string; about: ReactNode; button: ReactNode; note?: ReactNode }) {
   return (
     <article className={styles.tool}>
       <div className={styles.what}><h3>{title}</h3><p>{about}</p></div>

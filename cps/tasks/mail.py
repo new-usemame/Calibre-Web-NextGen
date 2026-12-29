@@ -44,9 +44,23 @@ class EmailBase:
         self.progress = 0
         return (code, resp)
 
+    signing_in = False
+
+    def auth(self, *args, **kwargs):
+        # AUTH LOGIN and CRAM-MD5 send the password on lines of its own, which
+        # nothing in the text gives away.
+        self.signing_in = True
+        try:
+            return super().auth(*args, **kwargs)
+        finally:
+            self.signing_in = False
+
     def send(self, strg):
         """Send `strg' to the server."""
-        log.debug_no_auth('send: {}'.format(strg[:300]))
+        if self.signing_in:
+            log.debug("send: <sign-in details>")
+        else:
+            log.debug_no_auth('send: {}'.format(strg[:300]))
         if hasattr(self, 'sock') and self.sock:
             try:
                 if self.transferSize:

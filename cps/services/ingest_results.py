@@ -45,6 +45,8 @@ def _explain(row):
         if row["saved_to"]:
             return f"{text} {_('A copy of your file was kept.')}"
         return f"{text} {_('No copy of your file was kept.')}"
+    if result == "unpacked":
+        return _("Unpacked. Its books are imported one by one.")
     if result == "retrying":
         return _("Not added yet. The file is still in the ingest folder and will be tried again.")
     if result == "retained":
@@ -79,7 +81,7 @@ def recent():
         "filename": row["filename"],
         "result": row["result"],
         "added": row["result"] in (
-            "imported", "imported_unconverted", "imported_large_scan", "format_added"),
+            "imported", "imported_unconverted", "imported_large_scan", "format_added", "unpacked"),
         "message": _explain(row),
         "book": ({"id": row["book_id"], "title": titles[row["book_id"]]}
                  if row["book_id"] in titles else None),

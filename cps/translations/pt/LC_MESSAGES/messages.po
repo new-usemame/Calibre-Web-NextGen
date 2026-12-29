@@ -6366,6 +6366,13 @@ msgstr "Adicionar à biblioteca"
 
 #: cps/spa_strings.py
 #, python-brace-format
+msgid ""
+"Add {format} to every book that does not have it? The files you have now "
+"stay."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
 msgid "Add {title} to a shelf"
 msgstr "Adicionar {title} a uma estante"
 
@@ -9219,6 +9226,10 @@ msgid "Find moved book files"
 msgstr "Localizar ficheiros de livros movidos"
 
 #: cps/spa_strings.py
+msgid "Finds books that show no cover although the file is there."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Finish or cancel outstanding requests before editing this connection."
 msgstr "Conclui ou cancela os pedidos pendentes antes de editar esta ligação."
 
@@ -9301,6 +9312,12 @@ msgstr ""
 "Para um leitor de e-books que possas ligar a este computador. O extra já "
 "conhece o teu servidor e conta: não precisas de escrever nada no leitor de e-"
 "books."
+
+#: cps/spa_strings.py
+msgid ""
+"For books that do not open because their files are no longer where the "
+"library expects them."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "For covers that look blurred, or are not the ones you chose."
@@ -11340,6 +11357,10 @@ msgstr ""
 "funciona."
 
 #: cps/spa_strings.py
+msgid "On a large library this can take hours."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid ""
 "On another device where you’re already signed in, scan this code or open the "
 "link below to authorise this device."
@@ -11426,6 +11447,10 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Only you can see this page."
 msgstr "Só tu podes ver esta página."
+
+#: cps/spa_strings.py
+msgid "Open"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Open Account"
@@ -12207,6 +12232,18 @@ msgstr "Reparar ficheiros EPUB"
 #: cps/spa_strings.py
 msgid "Repair selected books"
 msgstr "Reparar livros selecionados"
+
+#: cps/spa_strings.py
+msgid ""
+"Repair the EPUB files of every book? Files with a fault are rewritten, and "
+"no copy is kept: backups of repaired files are off."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Repair the EPUB files of every book? Files with a fault are rewritten. A "
+"copy of each one is kept first."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Repairing…"
@@ -14599,13 +14636,6 @@ msgid "This format opens in the full-screen reader."
 msgstr "Este formato abre no leitor em ecrã inteiro."
 
 #: cps/spa_strings.py
-msgid ""
-"This goes through every book in the library and can take hours. Start it now?"
-msgstr ""
-"Isto percorre todos os livros da biblioteca e pode demorar horas. Iniciar "
-"agora?"
-
-#: cps/spa_strings.py
 msgid "This highlight has no saved position"
 msgstr "Este destaque não tem uma posição guardada"
 
@@ -15452,6 +15482,12 @@ msgstr "Escrever uma nota"
 #: cps/spa_strings.py
 msgid "Write a note…"
 msgstr "Escrever uma nota…"
+
+#: cps/spa_strings.py
+msgid ""
+"Write covers and details into every EPUB, KEPUB and AZW3 file? The files are "
+"rewritten, and no copy is kept."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Write covers and details into the files"
@@ -16933,6 +16969,41 @@ msgstr ""
 "título é obtido a partir do nome do ficheiro. Para carregares estes "
 "ficheiros também no navegador, adiciona as extensões a Formatos de "
 "carregamento permitidos na Configuração básica."
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Import the books inside ZIP, RAR and 7Z files"
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"Every book in an archive in the ingest folder is imported by itself, as if "
+"you had put it there unpacked. The archive is then removed. One that holds "
+"no book, has a password or is split over several files goes to the failed "
+"folder."
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Take the title and author from the file name"
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid ""
+"For files in these formats, the file name is used instead of the title and "
+"author stored in the file. PDFs often carry a wrong title. An ISBN in the "
+"name is kept too. What the name doesn't say is still read from the file."
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "How those files are named"
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Title - Author"
+msgstr ""
+
+#: cps/api/admin_automation.py cps/templates/cwa_settings.html
+msgid "Author - Title"
+msgstr ""
 
 #: cps/api/admin_automation.py cps/templates/cwa_settings.html
 msgid "Move a misplaced ComicInfo.xml to the archive root on ingest"
@@ -19029,6 +19100,10 @@ msgid "No copy of your file was kept."
 msgstr "Não foi mantida nenhuma cópia do teu ficheiro."
 
 #: cps/services/ingest_results.py
+msgid "Unpacked. Its books are imported one by one."
+msgstr ""
+
+#: cps/services/ingest_results.py
 msgid ""
 "Not added yet. The file is still in the ingest folder and will be tried "
 "again."
@@ -20786,6 +20861,19 @@ msgstr ""
 "Cria automaticamente contas de utilizador quando são recebidos cabeçalhos "
 "válidos do proxy reverso. Ativa apenas se a autenticação do teu proxy "
 "reverso estiver devidamente protegida."
+
+#: cps/templates/config_edit.html
+msgid "Accept the header for OPDS and KOReader too"
+msgstr ""
+
+#: cps/templates/config_edit.html
+msgid ""
+"E-readers can not use a sign-in page, so many proxies let /opds and /kosync "
+"through unchecked. Anyone could then send the header and be let in as any "
+"user. So these addresses ask for a password or an app password. Switch this "
+"on only if your proxy also checks who is calling there. With Cloudflare "
+"Access set up below, the header is checked and accepted without it."
+msgstr ""
 
 #: cps/templates/config_edit.html
 msgid "Cloudflare Access Team Domain"
@@ -25155,6 +25243,13 @@ msgstr "Expor estantes selecionadas no OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Mostrar secção Lidos/Por ler"
+
+#~ msgid ""
+#~ "This goes through every book in the library and can take hours. Start it "
+#~ "now?"
+#~ msgstr ""
+#~ "Isto percorre todos os livros da biblioteca e pode demorar horas. Iniciar "
+#~ "agora?"
 
 #~ msgid "All annotations"
 #~ msgstr "Todas as anotações"

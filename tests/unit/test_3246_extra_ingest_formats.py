@@ -29,8 +29,8 @@ def test_the_saved_list_survives_the_settings_database(temp_cwa_db):
 
 def test_the_watcher_takes_an_added_extension_without_a_restart(harness, tmp_path):  # noqa: F811
     with sqlite3.connect(tmp_path / "cwa.db") as con:
-        con.execute("CREATE TABLE cwa_settings (auto_ingest_extra_formats TEXT)")
-        con.execute("INSERT INTO cwa_settings VALUES ('')")
+        con.execute("CREATE TABLE cwa_settings (auto_ingest_extra_formats TEXT, auto_ingest_unpack_archives INT)")
+        con.execute("INSERT INTO cwa_settings VALUES ('', 0)")
     for name in ("before.print", "Bras Cubas.PRINT", "blueprint", "notes.blueprint", "plain.epub"):
         (harness.watch / name).write_bytes(b"book")
 

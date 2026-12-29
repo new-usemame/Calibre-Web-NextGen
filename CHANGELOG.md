@@ -16,6 +16,30 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.113] - 2026-12-28
+
+### Security
+
+- **OPDS and KOReader sync no longer accept a reverse proxy's sign-in header by itself.** Many proxies let these addresses through unchecked, because e-readers can't use a sign-in page. Anyone who could reach them could then send the header and be let in as any user. They now ask for the account's password or an app password. This only concerns servers with "Allow Reverse Proxy Authentication" on. If your proxy does check who is calling there, switch on "Accept the header for OPDS and KOReader too" in the classic Basic Configuration. With Cloudflare Access set up there, nothing changes.
+- **Signing in through an OpenID Connect provider no longer opens an administrator's account just because the name or email is the same.** An administrator who has not signed in this way before signs in with their password once and links the provider on the profile page, or belongs to the provider's admin group. Accounts that are already linked work as before.
+- **The mail server's password no longer appears in debug logs.** With servers that use the LOGIN sign-in method, such as Microsoft 365, it was written there in an easily readable form when the log level was DEBUG. If you shared such a log, change that password. The support pack now also removes it from older logs.
+- Setting a password from the command line signs that account out everywhere, as changing it in the app already did.
+
+## [v4.1.112] - 2026-12-28
+
+### Added
+
+- **Imports can take the title and author from the file name.** Choose the formats under Admin, Import and automation, New books, for example only PDF, and say whether your files are named "Title - Author" or "Author - Title". An ISBN in the name is kept too, which helps the metadata search. Off until you choose a format. (#3215)
+- **The ingest folder can import the books inside ZIP, RAR and 7Z files.** Every book in the archive is imported by itself, so a series becomes several books. An archive of pictures comes in as a comic. An archive without a book, with a password, cut short or split over several files goes to the failed folder, and the Tasks page says why. Switch it on under Admin, Import and automation, New books. (#3218)
+
+### Changed
+
+- Before a job under Admin, Tools goes through the library, the question says what happens to your files and whether copies are kept. Restore missing covers and Find moved book files are listed there too. (#3098)
+
+### Security
+
+- **Security scanners no longer flag the classic interface for an old underscore.js.** The bundled copy is now 1.13.8, which fixes CVE-2026-27601. No page of the app was found to be open to it. Thanks to @drdixit. (#3402)
+
 ## [v4.1.111] - 2026-12-28
 
 ### Added

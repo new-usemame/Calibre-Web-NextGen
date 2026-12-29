@@ -26,6 +26,7 @@ from datetime import datetime
 from pathlib import Path
 
 import app_paths
+import ingest_archives
 import ingest_results
 from ingest_owned_folders import owning_folder
 from library_copy import copy_file as _copy_file
@@ -1317,6 +1318,37 @@ def _keep_unconverted_input(processor) -> None:
     _remove_completed_import_manifest(processor.filepath)
 
 
+def _unpack_archive(processor, filepath) -> None:
+    """Put an archive's books in its folder; the watcher imports each of them."""
+    manifest = Path(f"{filepath}.cwa.json")
+
+    def hand_over_upload(book) -> None:
+        # Each book of an uploaded archive belongs to its uploader and gets the tags.
+        if not manifest.exists():
+            return
+        details = json.loads(manifest.read_text(encoding="utf-8"))
+        details["original_filename"] = book.name
+        Path(f"{book}.cwa.json").write_text(json.dumps(details), encoding="utf-8")
+
+    formats = ((processor.supported_book_formats | processor.supported_audiobook_formats | set(processor.extra_formats))
+               - set(processor.ingest_ignored_formats) - set(ingest_archives.ARCHIVE_FORMATS))
+    try:
+        books, some_left_out = ingest_archives.unpack(
+            filepath, formats, processor.staging_dir, before_landing=hand_over_upload,
+            target=processor.target_format if processor.auto_convert_on else None,
+            convert_ignored=processor.convert_ignored_formats)
+    except ingest_archives.ArchiveError as error:
+        print(f"[ingest-processor]: {processor.filename}: {error}", flush=True)
+        _set_aside_as_failed(processor, str(error))
+        return
+    saved_to = None
+    if some_left_out and processor.cwa_settings.get("auto_backup_imports"):
+        saved_to = processor.backup(filepath, backup_type="imported") or None
+    print(f"[ingest-processor]: Unpacked {processor.filename}: {', '.join(book.name for book in books)}", flush=True)
+    processor.ingest_result = {"result": ingest_results.UNPACKED, "saved_to": saved_to,
+                               "detail": ", ".join(book.name for book in books)}
+
+
 def _record_ingest_result(processor) -> None:
     """Store what became of the file. Runs during cleanup, so it never raises."""
     result = getattr(processor, "ingest_result", None)
@@ -2387,6 +2419,18 @@ class NewBookProcessor:
         return args
 
 
+    def _metadata_from_filename(self) -> dict:
+        """Title, author and ISBN from the file name, for the formats an admin
+        chose (#3215). It is the format that arrived which counts, not the one
+        it was converted to."""
+        name = Path(str(getattr(self, "original_filename", None) or self.filepath).replace("\\", "/")).name
+        stem, extension = os.path.splitext(name)
+        chosen = self.cwa_settings.get("auto_ingest_filename_formats") or []
+        if extension.lstrip(".").lower() not in chosen:
+            return {}
+        from cps.services.filename_metadata import from_filename
+        return from_filename(stem, self.cwa_settings.get("auto_ingest_filename_order"))
+
     @staticmethod
     def _metadata_args_to_override(metadata_args) -> dict:
         result = {}
@@ -2971,6 +3015,9 @@ class NewBookProcessor:
                         identifiers[key] = identifier_value
                 if identifiers:
                     metadata_override["identifiers"] = identifiers
+
+            if not acquisition:
+                metadata_override.update(self._metadata_from_filename())
 
             if folder_label_data is not None:
                 metadata_override["ingest_folder_labels"] = folder_label_data
@@ -3842,7 +3889,15 @@ def main(filepath=None):
             skip_delete = True
             return 0
 
-        if nbp.input_format == "acsm":
+        is_archive = nbp.input_format in ingest_archives.ARCHIVE_FORMATS and not nbp.acquisition_required
+        if is_archive and nbp.cwa_settings.get("auto_ingest_unpack_archives"):
+            _unpack_archive(nbp, filepath)
+        elif is_archive and nbp.input_format not in getattr(nbp, "extra_formats", ()):
+            # The watcher can hold on to the setting for a while after it was switched off.
+            print(f"[ingest-processor]: Unpacking archives is off, leaving {nbp.filename} where it is", flush=True)
+            skip_delete = True
+            return 0
+        elif nbp.input_format == "acsm":
             try:
                 nbp.ingest_acsm()
             except (PreserveIngestSourceError, RetryIngestSourceError,

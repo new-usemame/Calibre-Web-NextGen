@@ -114,3 +114,13 @@ def test_the_owner_can_link_the_account_and_become_an_administrator(world):
 
     assert linked_to(world) == [owner.id]
     assert owner.role_admin()
+
+
+@pytest.mark.parametrize("groups, outcome", [(["readers"], "refused"), (["admin"], "signed in")])
+def test_a_name_match_opens_an_administrators_account_only_with_the_admin_group(world, groups, outcome):
+    owner = world.add("boss", "")
+    owner.role = constants.ROLE_ADMIN
+
+    assert world.sign_in(groups) == outcome
+
+    assert linked_to(world) == ([owner.id] if outcome == "signed in" else [])

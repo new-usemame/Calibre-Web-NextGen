@@ -1,0 +1,12 @@
+.numbering { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; }
+.toggle { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 40px; align-self: flex-start; color: var(--text); font-size: var(--fs-sm); cursor: pointer; }
+.toggle input { width: 18px; height: 18px; flex: none; margin: 0; accent-color: var(--accent); }
+.hint { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); }
+.fields { display: flex; flex-wrap: wrap; gap: var(--sp-4); }
+.fields label { display: inline-flex; align-items: center; gap: var(--sp-2); color: var(--text-muted); font-size: var(--fs-sm); }
+.fields input {
+  width: 5.5em; min-height: 40px; padding: var(--sp-2) var(--sp-3);
+  background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-md); color: var(--text); font-size: var(--fs-sm);
+}
+.fields input[aria-invalid='true'] { border-color: var(--danger); }
+.books { font-size: var(--fs-sm); }

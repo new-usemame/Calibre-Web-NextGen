@@ -27620,3 +27620,15 @@ msgstr "Le mode de reproduction est activé : journalisation au niveau DEBUG jus
 
 msgid "The log level is already DEBUG."
 msgstr "Le niveau de journalisation est déjà DEBUG."
+
+msgid "Reproduce mode"
+msgstr "Mode de reproduction"
+
+msgid "Report a problem"
+msgstr "Signaler un problème"
+
+msgid "Support pack"
+msgstr "Pack d’assistance"
+
+msgid "Reproduce mode enabled"
+msgstr "Mode de reproduction activé"

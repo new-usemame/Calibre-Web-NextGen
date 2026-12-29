@@ -239,6 +239,14 @@
                 </a>
               </li>
               {% endif %}
+            {% if current_user.role_admin() and reproduce_header is defined %}
+              {% set reproducing = reproduce_header() %}
+              {% if reproducing.active %}
+              <li class="cwng-reproduce-li" data-seconds-left="{{ reproducing.seconds_left }}">
+                <a class="cwng-reproduce" href="{{url_for('admin.admin')}}#reproduce_mode" title="{{_('Reproduce mode enabled')}}"><span class="glyphicon glyphicon-exclamation-sign" aria-hidden="true"></span><span class="cwng-reproduce-text">{{_('Reproduce mode enabled')}}</span></a>
+              </li>
+              {% endif %}
+            {% endif %}
               {% if g.current_theme == 1 %}
               <li class="dropdown"><a href="#" class="dropdown-toggle profileDrop" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false"><span class="glyphicon glyphicon-user"></span></a>
                 <ul class="dropdown-menu profileDropli">

@@ -246,7 +246,7 @@
   <form class="row form-group" id="reproduce_mode" method="post" action="{{url_for('admin.reproduce_mode')}}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     {% if reproduce.active %}
-    <p class="alert alert-warning" role="status">{{_('Reproduce mode is on: logging at DEBUG until %(time)s.', time=reproduce.ends_at_local)}}</p>
+    <div class="cwng-reproduce-status" role="status">{{_('Reproduce mode is on: logging at DEBUG until %(time)s.', time=reproduce.ends_at_local)}}</div>
     <button type="submit" class="btn btn-default" name="action" value="stop">{{_('Stop reproduce mode')}}</button>
     {% else %}
     <button type="submit" class="btn btn-default" name="action" value="start">{{_('Start reproduce mode')}}</button>

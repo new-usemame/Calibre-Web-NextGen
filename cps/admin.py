@@ -3268,7 +3268,14 @@ def _reproduce_for_page():
         # In the server's own time zone, not UTC.
         ends = datetime.fromisoformat(status["ends_at_utc"]).astimezone()
         status["ends_at_local"] = ends.strftime("%H:%M %Z")
+        status["seconds_left"] = max(0, int((ends - datetime.now(ends.tzinfo)).total_seconds()))
     return status
+
+
+@admi.app_context_processor
+def reproduce_context():
+    """For the classic header's notice (#3429); called only for administrators."""
+    return {"reproduce_header": _reproduce_for_page}
 
 
 @admi.route("/admin/debug/reproduce", methods=["POST"])

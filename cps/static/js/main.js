@@ -1206,3 +1206,11 @@ $(function() {
         });
     });
 });
+
+// Reproduce mode ends by itself (#3429): drop the header notice when it does.
+(function () {
+    var notice = document.querySelector(".cwng-reproduce-li");
+    if (notice) {
+        setTimeout(function () { notice.remove(); }, Number(notice.getAttribute("data-seconds-left")) * 1000);
+    }
+})();

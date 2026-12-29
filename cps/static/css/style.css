@@ -995,3 +995,21 @@ select.cwa-settings-select {
   padding: 8px 12px;
   margin: 8px 0;
 }
+
+/* Reproduce mode is on (#3429): header notice and the Admin page status line.
+   Not .alert, which caliBlur turns into a toast that vanishes after 10 s. */
+.navbar #main-nav > li.cwng-reproduce-li > a.cwng-reproduce {
+    display: block; height: 32px; margin: 14px 8px; padding: 6px 12px; line-height: 20px; border-radius: 4px;
+    background: #b3261e; color: #fff; font-weight: 700; text-shadow: none; white-space: nowrap;
+}
+.navbar #main-nav > li.cwng-reproduce-li > a.cwng-reproduce:hover,
+.navbar #main-nav > li.cwng-reproduce-li > a.cwng-reproduce:focus { background: #8f1d17; color: #fff; }
+.cwng-reproduce-li .glyphicon { margin-right: 6px; }
+/* Icon only where the classic header has no room for the words. */
+@media (min-width: 768px) and (max-width: 1199px) {
+    .cwng-reproduce-li .glyphicon { margin-right: 0; }
+    .cwng-reproduce-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}
+.cwng-reproduce-status {
+    margin: 0 15px 10px; padding: 8px 12px; border-left: 4px solid #b3261e; background: rgba(179, 38, 30, .15);
+}

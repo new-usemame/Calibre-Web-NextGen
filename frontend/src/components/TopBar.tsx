@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback, type MouseEvent, type ReactNode } from 'react';
-import { BookMarked, BookPlus, KeyRound, LogIn, LogOut, Menu, Search, ChevronDown, User, Bug, BookOpen, Shield, LifeBuoy, FileArchive } from 'lucide-react';
+import { BookMarked, CircleAlert, BookPlus, KeyRound, LogIn, LogOut, Menu, Search, ChevronDown, User, Bug, BookOpen, Shield, LifeBuoy, FileArchive } from 'lucide-react';
 import { PAGE_ICONS } from '../lib/pageIcons';
 import { Link, useLocation, useSearch } from 'wouter';
 import { GithubMark, DiscordMark } from './BrandIcons';
@@ -18,6 +18,7 @@ import { canDownloadSupportPack, canUploadBooks, showsProjectSupport, SUPPORT_PA
 import { usePackDownload, type PackStatus } from '../lib/usePackDownload';
 import { apiUrl } from '../lib/api';
 import { useKeptBooks } from '../lib/keptBooks';
+import { useReproduceMode } from '../lib/useReproduceMode';
 import { useAnnouncer } from '../lib/a11y/announcer';
 
 interface TopBarProps {
@@ -374,6 +375,21 @@ function UserMenu({ userName, onLogout }: { userName: string; onLogout: () => vo
   );
 }
 
+/** Shown to administrators on every page while reproduce mode is on. */
+function ReproduceNotice() {
+  const t = useT();
+  const active = useReproduceMode(!!useMe().data?.role?.admin)?.active;
+  if (!active) return null;
+  return (
+    <Link href="/admin/tools" className={styles.reproduce} title={t('Reproduce mode enabled')}
+      aria-label={t('Reproduce mode enabled')}>
+      <CircleAlert size={15} aria-hidden="true" focusable={false} />
+      <span className={styles.reproduceLong}>{t('Reproduce mode enabled')}</span>
+      <span className={styles.reproduceShort} aria-hidden="true">DEBUG</span>
+    </Link>
+  );
+}
+
 export function TopBar({ userName, instanceName, onLogout, onMenu }: TopBarProps) {
   const t = useT();
   const [location, setLocation] = useLocation();
@@ -516,6 +532,7 @@ export function TopBar({ userName, instanceName, onLogout, onMenu }: TopBarProps
         >
           <Search size={20} aria-hidden="true" focusable={false} />
         </button>
+        <ReproduceNotice />
         <HelpMenu />
         <UserMenu userName={userName} onLogout={onLogout} />
       </div>

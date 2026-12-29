@@ -26939,3 +26939,15 @@ msgstr "De reproductiemodus staat aan: loggen op DEBUG-niveau tot %(time)s."
 
 msgid "The log level is already DEBUG."
 msgstr "Het logniveau is al DEBUG."
+
+msgid "Reproduce mode"
+msgstr "Reproductiemodus"
+
+msgid "Report a problem"
+msgstr "Een probleem melden"
+
+msgid "Support pack"
+msgstr "Ondersteuningspakket"
+
+msgid "Reproduce mode enabled"
+msgstr "Reproductiemodus ingeschakeld"

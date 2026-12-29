@@ -23675,3 +23675,15 @@ msgstr ""
 
 msgid "The log level is already DEBUG."
 msgstr ""
+
+msgid "Reproduce mode"
+msgstr ""
+
+msgid "Report a problem"
+msgstr ""
+
+msgid "Support pack"
+msgstr ""
+
+msgid "Reproduce mode enabled"
+msgstr ""

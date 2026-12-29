@@ -40,5 +40,6 @@
 }
 .meta .openInBook { margin-left: auto; min-height: 32px; display: inline-flex; align-items: center; color: var(--accent-text); white-space: nowrap; }
 
-.delete { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 40px; color: var(--danger); }
+.delete { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 40px; color: var(--text); }
+.delete svg { color: var(--danger); }
 .delete:disabled { opacity: 0.5; }

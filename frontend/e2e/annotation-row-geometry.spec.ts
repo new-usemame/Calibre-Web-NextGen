@@ -108,7 +108,7 @@ test('remeasurement anchors the visible passage and keeps a large list windowed'
     const measured = new Map<number, number>();
     const settle = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     let contiguous = true;
-    for (let step = 0; step < 100; step++) {
+    for (let step = 0; step < 300; step++) {
       await settle();
       const rows = Array.from(element.querySelectorAll('[data-virtual-row]'));
       rows.forEach((row, index) => {

@@ -69,7 +69,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'Let only your proxy sign people in',
         body: 'If a reverse proxy signs people in to your library, you can now turn off the password form. The setting is with the header login under Authentication & security, and it only switches on when your proxy signs you in as an admin, so a typo can’t lock you out. If the proxy breaks later, starting the server with CWNG_ALLOW_PASSWORD_SIGN_IN=1 brings the form back.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
     ],
   },
@@ -462,13 +462,13 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'Change one permission for everyone',
         body: 'On the page with your accounts, “By permission” shows who may download, upload or edit, and gives it to everyone or takes it away at once. With many accounts there is a search too.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Move your library without surprises',
         body: 'Admin ▸ Library location says what is in a folder before you switch to it: your own library in a new place, or another one. Another library would delete the places, highlights and ratings your readers stored, so it now asks first.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Smaller pictures for more small e-readers',
@@ -597,7 +597,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'Choose what each account sees',
         body: 'Under Admin ▸ Users, “Edit” opens an account’s own page: its name, email, password and e-reader addresses, and which books it can see, for example only those with a certain tag. With anonymous browsing on, the Guest is on the list as well.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Something went wrong? Read the log here',
@@ -677,13 +677,13 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'Choose who can use Book sources',
         body: 'With Book sources on, each account’s card in User administration has its two switches, next to the other permissions.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Let Wizarr manage people who upload or edit',
         body: 'A service token used to reach plain reader accounts only. Tick Upload books, Edit metadata or Delete books on a token, and it can manage accounts with those rights too. Admins always stay out of reach.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Smaller things for administrators',
@@ -783,7 +783,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'Extra protection behind Cloudflare Access',
         body: 'If Cloudflare Access signs people in for you, CWNG can now check its signed token as well as the name in the header. Fill in the two new fields under Admin, Security.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Edits survive a restored library file',
@@ -1066,13 +1066,13 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'Let Wizarr and similar services manage reader accounts',
         body: 'Admin \u2192 Service tokens makes a token an invitation service can use to create, update and remove reader accounts, and nothing else. Admins and the Guest account are out of its reach, and a token can be revoked at any time.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Find books whose files moved',
         body: 'If the server stopped in the middle of renaming a book, the book stayed listed but would not open. Admin \u2192 Find moved book files finds such books and repairs the library without touching any file.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Set a first password from Account',
@@ -1235,13 +1235,13 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'Manage the books in someone’s My Library',
         body: 'Open a user in Admin to see their library, add books or take some out, instead of typing one book ID at a time.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Add your own links to the sidebar',
         body: 'Point everyone to Shelfmark or another service you run. The setting is under Library settings, and the links open in a new tab.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Tag clean-up rules run on new books too',
@@ -1253,7 +1253,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'More choices for how books are filed',
         body: 'Sort authors by their name as written, ignore sort names that come with imported files, and save fetched page counts in a column of your own.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Find what went wrong sooner',
@@ -1346,7 +1346,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'Copy books to a Kindle over USB',
         body: 'Plug your Kindle into your computer and send books to it from the book page, or see what is already on it. An administrator first turns on Kindle USB in the admin settings. It is experimental, and needs Chrome or Edge over https.',
         category: 'Library',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Edit an author without losing other books',
@@ -1534,7 +1534,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'Apply custom CSS to the new interface',
         body: 'Custom CSS from Admin → Display now applies in the new interface. The release notes list the selectors for the page layout.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Give new OAuth users access to the Global Library',
@@ -2515,7 +2515,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'Name the files you email to an e-reader',
         body: 'Administrators can set a filename pattern, built from the book\'s metadata, for books emailed to a Kindle or other e-reader. Leave it blank to keep the current filename.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Catalan interface',
@@ -2825,13 +2825,13 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'Calibre desktop can connect to your server',
         body: 'An optional, managed Calibre content server can run alongside the web interface, with its own credentials or an explicit anonymous mode. It is off by default, pauses while conversion or restore owns the library, and does not yet support split libraries.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Tag imported books by their folder',
         body: 'Administrators can have ingest add a book\'s subfolder name to its tags or to a compatible custom column, keeping existing values. The first folder is used by default; all nested folders is optional.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Conversion offers only what your Calibre can do',
@@ -2848,19 +2848,19 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'Point readers to your own support page',
         body: 'Administrators can replace the project\'s reporting and donation links with a library support address, or hide them. Documentation and What\'s New stay available, and existing installs keep their current links.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Name OPDS downloads your way',
         body: 'A filename template for OPDS downloads, set in either admin interface, can use metadata, custom columns and conditional separators so one template fits both series and standalone books. Clearing it restores the old names; web downloads and Kobo sync keep theirs.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Sign-in and access controls',
         body: 'View restrictions can now use yes-no and fixed-list custom columns, with yes-no rules telling Yes, No and empty apart. OPDS search now applies the signed-in reader\'s own restrictions. A generic OIDC provider can be configured from GENERIC_OAUTH_* environment variables, so its secret never goes into the database.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Safer admin pages',
@@ -3011,13 +3011,13 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'Deleting a user removes everything kept for that account',
         body: 'An account\'s e-readers and browsers, KOReader reading positions, magic shelves, favourites, personal covers, cover designs, linked sign-in providers and notices used to stay behind after the user was deleted. They now go with it, as do public shelves the user owned. Deleting a book also removes the delivery records for its highlights on each e-reader.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Adding a book to a user\'s library confirms it where you clicked',
         body: 'On User administration the confirmation used to appear at the top of the page, off-screen by the time you had scrolled to that user\'s card, so the add looked silent. It now shows next to the "Add book to this library" button in that card.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Point a non-Docker install at its Calibre library again',
@@ -3028,7 +3028,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'Admin settings saves behave after an error',
         body: 'A settings page that fails validation no longer schedules a finished KEPUB repair or backfill to run again. And after the server recovers from a database error, saving settings works again without a restart.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Choose which proxies the server trusts',
@@ -3113,7 +3113,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'Try My Library for every account, with a real Undo',
         body: 'A card on User administration switches every account except Guest to My Library in one step, after explaining that each starts with every book it can already see. Undo restores the previous modes exactly, and an interrupted setup can be resumed, retried or undone. Administrators can also switch one account at a time or add a specific book to a managed account\'s selection.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Share books through a public shelf',
@@ -3359,7 +3359,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'Administration has its own navigation',
         body: 'Admin pages now have an always-expanded panel for users, devices, configuration sections and server tools, with a Back to library link and room to scroll all the way to Logs on short screens. User administration\'s library settings use clearer cards and a tidier header.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Inspect the device fleet without exposing private identifiers',
@@ -3376,7 +3376,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'Reset CWA settings only when you mean to',
         body: 'Reset All CWA Settings no longer sits where a primary Save action belongs, and it asks for confirmation that names the full loss before changing anything.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Convert Library and maintenance jobs report honestly',
@@ -3429,7 +3429,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'Recover comic metadata packaged one folder too deep',
         body: 'A new, opt-in CWA setting repairs CBZ archives whose ComicInfo.xml sits beside the pages instead of at the archive root, where readers expect it. Ingest moves the file in the imported copy without touching your original download.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Find every supported environment setting in one place',
@@ -3488,7 +3488,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'Database restores avoid active library maintenance',
         body: 'Restore now recovers from stale locks but refuses to start while ingest or cover enforcement is actively changing the library, keeping the restored database consistent.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Duplicate cleanup keeps books whose reading data could not move',
@@ -3640,7 +3640,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'Library activity keeps reaching your statistics',
         body: 'Source-tree and container installs launched outside the application directory no longer lose activity records for smart shelves, searches, shelves, OPDS, Kobo sync and related actions.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Profile pictures and update reminders follow your data directory',
@@ -3656,7 +3656,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'The Statistics page reports genuinely missing packages',
         body: 'Dependencies that do not apply to your system are now left out, while a package that is truly missing is visible again. This helps source installs catch an incomplete upgrade before it causes an import failure.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
     ],
   },
@@ -3908,7 +3908,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'Metadata enforcement picks itself back up after a killed run',
         body: 'The enforcer takes a lock so two copies cannot run over each other, and released it only on a clean exit — so an out-of-memory kill, or a `docker stop` that ran out of patience, left the lock behind and every later run cancelled itself. Edits you made in the web interface kept appearing on screen but stopped being written into the book files, and nothing on screen said so. A run now checks whether the process that left the lock is still alive and takes over if it is not.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'A failed first start no longer locks you out',
@@ -3998,7 +3998,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'Send everyone to your single sign-on without giving up the password form',
         body: 'If you run exactly one OAuth provider, the login page can take people to it immediately — but that jump used to be welded to "Disable Standard Login", so switching it on switched off password login for everyone, including you if the provider went down. They are now separate settings: turn on Start the only OAuth provider automatically under Admin → Security, and the password form stays reachable at /login?local=1 as a way back in. Off by default.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Reporting a problem fills the report in for you',
@@ -4095,13 +4095,13 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'Your Kobo gets books in its own format, automatically',
         body: 'Kobo devices read two kinds of EPUB, and the "kepub" one is what the device is actually built for — faster page turns, working chapter progress, and highlights that stay put. That file used to be made only the first time a device asked for a particular book, so most of a library sat in the plain format. A new switch in Settings → Kobo, on by default, prepares it ahead of time for everything you have already sent to a Kobo; your EPUB stays as the source and nothing is replaced, so those books take roughly twice the disk they did before.',
         category: 'Sync',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Re-apply covers and metadata across the whole library',
         body: 'Edits are written into the book files themselves, but only for the book you just edited — so anything changed before a fix, or imported with bad metadata, kept the old values inside the file even though the web page looked right. Sweeping the whole library used to mean a docker exec command that is not in the docs. There is now a Cover & Metadata Enforcement page in Admin with a Start button, live progress and log, Cancel, and an archive of past runs.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Turn off the Read now and edit buttons on covers',
@@ -4161,7 +4161,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'Series and other metadata edits now reach your Kobo',
         body: 'Setting a series name and number saved fine in the library and showed up in the web interface, but the book on the device still had no series — books converted for Kobo are stored as .kepub files, and those were the one format the metadata writer skipped. Series, tags and covers are now written to .kepub too, so edits turn up on the device after the next sync. Existing books pick this up the next time you edit them, or in one pass if you run the cover and metadata enforcement over the whole library from Admin; clearing a field is not covered yet.',
         category: 'Sync',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Books waiting in the ingest folder at startup are imported',
@@ -4236,13 +4236,13 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'The emergency database restore actually restores',
         body: 'On Admin, "Restore Calibre Database (Last Resort)" did nothing at all when clicked — no message, no error — because it was quietly re-saving the database settings instead. Anyone reaching for it during a real library corruption got a button that looked like it worked. It now rebuilds your Calibre database from the OPF files in your library, as the page describes.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Turning off "Enable Uploads" now turns off uploads',
         body: 'Switching it off in Admin hid the button in the classic view and stopped there — the new interface still offered Upload, and the upload itself went through either way. The setting is now enforced on the server and the button is hidden in both views. Uploading stays on by default, so nothing changes unless you deliberately turned it off.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'An address typed with a slash on the end no longer gives you "404 Not Found"',
@@ -4253,7 +4253,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'The last English word on the admin settings page is translated',
         body: 'With the interface in another language, the "Default book language" dropdown still opened on "Show All" while every other label around it was translated. It now reads in your own language. The same dropdown in your account settings was already right; both pages now build it from one place, so they cannot drift apart again.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
     ],
   },
@@ -4287,7 +4287,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'The admin version table reports the Calibre and Kepubify you are actually running',
         body: 'Both rows showed a value stamped into the image when it was built, so if the binaries had been replaced or the converter path pointed somewhere else, the numbers on the page were not the ones in use — and the Statistics page, which read the real binaries, could disagree with no way to tell which was right. Both rows now read the binary itself. One that cannot be found, or cannot be run, now says which of the two it is instead of "Unknown".',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Russian is complete again on the edit-metadata screen',
@@ -4366,7 +4366,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'The admin page no longer links to a release that does not exist',
         body: 'On a build that was never stamped with a version — running from a source checkout rather than a published Docker image — the version read v0.0.0, and because that looks like an ordinary version it became a link to a release tag of that name, which 404s. It now renders as plain text when there is nothing real to point at, and it agrees with the version the app reports to other services.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'A mistyped API-key file path can no longer hang the server',
@@ -4400,7 +4400,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'Your install notices new releases again',
         body: 'The "update available" line on the admin page compared your version against a release list fetched once, when the container started. An install that had been running for a week was still comparing against week-old information, and restarting the container is the one thing someone who does not know an update exists has no reason to do. The latest release is now looked up when you open the page.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'A failed KOReader sync now tells you why',
@@ -4673,7 +4673,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'Changing a Kobo sync setting from the user list takes effect',
         body: 'Admins can switch a user to "sync only selected shelves" from the user table as well as from that user\'s own settings page, but only the settings page told the reader to drop the collections it should no longer sync. Both routes now behave the same, for one user or several at once, and a save that fails says so instead of reporting success.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Russian is complete again',
@@ -4775,7 +4775,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'New accounts start with the theme you chose',
         body: 'Whichever theme an admin picked under Admin → Theme, some new accounts still started on Dark — self-registered accounts on upgraded servers, and every account created by OAuth, LDAP import, or an external login. All seven ways an account can be created now use the theme you configured.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Automatic duplicate resolution respects your cooldown',
@@ -4824,13 +4824,13 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'One clear switch for Hardcover sync',
         body: 'Hardcover setup now has one server-wide switch for reading progress and scheduled ID fetching, with correct environment-variable and secret-file guidance. Existing enabled setups stay enabled, and startup logs explain the configuration sources without exposing the token.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Choose the theme new accounts start with',
         body: 'The Admin theme picker now really sets the default for new accounts and offers System, Light, Dark, Sepia, High contrast, and Midnight. Your own theme remains a personal choice under Account → Theme.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Moving-date smart shelves work in both interfaces',
@@ -5018,7 +5018,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'Admins can email a password reset from the new interface',
         body: 'An admin can now reset another user’s password from their user card without switching to the classic view. The new password is generated on the server and emailed to the user — it never appears in the browser, and you can’t reset your own, the Guest, or a user without an email address.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Smart shelves that keep themselves current',
@@ -5050,7 +5050,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'See your Hardcover token’s status at a glance',
         body: 'Basic Configuration now shows whether your Hardcover token is present, accepted, or rejected/expired — and its expiry date when the token provides one — instead of leaving you to dig through the logs.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Edit the send-to-e-reader message from your Account page',
@@ -5200,7 +5200,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'Admin configuration pages open in place',
         body: 'On the Admin page, the "More server configuration" buttons now open in the same tab instead of spawning a new one each time — no more piled-up windows when you visit the deeper settings screens.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'OPDS feeds are easier to tell apart',
@@ -5211,7 +5211,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'Set the Hardcover token by environment variable',
         body: 'A Hardcover API token set through the HARDCOVER_TOKEN environment variable now works everywhere in the app, and the Admin page notes when an environment token is active. You can also keep the token in a file with the new HARDCOVER_TOKEN_FILE variable.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Cleaner startup logs',
@@ -5320,7 +5320,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'Find the Admin page from the account menu',
         body: 'In the new interface the Admin entry lived only in the sidebar rail, so admins who looked in the account (avatar) menu couldn\'t find it and some switched back to the classic view. Admin accounts now get an Admin link there too.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Downloading on an iPhone no longer strands you',
@@ -5484,7 +5484,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'Admin\'s "More server configuration" links behave properly',
         body: 'Those deep config cards on the Admin page now open in a new browser tab, so the new interface stays exactly where it was, and they point to the right place when you run behind a reverse-proxy subpath instead of breaking out to a 404.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'The sidebar respects the sections you\'ve turned off',
@@ -5563,7 +5563,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'Email your users straight from the admin area',
         body: 'A new "Email Your Users" page lets you write a message and send it to everyone — or just the people you pick — handy for announcing new books or server updates. It uses the mail server you already set up, formats with HTML and a plain-text fallback, and has a "Send test to me" button so you can preview before sending.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'A polished sign-in and magic-link experience',
@@ -5574,7 +5574,7 @@ export const WHATS_NEW: WhatsNewRelease[] = [
         title: 'The Admin version number links to its release notes',
         body: 'The Calibre-Web NextGen version in the Admin page\'s Version Information table is now a link to that build\'s release notes, so you can see exactly what changed in what you\'re running.',
         category: 'Admin',
-        link: { to: '/admin', label: 'Open Admin' },
+        link: { to: '/admin#security-settings', label: 'Open Admin' },
       },
       {
         title: 'Uploads, sorting and proxy fixes',

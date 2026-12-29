@@ -348,3 +348,23 @@ def test_a_gutenberg_book_is_offered_once_with_its_pictures():
     assert [offer.link.href.rsplit('/', 1)[1] for offer in book.offers] == ['11.epub3.images']
     assert book.description == 'A girl falls down a rabbit hole.'
     assert tidy_gutenberg('https://books.example/11.opds', parsed) == parsed
+
+
+def test_a_cover_is_shrunk_kept_and_only_ever_an_image():
+    from io import BytesIO
+    from types import SimpleNamespace
+    from PIL import Image
+    from cps.services.acquisition import covers
+    from cps.services.acquisition.http import TransportError
+    source, asked = BytesIO(), []
+    Image.new('RGB', (1200, 1800), 'navy').save(source, 'PNG')
+    def fetch(url, policy, *, max_bytes):
+        asked.append(url)
+        return SimpleNamespace(body=source.getvalue() if url.endswith('.png') else b'<svg onload="x()"/>')
+    for _ in range(2):
+        small = covers.cover('test-connection', 'https://books.example/1.png', None, fetch=fetch)
+    assert asked == ['https://books.example/1.png']
+    with Image.open(BytesIO(small)) as image:
+        assert (image.format, image.size) == ('JPEG', (240, 360))
+    with pytest.raises(TransportError):
+        covers.cover('test-connection', 'https://books.example/2.svg', None, fetch=fetch)

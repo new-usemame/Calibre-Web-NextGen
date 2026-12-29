@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
-from flask import jsonify, request
+from flask import Response, jsonify, request
 from werkzeug.exceptions import HTTPException
 
 from . import api_v1, log
@@ -86,6 +86,7 @@ def _key():
 READ_RATE = '120/minute'        # status polling: 20/min for each open tab
 WRITE_RATE = '60/minute'        # deliberate actions: create, cancel, retry, approve
 REMOTE_READ_RATE = '60/minute'  # browsing a catalog reaches the source server
+COVER_RATE = '600/minute'       # one page of a catalog shows up to a hundred
 
 
 def _rate(read, write):
@@ -393,6 +394,22 @@ def acquisition_catalog():
                     publication['offers']=[offer for offer in publication.get('offers',[]) if offer.get('format') in formats or offer.get('format') in ('NZB', 'Torrent') and client_formats]
             return result
     return jsonify(_run_private_blocking(browse))
+
+
+@api_v1.route('/acquisition/cover',methods=['GET'])
+@_endpoint(read=COVER_RATE)
+def acquisition_cover():
+    database,owner=ub.app_DB_path,_owner()
+    connection_id,selection=request.args.get('connection'),request.args.get('selection')
+    if not connection_id or not selection: raise admission.AdmissionError('invalid_request')
+    def fetch():
+        with runtime.open_repository(database) as repo:
+            _require_connection(repo,connection_id,catalog=True)
+            return CatalogService(repo).cover(owner,connection_id,selection)
+    response=Response(_run_private_blocking(fetch),mimetype='image/jpeg')
+    response.headers['Cache-Control']='private, max-age=900'  # as long as its selection lives
+    response.headers['X-Content-Type-Options']='nosniff'
+    return response
 
 
 @api_v1.route('/acquisition/jobs',methods=['GET','POST'])

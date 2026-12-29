@@ -46,6 +46,7 @@
   background: var(--surface-1); color: var(--text); font-size: var(--fs-sm);
 }
 .search button { flex: none; }
+.controls .refresh { flex: none; width: 40px; padding: 0; }
 
 .srOnly {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
@@ -93,10 +94,20 @@
   grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
 }
 .navCards .navChip {
-  flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px;
+  align-items: center; gap: var(--sp-3);
   width: 100%; height: 100%; min-height: 44px;
   padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md);
 }
+.navText { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cover {
+  flex: none; display: grid; place-items: center; overflow: hidden;
+  width: 56px; aspect-ratio: 2 / 3; border-radius: var(--r-sm);
+  background: var(--surface-2); color: var(--text-faint);
+}
+.cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.head { display: flex; gap: var(--sp-3); align-items: flex-start; }
+.head > div { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; }
+.head .cover { width: 104px; box-shadow: var(--elev-1); }
 .navDetail { color: var(--text-muted); font-size: var(--fs-xs); }
 
 .offerLabel { display: block; font-size: var(--fs-xs); font-weight: var(--fw-normal); }
@@ -174,15 +185,10 @@
 .pill[data-tone='muted'] { color: var(--text-muted); }
 
 @media (max-width: 600px) {
-  .controls { flex-direction: column; align-items: stretch; }
-  .field select, .search { width: 100%; }
-  /* `.search` carries `flex: 1 1 260px` so that on a wide screen it shares the
-     controls row and grows into the slack. A flex basis is measured along the
-     container's MAIN axis, and this block turns that axis vertical, so the
-     same 260px stopped meaning "at least this wide" and became the search
-     field's HEIGHT — a 260px slab, with the input and the button stretched to
-     fill it. Scope the basis to the axis it was written for. */
-  .search { flex: 0 0 auto; }
+  /* The catalog choice gets its own line; the search field and Refresh share one. */
+  .controls > .field { flex: 1 1 100%; }
+  .field select { width: 100%; }
+  .search { flex: 1 1 0; }
   .publications { grid-template-columns: 1fr; }
   .offers > .primary { flex: 1 1 140px; }
   .job { align-items: flex-start; }

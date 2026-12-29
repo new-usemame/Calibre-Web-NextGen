@@ -29,6 +29,7 @@ class Link:
     title: str | None = None
     templated: bool = False
     summary: str | None = None
+    cover: str | None = field(default=None, repr=False)
 
 
 @dataclass(frozen=True)

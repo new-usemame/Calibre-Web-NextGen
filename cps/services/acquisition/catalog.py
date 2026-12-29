@@ -10,10 +10,11 @@ import json
 from dataclasses import replace
 from urllib.parse import quote, urldefrag, urlsplit
 
+from .covers import cover
 from .contracts import Link, Search, DIRECT_FORMATS, direct_format_allowed
 from .http import HTTPPolicy, TransportError, authorization, normalized_url, origin, run_transfer
 from .opds import (ACQUISITION, CATALOG_TYPES, PUBLICATION_TYPE, RELATIONS, CatalogParseError,
-                   parse_catalog, parse_search_description)
+                   cover_link, parse_catalog, parse_search_description)
 from .storage import NotFound
 
 # Search descriptions a public catalog advertises but no longer serves, with the
@@ -23,6 +24,12 @@ WORKING_SEARCHES = {
     'https://www.gutenberg.org/catalog/osd-books.xml':
         'https://www.gutenberg.org/ebooks/search.opds/?query={searchTerms}',
 }
+
+
+def gutenberg_cover(href):
+    """Its lists carry an icon for each book instead of the cover its page has."""
+    match = re.fullmatch(r'https://(?:www\.|m\.)?gutenberg\.org/ebooks/(\d+)\.opds', href)
+    return match and f'https://www.gutenberg.org/cache/epub/{match[1]}/pg{match[1]}.cover.small.jpg'
 
 
 def tidy_gutenberg(source_url, publications):
@@ -288,12 +295,21 @@ class CatalogService:
         return self._present(owner_id, connection_id, catalog, expected_revision=snapshot.revision,
                              format_config=config)
 
+    def cover(self, owner_id, connection_id, selection):
+        payload = self.repository.offer_payload(owner_id, selection, connection_id).offer
+        if payload.get('kind') != 'cover':
+            raise NotFound('Cover is unavailable')
+        snapshot = self.repository.connection_config(connection_id)
+        return cover((connection_id, snapshot.revision), payload['href'], policy(snapshot.config))
+
     def _present(self, owner_id, connection_id, catalog, *, expected_revision=None, format_config=None):
         def identity(kind, value):
             return self.repository.box.display_identity(json.dumps(
                 [kind, owner_id, connection_id, value], separators=(',', ':')))
         page = self.repository.offer_page(owner_id, connection_id, expected_revision=expected_revision)
         selection = page.add
+        def artwork(href):
+            return selection({'kind': 'cover', 'href': href}) if href else None
         def readable(link):
             relations = set(link.relations)
             if (link.templated or any(relation in RELATIONS or relation == 'sample'
@@ -309,8 +325,9 @@ class CatalogService:
             return (link.media_type == PUBLICATION_TYPE and bool(relations)
                     and relations <= {'self', 'alternate'}
                     and urldefrag(link.href)[0] != urldefrag(catalog.source_url)[0])
-        def navigation(links, fallback_title=''):
+        def navigation(links, fallback_title='', listing=False):
             return [{'title': link.title or fallback_title, 'detail': link.summary,
+                     'cover': artwork(link.cover or gutenberg_cover(link.href)) if listing else None,
                      'relations': list(link.relations),
                      'selection': selection({'kind': 'navigation', 'href': link.href})}
                     for link in links if readable(link)]
@@ -335,6 +352,7 @@ class CatalogService:
                     'identity': identity('publication', publication.identifier or
                         [publication.title, sorted(item['identity'] for item in offers)]),
                     'authors': [person.name for person in publication.contributors if person.role == 'author'],
+                    'cover': artwork(cover_link(publication.images, large=len(values) <= 3)),
                     'languages': list(publication.languages), 'description': publication.description,
                     'offers': offers, 'navigation': navigation(publication.links, publication.title)})
             return result
@@ -352,7 +370,7 @@ class CatalogService:
                 'media_type': search.link.media_type, 'syntax': search.syntax})})
         result = {'title': catalog.title, 'protocol': catalog.protocol,
             'publications': publications(tidy_gutenberg(catalog.source_url, catalog.publications)),
-            'navigation': navigation(catalog.navigation),
+            'navigation': navigation(catalog.navigation, listing=True),
             'pagination': navigation(link for link in catalog.links if set(link.relations) & {'next', 'previous', 'prev', 'first', 'last'}),
             'searches': searches,
             'groups': [{'title': group.title, 'publications': publications(group.publications),

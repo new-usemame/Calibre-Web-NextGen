@@ -242,6 +242,13 @@ def _xml_links(node, bases, budget):
     return tuple(result)
 
 
+def cover_link(images, large=False):
+    """The picture for an entry: its thumbnail in a list, the cover itself on a book's own page."""
+    fitting = [link for link in images
+               if large != any(rel.endswith("/thumbnail") for rel in link.relations)]
+    return next((link.href for link in fitting or images if not link.templated), None)
+
+
 def _offers(links):
     return tuple(Offer(link, RELATIONS[relation], indirect)
                  for link, indirect in links for relation in link.relations
@@ -311,7 +318,8 @@ def _catalog_xml(payload, source_url, budget):
                 person.name for person in publication.contributors)
             navigation.extend(Link(link.href, link.relations, link.media_type,
                                    link.title or publication.title, link.templated,
-                                   shorten(summary, 160, placeholder="…") or None)
+                                   shorten(summary, 160, placeholder="…") or None,
+                                   cover_link(publication.images))
                               for link in catalog_links)
     searches = _searches(links, "opds1")
     return Catalog(budget.text(_child_text(root, "title", budget), required=True), source_url,

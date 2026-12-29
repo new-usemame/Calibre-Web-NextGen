@@ -8,7 +8,7 @@
  *  2. "Downloaded" is not "imported". A job is only finished when the server
  *     returns a `result` (the import receipt) carrying real Calibre book IDs.
  */
-import { apiDelete, apiGet, apiPatch, apiPost } from './api';
+import { apiDelete, apiGet, apiPatch, apiPost, apiUrl } from './api';
 
 /* The job state machine lives in its own import-free module so the node unit
  * lane can exercise it directly; re-exported here so callers have one import. */
@@ -55,6 +55,8 @@ export interface AcquisitionNavigation {
   title: string;
   /** The catalog's own line about this entry: an author, or what the list holds. */
   detail?: string | null;
+  /** Selection for the entry's cover; see acquisitionCoverUrl. */
+  cover?: string | null;
   relations: string[];
   /** Opaque server-side cursor; pass back as `?selection=`. */
   selection: string;
@@ -67,6 +69,7 @@ export interface AcquisitionPublication {
   authors: string[];
   languages: string[];
   description: string | null;
+  cover?: string | null;
   offers: AcquisitionOffer[];
   navigation: AcquisitionNavigation[];
 }
@@ -174,6 +177,10 @@ export interface AcquisitionConnectionInput {
 }
 
 const BASE = '/api/v1';
+
+export function acquisitionCoverUrl(connectionId: string, cover: string): string {
+  return apiUrl(`${BASE}/acquisition/cover?${new URLSearchParams({ connection: connectionId, selection: cover })}`);
+}
 
 /* ---------------------------------------------------------------- user side */
 

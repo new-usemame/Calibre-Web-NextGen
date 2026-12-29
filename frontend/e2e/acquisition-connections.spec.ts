@@ -31,6 +31,7 @@ test('indexer setup binds a client, keeps credentials private during edit, and c
   await expect(page.getByRole('heading', { name: 'Edit connection' })).toBeFocused();
   await expect(page.getByLabel('API key', { exact: true })).toHaveValue('');
   await page.getByLabel('Name', { exact: true }).fill('Renamed');
+  await page.getByText('More options', { exact: true }).click();
   const origins = page.getByLabel(/^Additional local download origins/);
   await origins.fill('http://one:8090, http://two:8090');
   await expect(origins).toHaveValue('http://one:8090, http://two:8090');

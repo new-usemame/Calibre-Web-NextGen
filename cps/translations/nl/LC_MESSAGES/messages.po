@@ -1508,8 +1508,8 @@ msgstr "Instellingen van Calibre-Web NextGen"
 msgid "Timestamp"
 msgstr "Tijdstempel"
 
-#: cps/cwa_functions.py cps/spa_strings.py cps/templates/tasks.html
-#: cps/templates/user_edit.html
+#: cps/cwa_functions.py cps/spa_strings.py cps/templates/duplicates.html
+#: cps/templates/tasks.html cps/templates/user_edit.html
 msgid "Book ID"
 msgstr "Boek-ID"
 
@@ -2625,7 +2625,8 @@ msgstr "Ongelezen boeken"
 
 #: cps/api/admin_automation.py cps/opds.py cps/render_template.py
 #: cps/spa_strings.py cps/templates/book_table.html
-#: cps/templates/cwa_settings.html cps/templates/hardcover_missing_ids.html
+#: cps/templates/cwa_settings.html cps/templates/duplicates.html
+#: cps/templates/hardcover_missing_ids.html
 #: cps/templates/hardcover_review_matches.html
 msgid "Authors"
 msgstr "Auteurs"
@@ -2657,8 +2658,8 @@ msgstr "Boeken gegroepeerd op labels"
 #: cps/api/admin_automation.py cps/opds.py cps/render_template.py
 #: cps/spa_strings.py cps/templates/book_edit.html
 #: cps/templates/book_table.html cps/templates/cwa_settings.html
-#: cps/templates/hardcover_review_matches.html cps/templates/search_form.html
-#: cps/web.py
+#: cps/templates/duplicates.html cps/templates/hardcover_review_matches.html
+#: cps/templates/search_form.html cps/web.py
 msgid "Series"
 msgstr "Boekenreeksen"
 
@@ -6066,15 +6067,6 @@ msgstr "(omslag vervangen)"
 msgid ", search supported"
 msgstr ", zoeken ondersteund"
 
-# Devices and browsers: one Browser reading source per account
-#: cps/spa_strings.py
-msgid "1 annotation assigned to this source"
-msgstr "1 annotatie toegewezen aan deze bron"
-
-#: cps/spa_strings.py
-msgid "1 annotation from this source"
-msgstr "1 annotatie uit deze bron"
-
 #: cps/spa_strings.py
 msgid "1 book matches."
 msgstr "1 boek voldoet."
@@ -6406,7 +6398,7 @@ msgstr "Na de lijst"
 msgid "Alignment"
 msgstr "Uitlijning"
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/cwa_epub_fixer.html
 msgid "All books"
 msgstr "Alle boeken"
 
@@ -8618,7 +8610,7 @@ msgstr "Kant-en-klare plug-in downloaden"
 msgid "Download release"
 msgstr "Release downloaden"
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/kosync_plugin.html
 msgid "Download the NextGen Sync plugin."
 msgstr "De NextGen Sync-plugin downloaden."
 
@@ -8843,7 +8835,7 @@ msgstr "{name} bewerken"
 msgid "Eject"
 msgstr "Uitwerpen"
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/kosync_plugin.html
 msgid ""
 "Eject the e-reader and restart KOReader with Wi-Fi on. Your library appears "
 "in a moment."
@@ -9341,7 +9333,7 @@ msgid "Format queued — it will appear once processed."
 msgstr ""
 "Formaat in de wachtrij geplaatst — het verschijnt zodra het verwerkt is."
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/duplicates.html
 msgid "Formats"
 msgstr "Formaten"
 
@@ -11212,7 +11204,7 @@ msgstr "Nog niet ingesteld"
 msgid "Not tested in this session."
 msgstr "Niet getest in deze sessie."
 
-#: cps/spa_strings.py cps/templates/kosync_plugin.html cps/templates/read.html
+#: cps/spa_strings.py cps/templates/read.html
 msgid "Note"
 msgstr "Notitie"
 
@@ -11392,7 +11384,7 @@ msgstr ""
 "Open op de e-reader het menu met het moersleutelpictogram ▸ CWNG library ▸ "
 "Connect this device en kies ‘Connect with a code’."
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/kosync_plugin.html
 msgid ""
 "On the e-reader, open Tools ▸ CWNG library ▸ Connect this device and choose "
 "Sign in with username and password."
@@ -13108,7 +13100,7 @@ msgid "Set up Kobo sync first — then this preference becomes available."
 msgstr ""
 "Stel eerst Kobo-synchronisatie in — daarna wordt deze voorkeur beschikbaar."
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/kosync_plugin.html
 msgid "Set up by hand"
 msgstr "Handmatig instellen"
 
@@ -15027,7 +15019,7 @@ msgstr ""
 "De regel uitschakelen? De boeken die hij heeft toegevoegd blijven in de "
 "bibliotheek."
 
-#: cps/spa_strings.py cps/templates/kosync_plugin.html
+#: cps/spa_strings.py
 msgid "Turn pages"
 msgstr "Bladeren"
 
@@ -15059,7 +15051,7 @@ msgstr ""
 "Twee manieren om te verbinden. Elk geeft de e-reader een eigen app-"
 "wachtwoord, dat je op je accountpagina kunt intrekken."
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/kosync_plugin.html
 msgid ""
 "Type the address above, then this account's username and its password or one "
 "of its app passwords."
@@ -15170,7 +15162,7 @@ msgstr "Naamloze catalogus"
 msgid "Untitled link"
 msgstr "Link zonder titel"
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/kosync_plugin.html
 msgid ""
 "Unzip the download and copy the cwngsync.koplugin folder into koreader/"
 "plugins on the e-reader (on a Kobo, .adds/koreader/plugins)."
@@ -15346,7 +15338,7 @@ msgstr "Waarde niet gevonden"
 msgid "Values in your library"
 msgstr "Waarden in je bibliotheek"
 
-#: cps/spa_strings.py cps/templates/kosync_plugin.html
+#: cps/spa_strings.py
 msgid "Versions"
 msgstr "Versies"
 
@@ -15674,7 +15666,7 @@ msgstr ""
 msgid "Your cover was updated."
 msgstr "Je omslag is bijgewerkt."
 
-#: cps/spa_strings.py
+#: cps/spa_strings.py cps/templates/kosync_plugin.html
 msgid "Your e-reader will connect to"
 msgstr "Je e-reader maakt verbinding met"
 
@@ -16258,20 +16250,10 @@ msgstr "{name}, {n} markeringen en notities"
 
 #: cps/spa_strings.py
 #, python-brace-format
-msgid "{n} annotations assigned to this source"
-msgstr "{n} annotaties toegewezen aan deze bron"
-
-#: cps/spa_strings.py
-#, python-brace-format
 msgid "{n} annotations assigned to this source will become Unknown device."
 msgstr ""
 "{n} annotaties die aan deze bron zijn toegewezen, krijgen de aanduiding "
 "Onbekend apparaat."
-
-#: cps/spa_strings.py
-#, python-brace-format
-msgid "{n} annotations from this source"
-msgstr "{n} annotaties uit deze bron"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -19998,7 +19980,6 @@ msgid "%(count)d highlights"
 msgstr "%(count)d markeringen"
 
 #: cps/templates/annotations_view.html cps/templates/cwa_settings.html
-#: cps/templates/kosync_plugin.html
 msgid "Note:"
 msgstr "Opmerking:"
 
@@ -21086,7 +21067,7 @@ msgstr "Eigen filter"
 msgid "LDAP Member User Filter"
 msgstr "Filter voor LDAP-groepsleden"
 
-#: cps/templates/config_edit.html cps/templates/kosync_plugin.html
+#: cps/templates/config_edit.html
 msgid "Important:"
 msgstr "Belangrijk:"
 
@@ -21665,6 +21646,11 @@ msgstr "Selecteer zowel een begin- als een einddatum"
 msgid "Show Real Data"
 msgstr "Werkelijke gegevens tonen"
 
+#: cps/templates/cwa_convert_library.html
+#, python-format
+msgid "Target format: %(format)s"
+msgstr "Doelformaat: %(format)s"
+
 #: cps/templates/cwa_convert_library.html cps/templates/cwa_cover_enforcer.html
 #: cps/templates/cwa_epub_fixer.html
 msgid "Run Archive"
@@ -21676,6 +21662,14 @@ msgid "Download Log"
 msgstr "Log downloaden"
 
 #: cps/templates/cwa_convert_library.html cps/templates/cwa_epub_fixer.html
+msgid ""
+"Below is the log of the run in progress, or of the last one. You can leave "
+"this page while a run goes on."
+msgstr ""
+"Hieronder staat het logboek van de lopende of de laatste uitvoering. U kunt "
+"deze pagina verlaten terwijl het doorgaat."
+
+#: cps/templates/cwa_convert_library.html cps/templates/cwa_epub_fixer.html
 msgid "Schedule 5m"
 msgstr "Over 5 min. starten"
 
@@ -21683,14 +21677,9 @@ msgstr "Over 5 min. starten"
 msgid "Schedule 15m"
 msgstr "Over 15 min. starten"
 
-#: cps/templates/cwa_convert_library.html cps/templates/cwa_cover_enforcer.html
-#: cps/templates/cwa_epub_fixer.html
-msgid ""
-"No current or previous run to display. Press the Start button above to "
-"initiate a run."
-msgstr ""
-"Er is geen lopende of eerdere taak om te tonen. Klik hierboven op Starten om "
-"te beginnen."
+#: cps/templates/cwa_convert_library.html cps/templates/cwa_epub_fixer.html
+msgid "Nothing has run yet."
+msgstr "Er is nog niets uitgevoerd."
 
 #: cps/templates/cwa_convert_library.html cps/templates/cwa_cover_enforcer.html
 #: cps/templates/cwa_epub_fixer.html
@@ -21741,9 +21730,17 @@ msgstr ""
 "voortgang te bekijken. Wil je een lopende taak afbreken, klik dan hierboven "
 "op Annuleren; de taak stopt dan zo snel mogelijk."
 
-#: cps/templates/cwa_cover_enforcer.html cps/templates/cwa_epub_fixer.html
+#: cps/templates/cwa_cover_enforcer.html
 msgid "Bulk Processing"
 msgstr "Hele bibliotheek verwerken"
+
+#: cps/templates/cwa_cover_enforcer.html
+msgid ""
+"No current or previous run to display. Press the Start button above to "
+"initiate a run."
+msgstr ""
+"Er is geen lopende of eerdere taak om te tonen. Klik hierboven op Starten om "
+"te beginnen."
 
 #: cps/templates/cwa_cover_enforcer.html
 msgid "Starting..."
@@ -21752,6 +21749,10 @@ msgstr "Starten..."
 #: cps/templates/cwa_cover_enforcer.html
 msgid "Cancelling..."
 msgstr "Annuleren..."
+
+#: cps/templates/cwa_epub_fixer.html
+msgid "Based on:"
+msgstr "Gebaseerd op:"
 
 #: cps/templates/cwa_epub_fixer.html
 msgid "Run on a single book"
@@ -22759,7 +22760,7 @@ msgstr "Succespercentage"
 msgid "Views"
 msgstr "Weergaven"
 
-#: cps/templates/cwa_user_activity.html
+#: cps/templates/cwa_user_activity.html cps/templates/duplicates.html
 msgid "Added"
 msgstr "Toegevoegd"
 
@@ -23169,10 +23170,6 @@ msgstr "Boekdetails bekijken"
 #, python-format
 msgid "Cover for %(title)s"
 msgstr "Omslag van %(title)s"
-
-#: cps/templates/duplicates.html cps/templates/layout.html
-msgid "Formats:"
-msgstr "Formaten:"
 
 #: cps/templates/duplicates.html
 msgid "Edit book metadata"
@@ -23810,14 +23807,42 @@ msgstr ""
 "aanmaken van controlesommen te activeren."
 
 #: cps/templates/kosync_plugin.html
-msgid "Open NextGen Settings"
-msgstr "NextGen-instellingen openen"
-
-#: cps/templates/kosync_plugin.html
 msgid "Download is available after enabling KOReader Sync in NextGen Settings."
 msgstr ""
 "Je kunt de plug-in downloaden zodra KOReader-synchronisatie is ingeschakeld "
 "bij NextGen-instellingen."
+
+#: cps/templates/kosync_plugin.html
+msgid "Open NextGen Settings"
+msgstr "NextGen-instellingen openen"
+
+#: cps/templates/kosync_plugin.html
+msgid ""
+"Is CWNG library missing from the menu? Switch the plugin on under Tools ▸ "
+"More tools ▸ Plugin management, then restart KOReader."
+msgstr ""
+"Staat CWNG library niet in het menu? Zet de plug-in aan onder Hulpmiddelen ▸ "
+"Meer hulpmiddelen ▸ Plug-inbeheer en start KOReader opnieuw."
+
+#: cps/templates/kosync_plugin.html
+msgid "Keep the plugin up to date"
+msgstr "De plug-in bijwerken"
+
+#: cps/templates/kosync_plugin.html
+msgid ""
+"Updates Manager and AppStore, two other KOReader plugins, can update this "
+"one. Give them this address:"
+msgstr ""
+"Updates Manager en AppStore, twee andere plug-ins voor KOReader, kunnen deze "
+"bijwerken. Geef ze dit adres:"
+
+#: cps/templates/kosync_plugin.html
+msgid ""
+"The plugin gets a new version only when it changes, so its number can be "
+"lower than the one of your server."
+msgstr ""
+"De plug-in krijgt alleen een nieuwe versie als er iets aan verandert, dus "
+"het nummer kan lager zijn dan dat van uw server."
 
 #: cps/templates/layout.html cps/templates/login.html
 msgid "Home"
@@ -23874,6 +23899,10 @@ msgstr "Je kunt dit niet ongedaan maken."
 #: cps/templates/layout.html
 msgid "Will be deleted"
 msgstr "Wordt verwijderd"
+
+#: cps/templates/layout.html
+msgid "Formats:"
+msgstr "Formaten:"
 
 #: cps/templates/layout.html
 msgid "Will be kept"
@@ -25314,6 +25343,21 @@ msgstr "Geselecteerde boekenplanken via OPDS tonen"
 msgid "Show Read/Unread Section"
 msgstr "Sectie Gelezen/Ongelezen tonen"
 
+# Devices and browsers: one Browser reading source per account
+#~ msgid "1 annotation assigned to this source"
+#~ msgstr "1 annotatie toegewezen aan deze bron"
+
+#~ msgid "1 annotation from this source"
+#~ msgstr "1 annotatie uit deze bron"
+
+#, python-brace-format
+#~ msgid "{n} annotations assigned to this source"
+#~ msgstr "{n} annotaties toegewezen aan deze bron"
+
+#, python-brace-format
+#~ msgid "{n} annotations from this source"
+#~ msgstr "{n} annotaties uit deze bron"
+
 #~ msgid ""
 #~ "This goes through every book in the library and can take hours. Start it "
 #~ "now?"
@@ -25321,34 +25365,9 @@ msgstr "Sectie Gelezen/Ongelezen tonen"
 #~ "Dit gaat alle boeken in de bibliotheek langs en kan uren duren. Nu "
 #~ "starten?"
 
-msgid "Is CWNG library missing from the menu? Switch the plugin on under Tools ▸ More tools ▸ Plugin management, then restart KOReader."
-msgstr "Staat CWNG library niet in het menu? Zet de plug-in aan onder Hulpmiddelen ▸ Meer hulpmiddelen ▸ Plug-inbeheer en start KOReader opnieuw."
-
-msgid "Keep the plugin up to date"
-msgstr "De plug-in bijwerken"
-
-msgid "Updates Manager and AppStore, two other KOReader plugins, can update this one. Give them this address:"
-msgstr "Updates Manager en AppStore, twee andere plug-ins voor KOReader, kunnen deze bijwerken. Geef ze dit adres:"
-
-msgid "The plugin gets a new version only when it changes, so its number can be lower than the one of your server."
-msgstr "De plug-in krijgt alleen een nieuwe versie als er iets aan verandert, dus het nummer kan lager zijn dan dat van uw server."
-
-msgid "Nothing has run yet."
-msgstr "Er is nog niets uitgevoerd."
-
-msgid "Below is the log of the run in progress, or of the last one. You can leave this page while a run goes on."
-msgstr "Hieronder staat het logboek van de lopende of de laatste uitvoering. U kunt deze pagina verlaten terwijl het doorgaat."
-
-msgid "Based on:"
-msgstr "Gebaseerd op:"
-
 #, python-format
-msgid "Target format: %(format)s"
-msgstr "Doelformaat: %(format)s"
-
-#, python-format
-msgid "Copies: %(count)s"
-msgstr "Exemplaren: %(count)s"
+#~ msgid "Copies: %(count)s"
+#~ msgstr "Exemplaren: %(count)s"
 
 #~ msgid "All annotations"
 #~ msgstr "Alle annotaties"

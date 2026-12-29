@@ -18,23 +18,28 @@
 /* Duplicate book management functionality */
 
 $(document).ready(function() {
+    // Translated text for this page, set in duplicates.html
+    var i18n = window.cwaDuplicatesI18n;
     var selectedBooks = [];
     
     // Get CSRF token
     var csrfToken = $('input[name="csrf_token"]').val();
     
+    // Put a value into the {name} placeholder of a translated text
+    function fill(text, name, value) {
+        return text.split('{' + name + '}').join(value);
+    }
+
     function updateSelectionCount() {
         var count = selectedBooks.length;
+        $('#selection_count').text(fill(i18n.selected, 'count', count));
         if (count === 0) {
-            $('#selection_count').text('0 BOOKS SELECTED');
             $('#delete_selected').addClass('disabled').attr('aria-disabled', true);
             $('.merge-selected-btn').addClass('disabled').attr('aria-disabled', true);
         } else if (count === 1) {
-            $('#selection_count').text('1 BOOK SELECTED');
             $('#delete_selected').removeClass('disabled').attr('aria-disabled', false);
             $('.merge-selected-btn').addClass('disabled').attr('aria-disabled', true);
         } else {
-            $('#selection_count').text(count + ' BOOKS SELECTED');
             $('#delete_selected').removeClass('disabled').attr('aria-disabled', false);
             $('.merge-selected-btn').removeClass('disabled').attr('aria-disabled', false);
         }
@@ -56,20 +61,20 @@ $(document).ready(function() {
     }
 
     function showResolutionSuccess(data) {
-        $('#success_modal_title').text('Resolution Complete');
+        $('#success_modal_title').text(i18n.resolutionComplete);
         $('#success_modal_message').html(
             '<div class="resolution-success-summary">' +
                 '<div class="resolution-success-stat">' +
                     '<span class="resolution-success-value">' + data.resolved_count + '</span>' +
-                    '<span class="resolution-success-label">Groups Resolved</span>' +
+                    '<span class="resolution-success-label">' + escapeHtml(i18n.groupsResolved) + '</span>' +
                 '</div>' +
                 '<div class="resolution-success-stat">' +
                     '<span class="resolution-success-value">' + data.kept_count + '</span>' +
-                    '<span class="resolution-success-label">Books Kept</span>' +
+                    '<span class="resolution-success-label">' + escapeHtml(i18n.booksKept) + '</span>' +
                 '</div>' +
                 '<div class="resolution-success-stat">' +
                     '<span class="resolution-success-value">' + data.deleted_count + '</span>' +
-                    '<span class="resolution-success-label">Books Deleted</span>' +
+                    '<span class="resolution-success-label">' + escapeHtml(i18n.booksDeleted) + '</span>' +
                 '</div>' +
             '</div>'
         );
@@ -77,7 +82,7 @@ $(document).ready(function() {
     }
 
     function showResolutionError(message) {
-        $('#error_modal_title').text('Resolution Failed');
+        $('#error_modal_title').text(i18n.resolutionFailed);
         $('#error_modal_message').html(message);
         $('#error_modal').modal('show');
     }
@@ -145,7 +150,7 @@ $(document).ready(function() {
         } else {
             // Check if at least 2 books are selected
             if (selectedBooks.length < 2) {
-                $('#error_modal_message').text('Please select at least 2 books to merge.');
+                $('#error_modal_message').text(i18n.selectBooksToMerge);
                 $('#error_modal').modal('show');
                 return;
             }
@@ -188,7 +193,7 @@ $(document).ready(function() {
                     }
                 },
                 error: function(xhr, status, error) {
-                    $('#error_modal_message').text('Error loading book list for merge confirmation. Status: ' + xhr.status + '. Check browser console for details.');
+                    $('#error_modal_message').text(fill(i18n.bookListFailed, 'status', xhr.status));
                     $('#error_modal').modal('show');
                 }
             });
@@ -202,7 +207,7 @@ $(document).ready(function() {
         } else {
             // Check if any books are actually selected
             if (selectedBooks.length === 0) {
-                $('#error_modal_message').text("No books selected! Please select books to delete.");
+                $('#error_modal_message').text(i18n.selectBooksToDelete);
                 $('#error_modal').modal('show');
                 return;
             }
@@ -237,7 +242,7 @@ $(document).ready(function() {
                     });
                 },
                 error: function(xhr, status, error) {
-                    $('#error_modal_message').text("Error loading book list for confirmation. Status: " + xhr.status + ". Check browser console for details.");
+                    $('#error_modal_message').text(fill(i18n.bookListFailed, 'status', xhr.status));
                     $('#error_modal').modal('show');
                 }
             });
@@ -272,14 +277,14 @@ $(document).ready(function() {
                     $('#merge_selected_modal').modal('hide');
 
                     // Show success modal
-                    $('#success_modal_message').text('Selected books have been merged successfully!');
+                    $('#success_modal_message').text(i18n.merged);
                     $('#success_modal').modal('show');
                 } else {
                     // Close the merge confirmation modal
                     $('#merge_selected_modal').modal('hide');
 
                     // Show error modal
-                    $('#error_modal_message').text('Error: ' + (response.error || 'Unknown error occurred during merge'));
+                    $('#error_modal_message').text(i18n.error + ': ' + (response.error || i18n.unknownError));
                     $('#error_modal').modal('show');
                 }
             },
@@ -288,7 +293,7 @@ $(document).ready(function() {
                 $('#merge_selected_modal').modal('hide');
 
                 // Show error modal
-                $('#error_modal_message').text('An error occurred while merging books. Check browser console for details.');
+                $('#error_modal_message').text(i18n.mergeFailed);
                 $('#error_modal').modal('show');
             }
         });
@@ -321,14 +326,14 @@ $(document).ready(function() {
                     $('#delete_selected_modal').modal('hide');
                     
                     // Show success modal
-                    $('#success_modal_message').text("Selected duplicate books have been deleted successfully!");
+                    $('#success_modal_message').text(i18n.deleted);
                     $('#success_modal').modal('show');
                 } else {
                     // Close the delete confirmation modal
                     $('#delete_selected_modal').modal('hide');
                     
                     // Show error modal
-                    $('#error_modal_message').text("Error: " + (response.error || "Unknown error occurred"));
+                    $('#error_modal_message').text(i18n.error + ': ' + (response.error || i18n.unknownError));
                     $('#error_modal').modal('show');
                 }
             },
@@ -337,7 +342,7 @@ $(document).ready(function() {
                 $('#delete_selected_modal').modal('hide');
                 
                 // Show error modal
-                $('#error_modal_message').text("An error occurred while deleting books. Check browser console for details.");
+                $('#error_modal_message').text(i18n.deleteFailed);
                 $('#error_modal').modal('show');
             }
         });
@@ -380,8 +385,8 @@ $(document).ready(function() {
                     // Update button state
                     if (action === 'dismiss') {
                         btn.data('dismissed', true);
-                        btn.html('<span class="glyphicon glyphicon-eye-open"></span> Show');
-                        btn.attr('title', 'Show this duplicate group');
+                        btn.html('<span class="glyphicon glyphicon-eye-open"></span> ' + escapeHtml(i18n.show));
+                        btn.attr('title', i18n.showGroup);
                         btn.css('background', 'rgba(46, 204, 113, 0.2)');
                         btn.css('border-color', 'rgba(46, 204, 113, 0.4)');
                         
@@ -389,8 +394,8 @@ $(document).ready(function() {
                         groupContainer.fadeOut(300);
                     } else {
                         btn.data('dismissed', false);
-                        btn.html('<span class="glyphicon glyphicon-eye-close"></span> Dismiss');
-                        btn.attr('title', 'Dismiss this duplicate group');
+                        btn.html('<span class="glyphicon glyphicon-eye-close"></span> ' + escapeHtml(i18n.dismiss));
+                        btn.attr('title', i18n.dismissGroup);
                         btn.css('background', 'rgba(255,255,255,0.15)');
                         btn.css('border-color', 'rgba(255,255,255,0.3)');
                     }
@@ -404,7 +409,7 @@ $(document).ready(function() {
                     console.log('[CWA Duplicates] ' + response.message);
                 } else {
                     // Show error
-                    alert('Error: ' + response.error);
+                    alert(i18n.error + ': ' + response.error);
                 }
                 
                 // Re-enable button
@@ -412,7 +417,7 @@ $(document).ready(function() {
             },
             error: function(xhr, status, error) {
                 console.error('[CWA Duplicates] Error ' + action + 'ing duplicate group:', error);
-                alert('Error: Failed to update duplicate group');
+                alert(i18n.error + ': ' + i18n.updateGroupFailed);
                 
                 // Re-enable button
                 btn.prop('disabled', false);
@@ -426,7 +431,7 @@ $(document).ready(function() {
         var notificationHtml =
             '<div class="row-fluid text-center">' +
                 '<div id="duplicate_scan_notification" class="alert ' + alertClass + ' refresh-cwa">' +
-                    message +
+                    escapeHtml(message) +
                     '<button type="button" class="close" data-dismiss="alert" aria-label="Close">' +
                         '<span aria-hidden="true">&times;</span>' +
                     '</button>' +
@@ -460,7 +465,8 @@ $(document).ready(function() {
         if (duplicateScanTaskId && String(task.task_id) === String(duplicateScanTaskId)) {
             return true;
         }
-        return String(task.taskMessage || '').toLowerCase().indexOf('duplicate scan') !== -1;
+        // The server sends the task name in the user's language
+        return String(task.taskMessage || '').indexOf(i18n.taskName) === 0;
     }
 
     function isRunningDuplicateScanTask(task) {
@@ -469,7 +475,7 @@ $(document).ready(function() {
 
     function setDuplicateScanNotice(task) {
         var progress = parseTaskProgress(task);
-        var message = task.taskMessage || 'Duplicate scan is running in the background.';
+        var message = task.taskMessage || i18n.scanRunning;
         window.CWADuplicateScanActive = true;
         if (window.CWADuplicates && window.CWADuplicates.updateBadge) {
             window.CWADuplicates.updateBadge(0);
@@ -478,12 +484,12 @@ $(document).ready(function() {
         $('#duplicate_results_content').hide();
         $('#no_duplicate_books_message').hide();
         $('#duplicate_scan_results_status').show();
-        $('#duplicate_scan_task_title').text('Duplicate scan is running.');
+        $('#duplicate_scan_task_title').text(i18n.scanRunning);
         $('#duplicate_scan_task_message').text(message);
         $('#duplicate_scan_task_progress_container').show();
         $('#duplicate_scan_task_link')
             .attr('href', duplicateScanEndpoint('/tasks'))
-            .text('View Background Tasks');
+            .text(i18n.viewTasks);
         $('#duplicate_scan_task_progress')
             .addClass('active')
             .css('width', progress + '%')
@@ -497,12 +503,12 @@ $(document).ready(function() {
         $('#duplicate_results_content').hide();
         $('#no_duplicate_books_message').hide();
         $('#duplicate_scan_results_status').show();
-        $('#duplicate_scan_task_title').text('Duplicate scan is running.');
-        $('#duplicate_scan_task_message').text('Duplicate scan finished. Updating results...');
+        $('#duplicate_scan_task_title').text(i18n.scanRunning);
+        $('#duplicate_scan_task_message').text(i18n.scanFinished);
         $('#duplicate_scan_task_progress_container').show();
         $('#duplicate_scan_task_link')
             .attr('href', duplicateScanEndpoint('/tasks'))
-            .text('View Background Tasks');
+            .text(i18n.viewTasks);
         $('#duplicate_scan_task_progress')
             .removeClass('active')
             .css('width', '100%')
@@ -521,9 +527,9 @@ $(document).ready(function() {
             return;
         }
         if ($('#duplicate_scan_results_status').is(':visible')) {
-            if ($('#duplicate_scan_task_title').text() === 'Duplicate Books Found') {
+            if ($('#duplicate_scan_task_title').text() === i18n.duplicatesFound) {
                 $('#duplicate_scan_task_message').text(
-                    'Found ' + count + ' duplicate ' + (count === 1 ? 'group' : 'groups') + '. Refresh the page to review them.'
+                    fill(i18n.groupsFound, 'count', count)
                 );
             }
             return;
@@ -531,14 +537,14 @@ $(document).ready(function() {
         $('#duplicate_results_content').hide();
         $('#no_duplicate_books_message').hide();
         $('#duplicate_scan_results_status').show();
-        $('#duplicate_scan_task_title').text('Duplicate Books Found');
+        $('#duplicate_scan_task_title').text(i18n.duplicatesFound);
         $('#duplicate_scan_task_message').text(
-            'Found ' + count + ' duplicate ' + (count === 1 ? 'group' : 'groups') + '. Refresh the page to review them.'
+            fill(i18n.groupsFound, 'count', count)
         );
         $('#duplicate_scan_task_progress_container').hide();
         $('#duplicate_scan_task_link')
             .attr('href', window.location.href)
-            .text('Refresh Page');
+            .text(i18n.refreshPage);
     }
 
     function pollDuplicateScanTask() {
@@ -578,8 +584,9 @@ $(document).ready(function() {
     // Manual scan trigger
     $('#trigger_scan').on('click', function() {
         var btn = $(this);
+        var label = btn.html();
         btn.prop('disabled', true);
-        btn.html('<span class="glyphicon glyphicon-refresh glyphicon-spin"></span> Scanning...');
+        btn.html('<span class="glyphicon glyphicon-refresh glyphicon-spin"></span> ' + escapeHtml(i18n.scanning));
         
         $.ajax({
             url: duplicateScanEndpoint('/duplicates/trigger-scan'),
@@ -594,7 +601,7 @@ $(document).ready(function() {
                         duplicateScanTaskId = response.task_id || null;
                         duplicateScanWasActive = true;
                         setDuplicateScanNotice({
-                            taskMessage: 'Duplicate scan is queued.',
+                            taskMessage: i18n.scanQueued,
                             progress: '0 %',
                             task_id: duplicateScanTaskId,
                             stat: 0
@@ -612,14 +619,14 @@ $(document).ready(function() {
                         ? response.count
                         : null;
                     var message = count !== null
-                        ? 'Scan completed. Found ' + count + ' duplicate groups.'
-                        : 'Scan completed.';
+                        ? fill(i18n.scanCompletedCount, 'count', count)
+                        : i18n.scanCompleted;
                     showScanNotification(message, 'alert-success');
                     setTimeout(function() {
                         location.reload();
                     }, 800);
                 } else {
-                    showScanNotification('Scan failed: ' + response.error, 'alert-danger');
+                    showScanNotification(i18n.scanFailed + ' ' + response.error, 'alert-danger');
                 }
             },
             error: function(xhr, status, error) {
@@ -627,16 +634,16 @@ $(document).ready(function() {
                 var response = xhr.responseJSON || {};
                 if (xhr.status === 409 && response.blocked) {
                     showDuplicateScanError(
-                        'Duplicate Scan Blocked',
-                        response.message || 'Import is in progress. Run a full duplicate scan after ingest finishes.'
+                        i18n.scanBlocked,
+                        response.message || i18n.importInProgress
                     );
                 } else {
-                    showScanNotification('Error: Failed to trigger duplicate scan', 'alert-danger');
+                    showScanNotification(i18n.scanFailed, 'alert-danger');
                 }
             },
             complete: function() {
                 btn.prop('disabled', false);
-                btn.html('<span class="glyphicon glyphicon-refresh"></span> Scan for Duplicates Now');
+                btn.html(label);
             }
         });
     });
@@ -645,8 +652,9 @@ $(document).ready(function() {
     $('#preview_resolution').on('click', function() {
         var strategy = $('#resolution_strategy').val();
         var btn = $(this);
+        var label = btn.html();
         btn.prop('disabled', true);
-        btn.html('<span class="glyphicon glyphicon-refresh glyphicon-spin"></span> Loading...');
+        btn.html('<span class="glyphicon glyphicon-refresh glyphicon-spin"></span> ' + escapeHtml(i18n.loading));
         
         $.ajax({
             url: duplicateScanEndpoint('/duplicates/preview-resolution'),
@@ -661,15 +669,15 @@ $(document).ready(function() {
                     showResolutionPreview(data);
                     $('#execute_resolution').removeClass('disabled').prop('aria-disabled', false);
                 } else {
-                    alert('Error generating preview: ' + (data.errors || []).join(', '));
+                    alert(i18n.previewFailed + ' ' + (data.errors || []).join(', '));
                 }
             },
             error: function() {
-                alert('Failed to generate preview');
+                alert(i18n.previewFailed);
             },
             complete: function() {
                 btn.prop('disabled', false);
-                btn.html('<span class="glyphicon glyphicon-eye-open"></span> Preview');
+                btn.html(label);
             }
         });
     });
@@ -685,7 +693,8 @@ $(document).ready(function() {
     $('#execute_resolution_confirm').on('click', function() {
         var strategy = $('#resolution_strategy').val();
         var btn = $('#execute_resolution');
-        btn.addClass('disabled').html('<span class="glyphicon glyphicon-refresh glyphicon-spin"></span> Executing...');
+        var label = btn.html();
+        btn.addClass('disabled').html('<span class="glyphicon glyphicon-refresh glyphicon-spin"></span> ' + escapeHtml(i18n.executing));
         
         $.ajax({
             url: duplicateScanEndpoint('/duplicates/execute-resolution'),
@@ -699,46 +708,46 @@ $(document).ready(function() {
                 if (data.success) {
                     showResolutionSuccess(data);
                 } else {
-                    var errors = data.errors || ['Unknown error occurred during resolution'];
-                    showResolutionError('Errors occurred:<br>' + errors.map(escapeHtml).join('<br>'));
-                    btn.removeClass('disabled').html('<span class="glyphicon glyphicon-flash"></span> Execute Resolution');
+                    var errors = data.errors || [i18n.unknownError];
+                    showResolutionError(escapeHtml(i18n.errorsOccurred) + '<br>' + errors.map(escapeHtml).join('<br>'));
+                    btn.removeClass('disabled').html(label);
                 }
             },
             error: function(xhr, status, error) {
                 console.error('[CWA Duplicates] Failed to execute resolution:', error);
                 var response = xhr.responseJSON || {};
-                showResolutionError(response.message || response.error || 'Failed to execute resolution. Check browser console for details.');
-                btn.removeClass('disabled').html('<span class="glyphicon glyphicon-flash"></span> Execute Resolution');
+                showResolutionError(escapeHtml(response.message || response.error || i18n.executeFailed));
+                btn.removeClass('disabled').html(label);
             }
         });
     });
     
     function showResolutionPreview(data) {
         var html = '<div style="margin-bottom: 20px; padding: 15px; background: #6d6d6d66; border-left: 4px solid #4caf50; border-radius: 4px; color: white">' +
-            '<h4 style="color: #98f99c; margin-top: 0;">Summary</h4>' +
-            '<p><strong>Groups to resolve:</strong> ' + data.resolved_count + '</p>' +
-            '<p><strong>Books to keep:</strong> ' + data.kept_count + '</p>' +
-            '<p><strong>Books to delete:</strong> ' + data.deleted_count + '</p>' +
+            '<h4 style="color: #98f99c; margin-top: 0;">' + escapeHtml(i18n.summary) + '</h4>' +
+            '<p><strong>' + escapeHtml(i18n.groupsToResolve) + '</strong> ' + data.resolved_count + '</p>' +
+            '<p><strong>' + escapeHtml(i18n.booksToKeep) + '</strong> ' + data.kept_count + '</p>' +
+            '<p><strong>' + escapeHtml(i18n.booksToDelete) + '</strong> ' + data.deleted_count + '</p>' +
             '</div>';
         
         if (data.preview && data.preview.length > 0) {
-            html += '<div style="margin-top: 20px;"><h4>Preview:</h4>';
+            html += '<div style="margin-top: 20px;"><h4>' + escapeHtml(i18n.preview) + ':</h4>';
             
             data.preview.forEach(function(group) {
                 html += '<div style="padding: 15px; border: none; border-radius: 6px; background: #6d6d6d66;">' +
-                    '<h5 style="color: white; margin-top: 0;">' + escapeHtml(group.title) + ' <small>by ' + escapeHtml(group.author) + '</small></h5>' +
+                    '<h5 style="color: white; margin-top: 0;">' + escapeHtml(group.title) + ' <small>' + escapeHtml(fill(i18n.byAuthor, 'author', group.author)) + '</small></h5>' +
                     '<div style="margin-bottom: 15px; padding: 10px; background: #d4edda; border-left: 3px solid #28a745; border-radius: 4px; color: #1c2832">' +
-                    '<strong style="color: #155724;">✓ KEEP:</strong> Book ID ' + group.kept_book_id + ' ' +
-                    '<small style="color: #666;">(Added: ' + group.kept_book_timestamp + ', Formats: ' + group.kept_book_formats.join(', ') + ')</small>' +
+                    '<strong style="color: #155724; text-transform: uppercase;">✓ ' + escapeHtml(i18n.keep) + ':</strong> ' + escapeHtml(i18n.bookId) + ' ' + group.kept_book_id + ' ' +
+                    '<small style="color: #666;">(' + escapeHtml(i18n.added) + ': ' + group.kept_book_timestamp + ', ' + escapeHtml(i18n.formats) + ': ' + group.kept_book_formats.join(', ') + ')</small>' +
                     '</div>' +
                     '<div style="padding: 10px; background: #f8d7da; border-left: 3px solid #dc3545; border-radius: 4px;">' +
-                    '<strong style="color: #721c24;">✗ DELETE:</strong>' +
+                    '<strong style="color: #721c24; text-transform: uppercase;">✗ ' + escapeHtml(i18n.delete) + ':</strong>' +
                     '<ul style="margin: 5px 0 0 20px; padding: 0; color: #1c2832">';
                 
                 group.deleted_books_info.forEach(function(book) {
                     html += '<li style="margin: 5px 0;">' +
-                        'Book ID ' + book.id + ' ' +
-                        '<small style="color: #666;">(Added: ' + book.timestamp + ', Formats: ' + book.formats.join(', ') + ')</small>' +
+                        escapeHtml(i18n.bookId) + ' ' + book.id + ' ' +
+                        '<small style="color: #666;">(' + escapeHtml(i18n.added) + ': ' + book.timestamp + ', ' + escapeHtml(i18n.formats) + ': ' + book.formats.join(', ') + ')</small>' +
                         '</li>';
                 });
                 

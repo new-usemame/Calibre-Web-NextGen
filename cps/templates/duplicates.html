@@ -433,7 +433,6 @@
       padding: 1rem;
       max-height: 37px;
       border-radius: 4px;
-      text-transform: capitalize;
       line-height: normal;
       padding-inline: 1.5rem;
   }
@@ -815,5 +814,59 @@
 {% endblock %}
 
 {% block js %}
+<script>
+window.cwaDuplicatesI18n = {
+  selected: {{ _('%(count)s selected', count='{count}')|tojson }},
+  selectBooksToMerge: {{ _('Please select at least 2 books to merge.')|tojson }},
+  selectBooksToDelete: {{ _('No books selected! Please select books to delete.')|tojson }},
+  bookListFailed: {{ _('Error loading the book list. Status: %(status)s. Check browser console for details.', status='{status}')|tojson }},
+  merged: {{ _('Selected books have been merged successfully!')|tojson }},
+  mergeFailed: {{ _('An error occurred while merging books. Check browser console for details.')|tojson }},
+  deleted: {{ _('Selected duplicate books have been deleted successfully!')|tojson }},
+  deleteFailed: {{ _('An error occurred while deleting books. Check browser console for details.')|tojson }},
+  error: {{ _('Error')|tojson }},
+  unknownError: {{ _('Unknown error occurred')|tojson }},
+  show: {{ _('Show')|tojson }},
+  showGroup: {{ _('Show this duplicate group')|tojson }},
+  dismiss: {{ _('Dismiss')|tojson }},
+  dismissGroup: {{ _('Dismiss this duplicate group')|tojson }},
+  updateGroupFailed: {{ _('Failed to update duplicate group')|tojson }},
+  taskName: {{ _('Duplicate scan')|tojson }},
+  scanning: {{ _('Scanning...')|tojson }},
+  scanQueued: {{ _('Duplicate scan is queued.')|tojson }},
+  scanRunning: {{ _('Duplicate scan is running.')|tojson }},
+  scanFinished: {{ _('Duplicate scan finished. Updating results...')|tojson }},
+  scanCompleted: {{ _('Scan completed.')|tojson }},
+  scanCompletedCount: {{ _('Scan completed. Duplicate groups found: %(count)s.', count='{count}')|tojson }},
+  scanFailed: {{ _('Could not start the duplicate scan.')|tojson }},
+  scanBlocked: {{ _('Duplicate Scan Blocked')|tojson }},
+  importInProgress: {{ _('Import is in progress. Run a full duplicate scan after ingest finishes.')|tojson }},
+  viewTasks: {{ _('View Background Tasks')|tojson }},
+  duplicatesFound: {{ _('Duplicate Books Found')|tojson }},
+  groupsFound: {{ _('Duplicate groups found: %(count)s. Refresh the page to review them.', count='{count}')|tojson }},
+  refreshPage: {{ _('Refresh Page')|tojson }},
+  loading: {{ _('Loading...')|tojson }},
+  previewFailed: {{ _('Could not preview the resolution.')|tojson }},
+  preview: {{ _('Preview')|tojson }},
+  summary: {{ _('Summary')|tojson }},
+  groupsToResolve: {{ _('Groups to resolve:')|tojson }},
+  booksToKeep: {{ _('Books to keep:')|tojson }},
+  booksToDelete: {{ _('Books to delete:')|tojson }},
+  byAuthor: {{ _('by %(author)s', author='{author}')|tojson }},
+  keep: {{ _('Keep')|tojson }},
+  delete: {{ _('Delete')|tojson }},
+  bookId: {{ _('Book ID')|tojson }},
+  added: {{ _('Added')|tojson }},
+  formats: {{ _('Formats')|tojson }},
+  executing: {{ _('Executing...')|tojson }},
+  executeFailed: {{ _('Failed to execute resolution. Check browser console for details.')|tojson }},
+  errorsOccurred: {{ _('Errors occurred:')|tojson }},
+  resolutionFailed: {{ _('Resolution Failed')|tojson }},
+  resolutionComplete: {{ _('Resolution Complete')|tojson }},
+  groupsResolved: {{ _('Groups Resolved')|tojson }},
+  booksKept: {{ _('Books Kept')|tojson }},
+  booksDeleted: {{ _('Books Deleted')|tojson }}
+};
+</script>
 <script src="{{ url_for('static', filename='js/duplicates.js') }}"></script>
 {% endblock %} 

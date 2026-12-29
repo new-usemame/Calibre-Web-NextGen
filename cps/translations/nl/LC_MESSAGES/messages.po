@@ -25683,6 +25683,12 @@ msgstr "Nog {n} tonen"
 msgid "Page {n}"
 msgstr "Pagina {n}"
 
+msgid "Open Highlights"
+msgstr "Markeringen openen"
+
+msgid "Open Book sources"
+msgstr "Boekbronnen openen"
+
 #~ msgid ""
 #~ "A new catalog is added switched off. Test it first, then make it "
 #~ "available."

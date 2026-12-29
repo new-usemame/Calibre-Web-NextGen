@@ -56,6 +56,34 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.116',
+    date: '2026-12-29',
+    items: [
+      {
+        title: 'All your highlights on one page',
+        body: 'Highlights and notes were only listed per book. Now one page shows them from every book, and you can search them and open each one where it is in the book. It is in the sidebar once you have a highlight.',
+        category: 'Reading',
+        link: { to: '/highlights', label: 'Open Highlights' },
+      },
+      {
+        title: 'Free books in one press',
+        body: 'Setting up a book source took many steps. Now an administrator can add Project Gutenberg in one press, and any other source is tested and switched on when you save it. Find books shows covers too.',
+        category: 'Admin',
+        link: { to: '/admin/acquisition', label: 'Open Book sources' },
+      },
+      {
+        title: 'Author names open the author',
+        body: 'Under a cover, only the series was a link. Now the author is one too, and each author of a book has their own.',
+        category: 'Library',
+      },
+      {
+        title: 'The next number in a series',
+        body: 'Every book you added to a series started at number 1. On the edit page it now gets the number after the last one, and you can still change it.',
+        category: 'Library',
+      },
+    ],
+  },
+  {
     version: 'v4.1.115',
     date: '2026-12-29',
     items: [

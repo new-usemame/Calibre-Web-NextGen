@@ -42,6 +42,8 @@ is for things you can see or feel when running the app.
 
 - **Highlights of a book are listed in the order of the book (#3438).** They were sorted by how far each one was into its chapter, so chapters got mixed. The percentage beside a highlight was the chapter's too, and is now the book's. The downloads of a single book follow the same order.
 
+- **Usenet downloads from Find books work (#3445).** CWNG turned down every NZB file with the standard line at the top that names its format, which nearly all of them have. The download failed with "The transfer did not complete." before SABnzbd or NZBGet heard of it. A failed request now also says why in the log. Reported by @elp3dr0.
+
 ## [v4.1.115] - 2026-12-29
 
 ### Added

@@ -55,10 +55,16 @@ def connection_config(value):
     return dict(config, category=category, client_id=client, preset=preset, download_origins=downloads, tracker_origins=trackers)
 
 
-def xml_document(raw):
+# The line that opens nearly every NZB: a name and an address, nothing declared (#3445).
+NZB_DOCTYPE = re.compile(rb"""<!DOCTYPE\s+NZB(?:\s+(?:PUBLIC\s+(?:"[^"<>]*"|'[^'<>]*')|SYSTEM)\s+(?:"[^"<>]*"|'[^'<>]*'))?\s*>""")
+
+
+def xml_document(raw, *, nzb=False):
     if not isinstance(raw, bytes) or len(raw) > 2 * 1024 * 1024:
         raise IndexerError('invalid_indexer_response')
     check = raw.replace(b'\x00', b'').upper()
+    if nzb:
+        check = NZB_DOCTYPE.sub(b'', check, count=1)
     if b'<!DOCTYPE' in check or b'<!ENTITY' in check:
         raise IndexerError('invalid_indexer_response')
     try:

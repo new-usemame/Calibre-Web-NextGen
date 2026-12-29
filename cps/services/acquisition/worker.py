@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import os
 from dataclasses import replace
+import logging
 import secrets
 import shutil
 import time
@@ -23,6 +24,8 @@ from .clients import CLIENTS, USENET_KINDS, TORRENT_KINDS, torrent_book, torrent
 from .torrent import magnet_identities, validate_torrent
 from .sabnzbd import SABClient, ClientError, completed_book, completed_books, open_completed_file, validate_nzb, _safe_root
 from .bundle_files import fingerprint_candidates
+
+log = logging.getLogger(__name__)
 
 # A conversion of a large book can legitimately run for a long time, and a
 # terminal processor result is reported explicitly, so this bound only exists
@@ -266,12 +269,14 @@ class AcquisitionWorker:
             if code == 'source_busy':
                 hint = error.retry_after if isinstance(error, TransportError) else None
                 retry_delay = min(86400, max(0, hint)) if type(hint) is int else 60
+            log.warning('Find books: request %s failed while %s: %s', job.id, state, code)
             settle(lambda: advance('failed', error_code=code, retry_delay_seconds=retry_delay))
         except Conflict:
             # A receipt or another valid claimant may have won. Never overwrite
             # its state to make this stale attempt look authoritative.
             pass
-        except (OSError, ValueError):
+        except (OSError, ValueError) as error:
+            log.warning('Find books: request %s failed while %s: %s', job.id, state, type(error).__name__)
             settle(lambda: advance('failed', error_code='acquisition_failed'))
         current = repo.get_job(job.owner_id, job.id)
         if current.state in ('failed', 'cancelled') and private is not None and not repo.attempt_is_staged(job.id, private.name):

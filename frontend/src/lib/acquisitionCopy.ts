@@ -75,7 +75,8 @@ export function useAcquisitionErrorText(): (code: string) => string {
       case 'unsafe_torrent':
       case 'invalid_magnet': return t('The torrent descriptor is unsupported or contains unsafe paths or links.');
       case 'invalid_nzb': return t('The indexer did not return a valid NZB descriptor.');
-      default: return t('The transfer did not complete.');
+      // An administrator, or whoever helps them, can look a code up.
+      default: return `${t('The transfer did not complete.')} (${code})`;
     }
   }, [t]);
 }

@@ -166,6 +166,7 @@ def _run_ownership_pass(tmp_path, uid):
         CWA_DIRS_JSON=str(app_root / "dirs.json"),
         CWA_OWNER_USER=str(os.getuid()),
         CWA_CHOWN=str(chown_stub),
+        CWA_FIND=str(chown_stub),
         CWA_TEST_CHOWN_LOG=str(chown_log),
         CWA_UID=str(uid),
     )

@@ -62,7 +62,8 @@ if [ "$(id -u)" != "0" ]; then
 elif [ "${NETWORK_SHARE_MODE,,}" = "true" ] || [ "${NETWORK_SHARE_MODE}" = "1" ] || [ "${NETWORK_SHARE_MODE,,}" = "yes" ] || [ "${NETWORK_SHARE_MODE,,}" = "on" ]; then
   echo "[cwa-init] NETWORK_SHARE_MODE=true detected; skipping initial chown of /config"
 else
-  chown -R abc:abc /config
+  # Only what belongs to someone else: chown -R writes to every file at every start (#3448).
+  find -P /config \( ! -uid "$(id -u abc)" -o ! -gid "$(id -g abc)" \) -exec chown -h abc:abc {} +
 fi
 
 export CALIBRE_DBPATH=/config
@@ -258,7 +259,7 @@ if [ "${NETWORK_SHARE_MODE,,}" = "true" ] || [ "${NETWORK_SHARE_MODE}" = "1" ] |
     echo "[cwa-init] NETWORK_SHARE_MODE=true detected; skipping chown of $INGEST_DIR"
   fi
 else
-  chown -R abc:abc "$INGEST_DIR" 2>/dev/null || true
+  find -P "$INGEST_DIR" \( ! -uid "$(id -u abc)" -o ! -gid "$(id -g abc)" \) -exec chown -h abc:abc {} + 2>/dev/null || true
 fi
 # cwa-init:ingest-directory:block-end
 

@@ -30,15 +30,25 @@
   <h3>{{_('Set up by hand')}}</h3>
   <ol>
     <li>{{_('Unzip the download and copy the cwngsync.koplugin folder into koreader/plugins on the e-reader (on a Kobo, .adds/koreader/plugins).')}}</li>
-    <li>{{_('Eject the e-reader and restart KOReader with Wi-Fi on. Your library appears in a moment.')}}</li>
-    <li>{{_('On the e-reader, open Tools ▸ CWNG library ▸ Connect this device and choose Sign in with username and password.')}}</li>
-    <li>{{_("Type the address above, then this account's username and its password or one of its app passwords.")}}</li>
+    <li>{{_('Eject the e-reader and restart KOReader with Wi-Fi on.')}}</li>
+    <li>{{_('On the e-reader, open Tools ▸ CWNG library ▸ Connect this device and choose Sign in with username and password.')}}<br>
+      <small>{{_('Is CWNG library missing from the menu? Switch the plugin on under Tools ▸ More tools ▸ Plugin management, then restart KOReader.')}}</small></li>
+    <li>{{_("Type the address above, then this account's username and its password or one of its app passwords.")}} {{_('Your CWNG library then appears by itself.')}}</li>
   </ol>
-  <p>{{_('Is CWNG library missing from the menu? Switch the plugin on under Tools ▸ More tools ▸ Plugin management, then restart KOReader.')}}</p>
 
   <h3>{{_('Keep the plugin up to date')}}</h3>
-  <p>{{_('Updates Manager and AppStore, two other KOReader plugins, can update this one. Give them this address:')}}
+  <p>{{_('Updates Manager, AppStore and Storefront, three other KOReader plugins, can update this one. Give them this address:')}}
     <a href="https://github.com/new-usemame/cwngsync.koplugin/releases" target="_blank" rel="noopener noreferrer"><code>new-usemame/cwngsync.koplugin</code></a></p>
   <p>{{_('The plugin gets a new version only when it changes, so its number can be lower than the one of your server.')}}</p>
+
+  {% if kosync_enabled %}
+  <h3>{{_('Sync without the plugin')}}</h3>
+  <p>{{_("KOReader's own progress sync, and e-readers with KOReader sync built in such as CrossPoint, can share your reading place through CWNG too. On one e-reader, use either this or the plugin.")}}</p>
+  <ol>
+    <li>{{_('Open the sync settings. In KOReader, open a book and choose Tools ▸ Progress sync. In CrossPoint, choose Settings ▸ Connectivity ▸ CrossPoint Sync, with KoSync as the server type.')}}</li>
+    <li>{{_('Enter this as the sync server:')}} <code>{{ request.url_root ~ 'kosync' }}</code></li>
+    <li>{{_('Sign in with your CWNG username and an app password.')}} <a href="{{ url_for('web.profile') }}">{{_('Make one on your account page.')}}</a></li>
+  </ol>
+  {% endif %}
 </div>
 {% endblock %}

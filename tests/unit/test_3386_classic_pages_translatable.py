@@ -41,7 +41,7 @@ CONTEXT = {
 
 # Names that are the same in every language.
 UNTRANSLATED = {
-    "kosync_plugin.html": {"new-usemame/cwngsync.koplugin"},
+    "kosync_plugin.html": {"new-usemame/cwngsync.koplugin", "/kosync"},
     "cwa_epub_fixer.html": {"Amazon Kindle EPUB Fix", "innocenat"},
     "cwa_convert_library.html": set(),
     "duplicates.html": set(),
@@ -97,7 +97,7 @@ def test_no_text_bypasses_gettext(name, kosync_enabled):
 
     readable = {text.strip() for text in page.found if re.search(r"[A-Za-z]{2}", text)}
 
-    assert readable == UNTRANSLATED[name]
+    assert readable <= UNTRANSLATED[name]
 
 
 @pytest.mark.parametrize("count, expected", [(1, "1 duplicate found"), (2, "2 duplicates found")])

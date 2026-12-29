@@ -8839,9 +8839,7 @@ msgstr "Uitwerpen"
 msgid ""
 "Eject the e-reader and restart KOReader with Wi-Fi on. Your library appears "
 "in a moment."
-msgstr ""
-"Werp de e-reader uit en start KOReader opnieuw met wifi aan. Je bibliotheek "
-"verschijnt zo."
+msgstr "Werp de e-reader uit en start KOReader opnieuw met wifi aan. Je CWNG-bibliotheek verschijnt automatisch."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -25521,6 +25519,33 @@ msgstr "Geselecteerde boekenplanken via OPDS tonen"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Sectie Gelezen/Ongelezen tonen"
+
+msgid "Eject the e-reader and restart KOReader with Wi-Fi on."
+msgstr "Werp de e-reader uit en start KOReader opnieuw met wifi aan."
+
+msgid "Your CWNG library then appears by itself."
+msgstr "Je CWNG-bibliotheek verschijnt daarna automatisch."
+
+msgid "Updates Manager, AppStore and Storefront, three other KOReader plugins, can update this one. Give them this address:"
+msgstr "Updates Manager, AppStore en Storefront, drie andere plug-ins voor KOReader, kunnen deze bijwerken. Geef ze dit adres:"
+
+msgid "Sync without the plugin"
+msgstr "Synchroniseren zonder de plug-in"
+
+msgid "KOReader's own progress sync, and e-readers with KOReader sync built in such as CrossPoint, can share your reading place through CWNG too. On one e-reader, use either this or the plugin."
+msgstr "Ook de ingebouwde synchronisatie van KOReader, en e-readers die die ondersteunen zoals CrossPoint, kunnen je leespositie via CWNG delen. Gebruik op één e-reader óf dit, óf de plug-in."
+
+msgid "Open the sync settings. In KOReader, open a book and choose Tools ▸ Progress sync. In CrossPoint, choose Settings ▸ Connectivity ▸ CrossPoint Sync, with KoSync as the server type."
+msgstr "Open de synchronisatie-instellingen. Open in KOReader een boek en kies Tools ▸ Progress sync. Kies in CrossPoint Settings ▸ Connectivity ▸ CrossPoint Sync, met KoSync als servertype."
+
+msgid "Enter this as the sync server:"
+msgstr "Vul dit in als synchronisatieserver:"
+
+msgid "Sign in with your CWNG username and an app password."
+msgstr "Log in met je CWNG-gebruikersnaam en een app-wachtwoord."
+
+msgid "Make one on your account page."
+msgstr "Maak er een op je accountpagina."
 
 #~ msgid "Download the support pack"
 #~ msgstr "Het ondersteuningspakket downloaden"

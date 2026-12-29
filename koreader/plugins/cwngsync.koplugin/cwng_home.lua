@@ -78,6 +78,7 @@ end
 
 function Header:buildTabs()
     self.tab_row:clear()
+    self.tab_buttons = {}
     local tab_w = math.floor(self.width / #TABS)
     for i, tab in ipairs(TABS) do
         local active = tab.id == self.active
@@ -90,6 +91,7 @@ function Header:buildTabs()
             callback = function() self.on_tab(tab.id) end,
             show_parent = self.show_parent,
         }
+        self.tab_buttons[i] = button
         table.insert(self.tab_row, VerticalGroup:new{
             button,
             LineWidget:new{
@@ -113,10 +115,21 @@ function Header:getHeight() return self.dimen.h end
 function Header:setTitle(title, no_refresh) self.title_bar:setTitle(title, no_refresh) end
 function Header:setSubTitle(subtitle, no_refresh) self.title_bar:setSubTitle(subtitle, no_refresh) end
 function Header:setLeftIcon(icon) self.title_bar:setLeftIcon(icon) end
-function Header:generateVerticalLayout()
-    local layout = self.title_bar:generateVerticalLayout()
-    table.insert(layout, #layout, { self.search_button })
-    return layout
+
+-- KOReader asks for this only after the rows below are in place, and leaves the
+-- title bar out on Kindles with a keyboard, which have keys for it.
+function Header:generateVerticalLayout() return {} end
+
+-- The header's rows for a directional pad: the icons, then the tabs. With few
+-- keys Right opens an item's menu, so everything is one below the other.
+function Header:focusRows(few_keys)
+    local icons = { self.title_bar.left_button, self.search_button, self.title_bar.right_button }
+    if not few_keys then return { icons, self.tab_buttons } end
+    local rows = {}
+    for _, row in ipairs({ icons, self.tab_buttons }) do
+        for _, button in ipairs(row) do rows[#rows + 1] = { button } end
+    end
+    return rows
 end
 
 local cover_modules
@@ -197,6 +210,7 @@ function Home:init()
     }
     self.custom_title_bar = self.header
     BookList.init(self)
+    if Device:hasKeys() then self.key_events.ShowFirstTab = { { "Home" } } end
     -- Menu enables its back arrow while `paths` is not empty.
     self.paths = self.stack
     self.fold = Catalog.memoize(Catalog.makeFold(util.stringLower))
@@ -549,10 +563,21 @@ function Home:render(view, page)
     self:updateItems(1)
 end
 
+-- Lets a directional pad reach the icons and tabs above the books (#3453).
+function Home:addHeaderRows()
+    if not Device:hasDPad() or not self.layout then return end
+    local rows = self.header:focusRows(Device:hasFewKeys())
+    local first = self.layout[1] and self.layout[1][1]
+    if first == rows[1][1] then return end
+    for i, row in ipairs(rows) do table.insert(self.layout, i, row) end
+    self.selected.y = self.selected.y + #rows
+end
+
 -- The back arrow only when there is somewhere to go back to.
 function Home:updatePageInfo(select_number)
     BookList.updatePageInfo(self, select_number)
     self.page_return_arrow:showHide(#self.stack > 0)
+    self:addHeaderRows()
 end
 
 function Home:clearStack()
@@ -571,6 +596,18 @@ end
 function Home:onReturn()
     local previous = table.remove(self.stack)
     if previous then self:render(previous.view, previous.page) end
+    return true
+end
+
+-- The Menu key.
+function Home:onLeftButtonTap()
+    self:showHomeMenu()
+    return true
+end
+
+-- The Home key.
+function Home:onShowFirstTab()
+    self:showTab(self:defaultTab())
     return true
 end
 

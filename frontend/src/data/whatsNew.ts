@@ -56,6 +56,23 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.119',
+    date: '2026-12-29',
+    items: [
+      {
+        title: 'Your library on e-readers without a touch screen',
+        body: 'On a Kindle with buttons, the library in KOReader showed your books but the tabs, menu and search were out of reach. Go up from the first row to get to them; the Menu and Home keys work too. Update the plugin on the e-reader to get it.',
+        category: 'Sync',
+      },
+      {
+        title: 'Highlights from your own library only',
+        body: 'If you keep your own library, the Highlights page also listed books that aren’t in it and wouldn’t open. They are left out now, and a line at the end shows them if you want to read or delete those highlights.',
+        category: 'Library',
+        link: { to: '/highlights', label: 'Open Highlights' },
+      },
+    ],
+  },
+  {
     version: 'v4.1.118',
     date: '2026-12-29',
     items: [

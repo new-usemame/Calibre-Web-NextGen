@@ -10,7 +10,9 @@ Two paths matter to the reader:
                     opens that instead, from anywhere KOReader opens a book.
 ]]
 
+local Annotations = require("koreader_annotations_provider")
 local BookList = require("ui/widget/booklist")
+local BookUpdate = require("cwng_book_update")
 local DataStorage = require("datastorage")
 local Device = require("device")
 local DocSettings = require("docsettings")
@@ -55,7 +57,13 @@ local PLACEHOLDER_TIMEOUTS = { 5, 20 }
 local DESCRIPTION_TIMEOUTS = { 2, 4 }
 -- Steps that download from the server, and how many may fail in a row before
 -- the sync stops rather than waiting out every remaining book's timeouts.
-local DOWNLOADING_OPS = { create_placeholder = true, refresh_placeholder = true }
+local DOWNLOADING_OPS = { create_placeholder = true, refresh_placeholder = true, update_download = true }
+-- An automatic sync brings at most this many downloaded books up to date, none
+-- bigger than this, and only while no book is open: each is a whole book, and
+-- its download holds the screen. The rest wait for the next one or Sync now.
+local AUTOMATIC_UPDATES = 3
+local AUTOMATIC_UPDATE_MAX_BYTES = 10 * 1024 * 1024
+local AUTOMATIC_UPDATE_TIMEOUTS = { 5, 20 }
 local STOP_AFTER_FAILED_DOWNLOADS = 3
 -- Without Turbo a request holds KOReader's screen until it ends, and on a
 -- weak network a list page took the whole 30 seconds it was allowed, long
@@ -619,10 +627,157 @@ local function stillAsPlanned(self, action)
     elseif op == "remove_download" then
         return open ~= action.path
             and (action.checksum == nil or self:getDocumentContentDigest(action.path) == action.checksum)
+    elseif op == "update_download" then
+        return open ~= action.path and self:getDocumentContentDigest(action.path) == action.checksum
     elseif op == "move_download" then
         return open ~= action.from and lfs.attributes(action.path, "mode") == nil
     end
     return true
+end
+
+-- The server's file of a book, checked and waiting at `temp`. Returns its
+-- digest, or nil, the reason for the reader and the HTTP status.
+function Runtime:fetchBook(client, book_id, temp, timeouts)
+    local ok, length, checksum, reason, status = client:download_file(
+        self.settings.username, self.settings.password, Device.model, self.device_id,
+        "/syncs/library/books/" .. book_id .. "/file", temp, timeouts)
+    if not ok then return nil, reason, status end
+    local a = lfs.attributes(temp)
+    if not a or (length and a.size ~= length) then
+        os.remove(temp)
+        return nil, _("the download was incomplete")
+    end
+    local digest = self:getDocumentContentDigest(temp)
+    if checksum and checksum ~= "" and digest ~= checksum then
+        os.remove(temp)
+        return nil, _("the downloaded file was damaged"), 200
+    end
+    return digest
+end
+
+-- Replacing a book takes two writes, the file and its sidecar, and the battery
+-- can run out between them. What the second one has to do is written down
+-- first, so that it can still be done before the book is next opened.
+local function updateStore()
+    return LuaSettings:open(DataStorage:getSettingsDir() .. "/cwngsync_update.lua")
+end
+
+local function updateInProgress()
+    if shared.update == nil then shared.update = updateStore():readSetting("update") or false end
+    return shared.update
+end
+
+local function noteUpdate(update)
+    local store = updateStore()
+    store:saveSetting("update", update)
+    store:flush()
+    shared.update = update
+end
+
+local function carryOver(data, update)
+    BookUpdate.carryOver(data, update.by, function(item) return Annotations.idFor(item, update.document) end, update.to)
+end
+
+-- Bring the sidecar in line with the new file and check that it was written.
+local function carrySidecarOver(update)
+    local ok, done = pcall(function()
+        local sidecar = DocSettings:open(update.path)
+        carryOver(sidecar.data, update)
+        sidecar:flush()
+        return DocSettings:open(update.path).data.cwng_updated_to == update.to
+    end)
+    BookList.resetBookInfoCache(update.path)
+    return ok and done
+end
+
+-- Finish an update that was cut short. Called before a book is opened, when
+-- KOReader starts, and before a sync. Returns false while one is unfinished.
+function Runtime:finishInterruptedUpdate()
+    local update = updateInProgress()
+    if not update then return true end
+    local digest = lfs.attributes(update.path, "mode") and self:getDocumentContentDigest(update.path)
+    if digest == update.to then
+        -- KOReader is opening this very book: it has read the sidecar already
+        -- and would write what it read over ours.
+        -- Started with a file, KOReader calls it "///folder/book.epub".
+        local file = self.ui and self.ui.document and self.ui.document.file
+        local open = type(file) == "string" and file:gsub("//+", "/") == update.path and self.ui.doc_settings
+        if open then carryOver(open.data, update) end
+        if not carrySidecarOver(update) then return false end
+        logger.info("CWNGSync: finished an interrupted update of", update.path)
+    elseif digest == update.from then
+        os.remove(update.path .. ".cwngsync.part")
+    end
+    noteUpdate(false)
+    return true
+end
+
+-- The new file has to be on the storage before it takes the old one's name.
+local function writeOut(path)
+    pcall(function()
+        local f = assert(io.open(path, "r+"))
+        pcall(require("ffi/util").fsyncOpenedFile, f)
+        f:close()
+    end)
+end
+
+-- Put the server's newer copy of a downloaded book over the one here. The
+-- place, highlights and settings are in the sidecar and stay; see
+-- cwng_book_update.lua for what has to change in it.
+function Runtime:updateDownload(client, action, timeouts)
+    local path = action.path
+    if not self:finishInterruptedUpdate() then return false end
+    -- Not sent yet: it names the copy it was read in, so it goes first.
+    local document = self:getDocumentDigest(path)
+    if self:readPending()[document or ""] then return false, nil, "changed" end
+    local _sidecar, location = DocSettings:findSidecarFile(path)
+    -- KOReader files this sidecar under the file's digest, so it would not
+    -- belong to the new copy.
+    if location == "hash" then return true, { declined = true } end
+
+    local temp = path .. ".cwngsync.part"
+    local digest, reason, status = self:fetchBook(client, action.book_id, temp, timeouts)
+    if not digest then
+        logger.warn("CWNGSync: could not update book", action.book_id, reason)
+        return false, nil, (status == nil or GATEWAY_ERRORS[status]) and "unanswered" or nil
+    end
+    -- The download took a while: the book may be open or changed by now.
+    if not stillAsPlanned(self, action) then
+        os.remove(temp)
+        return false, nil, "changed"
+    end
+    local data = DocSettings:open(path).data
+    local shift, first_gone = 0, false
+    if self:wasReadHere(path) or BookUpdate.hasNotes(data) then
+        shift, first_gone = BookUpdate.shift(BookUpdate.contentsOf(path), BookUpdate.contentsOf(temp))
+        if not shift or not BookUpdate.canMove(data, shift, first_gone) then
+            os.remove(temp)
+            logger.info("CWNGSync: kept the copy of book", action.book_id,
+                "because the server's has different contents and this one was read here")
+            return true, { declined = true }
+        end
+    end
+    local before = lfs.attributes(path)
+    local update = location and { path = path, from = action.checksum, to = digest, document = document, by = shift }
+    writeOut(temp)
+    if update then noteUpdate(update) end
+    local renamed, rename_error = os.rename(temp, path)
+    if not renamed then
+        os.remove(temp)
+        if update then noteUpdate(false) end
+        logger.warn("CWNGSync: could not place the updated book", path, rename_error)
+        return false
+    end
+    -- It is the same book to "recently added" and "last read".
+    if before then pcall(lfs.touch, path, before.access, before.modification) end
+    if update and carrySidecarOver(update) then noteUpdate(false) end
+    Descriptions.fileChanged(path)
+    self:describeBook(client, action.book_id, path)
+    BookList.resetBookInfoCache(path)
+    logger.info("CWNGSync: updated library book", action.book_id)
+    local info = fileInfo(path) or {}
+    info.checksum = digest
+    return true, info
 end
 
 -- timeouts: for a download step, the limits fetchPlaceholder passes on.
@@ -682,6 +837,13 @@ function Runtime:performLibraryAction(client, action, timeouts)
         if action.cover and Runtime.readPlaceholderId(action.cover) == action.book_id then
             retireCover(action.cover, action.path)
         end
+        return true, info
+    elseif op == "update_download" then
+        return self:updateDownload(client, action, timeouts and AUTOMATIC_UPDATE_TIMEOUTS)
+    elseif op == "note_update" then
+        local info = fileInfo(action.path)
+        if not info then return false end
+        info.checksum = self:getDocumentContentDigest(action.path)
         return true, info
     elseif op == "apply_status" then
         local known = self:getLibraryState().books[tostring(action.book_id)]
@@ -1054,12 +1216,31 @@ function Runtime:setBooksFolder(folder, on_done)
     return true
 end
 
+-- The plan with the whole-book downloads last, and no more of them than an
+-- automatic sync may do. Returns the steps and how many are such downloads.
+local function updatesLast(actions, automatic)
+    local steps, updates = {}, {}
+    for _, action in ipairs(actions) do
+        if action.op ~= "update_download" then
+            steps[#steps + 1] = action
+        elseif not automatic or #updates < AUTOMATIC_UPDATES and not openDocumentPath()
+                and (tonumber(action.book.size) or 0) <= AUTOMATIC_UPDATE_MAX_BYTES then
+            updates[#updates + 1] = action
+        end
+    end
+    for _, action in ipairs(updates) do steps[#steps + 1] = action end
+    return steps, #updates
+end
+
 function Runtime:applyLibraryManifest(books, revision, token, opts, done, shelves)
     local state = self:getLibraryState()
     local root = self:getLibraryRoot()
     local actions = Library.plan(books, state, root, self:libraryProbe(),
         self:getBooksFolder(), self:booksFolderAway())
     if opts.only_moves then actions = self:bookMoves(actions, opts.moved_from) end
+    local automatic = isAutomatic(opts)
+    local updates, updated = 0, 0
+    actions, updates = updatesLast(actions, automatic)
     local client = self:newSyncClient()
     shared.filling = { token = token, books = books, shelves = shelves }
     local changed = {}
@@ -1068,7 +1249,6 @@ function Runtime:applyLibraryManifest(books, revision, token, opts, done, shelve
         if action.op == "create_placeholder" then adding = adding + 1 end
     end
     local show_progress = adding >= PROGRESS_MIN_BOOKS and showsProgress(self, opts)
-    local automatic = isAutomatic(opts)
     local timeouts = automatic and AUTOMATIC_TIMEOUTS or nil
     local stop_after = automatic and AUTOMATIC_STOP_AFTER_FAILED_DOWNLOADS or STOP_AFTER_FAILED_DOWNLOADS
     local added = 0
@@ -1109,13 +1289,20 @@ function Runtime:applyLibraryManifest(books, revision, token, opts, done, shelve
             finish(false, _("the network went away; the rest comes on the next sync"))
             return
         end
+        if action.op == "update_download" then
+            updated = updated + 1
+            if opts.interactive and updates > 1 then
+                showProgress(T(_("Updating changed books: %1 of %2"), updated, updates))
+            end
+        end
         local ok_call, ok, info, why = pcall(self.performLibraryAction, self, client, action, timeouts)
         ok = ok_call and ok
         if not ok_call then logger.warn("CWNGSync: library action failed", action.op, ok) end
         Library.record(state, action, ok, info)
         if ok then
             succeeded = succeeded + 1
-            unsaved = unsaved + 1
+            -- A whole book is not worth downloading twice.
+            unsaved = action.op == "update_download" and SAVE_EVERY_STEPS or unsaved + 1
             if action.op == "create_placeholder" then added = added + 1 end
             if action.path then changed[#changed + 1] = action.path end
             if action.from then changed[#changed + 1] = action.from end
@@ -1392,20 +1579,8 @@ function Runtime:downloadLibraryBook(book_id, cover, title, later)
         path = Library.join(folder, cover:match("[^/]+$"))
     end
     local temp = path .. ".cwngsync.part"
-    local ok, length, checksum, reason = client:download_file(
-        self.settings.username, self.settings.password, Device.model, self.device_id,
-        "/syncs/library/books/" .. book_id .. "/file", temp)
-    if not ok then return false, reason end
-    local a = lfs.attributes(temp)
-    if not a or (length and a.size ~= length) then
-        os.remove(temp)
-        return false, _("the download was incomplete")
-    end
-    local digest = self:getDocumentContentDigest(temp)
-    if checksum and checksum ~= "" and digest ~= checksum then
-        os.remove(temp)
-        return false, _("the downloaded file was damaged")
-    end
+    local digest, reason = self:fetchBook(client, book_id, temp)
+    if not digest then return false, reason end
     if path ~= cover and lfs.attributes(path, "mode") and self:getDocumentContentDigest(path) ~= digest then
         path = Library.freeName(folder, cover:match("[^/]+$"),
             function(candidate) return lfs.attributes(candidate, "mode") ~= nil end) or path
@@ -1639,6 +1814,7 @@ function Runtime:installOpenHook()
         local args = { ... }
         local plugin = shared.plugin
         if plugin and type(file) == "string" then
+            pcall(plugin.finishInterruptedUpdate, plugin)
             local handled_ok, handled = pcall(plugin.openLibraryPlaceholder, plugin, file,
                 function(real_file) original(reader_ui, real_file, unpack(args, 1, n)) end)
             if handled_ok and handled then return end

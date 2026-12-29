@@ -69,6 +69,26 @@ function Descriptions.isOnlyFromLibrary(path)
     return ok and ours
 end
 
+-- The file of a book was replaced by a newer one. KOReader shows the title and
+-- author it noted beside its own details, not the file's, so they are noted
+-- again; a description from the library gives way to the file's own.
+function Descriptions.fileChanged(path)
+    local ok, err = pcall(function()
+        local settings = details(path)
+        local original = settings and propsInFile(path)
+        if not original then return end
+        local custom = customProps(settings)
+        if isMarked(settings) and filled(original.description) then
+            custom.description = original.description
+            settings:saveSetting("custom_props", custom)
+            settings:saveSetting(MARK, custom.description)
+        end
+        settings:saveSetting("doc_props", original)
+        settings:flushCustomMetadata(path)
+    end)
+    if not ok then logger.warn("CWNGSync: could not renew the book's details", path, err) end
+end
+
 -- Gives the book the library's description when it has none of its own.
 -- `text` is the description, or a function that gets it, asked only when the
 -- book needs one. Returns true when KOReader has something new to show.

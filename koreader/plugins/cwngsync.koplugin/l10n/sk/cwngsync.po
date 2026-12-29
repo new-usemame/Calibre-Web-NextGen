@@ -261,6 +261,10 @@ msgstr "server prestal odpovedať; zvyšok príde pri ďalšej synchronizácii"
 msgid "Adding books to your library: %1 of %2"
 msgstr "Pridávam knihy do knižnice: %1 z %2"
 
+#: cwng_library_runtime.lua
+msgid "Updating changed books: %1 of %2"
+msgstr "Aktualizujem zmenené knihy: %1 z %2"
+
 #: cwng_library_runtime.lua:1152
 msgid "Moving your books: %1 of %2"
 msgstr "Presúvanie kníh: %1 z %2"

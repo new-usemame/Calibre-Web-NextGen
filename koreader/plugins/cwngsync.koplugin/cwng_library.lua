@@ -165,6 +165,25 @@ function Library.handover(state, owner, probe)
     return actions
 end
 
+-- The server's file of a downloaded book is not the one on the device any more:
+-- its details or cover were edited, or the file was replaced (#2571). Only a
+-- copy that is still as the server sent it is brought up to date; one changed
+-- on the device is the reader's. `declined` is a version the runtime found it
+-- could not put there without losing the reader's place.
+local function planUpdate(add, id, known, path, on_disk, book, probe)
+    if not known.checksum or not book.checksum or known.checksum == book.checksum
+            or known.declined == book.checksum or probe.isOpen(on_disk) then
+        return
+    end
+    local digest = probe.digest(on_disk)
+    if digest == book.checksum then
+        -- Already brought up to date, by a sync that stopped before saving it.
+        add("note_update", id, { path = path, book = book })
+    elseif digest == known.checksum then
+        add("update_download", id, { path = path, book = book, checksum = known.checksum })
+    end
+end
+
 -- probe:
 --   attributes(path) -> { size, modification } | nil
 --   digest(path)     -> KOReader partial MD5 | nil
@@ -253,6 +272,7 @@ function Library.plan(manifest_books, state, root, probe, books_folder, books_aw
                 if statusDiffers(known, book) then
                     add("apply_status", id, { path = path, book = book })
                 end
+                planUpdate(add, id, known, path, known.path, book, probe)
                 goto continue
             else
                 local placeholder = stillPlaceholder(known, id, probe)
@@ -331,6 +351,7 @@ function Library.plan(manifest_books, state, root, probe, books_folder, books_aw
             if statusDiffers(known, book) then
                 add("apply_status", id, { path = path, book = book })
             end
+            planUpdate(add, id, known, path, path, book, probe)
         end
 
         ::continue::
@@ -397,6 +418,14 @@ function Library.record(state, action, ok, info)
             checksum = not action.keep and (info.checksum or book.checksum) or nil,
             status = book.read_status,
         }
+    elseif op == "update_download" or op == "note_update" then
+        local known = state.books[id]
+        if known and info.declined then
+            known.declined = book.checksum
+        elseif known then
+            known.rev, known.size, known.mtime = book.rev, info.size, info.mtime
+            known.checksum, known.declined = info.checksum, nil
+        end
     elseif op == "move_download" then
         local known = state.books[id]
         if known then known.path = action.path end

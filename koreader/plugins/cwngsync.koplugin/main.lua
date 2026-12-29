@@ -50,7 +50,7 @@ local CWNGSync = WidgetContainer:extend{
     name = "cwngsync",
     settings_key = "cwngsync",
     title = _("Login to NextGen Server"),
-    version = "4.1.109",  -- Plugin version mirrors CWNG release tag; keep in lockstep with _meta.lua
+    version = "4.1.114",  -- Plugin version mirrors CWNG release tag; keep in lockstep with _meta.lua
 
     push_timestamp = nil,
     pull_timestamp = nil,
@@ -158,6 +158,7 @@ function CWNGSync:init()
 
     self.ui.menu:registerToMainMenu(self)
     self:installOpenHook()
+    pcall(self.finishInterruptedUpdate, self)
     self:installSelectionHook()
     self:installStatusHook()
     self:installSleepHook()

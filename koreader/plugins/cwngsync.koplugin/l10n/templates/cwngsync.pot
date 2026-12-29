@@ -7,7 +7,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: CWNGSyncClient.lua:70 cwng_library_runtime.lua:1267
+#: CWNGSyncClient.lua:70 cwng_library_runtime.lua:1454
 msgid "no response from server"
 msgstr ""
 
@@ -55,247 +55,251 @@ msgstr ""
 msgid "Synced with CWNG."
 msgstr ""
 
-#: cwng_home.lua:46
+#: cwng_home.lua:49
 msgid "Reading"
 msgstr ""
 
-#: cwng_home.lua:47
+#: cwng_home.lua:50
 msgid "Recent"
 msgstr ""
 
-#: cwng_home.lua:48
+#: cwng_home.lua:51
 msgid "Shelves"
 msgstr ""
 
-#: cwng_home.lua:49
+#: cwng_home.lua:52
 msgid "Authors"
 msgstr ""
 
-#: cwng_home.lua:50
+#: cwng_home.lua:53
 msgid "Series"
 msgstr ""
 
-#: cwng_home.lua:141 cwng_home.lua:433 cwng_home.lua:435 cwng_home.lua:437
+#: cwng_home.lua:144 cwng_home.lua:514 cwng_home.lua:516 cwng_home.lua:518
 msgid "Library"
 msgstr ""
 
-#: cwng_home.lua:398
+#: cwng_home.lua:479
 msgid "1 downloaded book"
 msgid_plural "%1 downloaded books"
 msgstr[0] ""
 msgstr[1] ""
 
-#: cwng_home.lua:400
+#: cwng_home.lua:481
 msgid "1 book"
 msgid_plural "%1 books"
 msgstr[0] ""
 msgstr[1] ""
 
-#: cwng_home.lua:404
+#: cwng_home.lua:485
 msgid "1 shelf"
 msgid_plural "%1 shelves"
 msgstr[0] ""
 msgstr[1] ""
 
-#: cwng_home.lua:405
+#: cwng_home.lua:486
 msgid "1 author"
 msgid_plural "%1 authors"
 msgstr[0] ""
 msgstr[1] ""
 
-#: cwng_home.lua:406
+#: cwng_home.lua:487
 msgid "1 series"
 msgid_plural "%1 series"
 msgstr[0] ""
 msgstr[1] ""
 
-#: cwng_home.lua:411
+#: cwng_home.lua:492
 msgid "No books match “%1”."
 msgstr ""
 
-#: cwng_home.lua:413
+#: cwng_home.lua:494
 msgid "No downloaded books here. Choose Show all books in the menu."
 msgstr ""
 
-#: cwng_home.lua:415
+#: cwng_home.lua:496
 msgid "Your books appear here after the first sync."
 msgstr ""
 
-#: cwng_home.lua:417
+#: cwng_home.lua:498
 msgid "Books you start reading appear here."
 msgstr ""
 
-#: cwng_home.lua:419
+#: cwng_home.lua:500
 msgid "Shelves you make in CWNG appear here."
 msgstr ""
 
-#: cwng_home.lua:421
+#: cwng_home.lua:502
 msgid "No books in a series."
 msgstr ""
 
-#: cwng_home.lua:423
+#: cwng_home.lua:504
 msgid "Nothing here yet."
 msgstr ""
 
-#: cwng_home.lua:429
+#: cwng_home.lua:510
 msgid "“%1”"
 msgstr ""
 
-#: cwng_home.lua:560
+#: cwng_home.lua:641
 msgid "This book cannot be opened: %1."
 msgstr ""
 
-#: cwng_home.lua:566
+#: cwng_home.lua:647
 msgid "This book is still being added to this device. Try again in a moment."
 msgstr ""
 
-#: cwng_home.lua:667
+#: cwng_home.lua:751
 msgid "Open"
 msgstr ""
 
-#: cwng_home.lua:667
+#: cwng_home.lua:751
 msgid "Download and open"
 msgstr ""
 
-#: cwng_home.lua:683
+#: cwng_home.lua:767
 msgid "Search your library"
 msgstr ""
 
-#: cwng_home.lua:685
+#: cwng_home.lua:769
 msgid "Title, author or series"
 msgstr ""
 
-#: cwng_home.lua:689 cwng_pairing_screen.lua:71 cwng_setup_flow.lua:299
-#: main.lua:872
+#: cwng_home.lua:773 cwng_pairing_screen.lua:71 cwng_setup_flow.lua:299
+#: main.lua:873
 msgid "Cancel"
 msgstr ""
 
-#: cwng_home.lua:694
+#: cwng_home.lua:778
 msgid "Search"
 msgstr ""
 
-#: cwng_home.lua:737 main.lua:323 main.lua:439
+#: cwng_home.lua:821 main.lua:324 main.lua:440
 msgid "Sync now"
 msgstr ""
 
-#: cwng_home.lua:741
+#: cwng_home.lua:825
 msgid "Show all books"
 msgstr ""
 
-#: cwng_home.lua:741
+#: cwng_home.lua:825
 msgid "Show only downloaded books"
 msgstr ""
 
-#: cwng_home.lua:746
+#: cwng_home.lua:830
 msgid "Browse files"
 msgstr ""
 
-#: cwng_home.lua:750
+#: cwng_home.lua:834
 msgid "KOReader menu"
 msgstr ""
 
-#: cwng_home.lua:758
+#: cwng_home.lua:842
 msgid "Download 1 book from this list"
 msgid_plural "Download %1 books from this list"
 msgstr[0] ""
 msgstr[1] ""
 
-#: cwng_home.lua:766
+#: cwng_home.lua:850
 msgid "CWNG library of %1"
 msgstr ""
 
-#: cwng_home.lua:826
+#: cwng_home.lua:910
 msgid "New on this device: %1"
 msgstr ""
 
-#: cwng_library_runtime.lua:335
+#: cwng_library_runtime.lua:343
 msgid "the folder for downloaded books, %1, is not there. Put its memory card back, or choose another folder under CWNG library ▸ Folder for downloaded books"
 msgstr ""
 
-#: cwng_library_runtime.lua:340
+#: cwng_library_runtime.lua:348
 msgid "Books from the account this device used before are now in the folder “%1”. Menu ▸ Browse files shows them."
 msgstr ""
 
-#: cwng_library_runtime.lua:1018
-msgid "the library is being updated. Try again in a moment"
-msgstr ""
-
-#: cwng_library_runtime.lua:1024
-msgid "KOReader cannot write to that folder"
-msgstr ""
-
-#: cwng_library_runtime.lua:1076
-msgid "Adding %1 books to your library…"
-msgstr ""
-
-#: cwng_library_runtime.lua:1109
-msgid "the network went away; the rest comes on the next sync"
-msgstr ""
-
-#: cwng_library_runtime.lua:1132
-msgid "the server stopped answering; the rest comes on the next sync"
-msgstr ""
-
-#: cwng_library_runtime.lua:1149
-msgid "Adding books to your library: %1 of %2"
-msgstr ""
-
-#: cwng_library_runtime.lua:1152
-msgid "Moving your books: %1 of %2"
-msgstr ""
-
-#: cwng_library_runtime.lua:1168 cwng_library_runtime.lua:1283
-#: cwng_library_runtime.lua:1352
-msgid "something went wrong while updating the library"
-msgstr ""
-
-#: cwng_library_runtime.lua:1234
-msgid "The books this account had on the device before are back in the library."
-msgstr ""
-
-#: cwng_library_runtime.lua:1259
-msgid "Your library is updated, except %1 books. They are tried again on the next sync."
-msgstr ""
-
-#: cwng_library_runtime.lua:1264
-msgid "Your library is up to date."
-msgstr ""
-
-#: cwng_library_runtime.lua:1267
-msgid "Could not update your library: %1"
-msgstr ""
-
-#: cwng_library_runtime.lua:1306
-msgid "the server's list of books did not arrive"
-msgstr ""
-
-#: cwng_library_runtime.lua:1323
-msgid "the server's list of books did not finish"
-msgstr ""
-
-#: cwng_library_runtime.lua:1329
-msgid "Getting your library list: %1 of %2 books"
-msgstr ""
-
-#: cwng_library_runtime.lua:1402
+#: cwng_library_runtime.lua:648
 msgid "the download was incomplete"
 msgstr ""
 
-#: cwng_library_runtime.lua:1407
+#: cwng_library_runtime.lua:653
 msgid "the downloaded file was damaged"
 msgstr ""
 
-#: cwng_library_runtime.lua:1496
+#: cwng_library_runtime.lua:1180
+msgid "the library is being updated. Try again in a moment"
+msgstr ""
+
+#: cwng_library_runtime.lua:1186
+msgid "KOReader cannot write to that folder"
+msgstr ""
+
+#: cwng_library_runtime.lua:1256
+msgid "Adding %1 books to your library…"
+msgstr ""
+
+#: cwng_library_runtime.lua:1289
+msgid "the network went away; the rest comes on the next sync"
+msgstr ""
+
+#: cwng_library_runtime.lua:1295
+msgid "Updating changed books: %1 of %2"
+msgstr ""
+
+#: cwng_library_runtime.lua:1319
+msgid "the server stopped answering; the rest comes on the next sync"
+msgstr ""
+
+#: cwng_library_runtime.lua:1336
+msgid "Adding books to your library: %1 of %2"
+msgstr ""
+
+#: cwng_library_runtime.lua:1339
+msgid "Moving your books: %1 of %2"
+msgstr ""
+
+#: cwng_library_runtime.lua:1355 cwng_library_runtime.lua:1470
+#: cwng_library_runtime.lua:1539
+msgid "something went wrong while updating the library"
+msgstr ""
+
+#: cwng_library_runtime.lua:1421
+msgid "The books this account had on the device before are back in the library."
+msgstr ""
+
+#: cwng_library_runtime.lua:1446
+msgid "Your library is updated, except %1 books. They are tried again on the next sync."
+msgstr ""
+
+#: cwng_library_runtime.lua:1451
+msgid "Your library is up to date."
+msgstr ""
+
+#: cwng_library_runtime.lua:1454
+msgid "Could not update your library: %1"
+msgstr ""
+
+#: cwng_library_runtime.lua:1493
+msgid "the server's list of books did not arrive"
+msgstr ""
+
+#: cwng_library_runtime.lua:1510
+msgid "the server's list of books did not finish"
+msgstr ""
+
+#: cwng_library_runtime.lua:1516
+msgid "Getting your library list: %1 of %2 books"
+msgstr ""
+
+#: cwng_library_runtime.lua:1671
 msgid "Downloaded 1 book."
 msgid_plural "Downloaded %1 books."
 msgstr[0] ""
 msgstr[1] ""
 
-#: cwng_library_runtime.lua:1501
+#: cwng_library_runtime.lua:1676
 msgid "and %1 more"
 msgstr ""
 
-#: cwng_library_runtime.lua:1506
+#: cwng_library_runtime.lua:1681
 msgid ""
 "Downloaded %1 of %2 books.\n"
 "\n"
@@ -305,27 +309,27 @@ msgid ""
 "%4"
 msgstr ""
 
-#: cwng_library_runtime.lua:1510
+#: cwng_library_runtime.lua:1685
 msgid "Stopped with 1 book left. Check that Wi-Fi is on and try again."
 msgid_plural "Stopped with %1 books left. Check that Wi-Fi is on and try again."
 msgstr[0] ""
 msgstr[1] ""
 
-#: cwng_library_runtime.lua:1527
+#: cwng_library_runtime.lua:1702
 msgid "Downloading %1 of %2: %3"
 msgstr ""
 
-#: cwng_library_runtime.lua:1557
+#: cwng_library_runtime.lua:1732
 msgid "Download 1 book"
 msgid_plural "Download %1 books"
 msgstr[0] ""
 msgstr[1] ""
 
-#: cwng_library_runtime.lua:1608 cwng_library_runtime.lua:1687
+#: cwng_library_runtime.lua:1783 cwng_library_runtime.lua:1863
 msgid "Downloading %1…"
 msgstr ""
 
-#: cwng_library_runtime.lua:1621
+#: cwng_library_runtime.lua:1796
 msgid ""
 "Could not download %1.\n"
 "\n"
@@ -334,7 +338,7 @@ msgid ""
 "Check that Wi-Fi is on and try again."
 msgstr ""
 
-#: cwng_library_runtime.lua:1698
+#: cwng_library_runtime.lua:1874
 msgid ""
 "Could not download %1.\n"
 "\n"
@@ -464,7 +468,7 @@ msgstr ""
 msgid "This device is disconnected from CWNG. Your downloaded books stay on it."
 msgstr ""
 
-#: cwng_too_old.lua:16 main.lua:413
+#: cwng_too_old.lua:16 main.lua:414
 msgid "CWNG library"
 msgstr ""
 
@@ -480,98 +484,98 @@ msgstr ""
 msgid "KOReader's settings on this e-reader were copied from another device, including its sync ID. This e-reader now has its own ID, so the server lists it as a separate device."
 msgstr ""
 
-#: main.lua:217
+#: main.lua:218
 msgid "Not available"
 msgstr ""
 
-#: main.lua:224 main.lua:683 main.lua:717
+#: main.lua:225 main.lua:684 main.lua:718
 msgid "Never"
 msgstr ""
 
-#: main.lua:230 main.lua:674 main.lua:708
+#: main.lua:231 main.lua:675 main.lua:709
 msgid "Prompt"
 msgstr ""
 
-#: main.lua:232
+#: main.lua:233
 msgid "Auto"
 msgstr ""
 
-#: main.lua:234
+#: main.lua:235
 msgid "Disable"
 msgstr ""
 
-#: main.lua:240
+#: main.lua:241
 msgid "Progress has been synchronized."
 msgstr ""
 
-#: main.lua:247
+#: main.lua:248
 msgid "Please login before using the progress synchronization feature."
 msgstr ""
 
-#: main.lua:254
+#: main.lua:255
 msgid "Something went wrong when syncing progress, please check your network connection and try again later."
 msgstr ""
 
-#: main.lua:271
+#: main.lua:272
 msgid "No book is currently open to push progress for."
 msgstr ""
 
-#: main.lua:281
+#: main.lua:282
 msgid "Please set the NextGen Server address first."
 msgstr ""
 
-#: main.lua:300
+#: main.lua:301
 msgid "invalid username and password"
 msgstr ""
 
-#: main.lua:302
+#: main.lua:303
 msgid "invalid username"
 msgstr ""
 
-#: main.lua:304
+#: main.lua:305
 msgid "invalid password"
 msgstr ""
 
-#: main.lua:322 main.lua:444
+#: main.lua:323 main.lua:445
 msgid "Show my library"
 msgstr ""
 
-#: main.lua:324
+#: main.lua:325
 msgid "Push progress from this device"
 msgstr ""
 
-#: main.lua:325
+#: main.lua:326
 msgid "Pull progress from other devices"
 msgstr ""
 
-#: main.lua:359
+#: main.lua:360
 msgid "Your CWNG library is not shown on this device. Connect it, or turn the library on, in the CWNG menu."
 msgstr ""
 
-#: main.lua:384
+#: main.lua:385
 msgid ""
 "Books you download are now kept in this folder:\n"
 "\n"
 "%1"
 msgstr ""
 
-#: main.lua:386
+#: main.lua:387
 msgid "Books moved there: %1"
 msgstr ""
 
-#: main.lua:389
+#: main.lua:390
 msgid "Books that could not be moved: %1. They stay where they were and can still be read."
 msgstr ""
 
-#: main.lua:394
+#: main.lua:395
 msgid "The folder was not changed: %1."
 msgstr ""
 
-#: main.lua:397
+#: main.lua:398
 msgid "Folder for downloaded books:"
 msgstr ""
 
-#: main.lua:400
+#: main.lua:401
 msgid ""
 "Keep downloaded books in this folder?\n"
 "\n"
@@ -580,86 +584,86 @@ msgid ""
 "Books already on this device move there, together with your highlights and your place in them."
 msgstr ""
 
-#: main.lua:401
+#: main.lua:402
 msgid "Move"
 msgstr ""
 
-#: main.lua:419
+#: main.lua:420
 msgid "Connected: %1 at %2"
 msgstr ""
 
-#: main.lua:421
+#: main.lua:422
 msgid "Connect this device"
 msgstr ""
 
-#: main.lua:427
+#: main.lua:428
 msgid ""
 "This device reads the CWNG library of %1 at %2.\n"
 "\n"
 "To use another account, choose Disconnect this device first."
 msgstr ""
 
-#: main.lua:452
+#: main.lua:453
 msgid "Show my CWNG library on this device"
 msgstr ""
 
-#: main.lua:453
+#: main.lua:454
 msgid "Every book in your CWNG library appears here with its cover, or only the books on the shelves you chose for e-readers on the website (the same choice your Kobo uses). Tap a book to download and open it."
 msgstr ""
 
-#: main.lua:474
+#: main.lua:475
 msgid "Folder for downloaded books: %1"
 msgstr ""
 
-#: main.lua:476
+#: main.lua:477
 msgid "Folder for downloaded books"
 msgstr ""
 
-#: main.lua:478
+#: main.lua:479
 msgid "Where the books you download, and those sent from the website, are kept. Normally they share a folder with the covers of books you have not downloaded. With a folder of your own choice, only real books are in it, each with the folder KOReader keeps your highlights in, so a sync tool or another app can use them. On a Kobo, books in an ordinary folder also appear on the Kobo's own home screen."
 msgstr ""
 
-#: main.lua:484
+#: main.lua:485
 msgid "Sync reading automatically"
 msgstr ""
 
-#: main.lua:485
+#: main.lua:486
 msgid "Your position, read status and highlights are sent when you close a book or the device sleeps, and brought in whenever the device is online. Wi-Fi is not turned on for this unless you allow it below; anything waiting goes the next time it is on."
 msgstr ""
 
-#: main.lua:505
+#: main.lua:506
 msgid "Turn on Wi-Fi to send my place"
 msgstr ""
 
-#: main.lua:506
+#: main.lua:507
 msgid "For devices that switch Wi-Fi off while you read, such as PocketBook. Wi-Fi is turned on when you close a book or turn the device off with a book open, and after the number of pages set under Advanced, so your place is there when you pick up another device. It uses more battery. Away from your network, closing a book can wait up to 30 seconds (tap to skip); after that Wi-Fi is left alone for ten minutes."
 msgstr ""
 
-#: main.lua:512
+#: main.lua:513
 msgid "Include highlights and notes"
 msgstr ""
 
-#: main.lua:520
+#: main.lua:521
 msgid "Advanced"
 msgstr ""
 
-#: main.lua:524
+#: main.lua:525
 msgid "Disconnect this device"
 msgstr ""
 
-#: main.lua:529
+#: main.lua:530
 msgid "Disconnect this device from CWNG? Downloaded books stay on it; covers of books you have not downloaded stay until you connect again."
 msgstr ""
 
-#: main.lua:530
+#: main.lua:531
 msgid "Disconnect"
 msgstr ""
 
-#: main.lua:539
+#: main.lua:540
 msgid "Plugin version: %1"
 msgstr ""
 
-#: main.lua:543
+#: main.lua:544
 msgid ""
 "CWNG library plugin\n"
 "Version: %1\n"
@@ -667,264 +671,264 @@ msgid ""
 "Keeps this device's library, reading position, read status and highlights in step with Calibre-Web NextGen."
 msgstr ""
 
-#: main.lua:555
+#: main.lua:556
 msgid "Start on the library home"
 msgstr ""
 
-#: main.lua:556
+#: main.lua:557
 msgid "Show your books by Reading, Recent, Shelves, Authors and Series instead of KOReader's file browser. The file browser is always one tap away (menu, Browse files)."
 msgstr ""
 
-#: main.lua:569
+#: main.lua:570
 msgid "Show progress of automatic library syncs"
 msgstr ""
 
-#: main.lua:570
+#: main.lua:571
 msgid "A short notice while new books are added in the background, such as \"Adding books to your library: 18 of 60\". Sync now always shows it."
 msgstr ""
 
-#: main.lua:576
+#: main.lua:577
 msgid "Set NextGen Server"
 msgstr ""
 
-#: main.lua:581
+#: main.lua:582
 msgid "NextGen Server Address"
 msgstr ""
 
-#: main.lua:592
+#: main.lua:593
 msgid "Logout"
 msgstr ""
 
-#: main.lua:593 main.lua:879
+#: main.lua:594 main.lua:880
 msgid "Login"
 msgstr ""
 
-#: main.lua:610
+#: main.lua:611
 msgid "Document matching method"
 msgstr ""
 
-#: main.lua:611
+#: main.lua:612
 msgid "Binary matches file contents. Filename matches the exact name, including its extension, without reading file contents. Use Filename for sideloaded copies whose bytes changed during conversion or metadata editing, keeping the same library or download name. Renamed files will not match; different books with identical names can match each other. Already queued updates keep the identity they were captured with."
 msgstr ""
 
-#: main.lua:614
+#: main.lua:615
 msgid "Binary: match file contents"
 msgstr ""
 
-#: main.lua:620
+#: main.lua:621
 msgid "Filename: match exact names"
 msgstr ""
 
-#: main.lua:629
+#: main.lua:630
 msgid "Periodically sync every # pages (%1)"
 msgstr ""
 
-#: main.lua:636
+#: main.lua:637
 msgid ""
 "This value determines how many page turns it takes to update book progress.\n"
 "If set to 0, updating progress based on page turns will be disabled."
 msgstr ""
 
-#: main.lua:643
+#: main.lua:644
 msgid "Set"
 msgstr ""
 
-#: main.lua:644
+#: main.lua:645
 msgid "Number of pages before update"
 msgstr ""
 
-#: main.lua:656
+#: main.lua:657
 msgid "Sync behavior"
 msgstr ""
 
-#: main.lua:661
+#: main.lua:662
 msgid "Sync to a newer state (%1)"
 msgstr ""
 
-#: main.lua:665 main.lua:699
+#: main.lua:666 main.lua:700
 msgid "Silently"
 msgstr ""
 
-#: main.lua:695
+#: main.lua:696
 msgid "Sync to an older state (%1)"
 msgstr ""
 
-#: main.lua:731
+#: main.lua:732
 msgid "Push progress from this device now"
 msgstr ""
 
-#: main.lua:740
+#: main.lua:741
 msgid "Pull progress from other devices now"
 msgstr ""
 
-#: main.lua:750
+#: main.lua:751
 msgid "Report books on this device now"
 msgstr ""
 
-#: main.lua:760
+#: main.lua:761
 msgid "Collect books queued for this device now"
 msgstr ""
 
-#: main.lua:771
+#: main.lua:772
 msgid "Sync highlights now"
 msgstr ""
 
-#: main.lua:787
+#: main.lua:788
 msgid " (Password Not Set)"
 msgstr ""
 
-#: main.lua:788
+#: main.lua:789
 msgid " (No Active Document)"
 msgstr ""
 
-#: main.lua:801
+#: main.lua:802
 msgid "%1 is not a server address. Type it like books.example.com or http://192.168.1.20:8083."
 msgstr ""
 
-#: main.lua:832
+#: main.lua:833
 msgid "Automatic Progress sync was turned off for this server. CWNG sync handles your place and respects Share my place; Progress sync cannot identify this device when pulling. Manual Progress sync still pulls the shared place."
 msgstr ""
 
-#: main.lua:886
+#: main.lua:887
 msgid "Cannot login: %1"
 msgstr ""
 
-#: main.lua:899
+#: main.lua:900
 msgid "Logging in. Please wait…"
 msgstr ""
 
-#: main.lua:932
+#: main.lua:933
 msgid "An error occurred while logging in:"
 msgstr ""
 
-#: main.lua:937
+#: main.lua:938
 msgid "An unknown error occurred while logging in."
 msgstr ""
 
-#: main.lua:963
+#: main.lua:964
 msgid "Logged in to NextGen server."
 msgstr ""
 
-#: main.lua:967
+#: main.lua:968
 msgid "Unknown server error"
 msgstr ""
 
-#: main.lua:1345
+#: main.lua:1346
 msgid "Please login before reporting this device's library."
 msgstr ""
 
-#: main.lua:1384
+#: main.lua:1385
 msgid "Device library reported: %1 books, %2 matched."
 msgstr ""
 
-#: main.lua:1394
+#: main.lua:1395
 msgid "Device library report failed: %1"
 msgstr ""
 
-#: main.lua:1394 main.lua:1677 main.lua:1744 main.lua:1802
+#: main.lua:1395 main.lua:1678 main.lua:1745 main.lua:1803
 msgid "unknown error"
 msgstr ""
 
-#: main.lua:1646
+#: main.lua:1647
 msgid "Choose a device library folder before collecting queued books."
 msgstr ""
 
-#: main.lua:1677
+#: main.lua:1678
 msgid "Queued-book check failed: %1"
 msgstr ""
 
-#: main.lua:1704 main.lua:1823
+#: main.lua:1705 main.lua:1824
 msgid "Collected %1 queued books."
 msgstr ""
 
-#: main.lua:1705
+#: main.lua:1706
 msgid "No books are queued for this device."
 msgstr ""
 
-#: main.lua:1743
+#: main.lua:1744
 msgid "Queued book could not be installed: %1"
 msgstr ""
 
-#: main.lua:1801
+#: main.lua:1802
 msgid "Book installed, but confirmation failed: %1"
 msgstr ""
 
-#: main.lua:1815
+#: main.lua:1816
 msgid "Collected %1 queued books so far."
 msgstr ""
 
-#: main.lua:1993
+#: main.lua:1996
 msgid "No supported books were found under %1."
 msgstr ""
 
-#: main.lua:1994
+#: main.lua:1997
 msgid "No books were found in the current library view."
 msgstr ""
 
-#: main.lua:2025
+#: main.lua:2028
 msgid "Library sync finished. Remote progress: %1, changed: %2, no remote progress: %3, failed: %4."
 msgstr ""
 
-#: main.lua:2193 main.lua:2313
+#: main.lua:2196 main.lua:2316
 msgid "Unable to compute document checksum for this book."
 msgstr ""
 
-#: main.lua:2224 main.lua:2587
+#: main.lua:2227 main.lua:2590
 msgid "Progress has been pushed."
 msgstr ""
 
-#: main.lua:2277
+#: main.lua:2280
 msgid "No book is currently open. Pull progress for all books under %1?"
 msgstr ""
 
-#: main.lua:2278
+#: main.lua:2281
 msgid "No book is currently open. Pull progress for all books in the current library view?"
 msgstr ""
 
-#: main.lua:2375
+#: main.lua:2378
 msgid "No progress found for this document."
 msgstr ""
 
-#: main.lua:2407
+#: main.lua:2410
 msgid "The progress has already been synchronized."
 msgstr ""
 
-#: main.lua:2422
+#: main.lua:2425
 msgid "The latest position on the server, %1%, was saved from this device. Go to it?"
 msgstr ""
 
-#: main.lua:2464
+#: main.lua:2467
 msgid "Sync to latest location %1% from device '%2'?"
 msgstr ""
 
-#: main.lua:2480
+#: main.lua:2483
 msgid "Sync to previous location %1% from device '%2'?"
 msgstr ""
 
-#: main.lua:2586
+#: main.lua:2589
 msgid "Your place was not pushed: another device has just sent a newer one."
 msgstr ""
 
-#: main.lua:2696
+#: main.lua:2699
 msgid "Highlight sync is off."
 msgstr ""
 
-#: main.lua:2718
+#: main.lua:2721
 msgid "Highlight sync is unavailable for this document."
 msgstr ""
 
-#: main.lua:2828
+#: main.lua:2831
 msgid "Highlights synced: %1 to device, %2 to server."
 msgstr ""
 
-#: main.lua:2840
+#: main.lua:2843
 msgid "Highlights synced: %1 to device. Server push failed: %2"
 msgstr ""
 
-#: main.lua:2841
+#: main.lua:2844
 msgid "Highlights synced: %1 to device. Server push failed."
 msgstr ""
 
-#: main.lua:2849
+#: main.lua:2852
 msgid "Highlights synced: %1 to device."
 msgstr ""

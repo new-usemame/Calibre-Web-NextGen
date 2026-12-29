@@ -8118,6 +8118,10 @@ msgid "Cover updated from the selected result."
 msgstr "Omslag bijgewerkt vanuit het geselecteerde resultaat."
 
 #: cps/spa_strings.py
+msgid "Cover view"
+msgstr "Omslagweergave"
+
+#: cps/spa_strings.py
 #, python-brace-format
 msgid "Cover: {size}"
 msgstr "Omslag: {size}"
@@ -10429,6 +10433,10 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Long lists"
 msgstr "Lange lijsten"
+
+#: cps/spa_strings.py
+msgid "Longest ago"
+msgstr "Langst geleden"
 
 #: cps/spa_strings.py
 msgid "Look them all up again"
@@ -25770,12 +25778,6 @@ msgstr "Geselecteerde boekenplanken via OPDS tonen"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Sectie Gelezen/Ongelezen tonen"
-
-msgid "Cover view"
-msgstr "Omslagweergave"
-
-msgid "Longest ago"
-msgstr "Langst geleden"
 
 #~ msgid ""
 #~ "Browse the catalogs your administrator has added. A book you pick is "

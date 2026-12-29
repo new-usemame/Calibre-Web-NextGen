@@ -8249,6 +8249,10 @@ msgid "Cover updated from the selected result."
 msgstr "Couverture mise à jour à partir du résultat sélectionné."
 
 #: cps/spa_strings.py
+msgid "Cover view"
+msgstr "Vue par couvertures"
+
+#: cps/spa_strings.py
 #, python-brace-format
 msgid "Cover: {size}"
 msgstr "Couverture : {size}"
@@ -10587,6 +10591,10 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Long lists"
 msgstr "Longues listes"
+
+#: cps/spa_strings.py
+msgid "Longest ago"
+msgstr "Les plus anciens"
 
 #: cps/spa_strings.py
 msgid "Look them all up again"
@@ -26194,12 +26202,6 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
-
-msgid "Cover view"
-msgstr "Vue par couvertures"
-
-msgid "Longest ago"
-msgstr "Les plus anciens"
 
 #~ msgid ""
 #~ "Browse the catalogs your administrator has added. A book you pick is "

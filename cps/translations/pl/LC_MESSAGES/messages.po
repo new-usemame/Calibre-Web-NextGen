@@ -7779,6 +7779,10 @@ msgid "Cover updated from the selected result."
 msgstr "Zaktualizowano okładkę na podstawie wybranego wyniku."
 
 #: cps/spa_strings.py
+msgid "Cover view"
+msgstr ""
+
+#: cps/spa_strings.py
 #, python-brace-format
 msgid "Cover: {size}"
 msgstr ""
@@ -9964,6 +9968,10 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Long lists"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Longest ago"
 msgstr ""
 
 #: cps/spa_strings.py

@@ -23689,134 +23689,134 @@ msgstr "%(count)s sélectionné(s)"
 
 #: cps/templates/duplicates.html
 msgid "Please select at least 2 books to merge."
-msgstr ""
+msgstr "Sélectionnez au moins 2 livres à fusionner."
 
 #: cps/templates/duplicates.html
 msgid "No books selected! Please select books to delete."
-msgstr ""
+msgstr "Aucun livre sélectionné. Sélectionnez les livres à supprimer."
 
 #: cps/templates/duplicates.html
 #, python-format
 msgid ""
 "Error loading the book list. Status: %(status)s. Check browser console for "
 "details."
-msgstr ""
+msgstr "Impossible de charger la liste des livres. Statut : %(status)s. Consultez la console du navigateur pour plus de détails."
 
 #: cps/templates/duplicates.html
 msgid "Selected books have been merged successfully!"
-msgstr ""
+msgstr "Les livres sélectionnés ont été fusionnés."
 
 #: cps/templates/duplicates.html
 msgid ""
 "An error occurred while merging books. Check browser console for details."
-msgstr ""
+msgstr "Une erreur est survenue lors de la fusion des livres. Consultez la console du navigateur pour plus de détails."
 
 #: cps/templates/duplicates.html
 msgid ""
 "An error occurred while deleting books. Check browser console for details."
-msgstr ""
+msgstr "Une erreur est survenue lors de la suppression des livres. Consultez la console du navigateur pour plus de détails."
 
 #: cps/templates/duplicates.html
 msgid "Unknown error occurred"
-msgstr ""
+msgstr "Une erreur inconnue est survenue"
 
 #: cps/templates/duplicates.html
 msgid "Show this duplicate group"
-msgstr ""
+msgstr "Afficher ce groupe de doublons"
 
 #: cps/templates/duplicates.html
 msgid "Failed to update duplicate group"
-msgstr ""
+msgstr "Impossible de mettre à jour le groupe de doublons"
 
 #: cps/templates/duplicates.html
 msgid "Scanning..."
-msgstr ""
+msgstr "Analyse en cours…"
 
 #: cps/templates/duplicates.html
 msgid "Duplicate scan is queued."
-msgstr ""
+msgstr "L’analyse des doublons est en file d’attente."
 
 #: cps/templates/duplicates.html
 msgid "Duplicate scan finished. Updating results..."
-msgstr ""
+msgstr "Analyse des doublons terminée. Mise à jour des résultats…"
 
 #: cps/templates/duplicates.html
 msgid "Scan completed."
-msgstr ""
+msgstr "Analyse terminée."
 
 #: cps/templates/duplicates.html
 #, python-format
 msgid "Scan completed. Duplicate groups found: %(count)s."
-msgstr ""
+msgstr "Analyse terminée. Groupes de doublons trouvés : %(count)s."
 
 #: cps/templates/duplicates.html
 msgid "Duplicate Scan Blocked"
-msgstr ""
+msgstr "Analyse des doublons bloquée"
 
 #: cps/templates/duplicates.html
 msgid "Import is in progress. Run a full duplicate scan after ingest finishes."
-msgstr ""
+msgstr "Une importation est en cours. Lancez une analyse complète des doublons une fois qu’elle est terminée."
 
 #: cps/templates/duplicates.html
 msgid "Duplicate Books Found"
-msgstr ""
+msgstr "Doublons trouvés"
 
 #: cps/templates/duplicates.html
 #, python-format
 msgid "Duplicate groups found: %(count)s. Refresh the page to review them."
-msgstr ""
+msgstr "Groupes de doublons trouvés : %(count)s. Actualisez la page pour les examiner."
 
 #: cps/templates/duplicates.html
 msgid "Refresh Page"
-msgstr ""
+msgstr "Actualiser la page"
 
 #: cps/templates/duplicates.html
 msgid "Summary"
-msgstr ""
+msgstr "Résumé"
 
 #: cps/templates/duplicates.html
 msgid "Groups to resolve:"
-msgstr ""
+msgstr "Groupes à résoudre :"
 
 #: cps/templates/duplicates.html
 msgid "Books to keep:"
-msgstr ""
+msgstr "Livres à conserver :"
 
 #: cps/templates/duplicates.html
 msgid "Books to delete:"
-msgstr ""
+msgstr "Livres à supprimer :"
 
 #: cps/templates/duplicates.html
 msgid "Executing..."
-msgstr ""
+msgstr "Exécution en cours…"
 
 #: cps/templates/duplicates.html
 msgid "Failed to execute resolution. Check browser console for details."
-msgstr ""
+msgstr "Impossible d’exécuter la résolution. Consultez la console du navigateur pour plus de détails."
 
 #: cps/templates/duplicates.html
 msgid "Errors occurred:"
-msgstr ""
+msgstr "Des erreurs sont survenues :"
 
 #: cps/templates/duplicates.html
 msgid "Resolution Failed"
-msgstr ""
+msgstr "Échec de la résolution"
 
 #: cps/templates/duplicates.html
 msgid "Resolution Complete"
-msgstr ""
+msgstr "Résolution terminée"
 
 #: cps/templates/duplicates.html
 msgid "Groups Resolved"
-msgstr ""
+msgstr "Groupes résolus"
 
 #: cps/templates/duplicates.html
 msgid "Books Kept"
-msgstr ""
+msgstr "Livres conservés"
 
 #: cps/templates/duplicates.html
 msgid "Books Deleted"
-msgstr ""
+msgstr "Livres supprimés"
 
 #: cps/templates/email_edit.html
 msgid "Email Account Type"

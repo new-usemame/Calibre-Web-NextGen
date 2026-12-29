@@ -26017,6 +26017,9 @@ msgstr "Votre compte ne peut pas encore utiliser cette page. Demandez l’accès
 msgid "Set up Book sources"
 msgstr "Configurer les sources de livres"
 
+msgid "Project Gutenberg"
+msgstr "Projet Gutenberg"
+
 #~ msgid "Download the support pack"
 #~ msgstr "Télécharger le dossier d’assistance"
 

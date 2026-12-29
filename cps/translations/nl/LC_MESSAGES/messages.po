@@ -25598,6 +25598,9 @@ msgstr "Je account kan dit nog niet gebruiken. Vraag je beheerder om toegang."
 msgid "Set up Book sources"
 msgstr "Boekbronnen instellen"
 
+msgid "Project Gutenberg"
+msgstr "Project Gutenberg"
+
 #~ msgid "Download the support pack"
 #~ msgstr "Het ondersteuningspakket downloaden"
 

@@ -16,6 +16,32 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.116] - 2026-12-29
+
+### Added
+
+- **A Highlights page with everything you marked, from every book (#3438).** You can search your highlights and notes, sort the books, and open a highlight in its book. The page appears in the sidebar once you have a highlight or note.
+
+- **The next number in a series is filled in for you (#3440).** When you put a book into an existing series on its edit page, it gets the number after the highest one there. You can still change it.
+
+- **Author names in the library open the author's page (#3441).** This works under covers and in the list. With several authors, each name has its own link.
+
+- **Covers in Find books.** Search results and book pages show the covers a catalog offers, and Project Gutenberg books show theirs. Your browser never contacts the other site: CWNG fetches a cover when it comes into view and shows a small copy.
+
+### Changed
+
+- **The classic KOReader page also explains syncing without the plugin**, for KOReader's own progress sync and e-readers such as CrossPoint. It names Storefront as a way to keep the plugin up to date, and says when your library appears. Suggested by @iroQuai. (#3437)
+
+- **In Dutch, the Currently Reading shelf is now called "Nu aan het lezen" everywhere (#628).** It is shorter, and the smart shelf already had that name.
+
+- **Adding a book source takes fewer steps.** CWNG tests a new catalog, indexer or download client as soon as you save it, and switches it on when the test passes. Project Gutenberg can be added in one press. An address on your own network is recognised, and rarely needed settings are under **More options**.
+
+- **Find books shows a Project Gutenberg book once.** It now offers the edition with pictures and shows just the summary. Before, the edition without pictures came first and the buttons looked the same.
+
+### Fixed
+
+- **Highlights of a book are listed in the order of the book (#3438).** They were sorted by how far each one was into its chapter, so chapters got mixed. The percentage beside a highlight was the chapter's too, and is now the book's. The downloads of a single book follow the same order.
+
 ## [v4.1.115] - 2026-12-29
 
 ### Added

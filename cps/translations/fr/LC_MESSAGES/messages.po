@@ -26106,6 +26106,12 @@ msgstr "Afficher {n} de plus"
 msgid "Page {n}"
 msgstr "Page {n}"
 
+msgid "Open Highlights"
+msgstr "Ouvrir les surlignages"
+
+msgid "Open Book sources"
+msgstr "Ouvrir les sources de livres"
+
 #~ msgid ""
 #~ "A new catalog is added switched off. Test it first, then make it "
 #~ "available."

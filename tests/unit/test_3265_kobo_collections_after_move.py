@@ -68,3 +68,14 @@ def test_a_book_dated_after_its_shelf_does_not_resend_the_collection_forever(wor
 
     assert _collections(world.settle(world.a))
     assert _collections(world.settle(world.a)) == []
+
+
+def test_a_shelf_left_off_the_kobo_is_removed_once_not_on_every_sync(world):
+    """The shelf changed last is one the Kobo doesn't get; the cursor stayed behind it."""
+    from datetime import timedelta
+
+    world.kindle.last_modified = world.to_read.last_modified + timedelta(seconds=2)
+    world.session.commit()
+
+    assert ("DeletedTag", "shelf-kindle") in _collections(world.settle(world.a))
+    assert _collections(world.settle(world.a)) == []

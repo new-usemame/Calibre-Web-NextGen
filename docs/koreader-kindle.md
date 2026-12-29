@@ -113,6 +113,8 @@ the book first under **Recent**.
 - **Authors** are listed by surname. Tap the page number at the bottom ("Page 1 of 26")
   and use **Go to letter** to jump.
 - **Show only downloaded books** (☰) shows only what you can read without Wi-Fi.
+- No touch screen? Go up from the first row of books to reach the tabs, and once more for the
+  menu, search and close. The Menu key opens the menu, Back goes back, Home shows the first tab.
 - Prefer KOReader's own file browser? Use ☰ ▸ **Browse files**; the ⌂ button brings the
   library back. To always start in the file browser, turn off **Tools ▸ CWNG library ▸
   Advanced ▸ Start on the library home**.

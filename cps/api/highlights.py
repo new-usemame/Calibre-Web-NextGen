@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The Highlights page: everything an account marked or noted, book by book (#3438)."""
 from collections import defaultdict
-from datetime import datetime
 from functools import partial
 
 from flask import jsonify, request
@@ -79,7 +78,7 @@ def highlights_by_book():
     if sort == "count":
         order.sort(key=lambda book_id: -counts[book_id])
     elif sort != "title":
-        order.sort(key=lambda book_id: totals[book_id][1] or datetime.min, reverse=True)
+        order.sort(key=lambda book_id: (totals[book_id][1] is not None, totals[book_id][1] or 0), reverse=True)
     shown = order[(page - 1) * _BOOKS_PER_PAGE:page * _BOOKS_PER_PAGE]
 
     rows = defaultdict(list)

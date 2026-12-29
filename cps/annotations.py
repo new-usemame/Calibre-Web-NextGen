@@ -3124,22 +3124,16 @@ def annotation_assignments_bulk():
     return jsonify({"results": results}), 200
 
 
-@annotations_bp.route("/annotations/<int:book_id>/<annotation_id>", methods=["DELETE"])
-@user_login_required
-def annotations_delete(book_id, annotation_id):
-    """Soft-delete a highlight + tombstone any remote sync targets."""
-    _resolve_book_or_404(book_id)
-    editor_device_id = _observe_webreader_request_device()
-    try:
-        row = delete_annotation(
-            annotation_id, user_id=current_user.id, book_id=book_id,
-            session=ub.session, commit=ub.session_commit,
-            editor_device_id=editor_device_id,
-        )
-    except (RuntimeError, SQLAlchemyError):
-        return _database_error_response("single annotation delete")
+def delete_annotation_everywhere(annotation_id, book_id, editor_device_id):
+    """The signed-in account deletes its own highlight, here and at the services
+    it was sent to. False when it has no such row."""
+    row = delete_annotation(
+        annotation_id, user_id=current_user.id, book_id=book_id,
+        session=ub.session, commit=ub.session_commit,
+        editor_device_id=editor_device_id,
+    )
     if row is None:
-        abort(404)
+        return False
     # Propagate the delete to any remote sync targets (Hardcover) — no-op when
     # the row has none. Idempotent (re-sets hidden=True, skips tombstones).
     try:
@@ -3152,4 +3146,18 @@ def annotations_delete(book_id, annotation_id):
         )
     except Exception as e:  # pragma: no cover - defensive
         log.warning("annotations: delete fan-out failed: %s", e)
+    return True
+
+
+@annotations_bp.route("/annotations/<int:book_id>/<annotation_id>", methods=["DELETE"])
+@user_login_required
+def annotations_delete(book_id, annotation_id):
+    """Soft-delete a highlight + tombstone any remote sync targets."""
+    _resolve_book_or_404(book_id)
+    try:
+        found = delete_annotation_everywhere(annotation_id, book_id, _observe_webreader_request_device())
+    except (RuntimeError, SQLAlchemyError):
+        return _database_error_response("single annotation delete")
+    if not found:
+        abort(404)
     return jsonify({"status": "deleted", "annotation_id": annotation_id}), 200

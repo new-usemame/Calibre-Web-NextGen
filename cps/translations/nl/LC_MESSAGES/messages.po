@@ -25779,6 +25779,27 @@ msgstr "Geselecteerde boekenplanken via OPDS tonen"
 msgid "Show Read/Unread Section"
 msgstr "Sectie Gelezen/Ongelezen tonen"
 
+msgid "This can’t be undone. Highlights made on an e-reader can stay on that e-reader until you delete them there too."
+msgstr "Dit kan niet ongedaan worden gemaakt. Markeringen die op een e-reader zijn gemaakt, kunnen daar blijven staan tot je ze daar ook verwijdert."
+
+msgid "Delete this highlight or note?"
+msgstr "Deze markering of notitie verwijderen?"
+
+msgid "Delete {n} highlights and notes?"
+msgstr "{n} markeringen en notities verwijderen?"
+
+msgid "{n} could not be deleted. Try again."
+msgstr "{n} konden niet worden verwijderd. Probeer het opnieuw."
+
+msgid "{n} deleted."
+msgstr "{n} verwijderd."
+
+msgid "Deleted."
+msgstr "Verwijderd."
+
+msgid "Delete: {text}"
+msgstr "Verwijderen: {text}"
+
 #~ msgid ""
 #~ "Browse the catalogs your administrator has added. A book you pick is "
 #~ "imported into the library here — it is not just downloaded to your device."

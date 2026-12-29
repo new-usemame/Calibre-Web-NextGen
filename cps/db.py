@@ -511,6 +511,8 @@ class Identifiers(Base):
             return "Lubimyczytac"
         elif format_type == "databazeknih":
             return "Databáze knih"
+        elif format_type == "bnf":
+            return "BnF"
         elif format_type == "hardcover-slug":
             return "Hardcover"
         elif format_type == "storygraph":
@@ -554,6 +556,8 @@ class Identifiers(Base):
             return "https://www.isfdb.org/cgi-bin/pl.cgi?{0}".format(self.val)
         elif format_type == "databazeknih":
             return "https://www.databazeknih.cz/knihy/{0}".format(self.val)
+        elif format_type == "bnf":
+            return "https://catalogue.bnf.fr/ark:/12148/{0}".format(self.val)
         elif format_type == "hardcover-slug":
             return "https://hardcover.app/books/{0}".format(self.val)
         elif format_type == "ibdb":

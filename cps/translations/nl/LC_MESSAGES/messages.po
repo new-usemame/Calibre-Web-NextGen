@@ -25681,6 +25681,12 @@ msgstr "Sectie Gelezen/Ongelezen tonen"
 #~ "Updates Manager en AppStore, twee andere plug-ins voor KOReader, kunnen "
 #~ "deze bijwerken. Geef ze dit adres:"
 
+msgid "Search for a book and add it to this library."
+msgstr "Zoek een boek en voeg het toe aan deze bibliotheek."
+
+msgid "Books cannot be added right now. This page checks again by itself."
+msgstr "Er kunnen nu geen boeken worden toegevoegd. Deze pagina controleert het vanzelf opnieuw."
+
 #~ msgid "Download the support pack"
 #~ msgstr "Het ondersteuningspakket downloaden"
 

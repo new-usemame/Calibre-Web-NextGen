@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link } from 'wouter';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ChevronRight, Download, FolderOpen, RefreshCw, Search, Send, X } from 'lucide-react';
+import { AlertTriangle, BookOpen, ChevronRight, Download, FolderOpen, RefreshCw, Search, Send, X } from 'lucide-react';
 import {
   ACQUISITION_CANCELLABLE_STATES,
   cancelAcquisitionJob,
   createAcquisitionJob,
   getAcquisitionBootstrap,
+  acquisitionCoverUrl,
   getAcquisitionCatalog,
   getAcquisitionJobs,
   isAcquisitionPending,
@@ -125,6 +126,8 @@ export function FindBooks() {
   const bootstrap = useQuery({
     queryKey: ['acquisition', 'bootstrap'],
     queryFn: getAcquisitionBootstrap,
+    // A pause usually ends by itself, such as a restart that is still going on.
+    refetchInterval: (query) => query.state.data?.runtime?.available === false ? 10_000 : false,
   });
 
   const connections = useMemo(
@@ -292,7 +295,7 @@ export function FindBooks() {
 
   const layout = {
     title: t('Find books'), icon: PAGE_ICONS.findBooks,
-    hint: t('Browse the catalogs your administrator has added. A book you pick is imported into the library here — it is not just downloaded to your device.'),
+    hint: trail.length ? undefined : t('Search for a book and add it to this library.'),
   };
   if (bootstrap.isLoading) return <PageLayout {...layout}><SpinnerCentered /></PageLayout>;
 
@@ -382,11 +385,6 @@ export function FindBooks() {
       ) : (
         <>
           <div className={styles.controls}>
-            <button type="button" className={styles.secondary}
-              disabled={bootstrap.isFetching} onClick={() => void bootstrap.refetch()}>
-              <RefreshCw size={14} aria-hidden="true" focusable={false} />
-              <span>{t('Refresh catalogs')}</span>
-            </button>
             {connections.length > 1 && (
               <label className={styles.field}>
                 <span>{t('Catalog')}</span>
@@ -425,6 +423,11 @@ export function FindBooks() {
             ) : (
               catalog.data && <p className={styles.muted}>{t('This catalog does not offer search.')}</p>
             ))}
+            <button type="button" className={`${styles.secondary} ${styles.refresh}`}
+              aria-label={t('Refresh catalogs')} title={t('Refresh catalogs')}
+              disabled={bootstrap.isFetching} onClick={() => void bootstrap.refetch()}>
+              <RefreshCw size={16} aria-hidden="true" focusable={false} />
+            </button>
           </div>
 
           {!searchAll && trail.length > 0 && (
@@ -459,7 +462,7 @@ export function FindBooks() {
           {requestError && <p className={styles.error} role="alert">{requestError}</p>}
           {searchAll && <AcquisitionSearch key={me?.id} connections={connections}
             onBrowse={(id) => { setConnectionId(id); setTrail([]); setSearchAll(false); }}
-            renderCatalog={(result, query) => <CatalogView catalog={result.catalog!} query={query}
+            renderCatalog={(result, query) => <CatalogView connectionId={result.connection.id} catalog={result.catalog!} query={query}
               canAcquire={canAcquire} requestsPaused={!runtime?.available}
               pendingOffer={request.isPending ? request.variables?.offerId : undefined}
               onOpen={(nav) => {
@@ -520,6 +523,7 @@ export function FindBooks() {
                 />
               )}
               <CatalogView
+                connectionId={connectionId as string}
                 catalog={catalog.data}
                 query={current?.query}
                 canAcquire={canAcquire}
@@ -632,7 +636,23 @@ export function FindBooks() {
   );
 }
 
-function CatalogView({ catalog, query, canAcquire, requestsPaused, pendingOffer, onOpen, onRequest }: {
+/** A cover from the catalog, or a plain tile of the same size where there is none. */
+function CatalogCover({ connectionId, cover, icon: Icon }: {
+  connectionId: string; cover?: string | null; icon: typeof BookOpen;
+}) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <span className={styles.cover} aria-hidden="true">
+      {cover && !failed
+        ? <img src={acquisitionCoverUrl(connectionId, cover)} alt="" loading="lazy" decoding="async"
+            onError={() => setFailed(true)} />
+        : <Icon size={18} focusable={false} />}
+    </span>
+  );
+}
+
+function CatalogView({ connectionId, catalog, query, canAcquire, requestsPaused, pendingOffer, onOpen, onRequest }: {
+  connectionId: string;
   catalog: AcquisitionCatalog;
   /** The search term this page answers, when it answers one. */
   query?: string;
@@ -685,23 +705,35 @@ function CatalogView({ catalog, query, canAcquire, requestsPaused, pendingOffer,
       {sections.map((section, index) => (
         <section key={section.title || `section-${index}`} className={styles.section}>
           {section.title && <h2>{section.title}</h2>}
-          {section.navigation.length > 0 && (
-            <ul className={section.navigation.some((nav) => nav.detail) ? styles.navCards : styles.navList} role="list">
-              {section.navigation.map((nav) => (
-                <li key={nav.selection}>
-                  <button type="button" className={styles.navChip} onClick={() => onOpen(nav)}>
-                    <span>{nav.title || t('Browse')}</span>
-                    {nav.detail && <span className={styles.navDetail}>{nav.detail}</span>}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+          {/* Where a page shows books by their cover, its other entries are ways to narrow it. */}
+          {(section.navigation.some((nav) => nav.cover)
+            ? [section.navigation.filter((nav) => !nav.cover), section.navigation.filter((nav) => nav.cover)]
+            : [section.navigation]
+          ).filter((entries) => entries.length).map((entries, part) => {
+            const books = entries.some((nav) => nav.cover);
+            const mixed = !books && section.navigation.some((nav) => nav.cover);
+            return (
+              <ul key={part} className={!mixed && entries.some((nav) => nav.detail || nav.cover) ? styles.navCards : styles.navList} role="list">
+                {entries.map((nav) => (
+                  <li key={nav.selection}>
+                    <button type="button" className={styles.navChip} onClick={() => onOpen(nav)}>
+                      {books && <CatalogCover connectionId={connectionId} cover={nav.cover} icon={BookOpen} />}
+                      <span className={styles.navText}>
+                        <span>{nav.title || t('Browse')}</span>
+                        {nav.detail && !mixed && <span className={styles.navDetail}>{nav.detail}</span>}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            );
+          })}
           {section.publications.length > 0 && (
             <ul className={styles.publications} role="list">
               {section.publications.map((publication) => (
                 <PublicationCard
                   key={publication.identity}
+                  connectionId={connectionId}
                   publication={publication}
                   canAcquire={canAcquire}
                   requestsPaused={requestsPaused}
@@ -728,7 +760,8 @@ function CatalogView({ catalog, query, canAcquire, requestsPaused, pendingOffer,
   );
 }
 
-function PublicationCard({ publication, canAcquire, requestsPaused, pendingOffer, onOpen, onRequest }: {
+function PublicationCard({ connectionId, publication, canAcquire, requestsPaused, pendingOffer, onOpen, onRequest }: {
+  connectionId: string;
   publication: AcquisitionPublication;
   canAcquire: boolean;
   requestsPaused: boolean;
@@ -757,11 +790,16 @@ function PublicationCard({ publication, canAcquire, requestsPaused, pendingOffer
   );
   return (
     <li className={styles.publication}>
-      <h3>{publication.title}</h3>
-      {authors && <p className={styles.authors}>{authors}</p>}
-      {publication.languages.length > 0 && (
-        <p className={styles.muted}>{publication.languages.map((code) => languageName(code, locale)).join(', ')}</p>
-      )}
+      <div className={styles.head}>
+        {publication.cover && <CatalogCover connectionId={connectionId} cover={publication.cover} icon={BookOpen} />}
+        <div>
+          <h3>{publication.title}</h3>
+          {authors && <p className={styles.authors}>{authors}</p>}
+          {publication.languages.length > 0 && (
+            <p className={styles.muted}>{publication.languages.map((code) => languageName(code, locale)).join(', ')}</p>
+          )}
+        </div>
+      </div>
       {publication.description && <p className={styles.description}>{publication.description}</p>}
 
       {publication.offers.length > 0 ? (
@@ -788,6 +826,7 @@ function PublicationCard({ publication, canAcquire, requestsPaused, pendingOffer
               </span>
             </button>
           ))}
+          {requestsPaused && <p className={styles.muted}>{t('Books cannot be added right now. This page checks again by itself.')}</p>}
         </div>
       ) : (publication.unavailable_reason || publication.navigation.length === 0) ? (
         // Buy / borrow / preview / templated links are deliberately not offered

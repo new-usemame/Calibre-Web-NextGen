@@ -26104,6 +26104,12 @@ msgstr "Afficher la section Lu / Non lu"
 #~ "Updates Manager et AppStore, deux autres plugins de KOReader, peuvent "
 #~ "mettre celui-ci à jour. Donnez-leur cette adresse :"
 
+msgid "Search for a book and add it to this library."
+msgstr "Cherchez un livre et ajoutez-le à cette bibliothèque."
+
+msgid "Books cannot be added right now. This page checks again by itself."
+msgstr "Impossible d’ajouter des livres pour le moment. Cette page vérifie à nouveau d’elle-même."
+
 #~ msgid "Download the support pack"
 #~ msgstr "Télécharger le dossier d’assistance"
 

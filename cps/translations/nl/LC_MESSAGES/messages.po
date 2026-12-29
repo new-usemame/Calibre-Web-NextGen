@@ -25547,6 +25547,42 @@ msgstr "Log in met je CWNG-gebruikersnaam en een app-wachtwoord."
 msgid "Make one on your account page."
 msgstr "Maak er een op je accountpagina."
 
+msgid "Connection works and is switched on."
+msgstr "De verbinding werkt en staat aan."
+
+msgid "Start with free books: more than 70,000 from Project Gutenberg, no account needed."
+msgstr "Begin met gratis boeken: meer dan 70.000 van Project Gutenberg, zonder account."
+
+msgid "Add Project Gutenberg"
+msgstr "Project Gutenberg toevoegen"
+
+msgid "Testing the connection…"
+msgstr "Verbinding testen…"
+
+msgid "Ready to use."
+msgstr "Klaar voor gebruik."
+
+msgid "Open Find books"
+msgstr "Open ‘Boeken zoeken’"
+
+msgid "Leave the credential blank to keep it. Saving tests the connection again. People who had search results open have to search again."
+msgstr "Laat de inloggegevens leeg om ze te behouden. Bij het opslaan wordt de verbinding opnieuw getest. Wie zoekresultaten open heeft staan, moet opnieuw zoeken."
+
+msgid "Optional"
+msgstr "Optioneel"
+
+msgid "More options"
+msgstr "Meer opties"
+
+msgid "It is tested as soon as you save it. A new one is switched on when the test passes."
+msgstr "De verbinding wordt getest zodra je opslaat. Een nieuwe wordt aangezet als de test slaagt."
+
+msgid "An indexer finds books, and a download client fetches them. Add your download client first."
+msgstr "Een indexer vindt boeken en een downloadclient haalt ze op. Voeg eerst je downloadclient toe."
+
+msgid "Let people find books in a catalog, or through an indexer and a download client, and request them. A requested book is added to this library."
+msgstr "Laat mensen boeken zoeken in een catalogus, of via een indexer en een downloadclient, en ze aanvragen. Een aangevraagd boek komt in deze bibliotheek."
+
 #~ msgid "Download the support pack"
 #~ msgstr "Het ondersteuningspakket downloaden"
 

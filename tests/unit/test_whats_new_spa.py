@@ -129,5 +129,5 @@ def test_every_deep_link_resolves_to_a_real_route():
     links = re.findall(r"to:\s*'([^']+)'", data)
     assert links, "no deep-links parsed from whatsNew.ts (expected several)"
     for to in links:
-        # Compare against the static route (strip any :params — none expected here).
-        assert to in routes, f"deep-link {to!r} has no matching canonical SPA route"
+        # A #section only says where on the page to land.
+        assert to.split('#')[0] in routes, f"deep-link {to!r} has no matching canonical SPA route"

@@ -25846,6 +25846,18 @@ msgstr "Geselecteerde boekenplanken via OPDS tonen"
 msgid "Show Read/Unread Section"
 msgstr "Sectie Gelezen/Ongelezen tonen"
 
+msgid "These are in books outside your library."
+msgstr "Deze staan in boeken buiten je bibliotheek."
+
+msgid "Back to my library"
+msgstr "Terug naar mijn bibliotheek"
+
+msgid "1 more is in a book outside your library."
+msgstr "Nog 1 staat in een boek buiten je bibliotheek."
+
+msgid "{n} more are in books outside your library."
+msgstr "Nog {n} staan in boeken buiten je bibliotheek."
+
 #~ msgid ""
 #~ "Browse the catalogs your administrator has added. A book you pick is "
 #~ "imported into the library here — it is not just downloaded to your device."

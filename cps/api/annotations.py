@@ -53,11 +53,11 @@ def _parse_since(raw):
     return value
 
 
-def _visible_books(book_ids):
+def _visible_books(book_ids, *, allow_show_global=True):
     """``{id: details}`` for the books this account may open.
 
     The rule of the per-book export: a book outside the account's own library
-    still counts, one its language, tag or hidden-book rules leave out does not.
+    still counts (unless ``allow_show_global`` is off), one its language, tag or hidden-book rules leave out does not.
     """
     calibre_db.ensure_session()
     session = calibre_db.session
@@ -68,7 +68,7 @@ def _visible_books(book_ids):
         found = (session.query(db.Books.id, db.Books.title, db.Books.uuid, db.Books.series_index)
                  .filter(db.Books.id.in_(chunk))
                  .filter(calibre_db.common_filters(allow_show_archived=True,
-                                                   allow_show_global=True))
+                                                   allow_show_global=allow_show_global))
                  .all())
         for book_id, title, uuid, series_index in found:
             books[book_id] = {"title": title, "authors": [], "series": None,

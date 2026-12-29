@@ -8835,11 +8835,13 @@ msgstr "{name} bewerken"
 msgid "Eject"
 msgstr "Uitwerpen"
 
-#: cps/spa_strings.py cps/templates/kosync_plugin.html
+#: cps/spa_strings.py
 msgid ""
 "Eject the e-reader and restart KOReader with Wi-Fi on. Your library appears "
 "in a moment."
-msgstr "Werp de e-reader uit en start KOReader opnieuw met wifi aan. Je CWNG-bibliotheek verschijnt automatisch."
+msgstr ""
+"Werp de e-reader uit en start KOReader opnieuw met wifi aan. Je CWNG-"
+"bibliotheek verschijnt automatisch."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -23317,7 +23319,9 @@ msgstr "Geen boeken geselecteerd. Selecteer de boeken die u wilt verwijderen."
 msgid ""
 "Error loading the book list. Status: %(status)s. Check browser console for "
 "details."
-msgstr "De boekenlijst kan niet worden geladen. Status: %(status)s. Bekijk de browserconsole voor details."
+msgstr ""
+"De boekenlijst kan niet worden geladen. Status: %(status)s. Bekijk de "
+"browserconsole voor details."
 
 #: cps/templates/duplicates.html
 msgid "Selected books have been merged successfully!"
@@ -23326,12 +23330,16 @@ msgstr "De geselecteerde boeken zijn samengevoegd."
 #: cps/templates/duplicates.html
 msgid ""
 "An error occurred while merging books. Check browser console for details."
-msgstr "Er is een fout opgetreden bij het samenvoegen van de boeken. Bekijk de browserconsole voor details."
+msgstr ""
+"Er is een fout opgetreden bij het samenvoegen van de boeken. Bekijk de "
+"browserconsole voor details."
 
 #: cps/templates/duplicates.html
 msgid ""
 "An error occurred while deleting books. Check browser console for details."
-msgstr "Er is een fout opgetreden bij het verwijderen van de boeken. Bekijk de browserconsole voor details."
+msgstr ""
+"Er is een fout opgetreden bij het verwijderen van de boeken. Bekijk de "
+"browserconsole voor details."
 
 #: cps/templates/duplicates.html
 msgid "Unknown error occurred"
@@ -23372,7 +23380,8 @@ msgstr "Duplicatenscan geblokkeerd"
 
 #: cps/templates/duplicates.html
 msgid "Import is in progress. Run a full duplicate scan after ingest finishes."
-msgstr "Er loopt een import. Start een volledige duplicatenscan zodra die klaar is."
+msgstr ""
+"Er loopt een import. Start een volledige duplicatenscan zodra die klaar is."
 
 #: cps/templates/duplicates.html
 msgid "Duplicate Books Found"
@@ -23381,7 +23390,8 @@ msgstr "Dubbele boeken gevonden"
 #: cps/templates/duplicates.html
 #, python-format
 msgid "Duplicate groups found: %(count)s. Refresh the page to review them."
-msgstr "Gevonden groepen duplicaten: %(count)s. Vernieuw de pagina om ze te bekijken."
+msgstr ""
+"Gevonden groepen duplicaten: %(count)s. Vernieuw de pagina om ze te bekijken."
 
 #: cps/templates/duplicates.html
 msgid "Refresh Page"
@@ -23409,7 +23419,9 @@ msgstr "Bezig met uitvoeren…"
 
 #: cps/templates/duplicates.html
 msgid "Failed to execute resolution. Check browser console for details."
-msgstr "De oplossing kan niet worden uitgevoerd. Bekijk de browserconsole voor details."
+msgstr ""
+"De oplossing kan niet worden uitgevoerd. Bekijk de browserconsole voor "
+"details."
 
 #: cps/templates/duplicates.html
 msgid "Errors occurred:"
@@ -23999,6 +24011,10 @@ msgid "Open NextGen Settings"
 msgstr "NextGen-instellingen openen"
 
 #: cps/templates/kosync_plugin.html
+msgid "Eject the e-reader and restart KOReader with Wi-Fi on."
+msgstr "Werp de e-reader uit en start KOReader opnieuw met wifi aan."
+
+#: cps/templates/kosync_plugin.html
 msgid ""
 "Is CWNG library missing from the menu? Switch the plugin on under Tools ▸ "
 "More tools ▸ Plugin management, then restart KOReader."
@@ -24007,16 +24023,20 @@ msgstr ""
 "Meer hulpmiddelen ▸ Plug-inbeheer en start KOReader opnieuw."
 
 #: cps/templates/kosync_plugin.html
+msgid "Your CWNG library then appears by itself."
+msgstr "Je CWNG-bibliotheek verschijnt daarna automatisch."
+
+#: cps/templates/kosync_plugin.html
 msgid "Keep the plugin up to date"
 msgstr "De plug-in bijwerken"
 
 #: cps/templates/kosync_plugin.html
 msgid ""
-"Updates Manager and AppStore, two other KOReader plugins, can update this "
-"one. Give them this address:"
+"Updates Manager, AppStore and Storefront, three other KOReader plugins, can "
+"update this one. Give them this address:"
 msgstr ""
-"Updates Manager en AppStore, twee andere plug-ins voor KOReader, kunnen deze "
-"bijwerken. Geef ze dit adres:"
+"Updates Manager, AppStore en Storefront, drie andere plug-ins voor KOReader, "
+"kunnen deze bijwerken. Geef ze dit adres:"
 
 #: cps/templates/kosync_plugin.html
 msgid ""
@@ -24025,6 +24045,42 @@ msgid ""
 msgstr ""
 "De plug-in krijgt alleen een nieuwe versie als er iets aan verandert, dus "
 "het nummer kan lager zijn dan dat van uw server."
+
+#: cps/templates/kosync_plugin.html
+msgid "Sync without the plugin"
+msgstr "Synchroniseren zonder de plug-in"
+
+#: cps/templates/kosync_plugin.html
+msgid ""
+"KOReader's own progress sync, and e-readers with KOReader sync built in such "
+"as CrossPoint, can share your reading place through CWNG too. On one e-"
+"reader, use either this or the plugin."
+msgstr ""
+"Ook de ingebouwde synchronisatie van KOReader, en e-readers die die "
+"ondersteunen zoals CrossPoint, kunnen je leespositie via CWNG delen. Gebruik "
+"op één e-reader óf dit, óf de plug-in."
+
+#: cps/templates/kosync_plugin.html
+msgid ""
+"Open the sync settings. In KOReader, open a book and choose Tools ▸ Progress "
+"sync. In CrossPoint, choose Settings ▸ Connectivity ▸ CrossPoint Sync, with "
+"KoSync as the server type."
+msgstr ""
+"Open de synchronisatie-instellingen. Open in KOReader een boek en kies Tools "
+"▸ Progress sync. Kies in CrossPoint Settings ▸ Connectivity ▸ CrossPoint "
+"Sync, met KoSync als servertype."
+
+#: cps/templates/kosync_plugin.html
+msgid "Enter this as the sync server:"
+msgstr "Vul dit in als synchronisatieserver:"
+
+#: cps/templates/kosync_plugin.html
+msgid "Sign in with your CWNG username and an app password."
+msgstr "Log in met je CWNG-gebruikersnaam en een app-wachtwoord."
+
+#: cps/templates/kosync_plugin.html
+msgid "Make one on your account page."
+msgstr "Maak er een op je accountpagina."
 
 #: cps/templates/layout.html cps/templates/login.html
 msgid "Home"
@@ -25520,32 +25576,12 @@ msgstr "Geselecteerde boekenplanken via OPDS tonen"
 msgid "Show Read/Unread Section"
 msgstr "Sectie Gelezen/Ongelezen tonen"
 
-msgid "Eject the e-reader and restart KOReader with Wi-Fi on."
-msgstr "Werp de e-reader uit en start KOReader opnieuw met wifi aan."
-
-msgid "Your CWNG library then appears by itself."
-msgstr "Je CWNG-bibliotheek verschijnt daarna automatisch."
-
-msgid "Updates Manager, AppStore and Storefront, three other KOReader plugins, can update this one. Give them this address:"
-msgstr "Updates Manager, AppStore en Storefront, drie andere plug-ins voor KOReader, kunnen deze bijwerken. Geef ze dit adres:"
-
-msgid "Sync without the plugin"
-msgstr "Synchroniseren zonder de plug-in"
-
-msgid "KOReader's own progress sync, and e-readers with KOReader sync built in such as CrossPoint, can share your reading place through CWNG too. On one e-reader, use either this or the plugin."
-msgstr "Ook de ingebouwde synchronisatie van KOReader, en e-readers die die ondersteunen zoals CrossPoint, kunnen je leespositie via CWNG delen. Gebruik op één e-reader óf dit, óf de plug-in."
-
-msgid "Open the sync settings. In KOReader, open a book and choose Tools ▸ Progress sync. In CrossPoint, choose Settings ▸ Connectivity ▸ CrossPoint Sync, with KoSync as the server type."
-msgstr "Open de synchronisatie-instellingen. Open in KOReader een boek en kies Tools ▸ Progress sync. Kies in CrossPoint Settings ▸ Connectivity ▸ CrossPoint Sync, met KoSync als servertype."
-
-msgid "Enter this as the sync server:"
-msgstr "Vul dit in als synchronisatieserver:"
-
-msgid "Sign in with your CWNG username and an app password."
-msgstr "Log in met je CWNG-gebruikersnaam en een app-wachtwoord."
-
-msgid "Make one on your account page."
-msgstr "Maak er een op je accountpagina."
+#~ msgid ""
+#~ "Updates Manager and AppStore, two other KOReader plugins, can update this "
+#~ "one. Give them this address:"
+#~ msgstr ""
+#~ "Updates Manager en AppStore, twee andere plug-ins voor KOReader, kunnen "
+#~ "deze bijwerken. Geef ze dit adres:"
 
 #~ msgid "Download the support pack"
 #~ msgstr "Het ondersteuningspakket downloaden"

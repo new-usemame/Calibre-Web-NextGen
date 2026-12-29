@@ -8407,7 +8407,7 @@ msgstr ""
 msgid "Eject"
 msgstr ""
 
-#: cps/spa_strings.py cps/templates/kosync_plugin.html
+#: cps/spa_strings.py
 msgid ""
 "Eject the e-reader and restart KOReader with Wi-Fi on. Your library appears "
 "in a moment."
@@ -22620,9 +22620,17 @@ msgid "Open NextGen Settings"
 msgstr ""
 
 #: cps/templates/kosync_plugin.html
+msgid "Eject the e-reader and restart KOReader with Wi-Fi on."
+msgstr ""
+
+#: cps/templates/kosync_plugin.html
 msgid ""
 "Is CWNG library missing from the menu? Switch the plugin on under Tools ▸ "
 "More tools ▸ Plugin management, then restart KOReader."
+msgstr ""
+
+#: cps/templates/kosync_plugin.html
+msgid "Your CWNG library then appears by itself."
 msgstr ""
 
 #: cps/templates/kosync_plugin.html
@@ -22631,14 +22639,44 @@ msgstr ""
 
 #: cps/templates/kosync_plugin.html
 msgid ""
-"Updates Manager and AppStore, two other KOReader plugins, can update this "
-"one. Give them this address:"
+"Updates Manager, AppStore and Storefront, three other KOReader plugins, can "
+"update this one. Give them this address:"
 msgstr ""
 
 #: cps/templates/kosync_plugin.html
 msgid ""
 "The plugin gets a new version only when it changes, so its number can be "
 "lower than the one of your server."
+msgstr ""
+
+#: cps/templates/kosync_plugin.html
+msgid "Sync without the plugin"
+msgstr ""
+
+#: cps/templates/kosync_plugin.html
+msgid ""
+"KOReader's own progress sync, and e-readers with KOReader sync built in such "
+"as CrossPoint, can share your reading place through CWNG too. On one e-"
+"reader, use either this or the plugin."
+msgstr ""
+
+#: cps/templates/kosync_plugin.html
+msgid ""
+"Open the sync settings. In KOReader, open a book and choose Tools ▸ Progress "
+"sync. In CrossPoint, choose Settings ▸ Connectivity ▸ CrossPoint Sync, with "
+"KoSync as the server type."
+msgstr ""
+
+#: cps/templates/kosync_plugin.html
+msgid "Enter this as the sync server:"
+msgstr ""
+
+#: cps/templates/kosync_plugin.html
+msgid "Sign in with your CWNG username and an app password."
+msgstr ""
+
+#: cps/templates/kosync_plugin.html
+msgid "Make one on your account page."
 msgstr ""
 
 #: cps/templates/layout.html cps/templates/login.html

@@ -7,7 +7,8 @@ URLs and credentials stay server-side; this service never submits a download.
 import ipaddress
 import re
 import json
-from urllib.parse import quote, urldefrag
+from dataclasses import replace
+from urllib.parse import quote, urldefrag, urlsplit
 
 from .contracts import Link, Search, DIRECT_FORMATS, direct_format_allowed
 from .http import HTTPPolicy, TransportError, authorization, normalized_url, origin, run_transfer
@@ -22,6 +23,37 @@ WORKING_SEARCHES = {
     'https://www.gutenberg.org/catalog/osd-books.xml':
         'https://www.gutenberg.org/ebooks/search.opds/?query={searchTerms}',
 }
+
+
+def tidy_gutenberg(source_url, publications):
+    """One entry per book for Project Gutenberg's book pages.
+
+    It lists every book twice, first without its pictures, offers several EPUBs
+    of the same text, and puts its whole catalog record into the description.
+    Keep the edition with pictures, its newest file per format, and the summary.
+    """
+    if urlsplit(source_url).hostname not in ('www.gutenberg.org', 'gutenberg.org', 'm.gutenberg.org'):
+        return publications
+    def pictured(publication):
+        return any(offer.link.href.endswith('.images') for offer in publication.offers)
+    illustrated = {publication.title for publication in publications if pictured(publication)}
+    result = []
+    for publication in publications:
+        if publication.title in illustrated and not pictured(publication):
+            continue
+        offers, formats = [], set()
+        for offer in publication.offers:  # newest first
+            if offer.is_direct_download and offer.link.media_type in formats:
+                continue
+            formats.add(offer.link.media_type)
+            offers.append(offer)
+        description = publication.description
+        if description and re.match(r'This edition ha[sd] ', description):
+            summary = re.search(r'\bSummary: (.+?)(?: \(This is an automatically generated summary\.\)'
+                                r'| Reading Level: | Author: | EBook No\.: |$)', description, re.S)
+            description = summary.group(1).strip() if summary else None
+        result.append(replace(publication, offers=tuple(offers), description=description))
+    return tuple(result)
 
 
 class CatalogError(ValueError):
@@ -319,7 +351,7 @@ class CatalogService:
                 'kind': 'search', 'href': search.link.href,
                 'media_type': search.link.media_type, 'syntax': search.syntax})})
         result = {'title': catalog.title, 'protocol': catalog.protocol,
-            'publications': publications(catalog.publications),
+            'publications': publications(tidy_gutenberg(catalog.source_url, catalog.publications)),
             'navigation': navigation(catalog.navigation),
             'pagination': navigation(link for link in catalog.links if set(link.relations) & {'next', 'previous', 'prev', 'first', 'last'}),
             'searches': searches,

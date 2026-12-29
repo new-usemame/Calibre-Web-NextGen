@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2, Plus, Users } from 'lucide-react';
+import { Link } from 'wouter';
 import {
   approveAcquisitionJob,
   rejectAcquisitionJob,
@@ -49,6 +50,29 @@ const EMPTY_CONNECTION: AcquisitionConnectionInput & { label: string } = {
 };
 
 const CLIENT_ADAPTERS = ['sabnzbd', 'nzbget', 'qbittorrent', 'transmission'];
+const PRODUCT_NAMES: Record<string, string> = {
+  sabnzbd: 'SABnzbd', nzbget: 'NZBGet', qbittorrent: 'qBittorrent', transmission: 'Transmission',
+};
+const GUTENBERG = { label: 'Project Gutenberg', endpoint: 'https://www.gutenberg.org/ebooks/search.opds/' };
+
+/** An address only the server's own network knows: a container name, a .local
+ *  or .lan name, or a private IP. */
+function isLocalAddress(endpoint: string): boolean {
+  let host: string;
+  try { host = new URL(endpoint.trim()).hostname.toLowerCase(); } catch { return false; }
+  return (!!host && !host.includes('.') && !host.startsWith('['))
+    || /\.(local|lan|home|internal|home\.arpa)$/.test(host)
+    || /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)[\d.]+$/.test(host)
+    || /^\[f[cd]/.test(host);
+}
+
+/** The name a connection gets when the administrator leaves it empty. */
+function defaultName(adapter: string, preset: string | undefined, endpoint: string): string {
+  if (PRODUCT_NAMES[adapter]) return PRODUCT_NAMES[adapter];
+  if (adapter === 'newznab' && preset === 'prowlarr') return 'Prowlarr';
+  if (adapter === 'newznab' && preset === 'jackett') return 'Jackett';
+  try { return new URL(endpoint.trim()).hostname.replace(/^www\./, ''); } catch { return endpoint.trim(); }
+}
 
 /** What the address of each connection type usually looks like. */
 function endpointExample(adapter: string, preset?: string) {
@@ -90,6 +114,12 @@ export function AdminAcquisition() {
   const formHeading = useRef<HTMLHeadingElement>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [actionErrors, setActionErrors] = useState<Partial<Record<ActionScope, string>>>({});
+  // Until the administrator decides it, the address does.
+  const [localChosen, setLocalChosen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const rowId = (id: string) => `${formId}-row-${id}`;
+  const showRow = (id: string) => requestAnimationFrame(() =>
+    document.getElementById(rowId(id))?.scrollIntoView({ block: 'center' }));
   const [probes, setProbes] = useState<Record<string, AcquisitionProbe | { error: string }>>({});
 
   const failed = (scope: ActionScope, message: string) =>
@@ -143,6 +173,48 @@ export function AdminAcquisition() {
     },
   });
 
+  const resetForm = () => {
+    setDraft(EMPTY_CONNECTION);
+    setEditing(null); setLoadedPolicy(null); setDownloadOrigins(''); setTrackerOrigins('');
+    setAdapter('opds'); setFormError(null); setLocalChosen(false); setMoreOpen(false);
+  };
+
+  // What an administrator does next with every new connection: test it, and
+  // switch it on when it works. One that fails stays off and says why.
+  const tryOut = useMutation({
+    mutationFn: async ({ id, adapter: kind, switchOn }: { id: string; adapter: string; switchOn: boolean }) => {
+      setProbes(({ [id]: _old, ...rest }) => rest);
+      await queryClient.invalidateQueries({ queryKey: ['acquisition', 'admin', 'connections'] });
+      showRow(id);
+      let result: AcquisitionProbe;
+      try {
+        result = await probeAcquisitionConnection(id);
+      } catch (error) {
+        setProbes((current) => ({ ...current, [id]: { error: probeErrorText(errorCode(error), { adapter: kind }) } }));
+        return;
+      }
+      setProbes((current) => ({ ...current, [id]: result }));
+      if (switchOn) await setAcquisitionConnectionEnabled(id, true);
+      announce(switchOn ? t('Connection works and is switched on.') : t('Connection works.'));
+    },
+    onError: () => failed('connection', t('The catalog could not be changed.')),
+    // Its answer made the row taller; keep all of it on the screen.
+    onSettled: (_result, _error, { id }) => { refresh('connections'); showRow(id); },
+  });
+
+  // Free books in one press: the catalog, its test and the feature itself.
+  const addGutenberg = useMutation({
+    mutationFn: async () => {
+      if (!enabled) await toggleFeature.mutateAsync(true);
+      return createAcquisitionConnection(GUTENBERG.label, {
+        endpoint: GUTENBERG.endpoint, auth_kind: 'none', username: '', secret: '',
+        allow_private_network: false, allow_mobi: false,
+      });
+    },
+    onSuccess: (row) => { succeeded('connection'); tryOut.mutate({ id: row.id, adapter: 'opds', switchOn: true }); },
+    onError: () => failed('connection', t('The catalog could not be changed.')),
+  });
+
   const addConnection = useMutation({
     mutationFn: async () => {
       const value: Partial<AcquisitionConnectionInput> = {
@@ -156,16 +228,19 @@ export function AdminAcquisition() {
       if (adapter === 'opds' || isClient) value.allow_mobi = draft.allow_mobi === true;
       if (adapter === 'newznab') Object.assign(value, { category: draft.category, client_id: draft.client_id, preset: draft.preset, download_origins: downloadOrigins.split(',').map((item) => item.trim()).filter(Boolean), tracker_origins: trackerOrigins.split(',').map((item) => item.trim()).filter(Boolean) });
       if (isClient) Object.assign(value, { category: draft.category, remote_path: draft.remote_path, local_path: draft.local_path });
-      if (editing) await editAcquisitionConnection(editing, draft.label.trim(), value, loadedPolicy?.revision);
-      else await createAcquisitionConnection(draft.label.trim(), value as AcquisitionConnectionInput, adapter);
+      const label = draft.label.trim() || defaultName(adapter, draft.preset, draft.endpoint);
+      if (editing) {
+        const wasOn = !!connections.data?.connections.find((row) => row.id === editing)?.enabled;
+        await editAcquisitionConnection(editing, label, value, loadedPolicy?.revision);
+        return { id: editing, adapter, switchOn: wasOn };
+      }
+      const row = await createAcquisitionConnection(label, value as AcquisitionConnectionInput, adapter);
+      return { id: row.id, adapter, switchOn: true };
     },
-    onSuccess: () => {
-      setDraft(EMPTY_CONNECTION);
-      setEditing(null); setLoadedPolicy(null); setDownloadOrigins(''); setTrackerOrigins('');
-      setAdapter('opds');
-      setFormError(null);
+    onSuccess: (saved) => {
+      resetForm();
       refresh('connections');
-      announce(t('Connection saved. Test it, then switch it on.'));
+      if (saved.id) tryOut.mutate(saved);
     },
     onError: (error) => {
       const code = errorCode(error);
@@ -195,6 +270,8 @@ export function AdminAcquisition() {
       setTrackerOrigins(row.config.tracker_origins?.join(', ') ?? '');
       setDraft({ ...EMPTY_CONNECTION, ...row.config, label: row.label, secret: '',
         allow_private_network: !!row.config.private_origins?.length });
+      setLocalChosen(true);
+      setMoreOpen(!!row.config.allow_mobi || !!row.config.download_origins?.length || !!row.config.tracker_origins?.length);
       requestAnimationFrame(() => { formHeading.current?.focus(); formHeading.current?.scrollIntoView({ block: 'center' }); });
     },
     onError: () => failed('connection', t('The connection settings could not be loaded.')),
@@ -289,7 +366,7 @@ export function AdminAcquisition() {
   const layout = {
     width: 'text', title: t('Book sources'), icon: PAGE_ICONS.bookSources,
     back: { href: '/admin', label: t('Admin') },
-    hint: t('Let people request books from an OPDS catalog or an indexer connected to a download client. A requested book is imported into this library through the normal ingest path, credited to the account that asked for it.'),
+    hint: t('Let people find books in a catalog, or through an indexer and a download client, and request them. A requested book is added to this library.'),
   } as const;
   if (settings.isLoading) return <PageLayout {...layout}><SpinnerCentered /></PageLayout>;
 
@@ -331,6 +408,7 @@ export function AdminAcquisition() {
 
   const runtime = settings.data?.runtime;
   const rows = connections.data?.connections ?? [];
+  const needsClient = adapter === 'newznab' && !rows.some((row) => CLIENT_ADAPTERS.includes(row.adapter));
   const connectionsView = acquisitionSectionView({
     isLoading: connections.isLoading,
     isError: connections.isError,
@@ -500,20 +578,25 @@ export function AdminAcquisition() {
           : connectionsView.body === 'empty' ? (
           <p className={styles.hint}>
             {t('No catalogs yet.')}{' '}
-            {t('To try it with free books, add Project Gutenberg: {url}', {
-              url: 'https://www.gutenberg.org/ebooks/search.opds/',
-            })}
+            {t('Start with free books: more than 70,000 from Project Gutenberg, no account needed.')}
+            <button type="button" className={styles.secondary}
+              disabled={migration !== 'ready' || addGutenberg.isPending}
+              onClick={() => addGutenberg.mutate()}>
+              <Plus size={15} aria-hidden="true" focusable={false} /> {t('Add Project Gutenberg')}
+            </button>
           </p>
         ) : connectionsView.body === 'ready' ? (
           <ul className={styles.connections} role="list">
             {rows.map((connection) => {
               const result = probes[connection.id];
               return (
-                <li key={connection.id} className={styles.connection}>
+                <li key={connection.id} id={rowId(connection.id)} className={styles.connection}>
                   <div className={styles.connectionMain}>
                     <p className={styles.connectionLabel}>{connection.label}</p>
                     <p className={styles.hint}>{connection.adapter.toUpperCase()}</p>
-                    {result && 'error' in result ? (
+                    {isRowPending(tryOut.isPending, tryOut.variables?.id, connection.id) && !result ? (
+                      <p className={styles.hint} role="status">{t('Testing the connection…')}</p>
+                    ) : result && 'error' in result ? (
                       // A failed test announces, the same way a successful one
                       // does. Without this the administrator who is listening
                       // rather than looking hears confirmation of success and
@@ -580,18 +663,27 @@ export function AdminAcquisition() {
           </ul>
         ) : null}
 
+        {enabled && rows.some((row) => row.enabled && !CLIENT_ADAPTERS.includes(row.adapter)) && (
+          <p className={styles.hint}>
+            {t('Ready to use.')} <Link href="/find-books">{t('Open Find books')}</Link>
+          </p>
+        )}
+
         <form
           className={styles.form}
           onSubmit={(event) => { event.preventDefault(); addConnection.mutate(); }}
         >
           <h3 ref={formHeading} tabIndex={-1}>{editing ? t('Edit connection') : t('Add a connection')}</h3>
-          {editing && <p className={styles.hint}>{t('Leave the credential blank to keep it. Saving switches the connection off and expires old selections; test it before enabling it again.')}</p>}
+          {editing && <p className={styles.hint}>{t('Leave the credential blank to keep it. Saving tests the connection again. People who had search results open have to search again.')}</p>}
+          {needsClient && <p className={styles.hint} role="status">
+            {t('An indexer finds books, and a download client fetches them. Add your download client first.')}
+          </p>}
           <div className={styles.fields}>
             <label className={styles.field}>
               <span>{t('Connection type')}</span>
               <select aria-invalid={formError ? true : undefined} aria-describedby={formError ? `${formId}-error` : undefined} value={adapter} disabled={!!editing} onChange={(event) => {
-                setAdapter(event.target.value);
-                setDraft({ ...EMPTY_CONNECTION, label: draft.label, category: ['opds', 'newznab'].includes(event.target.value) ? '7020' : 'books', auth_kind: ['nzbget', 'qbittorrent', 'transmission'].includes(event.target.value) ? 'basic' : 'none',
+                setAdapter(event.target.value); setLocalChosen(false);
+                setDraft({ ...EMPTY_CONNECTION, label: draft.label, endpoint: '', category: ['opds', 'newznab'].includes(event.target.value) ? '7020' : 'books', auth_kind: ['nzbget', 'qbittorrent', 'transmission'].includes(event.target.value) ? 'basic' : 'none',
                   // A download client nearly always runs next to CWNG.
                   allow_private_network: CLIENT_ADAPTERS.includes(event.target.value) });
               }}>
@@ -610,7 +702,7 @@ export function AdminAcquisition() {
                 aria-describedby={formError ? `${formId}-error` : undefined}
                 value={draft.label}
                 maxLength={200}
-                required
+                placeholder={PRODUCT_NAMES[adapter] ?? t('Optional')}
                 onChange={(event) => setDraft({ ...draft, label: event.target.value })}
               />
             </label>
@@ -624,7 +716,9 @@ export function AdminAcquisition() {
                 value={draft.endpoint}
                 required
                 placeholder={endpointExample(adapter, draft.preset)}
-                onChange={(event) => setDraft({ ...draft, endpoint: event.target.value })}
+                onChange={(event) => setDraft({ ...draft, endpoint: event.target.value,
+                  allow_private_network: localChosen ? draft.allow_private_network
+                    : isClient || isLocalAddress(event.target.value) })}
               />
             </label>
             {adapter === 'newznab' && <>
@@ -633,17 +727,6 @@ export function AdminAcquisition() {
                   <option value="newznab">Newznab</option><option value="torznab">Torznab</option>
                   <option value="prowlarr">Prowlarr</option><option value="jackett">Jackett</option>
                 </select>
-              </label>
-              <label className={styles.field}><span>{t('Additional local download origins')}</span>
-                <input value={downloadOrigins}
-                  placeholder="http://indexer:8090"
-                  aria-describedby={`${formId}-origins-hint`}
-                  onChange={(event) => setDownloadOrigins(event.target.value)} />
-                <span id={`${formId}-origins-hint`}>{t('If Prowlarr redirects to another source on your local network, list its exact origin here. Separate origins with commas. Credentials stay scoped to their original origin.')}</span>
-              </label>
-              <label className={styles.field}><span>{t('Allowed torrent tracker origins')}</span>
-                <input value={trackerOrigins} placeholder="https://tracker.example, udp://tracker.example:6969" aria-invalid={formError ? true : undefined} aria-describedby={`${formId}-trackers-hint${formError ? ` ${formId}-error` : ''}`} onChange={(event) => setTrackerOrigins(event.target.value)} />
-                <span id={`${formId}-trackers-hint`}>{t('List the exact HTTP, HTTPS or UDP tracker origins you trust, separated by commas. Torrents using other trackers are blocked. Source credentials are never sent to trackers.')}</span>
               </label>
               <label className={styles.field}><span>{t('Download client')}</span>
                 <select aria-invalid={formError ? true : undefined} aria-describedby={formError ? `${formId}-error` : undefined} value={draft.client_id} required onChange={(event) => setDraft({ ...draft, client_id: event.target.value })}>
@@ -709,9 +792,9 @@ export function AdminAcquisition() {
                 aria-describedby={formError ? `${formId}-error` : undefined}
               type="checkbox"
               checked={draft.allow_private_network ?? false}
-              onChange={(event) => setDraft({
+              onChange={(event) => { setLocalChosen(true); setDraft({
                 ...draft, allow_private_network: event.target.checked,
-              })}
+              }); }}
             />
             <span>
               <span className={styles.switchLabel}>
@@ -722,6 +805,21 @@ export function AdminAcquisition() {
               </span>
             </span>
           </label>
+          <details className={styles.more} open={moreOpen} onToggle={(event) => setMoreOpen(event.currentTarget.open)}>
+            <summary>{t('More options')}</summary>
+            {adapter === 'newznab' && <div className={styles.fields}>
+              <label className={styles.field}><span>{t('Additional local download origins')}</span>
+                <input value={downloadOrigins}
+                  placeholder="http://indexer:8090"
+                  aria-describedby={`${formId}-origins-hint`}
+                  onChange={(event) => setDownloadOrigins(event.target.value)} />
+                <span id={`${formId}-origins-hint`}>{t('If Prowlarr redirects to another source on your local network, list its exact origin here. Separate origins with commas. Credentials stay scoped to their original origin.')}</span>
+              </label>
+              <label className={styles.field}><span>{t('Allowed torrent tracker origins')}</span>
+                <input value={trackerOrigins} placeholder="https://tracker.example, udp://tracker.example:6969" aria-invalid={formError ? true : undefined} aria-describedby={`${formId}-trackers-hint${formError ? ` ${formId}-error` : ''}`} onChange={(event) => setTrackerOrigins(event.target.value)} />
+                <span id={`${formId}-trackers-hint`}>{t('List the exact HTTP, HTTPS or UDP tracker origins you trust, separated by commas. Torrents using other trackers are blocked. Source credentials are never sent to trackers.')}</span>
+              </label>
+            </div>}
           {adapter === 'opds' && <label className={styles.switchRow}>
             <input type="checkbox" aria-label={t('Allow direct DRM-free MOBI 6 books')}
               aria-describedby={`${formId}-mobi-hint`}
@@ -746,23 +844,22 @@ export function AdminAcquisition() {
               </span>
             </span>
           </label>}
+          </details>
           {isClient && <p className={styles.hint}>{t('CWNG copies completed books allowed by this connection and the server format settings. It does not move files, delete client jobs, or change seeding limits. NZBGet needs credentials that can read configuration, queue and history. qBittorrent needs an existing category. Transmission uses the configured folder and label.')}</p>}
           {formError && <p id={`${formId}-error`} className={styles.bad} role="alert">{formError}</p>}
           <p className={styles.hint}>
-            {t('A new catalog is added switched off. Test it first, then make it available.')}
+            {t('It is tested as soon as you save it. A new one is switched on when the test passes.')}
           </p>
           <button
             type="submit"
             className={styles.primary}
             disabled={addConnection.isPending || migration !== 'ready'
-              || !draft.label.trim() || !draft.endpoint.trim()}
+              || !draft.endpoint.trim() || needsClient}
           >
             <Plus size={15} aria-hidden="true" focusable={false} />
             <span>{editing ? t('Save connection') : t('Add connection')}</span>
           </button>
-          {editing && <button type="button" className={styles.secondary} onClick={() => {
-            setEditing(null); setLoadedPolicy(null); setDownloadOrigins(''); setTrackerOrigins(''); setDraft(EMPTY_CONNECTION); setAdapter('opds'); setFormError(null);
-          }}>{t('Cancel editing')}</button>}
+          {editing && <button type="button" className={styles.secondary} onClick={resetForm}>{t('Cancel editing')}</button>}
         </form>
       </section>
 

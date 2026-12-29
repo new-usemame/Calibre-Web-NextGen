@@ -6,7 +6,7 @@ test('direct MOBI stays opt-in and its catalog choice survives an edit without e
   await page.route('**/api/v1/admin/acquisition**', async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
-    if (request.method() !== 'GET') mutations.push({ method: request.method(), body: request.postDataJSON() });
+    if (request.method() !== 'GET' && !path.endsWith('/probe') && !('enabled' in (request.postDataJSON() ?? {}))) mutations.push({ method: request.method(), body: request.postDataJSON() });
     const result = path.endsWith('/connections/catalog') && request.method() === 'GET'
       ? { ...catalog, config: { endpoint: 'https://catalog.example.invalid/opds', auth_kind: 'bearer',
           username: '', has_secret: true, allow_mobi: true } }
@@ -17,6 +17,7 @@ test('direct MOBI stays opt-in and its catalog choice survives an edit without e
   });
   await page.goto('/app/admin/acquisition');
   const choice = page.getByRole('checkbox', { name: 'Allow direct DRM-free MOBI 6 books', exact: true });
+  await page.getByText('More options', { exact: true }).click();
   await expect(choice).not.toBeChecked();
   await page.getByLabel('Name', { exact: true }).fill('New legal catalog');
   await page.getByLabel('Catalog address', { exact: true }).fill('https://catalog.example.invalid/new');
@@ -26,7 +27,7 @@ test('direct MOBI stays opt-in and its catalog choice survives an edit without e
   await page.getByRole('button', { name: 'Add connection', exact: true }).click();
   await expect.poll(() => mutations.length).toBe(1);
   expect(mutations[0].body.config.allow_mobi).toBe(true);
-  await expect(choice).not.toBeChecked();
+  await expect(choice).toBeHidden();
   await page.getByRole('button', { name: 'Edit Legal books', exact: true }).click();
   await expect(choice).toBeChecked();
   await expect(page.getByLabel('Token', { exact: true })).toHaveValue('');

@@ -57,6 +57,14 @@
 }
 .inlineSwitch input:disabled + span { color: var(--text-faint); }
 
+.hint > button { margin-top: var(--sp-2); }
+.hint a { color: var(--accent); text-decoration: underline; }
+.more { width: 100%; font-size: var(--fs-sm); }
+.more > summary { min-height: 40px; display: flex; align-items: center; cursor: pointer; font-weight: var(--fw-medium); }
+.more > summary::before { content: '▸'; margin-right: var(--sp-2); }
+.more[open] > summary::before { content: '▾'; }
+.more > * + * { margin-top: var(--sp-3); }
+
 .form {
   display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-4);
   margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--border);

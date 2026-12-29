@@ -327,3 +327,24 @@ def test_books_listed_as_links_keep_the_author_that_tells_them_apart(tmp_path):
     service, connection, _ = gutenberg(tmp_path)
     assert [(nav['title'], nav['detail']) for nav in service.browse(1, connection.id)['navigation']] == [
         ('Pride and Prejudice', 'Jane Austen'), ('Pride and Prejudice', 'Austen, Jane')]
+
+
+def test_a_gutenberg_book_is_offered_once_with_its_pictures():
+    from cps.services.acquisition.catalog import tidy_gutenberg
+    from cps.services.acquisition.opds import parse_catalog
+    def entry(number, note, *files):
+        links = ''.join(f'<link rel="http://opds-spec.org/acquisition" type="application/epub+zip" '
+                        f'href="https://www.gutenberg.org/ebooks/11.{name}"/>' for name in files)
+        return (f'<entry><id>urn:gutenberg:11:{number}</id><title>Alice</title><content type="xhtml">'
+                f'<div xmlns="http://www.w3.org/1999/xhtml"><p>This edition {note}.</p><p>Title: Alice</p>'
+                f'<p>Summary: A girl falls down a rabbit hole. (This is an automatically generated summary.)</p>'
+                f'<p>EBook No.: 11</p></div></content>{links}</entry>')
+    feed = ('<feed xmlns="http://www.w3.org/2005/Atom"><title>Alice</title>'
+            + entry(2, 'had all images removed', 'epub.noimages')
+            + entry(3, 'has images', 'epub3.images', 'epub.images') + '</feed>').encode()
+    url = 'https://www.gutenberg.org/ebooks/11.opds'
+    parsed = parse_catalog(feed, url, media_type='application/atom+xml').publications
+    book, = tidy_gutenberg(url, parsed)
+    assert [offer.link.href.rsplit('/', 1)[1] for offer in book.offers] == ['11.epub3.images']
+    assert book.description == 'A girl falls down a rabbit hole.'
+    assert tidy_gutenberg('https://books.example/11.opds', parsed) == parsed

@@ -99,6 +99,11 @@
 }
 .navDetail { color: var(--text-muted); font-size: var(--fs-xs); }
 
+.offerLabel { display: block; font-size: var(--fs-xs); font-weight: var(--fw-normal); }
+.related > summary { min-height: 40px; display: flex; align-items: center; cursor: pointer; font-size: var(--fs-sm); }
+.related > summary::before { content: '▸'; margin-right: var(--sp-2); }
+.related[open] > summary::before { content: '▾'; }
+
 .publications {
   display: grid; gap: var(--sp-3); margin: 0; padding: 0;
   grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));

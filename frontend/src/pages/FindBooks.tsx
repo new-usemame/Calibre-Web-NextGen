@@ -743,6 +743,18 @@ function PublicationCard({ publication, canAcquire, requestsPaused, pendingOffer
   // Languages below are a plain comma list on purpose: those values have no
   // commas in them.
   const authors = formatAuthors(publication.authors);
+  const fileOffers = publication.offers.filter((offer) => !['NZB', 'Torrent'].includes(offer.format));
+  const related = (
+    <ul className={styles.navList} role="list">
+      {publication.navigation.map((nav) => (
+        <li key={nav.selection}>
+          <button type="button" className={styles.navChip} onClick={() => onOpen(nav)}>
+            {nav.title || t('More')}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
   return (
     <li className={styles.publication}>
       <h3>{publication.title}</h3>
@@ -767,8 +779,12 @@ function PublicationCard({ publication, canAcquire, requestsPaused, pendingOffer
                 : <Send size={15} aria-hidden="true" focusable={false} />}
               <span>
                 {canAcquire
-                  ? ['NZB', 'Torrent'].includes(offer.format) ? t('Download release') : t('Download {format}', { format: offer.format })
+                  ? ['NZB', 'Torrent'].includes(offer.format) ? t('Download release')
+                    : fileOffers.length > 1 ? t('Add {format} to library', { format: offer.format }) : t('Add to library')
                   : ['NZB', 'Torrent'].includes(offer.format) ? t('Request release') : t('Request {format}', { format: offer.format })}
+                {/* Two files of one format: the catalog's own name tells them apart. */}
+                {offer.label && fileOffers.filter((other) => other.format === offer.format).length > 1
+                  && <small className={styles.offerLabel}>{offer.label}</small>}
               </span>
             </button>
           ))}
@@ -785,17 +801,12 @@ function PublicationCard({ publication, canAcquire, requestsPaused, pendingOffer
             : t('No EPUB or PDF available from this catalog.')}</p>
       ) : null}
 
-      {publication.navigation.length > 0 && (
-        <ul className={styles.navList} role="list">
-          {publication.navigation.map((nav) => (
-            <li key={nav.selection}>
-              <button type="button" className={styles.navChip} onClick={() => onOpen(nav)}>
-                {nav.title || t('More')}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      {publication.navigation.length > 3 ? (
+        <details className={styles.related}>
+          <summary>{t('More like this')}</summary>
+          {related}
+        </details>
+      ) : publication.navigation.length > 0 && related}
     </li>
   );
 }

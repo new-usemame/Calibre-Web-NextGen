@@ -7,7 +7,7 @@ for (const adapter of ['sabnzbd', 'nzbget', 'qbittorrent', 'transmission']) {
     await page.route('**/api/v1/admin/acquisition**', async (route) => {
       const request = route.request();
       const path = new URL(request.url()).pathname;
-      if (request.method() !== 'GET') mutations.push({ method: request.method(), body: request.postDataJSON() });
+      if (request.method() !== 'GET' && !path.endsWith('/probe') && !('enabled' in (request.postDataJSON() ?? {}))) mutations.push({ method: request.method(), body: request.postDataJSON() });
       const result = path.endsWith('/connections/client') && request.method() === 'GET'
         ? { ...connection, config: { endpoint: 'https://client.example.invalid/api',
             auth_kind: adapter === 'sabnzbd' ? 'none' : 'basic', username: 'fixture',
@@ -20,6 +20,7 @@ for (const adapter of ['sabnzbd', 'nzbget', 'qbittorrent', 'transmission']) {
     await page.goto('/app/admin/acquisition');
     await page.getByRole('combobox', { name: 'Connection type', exact: true }).selectOption(adapter);
     const choice = page.getByRole('checkbox', { name: 'Allow completed DRM-free MOBI 6 books', exact: true });
+    await page.getByText('More options', { exact: true }).click();
     await expect(choice).not.toBeChecked();
     const hint = await choice.getAttribute('aria-describedby');
     expect(hint).toBeTruthy();

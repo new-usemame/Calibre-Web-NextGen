@@ -22,6 +22,7 @@ test('indexer setup binds a client, keeps credentials private during edit, and c
     } else if (path.endsWith('/connections') && req.method() === 'GET') result = { connections: rows };
     else if (path.endsWith('/users')) result = { users: [] };
     else if (path.endsWith('/jobs')) result = { jobs: [] };
+    else if (path.endsWith('/probe')) result = { title: '', protocol: 'newznab', search_advertised: true };
     else if (req.method() === 'GET') result = settings;
     else result = { ok: true };
     await route.fulfill({ contentType: 'application/json', body: JSON.stringify(result) });
@@ -31,6 +32,7 @@ test('indexer setup binds a client, keeps credentials private during edit, and c
   await expect(page.getByRole('heading', { name: 'Edit connection' })).toBeFocused();
   await expect(page.getByLabel('API key', { exact: true })).toHaveValue('');
   await page.getByLabel('Name', { exact: true }).fill('Renamed');
+  await page.getByText('More options', { exact: true }).click();
   const origins = page.getByLabel(/^Additional local download origins/);
   await origins.fill('http://one:8090, http://two:8090');
   await expect(origins).toHaveValue('http://one:8090, http://two:8090');
@@ -149,5 +151,38 @@ for (const adapter of ['nzbget', 'qbittorrent', 'transmission']) {
     await page.getByRole('button', { name: 'Add connection', exact: true }).click();
     await expect.poll(() => writes.length).toBe(1);
     expect(writes[0]).toMatchObject({ adapter, config: { auth_kind: 'basic', username: 'fixture', secret: 'fixture-password', category: 'books', remote_path: '/downloads', local_path: '/completed' } });
+  });
+}
+
+for (const works of [true, false]) {
+  test(`a new source is tested and ${works ? 'switched on' : 'stays off with the reason'}`, async ({ page }) => {
+    const rows: { id: string; label: string; adapter: string; enabled: boolean; revision: number }[] = [];
+    await page.route('**/api/v1/admin/acquisition**', async (route) => {
+      const req = route.request(); const path = new URL(req.url()).pathname;
+      if (path.endsWith('/probe')) {
+        return works ? route.fulfill({ json: { title: 'Shelf', protocol: 'opds1', search_advertised: true } })
+          : route.fulfill({ status: 502, json: { error: { code: 'not_a_catalog' } } });
+      }
+      if (req.method() === 'POST') {
+        const { label, config } = req.postDataJSON();
+        expect(config.allow_private_network).toBe(true); // a name only this network knows
+        rows.push({ id: 'new', label, adapter: 'opds', enabled: false, revision: 1 });
+        return route.fulfill({ status: 201, json: rows[0] });
+      }
+      if (req.method() === 'PATCH' && path.endsWith('/new')) { rows[0].enabled = req.postDataJSON().enabled; return route.fulfill({ json: { ok: true } }); }
+      return route.fulfill({ json: path.endsWith('/connections') ? { connections: rows }
+        : path.endsWith('/users') ? { users: [] } : path.endsWith('/jobs') ? { jobs: [] } : settings });
+    });
+    await page.goto('/app/admin/acquisition');
+    await page.getByLabel('Catalog address', { exact: true }).fill('http://calibre:8083/opds');
+    await page.getByRole('button', { name: 'Add connection', exact: true }).click();
+    const available = page.getByRole('checkbox', { name: 'Available to users' });
+    if (works) {
+      await expect(available).toBeChecked();
+      await expect(page.getByRole('link', { name: 'Open Find books' })).toBeVisible();
+    } else {
+      await expect(page.getByRole('alert').filter({ hasText: 'not with an OPDS catalog' })).toBeVisible();
+      await expect(available).not.toBeChecked();
+    }
   });
 }

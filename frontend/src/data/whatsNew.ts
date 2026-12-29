@@ -56,6 +56,27 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.114',
+    date: '2026-12-29',
+    items: [
+      {
+        title: 'Book details from the French national library',
+        body: 'French books, comics and manga often came back without details. The Bibliothèque nationale de France now fills in the summary, series, page count and often the cover. Switch it on under Fetch metadata from web when you edit a book.',
+        category: 'Library',
+      },
+      {
+        title: 'Your devices open from your Account page',
+        body: 'Pick a device under Devices and browsers to see its page. The list also shows when each one was last seen.',
+        category: 'Account',
+      },
+      {
+        title: 'Report a problem with a detailed log',
+        body: 'Start reproduce mode under Tools, repeat the problem and download the support pack. The detailed log stops by itself after 15 minutes.',
+        category: 'Admin',
+      },
+    ],
+  },
+  {
     version: 'v4.1.113',
     date: '2026-12-28',
     items: [

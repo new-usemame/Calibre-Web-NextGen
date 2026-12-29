@@ -21,6 +21,7 @@
 
 .menuBtn {
   display: none;
+  flex: none;
   align-items: center;
   justify-content: center;
   /* The visible button stays at its original 22x28. Sizing the box itself to
@@ -492,6 +493,12 @@
 @media (max-width: 1023px) {
   .reproduceLong { display: none; }
   .reproduceShort { display: inline; }
+}
+/* With the notice there too, the bar would push the menu button off a phone. */
+@media (max-width: 420px) {
+  .right:has(.reproduce) { gap: var(--sp-1); }
+  .right:has(.reproduce) .chevron { display: none; }
+  .bar:has(.reproduce) .brandIcon { display: none; }
 }
 @media (max-width: 420px) {
   .reproduce { padding-inline: var(--sp-2); }

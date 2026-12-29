@@ -25583,6 +25583,12 @@ msgstr "Een indexer vindt boeken en een downloadclient haalt ze op. Voeg eerst j
 msgid "Let people find books in a catalog, or through an indexer and a download client, and request them. A requested book is added to this library."
 msgstr "Laat mensen boeken zoeken in een catalogus, of via een indexer en een downloadclient, en ze aanvragen. Een aangevraagd boek komt in deze bibliotheek."
 
+msgid "Add {format} to library"
+msgstr "{format} aan bibliotheek toevoegen"
+
+msgid "More like this"
+msgstr "Meer zoals dit"
+
 #~ msgid "Download the support pack"
 #~ msgstr "Het ondersteuningspakket downloaden"
 

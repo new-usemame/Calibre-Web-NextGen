@@ -30,11 +30,11 @@ test(`publication summaries open details explicitly before a supported request (
   expect(reads).toEqual(['root']); expect(writes).toEqual([]);
   await card.getByRole('button', { name: book.title, exact: true }).focus();
   await page.keyboard.press('Enter');
-  await expect(card.getByRole('button', { name: 'Download EPUB', exact: true })).toBeVisible();
+  await expect(card.getByRole('button', { name: 'Add to library', exact: true })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Original books', exact: true })).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(() => innerWidth));
   expect(reads).toEqual(['root', 'owned-detail']); expect(writes).toEqual([]);
-  await card.getByRole('button', { name: 'Download EPUB', exact: true }).click();
+  await card.getByRole('button', { name: 'Add to library', exact: true }).click();
   await expect(page.getByRole('link', { name: 'Open book', exact: true })).toBeVisible();
   expect(writes).toHaveLength(1); expect(writes[0]).toMatchObject({ connection_id: 'source', offer_id: 'owned-offer' });
 });

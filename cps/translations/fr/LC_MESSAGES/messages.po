@@ -26002,6 +26002,12 @@ msgstr "Un indexeur trouve les livres, un client de téléchargement les récup�
 msgid "Let people find books in a catalog, or through an indexer and a download client, and request them. A requested book is added to this library."
 msgstr "Permettez aux utilisateurs de trouver des livres dans un catalogue, ou grâce à un indexeur et un client de téléchargement, et de les demander. Un livre demandé est ajouté à cette bibliothèque."
 
+msgid "Add {format} to library"
+msgstr "Ajouter {format} à la bibliothèque"
+
+msgid "More like this"
+msgstr "Dans le même genre"
+
 #~ msgid "Download the support pack"
 #~ msgstr "Télécharger le dossier d’assistance"
 

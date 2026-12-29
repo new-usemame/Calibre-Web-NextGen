@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Link } from 'wouter';
-import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, Download, MoreHorizontal, Upload as UploadIcon } from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { AlertTriangle, Download, MoreHorizontal, Trash2, Upload as UploadIcon } from 'lucide-react';
 import { apiGet, apiPatch, apiPost, apiUrl } from '../lib/api';
 import { useBook, useMe, useKoboTwoWayAnnotations, selectKoboTwoWayBook } from '../lib/queries';
 import { useAnnouncer } from '../lib/a11y/announcer';
 import { authorityLabel, opaqueLabel } from '../lib/koboTwoWay';
+import { deleteHighlights } from '../lib/deleteHighlights';
 import { assignmentOverride, effectiveDevice, annotationDeviceLabel, annotationSourceLabel, assignmentToastReducer, type AssignmentToast } from '../lib/annotationDevices';
 import { SpinnerCentered } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
@@ -46,6 +47,7 @@ function chunks<T>(items: T[], size: number): T[][] {
 export function Annotations({ id }: { id: string }) {
   const t = useT();
   const announce = useAnnouncer();
+  const client = useQueryClient();
   const book = useBook(id).data;
   const me = useMe().data;
   /* Stage 0 two-way sync state chip — read-only here; changes happen on the
@@ -174,6 +176,17 @@ export function Annotations({ id }: { id: string }) {
     announce(failures.size ? t('{n} failed.', { n: failures.size }) : message);
   };
 
+  const removeSelected = async () => {
+    const left = await deleteHighlights(new Map([...selected].map((annotationId) => [annotationId, Number(id)])), t, client,
+      () => { setBusy(true); setToast(null); });
+    if (!left) return;
+    setBusy(false); setSelected(new Set(left.keys()));
+    const message = left.size ? t('{n} could not be deleted. Try again.', { n: left.size })
+      : selected.size === 1 ? t('Deleted.') : t('{n} deleted.', { n: selected.size });
+    setToast({ text: message }); announce(message);
+    if (!left.size) setSelecting(false);
+  };
+
   const undo = async () => {
     const previous = toast?.undo;
     if (!previous) return;
@@ -270,6 +283,9 @@ export function Annotations({ id }: { id: string }) {
           <option value="" disabled>{t('Assign to device')}</option><option value="unknown">{t('Use original devices')}</option>
           {activeDevices.map((device) => <option key={device.public_id} value={device.public_id}>{device.type === 'webreader' && device.label === 'Browser' ? t('Browser') : device.label}</option>)}
         </select>
+        <button type="button" className={styles.delete} disabled={!selected.size || busy} onClick={() => void removeSelected()}>
+          <Trash2 size={15} aria-hidden="true" focusable={false} /> {t('Delete')}
+        </button>
         {progress && <span>{t('{done} of {total}', { done: progress.done, total: progress.total })}</span>}
       </BulkSelectionBar>}
       {error ? <EmptyState message={error instanceof Error ? error.message : t('Could not load highlights and notes.')} /> : !annotations.length ?

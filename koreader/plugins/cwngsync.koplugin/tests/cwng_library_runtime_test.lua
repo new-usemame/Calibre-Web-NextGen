@@ -1615,7 +1615,7 @@ local function testTheSameTextWrittenAnotherWayIsTheSame()
     local function outline(text) return BookUpdate.outline(text, util.htmlEntitiesToUtf8) end
     local before = outline('<html><head><title>1</title></head><body class="x">\n<p>caf&eacute;&#160;&amp; <a id="n"/>one<br/></p></body></html>')
     assertEqual(outline("<?xml version='1.0'?>\n<html lang='en'>\n <head><meta/></head>\n <body class='x'>\n\n"
-        .. "<p>café\194\160&amp; <a id='n'></a>one<br></br></p></body></html>"), before, "another header, quotes and entities")
+        .. "<p>café\194\160&amp; <a id='n'></a>one<br></br></p></body></html>\n"), before, "another header, quotes and entities")
     for _, other in ipairs({ "<p>café\194\160&amp; one<br/></p>", "<p>café\194\160&amp; <a/>two<br/></p>" }) do
         assertEqual(outline("<body>\n" .. other .. "</body></html>") ~= before, true, "an element or a word less is not")
     end

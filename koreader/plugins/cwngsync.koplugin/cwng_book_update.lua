@@ -44,6 +44,7 @@ end
 -- so two copies are rarely the same byte for byte.
 function BookUpdate.outline(text, decode)
     text = text:match("<[bB][oO][dD][yY][%s>].*") or text
+    text = text:match("^(.*)</[bB][oO][dD][yY]%s*>") or text
     text = text:gsub("[\1\2]", ""):gsub("<!%-%-.-%-%->", "\1!\2"):gsub("<%?.-%?>", "\1?\2")
     text = text:gsub("<!%[CDATA%[(.-)%]%]>", function(raw)
         return (raw:gsub("&", "&amp;"):gsub("<", "&lt;"))

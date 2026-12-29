@@ -999,7 +999,8 @@ select.cwa-settings-select {
 /* Reproduce mode is on (#3429): header notice and the Admin page status line.
    Not .alert, which caliBlur turns into a toast that vanishes after 10 s. */
 .navbar #main-nav > li.cwng-reproduce-li > a.cwng-reproduce {
-    display: block; height: 32px; margin: 14px 8px; padding: 6px 12px; line-height: 20px; border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    height: 32px; margin: 14px 8px; padding: 0 14px; line-height: 1; border-radius: 999px;
     background: #b3261e; color: #fff; font-weight: 700; text-shadow: none; white-space: nowrap;
 }
 .navbar #main-nav > li.cwng-reproduce-li > a.cwng-reproduce:hover,

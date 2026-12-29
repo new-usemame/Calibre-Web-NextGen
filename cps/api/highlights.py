@@ -1,0 +1,104 @@
+# -*- coding: utf-8 -*-
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""The Highlights page: everything an account marked or noted, book by book (#3438)."""
+from collections import defaultdict
+from datetime import datetime
+from functools import partial
+
+from flask import jsonify, request
+from sqlalchemy import func
+
+from . import api_v1
+from .annotations import _iso, _visible_books
+from .serializers import cover_url_for
+from .. import calibre_db, db, ub
+from ..annotations import _resolve_epub_path
+from ..cw_login import current_user
+from ..services.annotation_colors import to_display_name
+from ..services.annotation_order import ReadingOrder
+from ..usermanagement import login_required_if_no_ano
+
+_BOOKS_PER_PAGE = 10
+_SHOWN = 4                      # of each book, until it is opened
+
+
+def _live(*columns):
+    return (ub.session.query(*columns)
+            .filter(ub.Annotation.user_id == int(current_user.id), ub.Annotation.hidden.isnot(True)))
+
+
+def _matching(query, books):
+    """The ids of rows whose words, note, book or author hold ``query``.
+
+    Compared here and not in the database, whose lower() only knows English."""
+    needle = query.casefold()
+    named = {book_id for book_id, book in books.items()
+             if needle in " ".join([book["title"], *book["authors"]]).casefold()}
+    return {row.id: row.book_id for row in _live(
+                ub.Annotation.id, ub.Annotation.book_id, ub.Annotation.highlighted_text, ub.Annotation.note_text)
+            if row.book_id in named or needle in ((row.highlighted_text or "") + "\n" + (row.note_text or "")).casefold()}
+
+
+def _row(row, order):
+    return {"annotation_id": row.annotation_id, "highlighted_text": row.highlighted_text,
+            "note_text": row.note_text, "highlight_color": to_display_name(row.highlight_color),
+            "position_type": row.position_type, "book_percent": order.percent(row),
+            "pdf_page": row.pdf_page, "comic_page": row.comic_page, "source": row.source,
+            "created_at": _iso(row.created_at)}
+
+
+@api_v1.route("/annotations/books")
+@login_required_if_no_ano
+def highlights_by_book():
+    """One page of books with highlights, each with its first few in reading order.
+
+    ``q`` searches words, notes, titles and authors. ``sort``: ``recent``
+    (default), ``title`` or ``count``. ``book``: that book alone, in full.
+    """
+    if current_user.is_anonymous:
+        return jsonify({"error": {"code": "unauthorized", "message": "Sign in to see highlights"}}), 401
+    query = (request.args.get("q") or "").strip()[:200]
+    only = request.args.get("book", type=int)
+    page = max(request.args.get("page", 1, type=int), 1)
+
+    when = func.max(func.coalesce(ub.Annotation.created_at, ub.Annotation.last_synced))
+    totals = {book_id: [count, latest] for book_id, count, latest in
+              _live(ub.Annotation.book_id, func.count(ub.Annotation.id), when).group_by(ub.Annotation.book_id)
+              if only is None or book_id == only}
+    books = _visible_books(set(totals))
+    matches = _matching(query, books) if query else None
+    found = defaultdict(int)
+    for book_id in (matches or {}).values():
+        found[book_id] += 1
+    counts = {book_id: found[book_id] if query else totals[book_id][0]
+              for book_id in books if not query or found[book_id]}
+
+    title = lambda book_id: (books[book_id]["title"].casefold(), book_id)
+    order = sorted(counts, key=title)
+    sort = request.args.get("sort", "recent")
+    if sort == "count":
+        order.sort(key=lambda book_id: -counts[book_id])
+    elif sort != "title":
+        order.sort(key=lambda book_id: totals[book_id][1] or datetime.min, reverse=True)
+    shown = order[(page - 1) * _BOOKS_PER_PAGE:page * _BOOKS_PER_PAGE]
+
+    rows = defaultdict(list)
+    for row in _live(ub.Annotation).filter(ub.Annotation.book_id.in_(shown)):
+        if matches is None or row.id in matches:
+            rows[row.book_id].append(row)
+    records = {book.id: book for book in
+               calibre_db.session.query(db.Books).filter(db.Books.id.in_(shown))} if shown else {}
+    items = []
+    for book_id in shown:
+        book = records[book_id]
+        place = ReadingOrder(partial(_resolve_epub_path, book))
+        ordered = place.sort(rows[book_id])
+        items.append({"id": book_id, "title": books[book_id]["title"], "authors": books[book_id]["authors"],
+                      "series": books[book_id]["series"], "series_index": books[book_id]["series_index"],
+                      "cover_url": cover_url_for(book, "sm"), "formats": [entry.format for entry in book.data],
+                      "count": counts[book_id],
+                      "highlights": [_row(row, place) for row in (ordered if only else ordered[:_SHOWN])]})
+    response = jsonify({"items": items, "books": len(order), "highlights": sum(counts.values()),
+                        "next_page": page + 1 if page * _BOOKS_PER_PAGE < len(order) else None})
+    response.headers["Cache-Control"] = "private, no-store"
+    return response

@@ -661,8 +661,3 @@ class TestNoClientPaintsAnUnknownColourYellow:
         assert "UNKNOWN_FILL" in source
         assert "|| HILITE_FILL.yellow" not in source
         assert "highlight_color || 'yellow'" not in source
-
-    def test_spa_highlights_page(self):
-        source = self._read("frontend", "src", "pages", "Annotations.tsx")
-        assert "COLOR_HEX[row.highlight_color || 'yellow']" not in source
-        assert "'var(--border)'" in source

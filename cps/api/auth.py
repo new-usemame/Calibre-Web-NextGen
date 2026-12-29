@@ -248,6 +248,11 @@ def _me_payload(user):
         and instance_enabled(ub.app_DB_path)
         and account_allowed(ub.app_DB_path, user.id)
     )
+    # The sidebar only lists Highlights once there is something on that page.
+    payload["has_highlights"] = bool(
+        getattr(user, "is_authenticated", False) and not getattr(user, "is_anonymous", True)
+        and ub.session.query(ub.Annotation.id).filter(
+            ub.Annotation.user_id == user.id, ub.Annotation.hidden.isnot(True)).first())
     payload["book_requests_waiting"] = (
         requests_waiting(ub.app_DB_path)
         if user.role_admin() and instance_enabled(ub.app_DB_path) else 0

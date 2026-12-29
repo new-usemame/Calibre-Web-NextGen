@@ -147,7 +147,7 @@ test('a long highlight and its note are shown in full (#3408)', async ({ page })
   await page.goto('/app/book/2/annotations');
 
   const row = page.locator('[data-virtual-row]');
-  for (const text of [row.locator('blockquote'), row.locator('blockquote + p')]) {
+  for (const text of [row.locator('blockquote'), row.locator('p').first()]) {
     await expect(text).toBeVisible();
     // The text needs several lines, and none of it is cut off below or at the side.
     expect(await text.evaluate(element => {

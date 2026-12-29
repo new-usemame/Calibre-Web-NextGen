@@ -465,6 +465,7 @@ from . import value_maps  # noqa: E402,F401
 from . import admin_libraries  # noqa: E402,F401
 from . import admin_service_tokens  # noqa: E402,F401
 from . import annotations  # noqa: E402,F401
+from . import highlights  # noqa: E402,F401
 from . import page_bookmarks  # noqa: E402,F401
 from . import reading_year  # noqa: E402,F401
 from . import dictionary  # noqa: E402,F401

@@ -57,6 +57,7 @@ from .services.annotation_types import (
     to_storage_type,
     type_for_webreader_annotation,
 )
+from .services.annotation_order import ReadingOrder
 from .services.annotation_colors import (
     WEBREADER_COLOR_NAMES,
     to_display_name,
@@ -2147,12 +2148,11 @@ def count_user_annotations(user_id: int, book_id: int, session=None) -> int:
     return int(count or 0)
 
 
-def _load_user_annotations(user_id: int, book_id: int) -> list:
+def _load_user_annotations(user_id: int, book_id: int, book=None) -> list:
     """Per-user-per-book read of ``kobo_annotation_sync``. Filters out
-    soft-deleted rows so the view shows the live set. Stable order by
-    chapter_progress so the export round-trips a sensible reading
-    order even for books with hundreds of highlights."""
-    return (
+    soft-deleted rows so the view shows the live set. With ``book`` they come
+    in the order of the book; without it, by place in the chapter."""
+    rows = (
         _visible_user_annotations_query(ub.session, user_id, book_id)
         .order_by(
             ub.Annotation.chapter_progress.asc().nullslast(),
@@ -2161,6 +2161,7 @@ def _load_user_annotations(user_id: int, book_id: int) -> list:
         )
         .all()
     )
+    return rows if book is None else ReadingOrder(lambda: _resolve_epub_path(book)).sort(rows)
 
 
 def _row_to_dict(row) -> dict:
@@ -2427,7 +2428,7 @@ def _resolve_annotation_anchor(row, book):
     return row.cfi_range, "ok" if row.cfi_range else "unresolved"
 
 
-def _data_json_row(r, cfi, pdf_quad, device_public_ids=None, anchor_status=None) -> dict:
+def _data_json_row(r, cfi, pdf_quad, device_public_ids=None, anchor_status=None, book_percent=None) -> dict:
     """Project one annotation row to the web-reader's data.json shape.
 
     Emits the canonical KoboSpan anchor (``start_kobospan`` /
@@ -2461,6 +2462,7 @@ def _data_json_row(r, cfi, pdf_quad, device_public_ids=None, anchor_status=None)
         "highlight_color": to_display_name(r.highlight_color),
         "note_text": r.note_text,
         "chapter_progress": r.chapter_progress,
+        "book_percent": book_percent,
         "source": r.source,
         "origin_device_id": device_public_ids.get(getattr(r, "origin_device_id", None)),
         "assigned_device_id": device_public_ids.get(getattr(r, "assigned_device_id", None)),
@@ -2515,7 +2517,7 @@ def annotations_data(book_id):
     PDF / comic reader JS can decide how to overlay each row.
     """
     book = _resolve_book_or_404(book_id)
-    rows = _load_user_annotations(current_user.id, book_id)
+    rows = _load_user_annotations(current_user.id, book_id, book)
     referenced_device_ids = {
         device_id
         for row in rows
@@ -2526,6 +2528,7 @@ def annotations_data(book_id):
         current_user.id, ub.session, device_ids=referenced_device_ids, include_assignable=True,
     )
     out = []
+    order = ReadingOrder(lambda: _resolve_epub_path(book))
     for r in rows:
         # CFI computation only applies to EPUB-origin rows. For PDF/comic
         # rows, skip the lookup — they have their own position fields.
@@ -2538,6 +2541,7 @@ def annotations_data(book_id):
                 pdf_quad = None
         out.append(_data_json_row(
             r, cfi, pdf_quad, device_public_ids, anchor_status=anchor_status,
+            book_percent=order.percent(r),
         ))
     return jsonify({"annotations": out, "annotation_count": len(out), "devices": devices})
 
@@ -2548,7 +2552,7 @@ def annotations_view(book_id):
     """Per-book view — every annotation the current user has for this
     book, grouped by chapter, sorted by chapter_progress."""
     book = _resolve_book_or_404(book_id)
-    rows = _load_user_annotations(current_user.id, book_id)
+    rows = _load_user_annotations(current_user.id, book_id, book)
     return render_title_template(
         "annotations_view.html",
         title=_(u"Annotations: %(title)s", title=book.title),
@@ -2565,7 +2569,7 @@ def annotations_view(book_id):
 @user_login_required
 def annotations_export_markdown(book_id):
     book = _resolve_book_or_404(book_id)
-    rows = _load_user_annotations(current_user.id, book_id)
+    rows = _load_user_annotations(current_user.id, book_id, book)
     body = render_markdown(book.title, rows)
     fname = f"{_safe_filename_part(book.title)}-highlights.md"
     return Response(
@@ -2579,7 +2583,7 @@ def annotations_export_markdown(book_id):
 @user_login_required
 def annotations_export_csv(book_id):
     book = _resolve_book_or_404(book_id)
-    rows = _load_user_annotations(current_user.id, book_id)
+    rows = _load_user_annotations(current_user.id, book_id, book)
     body = render_csv(rows)
     fname = f"{_safe_filename_part(book.title)}-highlights.csv"
     return Response(
@@ -2593,7 +2597,7 @@ def annotations_export_csv(book_id):
 @user_login_required
 def annotations_export_json(book_id):
     book = _resolve_book_or_404(book_id)
-    rows = _load_user_annotations(current_user.id, book_id)
+    rows = _load_user_annotations(current_user.id, book_id, book)
     body = render_json(book.title, book_id, current_user.id, rows)
     fname = f"{_safe_filename_part(book.title)}-highlights.json"
     return Response(

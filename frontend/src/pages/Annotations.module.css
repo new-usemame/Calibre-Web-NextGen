@@ -11,11 +11,9 @@
 .toolbar details { position: relative; }.toolbar summary { cursor: pointer; list-style: none; }.exportMenu { position: absolute; z-index: 9; right: 0; top: 44px; min-width: 150px; padding: var(--sp-1); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface-2); }.exportMenu a { width: 100%; border: 0; }
 .exportMenu strong { display: block; padding: var(--sp-2) var(--sp-3); color: var(--text-muted); font-size: var(--fs-xs); }
 .mobileDataAction { display: none; }
-.item { margin: 3px 0; display: flex; align-items: stretch; gap: var(--sp-2); background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--sp-2); }
-.bar { width: 3px; border-radius: 2px; flex: none; }.body { flex: 1; min-width: 0; cursor: default; }
-/* Shown in full: this page is where a highlight is read (#3408). VirtualizedList measures each row. */
-.quote { margin: 0; color: var(--text); font-size: var(--fs-sm); line-height: 1.35; white-space: pre-line; overflow-wrap: anywhere; }
-.note { margin: 2px 0 0; color: var(--text-muted); font-size: var(--fs-xs); font-style: italic; white-space: pre-line; overflow-wrap: anywhere; }
+/* VirtualizedList measures each row. */
+.item { margin: 5px 0; display: flex; align-items: stretch; gap: var(--sp-2); background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--sp-3); }
+.body { flex: 1; min-width: 0; cursor: default; }
 .meta { display: flex; align-items: center; gap: var(--sp-1); margin-top: 3px; color: var(--text-muted); font-size: var(--fs-xs); min-height: 28px; }
 .meta select { max-width: 220px; min-height: 32px; color: var(--text-muted); border-radius: var(--r-sm); padding: 0 var(--sp-1); }.meta .unknown, .unknown { font-style: italic; }
 .rowSelect { display: grid; place-items: center; min-width: 44px; cursor: pointer; }.rowSelect input { width: 20px; height: 20px; }.selecting { min-height: 64px; cursor: pointer; }

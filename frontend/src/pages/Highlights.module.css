@@ -1,0 +1,39 @@
+.controls { display: flex; gap: var(--sp-2); margin-bottom: var(--sp-4); }
+.search { position: relative; flex: 1 1 0; min-width: 0; }
+.search > svg { position: absolute; inset-inline-start: var(--sp-3); top: 50%; transform: translateY(-50%); color: var(--text-muted); }
+.search input {
+  width: 100%; min-height: 44px; padding: 0 var(--sp-3) 0 calc(var(--sp-3) * 2 + 16px);
+  border: 1px solid var(--border); border-radius: var(--r-md);
+  background: var(--surface-1); color: var(--text); font-size: var(--fs-base);
+}
+.controls select {
+  flex: none; max-width: 45%; min-height: 44px; padding: 0 var(--sp-2);
+  border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface-1); color: var(--text);
+}
+.books { display: flex; flex-direction: column; gap: var(--sp-5); margin: 0; padding: 0; }
+.book {
+  padding: var(--sp-4); border: 1px solid var(--border); border-radius: var(--r-lg);
+  background: var(--surface-1); box-shadow: var(--elev-1);
+}
+.head { display: flex; gap: var(--sp-4); align-items: center; }
+.cover { flex: none; width: 64px; }
+.about { min-width: 0; display: flex; flex-direction: column; gap: 2px; align-items: flex-start; }
+.about h2 { margin: 0; font-family: var(--font-display); font-size: var(--fs-lg); line-height: var(--lh-snug); overflow-wrap: anywhere; }
+.about h2 a { color: inherit; text-decoration: none; }
+.about h2 a:hover { text-decoration: underline; }
+.muted { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); }
+.link { display: inline-flex; align-items: center; min-height: 28px; color: var(--accent-text); font-size: var(--fs-sm); }
+.list { margin: var(--sp-3) 0 0; padding: 0; }
+.highlight { padding: var(--sp-4) 0 var(--sp-2); border-top: 1px solid var(--border); }
+.meta {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--sp-3);
+  margin: var(--sp-1) 0 0 calc(4px + var(--sp-3)); color: var(--text-muted); font-size: var(--fs-xs);
+}
+.expand {
+  width: 100%; min-height: 44px; margin-top: var(--sp-2); cursor: pointer;
+  border: 1px solid var(--border); border-radius: var(--r-md);
+  background: none; color: var(--text); font-size: var(--fs-sm); font-weight: var(--fw-medium);
+}
+.expand:hover { border-color: var(--border-strong); }
+.more { display: flex; justify-content: center; margin-top: var(--sp-5); }
+@media (pointer: coarse) { .link { min-height: 40px; } }

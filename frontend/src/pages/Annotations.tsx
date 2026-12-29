@@ -9,6 +9,7 @@ import { authorityLabel, opaqueLabel } from '../lib/koboTwoWay';
 import { assignmentOverride, effectiveDevice, annotationDeviceLabel, annotationSourceLabel, assignmentToastReducer, type AssignmentToast } from '../lib/annotationDevices';
 import { SpinnerCentered } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
+import { HighlightText } from '../components/HighlightText';
 import { BulkSelectionBar } from '../components/BulkBar';
 import { VirtualizedList } from '../components/VirtualizedList';
 import { useT } from '../lib/i18n';
@@ -23,7 +24,7 @@ interface Annotation {
   /** 'unanchored' means a note ABOUT the book with no passage — it has neither a
    *  quote nor a colour, so it must not be drawn with either. NULL is legacy CFI. */
   position_type?: string | null;
-  note_text: string | null; chapter_progress: number | null; source: string | null;
+  note_text: string | null; book_percent?: number | null; source: string | null;
   origin_device_id: string | null; assigned_device_id: string | null;
   /* 'unanchored' is a THIRD state, not a flavour of unresolved: nothing failed to
    * resolve, so the row must not carry the "can't be shown in the book" warning. */
@@ -34,15 +35,6 @@ interface ActiveDevice extends DeviceSummary { public_id: string; active: boolea
 interface Payload { annotations: Annotation[]; annotation_count: number; devices: Record<string, DeviceSummary> }
 type Entry = { kind: 'annotation'; annotation: Annotation } | { kind: 'group'; id: string | null; label: string; count: number };
 
-/* The API normalises the stored wire hex to a display name (F-5769c9), so this
- * keys on names and must cover the WHOLE Kobo palette — pink and grey included.
- * Every organic highlight from a greyscale device (Clara BW) is grey; without a
- * grey entry they all fall through to yellow, which is the bug this page was
- * showing. `red` has no Kobo equivalent and is web-reader only. */
-const COLOR_HEX: Record<string, string> = {
-  yellow: '#e6c34a', red: '#d9534f', green: '#5cb85c', blue: '#5b9bd5',
-  pink: '#e8afcf', grey: '#a0a0a0',
-};
 const CHUNK_SIZE = 500;
 
 function chunks<T>(items: T[], size: number): T[][] {
@@ -199,17 +191,6 @@ export function Annotations({ id }: { id: string }) {
     icon: PAGE_ICONS.annotations, back: { href: `/book/${id}`, label: t('Back to book') },
   } as const;
   if (isLoading) return <PageLayout {...layout}><SpinnerCentered size={40} /></PageLayout>;
-  /* A colour we cannot name is announced as unknown, never as a specific one.
-   * Two shapes reach here: null (the column is empty, or the device's colour
-   * code was one we cannot resolve) and a non-null token this palette has no
-   * entry for (a foreign vocabulary's name, a hex from a newer device, which
-   * the API preserves rather than discards). Both are "unknown" to a reader;
-   * telling a screen-reader user "Yellow" for either is the same category
-   * error as painting it yellow. */
-  const colorName = (color: string | null) => (color
-    ? ({ yellow: t('Yellow'), red: t('Red'), green: t('Green'), blue: t('Blue'),
-         pink: t('Pink'), grey: t('Grey') } as Record<string, string>)[color] || t('Unknown color')
-    : t('Unknown color'));
   const sourceLabel = (source: string | null) => annotationSourceLabel(source, t);
   const readable = !!book?.formats?.some((entry) => ['EPUB', 'KEPUB'].includes(entry.format.toUpperCase()));
   const toggle = (annotationId: string) => setSelected((current) => {
@@ -324,13 +305,8 @@ export function Annotations({ id }: { id: string }) {
                 if (selecting) toggle(row.annotation_id);
               }}>
               {selecting && <label className={styles.rowSelect} onClick={(event) => event.stopPropagation()}><input type="checkbox" checked={selected.has(row.annotation_id)} onChange={() => toggle(row.annotation_id)} aria-label={selectLabel} /><span className={styles.srOnly}>{selectLabel}</span></label>}
-              {/* A colour we cannot name gets the neutral, not yellow: this swatch is
-                  LABELLED, so painting yellow under an "Unknown color" label would tell a
-                  sighted user one thing and a screen-reader user another. */}
-              {!unanchored && <span className={styles.bar} role="img" aria-label={colorName(row.highlight_color)}
-                style={{ background: (row.highlight_color && COLOR_HEX[row.highlight_color]) || 'var(--border)' }} />}
               <div className={styles.body}>
-                {!unanchored && <blockquote className={styles.quote}>{row.highlighted_text}</blockquote>}{row.note_text && <p className={styles.note}>{row.note_text}</p>}
+                <HighlightText text={row.highlighted_text} note={row.note_text} color={row.highlight_color} positionType={row.position_type} />
                 <div className={styles.meta}><span>{sourceLabel(row.source)}</span><span aria-hidden="true">·</span>
                   {group === 'device' ? <span>{deviceLabel(current)}</span> : <select className={!current ? styles.unknown : ''} value={overrideOf(row) ?? 'unknown'}
                     aria-label={t('Device: {name}', { name: current ? deviceLabel(current) : t('unknown') })}
@@ -338,7 +314,7 @@ export function Annotations({ id }: { id: string }) {
                     <option value="unknown">{row.origin_device_id ? t('Use original device: {name}', { name: deviceLabel(row.origin_device_id) }) : t('Unknown device')}</option>
                     {current && !activeDevices.some((device) => device.public_id === current) && overrideOf(row) !== null && <option value={current} disabled>{deviceLabel(current)}</option>}
                     {activeDevices.map((device) => <option key={device.public_id} value={device.public_id}>{device.type === 'webreader' && device.label === 'Browser' ? t('Browser') : device.label} — {device.model}</option>)}</select>}
-                  {row.chapter_progress != null && <><span aria-hidden="true">·</span><span>{Math.round(row.chapter_progress * 100)}%</span></>}
+                  {row.book_percent != null && <><span aria-hidden="true">·</span><span>{row.book_percent}%</span></>}
                   {/* The reader looks for the words themselves, and says so when they aren't there. */}
                   {row.anchor_status === 'unresolved' && !!book && !(readable && row.highlighted_text) && <><span aria-hidden="true">·</span><span className={styles.anchorWarning}
                     title={t("Warning: the saved highlight could not be located in the current book. Its text is preserved.")} aria-label={t("Warning: the saved highlight could not be located in the current book. Its text is preserved.")}><AlertTriangle size={13} aria-hidden="true" focusable={false} />{t('Location unavailable')}</span></>}

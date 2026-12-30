@@ -1,4 +1,4 @@
-import { StickyNote } from 'lucide-react';
+import { Bookmark, StickyNote } from 'lucide-react';
 import { useT } from '../lib/i18n';
 import styles from './HighlightText.module.css';
 
@@ -14,9 +14,10 @@ const COLOR_HEX: Record<string, string> = {
 
 /** One highlight or note as something to read: the passage beside its colour, the
  *  reader's own words under it. A note about the whole book has no passage and no
- *  colour, so neither is drawn. */
-export function HighlightText({ text, note, color, positionType, clamp = false }: {
-  text: string | null; note: string | null; color: string | null; positionType?: string | null; clamp?: boolean;
+ *  colour, so neither is drawn; a page bookmarked on an e-reader says what it is. */
+export function HighlightText({ text, note, color, positionType, bookmark = false, clamp = false }: {
+  text: string | null; note: string | null; color: string | null; positionType?: string | null;
+  bookmark?: boolean; clamp?: boolean;
 }) {
   const t = useT();
   const names: Record<string, string> = {
@@ -24,7 +25,13 @@ export function HighlightText({ text, note, color, positionType, clamp = false }
   };
   return (
     <div className={clamp ? `${styles.text} ${styles.clamp}` : styles.text}>
-      {positionType !== 'unanchored' && (
+      {bookmark && (
+        <p className={styles.bookmark}>
+          <Bookmark size={16} aria-hidden="true" focusable={false} /><span>{t('Bookmark')}</span>
+        </p>
+      )}
+      {bookmark && text && <blockquote className={styles.quote} dir="auto">{text}</blockquote>}
+      {!bookmark && positionType !== 'unanchored' && (
         <div className={styles.passage}>
           {/* A colour we cannot name is announced as unknown and painted neutral. Telling a
               screen reader "Yellow", or painting it, would be a guess. */}

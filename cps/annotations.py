@@ -2186,13 +2186,23 @@ def _row_to_dict(row) -> dict:
     }
 
 
+def is_page_bookmark(row):
+    """A place kept on an e-reader: no words marked and none written (#3438).
+
+    Kobo calls it a dogear. A row from before the type was stored is known by
+    having nothing to read, unless it is a note about the whole book."""
+    return getattr(row, "annotation_type", None) == "dogear" or not (
+        (row.highlighted_text or "").strip() or (row.note_text or "").strip()
+        or getattr(row, "position_type", None) == "unanchored")
+
+
 def render_markdown(book_title: str, rows) -> str:
     """Render rows as a Markdown document — single H1 with the book
     title, then one block per highlight (the quoted passage, then a
     bulleted attribution line for color/note/source/chapter)."""
     out = [f"# {book_title}", ""]
     for r in rows:
-        text = (r.highlighted_text or "").strip()
+        text = (r.highlighted_text or "").strip() or ("Bookmark" if is_page_bookmark(r) else "")
         # Markdown blockquote — every line of the highlight gets `> `.
         quoted = "\n".join("> " + line for line in text.splitlines() or [""])
         out.append(quoted)
@@ -2468,6 +2478,7 @@ def _data_json_row(r, cfi, pdf_quad, device_public_ids=None, anchor_status=None,
         "assigned_device_id": device_public_ids.get(getattr(r, "assigned_device_id", None)),
         "anchor_status": anchor_status,
         "position_type": getattr(r, "position_type", None),
+        "bookmark": is_page_bookmark(r),
         "pdf_page": getattr(r, "pdf_page", None),
         "pdf_quad": pdf_quad,
         "comic_page": getattr(r, "comic_page", None),

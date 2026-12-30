@@ -25,6 +25,8 @@ interface Annotation {
   /** 'unanchored' means a note ABOUT the book with no passage — it has neither a
    *  quote nor a colour, so it must not be drawn with either. NULL is legacy CFI. */
   position_type?: string | null;
+  /** A page bookmarked on an e-reader: a place without words. */
+  bookmark?: boolean;
   note_text: string | null; book_percent?: number | null; source: string | null;
   origin_device_id: string | null; assigned_device_id: string | null;
   /* 'unanchored' is a THIRD state, not a flavour of unresolved: nothing failed to
@@ -306,7 +308,7 @@ export function Annotations({ id }: { id: string }) {
              * It no longer does — see F-5769c9 — but the row still must not draw a
              * highlight's furniture.) */
             const unanchored = row.position_type === 'unanchored';
-            const quoteName = (unanchored ? row.note_text || '' : row.highlighted_text).slice(0, 60);
+            const quoteName = ((unanchored ? row.note_text : row.highlighted_text) || (row.bookmark ? t('Bookmark') : '')).slice(0, 60);
             /* Announcing a note as "Select highlight" is the same category error in the
              * accessibility tree that the swatch is on screen — a screen-reader user
              * would be the only one still told this row is a highlight. */
@@ -322,7 +324,7 @@ export function Annotations({ id }: { id: string }) {
               }}>
               {selecting && <label className={styles.rowSelect} onClick={(event) => event.stopPropagation()}><input type="checkbox" checked={selected.has(row.annotation_id)} onChange={() => toggle(row.annotation_id)} aria-label={selectLabel} /><span className={styles.srOnly}>{selectLabel}</span></label>}
               <div className={styles.body}>
-                <HighlightText text={row.highlighted_text} note={row.note_text} color={row.highlight_color} positionType={row.position_type} />
+                <HighlightText text={row.highlighted_text} note={row.note_text} color={row.highlight_color} positionType={row.position_type} bookmark={row.bookmark} />
                 <div className={styles.meta}><span>{sourceLabel(row.source)}</span><span aria-hidden="true">·</span>
                   {group === 'device' ? <span>{deviceLabel(current)}</span> : <select className={!current ? styles.unknown : ''} value={overrideOf(row) ?? 'unknown'}
                     aria-label={t('Device: {name}', { name: current ? deviceLabel(current) : t('unknown') })}

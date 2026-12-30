@@ -6,6 +6,8 @@
   margin: 0; min-width: 0; color: var(--text); font-size: var(--fs-base); line-height: 1.55;
   white-space: pre-line; overflow-wrap: anywhere;
 }
+.bookmark { display: flex; gap: var(--sp-2); align-items: center; margin: 0; color: var(--text); font-size: var(--fs-base); }
+.bookmark > svg { flex: none; color: var(--text-muted); }
 .note {
   display: flex; gap: var(--sp-2); align-items: flex-start; margin: 0 0 0 calc(4px + var(--sp-3));
   color: var(--text-muted); font-size: var(--fs-sm); line-height: 1.5; overflow-wrap: anywhere;

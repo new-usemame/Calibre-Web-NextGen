@@ -1,0 +1,9 @@
+# Raw date/time formatting calls per file in frontend/src (#3462). Counts may only go down.
+# Everything left is a number (toLocaleString) or a date input's ISO value (ReadingYear.tsx).
+# Regenerate: python -m tests.fitness.test_no_new_raw_date_formatting --write-baseline
+frontend/src/components/AcquisitionBundleChoices.tsx 1
+frontend/src/components/ColumnChart.tsx 3
+frontend/src/components/ReadAloudPlayer.tsx 1
+frontend/src/pages/About.tsx 1
+frontend/src/pages/AdminStatistics.tsx 1
+frontend/src/pages/ReadingYear.tsx 1

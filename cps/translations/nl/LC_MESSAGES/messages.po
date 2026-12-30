@@ -6117,6 +6117,18 @@ msgid "3:4 (generic)"
 msgstr "3:4 (algemeen)"
 
 #: cps/spa_strings.py
+msgid ""
+"A Discord webhook gets a readable message. Anything else gets the details as "
+"JSON, one call for each book."
+msgstr ""
+"Een Discord-webhook krijgt een leesbaar bericht. Al het andere krijgt de "
+"gegevens als JSON, met één aanroep per boek."
+
+#: cps/spa_strings.py
+msgid "A book I asked for arrives"
+msgstr "Een boek dat ik heb aangevraagd is er"
+
+#: cps/spa_strings.py
 #, python-brace-format
 msgid ""
 "A book added by hand can get the value by itself, too. For that, the rule "
@@ -6125,6 +6137,14 @@ msgstr ""
 "Een boek dat met de hand wordt toegevoegd kan de waarde ook vanzelf krijgen. "
 "Daarvoor mag de regel maar één voorwaarde hebben: “{column}”, “{is}” en de "
 "hele waarde."
+
+#: cps/spa_strings.py
+msgid "A book is added to one of my shelves"
+msgstr "Er komt een boek op een van mijn boekenplanken"
+
+#: cps/spa_strings.py
+msgid "A book is added to the library"
+msgstr "Er komt een boek bij in de bibliotheek"
 
 #: cps/spa_strings.py
 msgid "A copy was already in the library; it was kept."
@@ -6164,6 +6184,10 @@ msgid "A few random picks from your Discover source"
 msgstr "Een paar willekeurige suggesties uit je bron voor ontdekken"
 
 #: cps/spa_strings.py
+msgid "A file can't be imported"
+msgstr "Een bestand kan niet worden geïmporteerd"
+
+#: cps/spa_strings.py
 #, python-brace-format
 msgid "A magic link let it into your account {when}."
 msgstr "Een magische link gaf het toegang tot je account, {when}."
@@ -6193,12 +6217,20 @@ msgstr ""
 "\"Zoeken naar duplicaten\" om deze uit te voeren."
 
 #: cps/spa_strings.py
+msgid "A phone or computer, with ntfy"
+msgstr "Een telefoon of computer, met ntfy"
+
+#: cps/spa_strings.py
 msgid ""
 "A repair only corrects the library. It never moves, renames or deletes a "
 "file."
 msgstr ""
 "Een reparatie past alleen de bibliotheek aan. Er wordt nooit een bestand "
 "verplaatst, hernoemd of verwijderd."
+
+#: cps/spa_strings.py
+msgid "A request needs approval"
+msgstr "Een aanvraag moet worden goedgekeurd"
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "A value cannot be pasted into itself"
@@ -6232,6 +6264,10 @@ msgstr "API-sleutels"
 #: cps/spa_strings.py
 msgid "About this device"
 msgstr "Over dit apparaat"
+
+#: cps/spa_strings.py
+msgid "Access token (only if it needs one)"
+msgstr "Toegangstoken (alleen als dat nodig is)"
 
 #: cps/spa_strings.py
 msgid "Account settings"
@@ -6381,6 +6417,10 @@ msgstr "Toegevoegd, oudste eerst"
 #: cps/spa_strings.py
 msgid "Additional local download origins"
 msgstr "Aanvullende lokale downloadoorsprongen"
+
+#: cps/spa_strings.py
+msgid "Address"
+msgstr "Adres"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -6582,6 +6622,11 @@ msgstr "Elke reeks"
 #: cps/spa_strings.py
 msgid "Any tags"
 msgstr "Elk label"
+
+#: cps/spa_strings.py
+msgid "Anyone who knows this address can read along, so keep it hard to guess."
+msgstr ""
+"Iedereen die dit adres kent kan meelezen, dus maak het moeilijk te raden."
 
 #: cps/spa_strings.py
 msgid "App password"
@@ -6794,6 +6839,10 @@ msgstr "Terug naar bibliotheek"
 #: cps/spa_strings.py
 msgid "Back to my library"
 msgstr "Terug naar mijn bibliotheek"
+
+#: cps/spa_strings.py
+msgid "Back to new books"
+msgstr "Terug naar nieuwe boeken"
 
 #: cps/spa_strings.py
 msgid "Back to top"
@@ -7846,6 +7895,10 @@ msgstr "Kan gebruikers niet laden."
 msgid "Could not load where you are signed in."
 msgstr "Kan niet laden waar je bent ingelogd."
 
+#: cps/spa_strings.py
+msgid "Could not load your notifications."
+msgstr "Kan je meldingen niet laden."
+
 #: cps/spa_strings.py cps/templates/personal_rating.html
 msgid "Could not load your rating."
 msgstr "Je beoordeling kan niet worden geladen."
@@ -8591,6 +8644,10 @@ msgid "Discard"
 msgstr "Verwerpen"
 
 #: cps/spa_strings.py
+msgid "Discord or another program"
+msgstr "Discord of een ander programma"
+
+#: cps/spa_strings.py
 msgid "Discover picks updated."
 msgstr "Verkennen-keuzes bijgewerkt."
 
@@ -9274,6 +9331,11 @@ msgid "Find moved book files"
 msgstr "Verplaatste boekbestanden zoeken"
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Find {title} by {author}"
+msgstr "Zoek {title} van {author}"
+
+#: cps/spa_strings.py
 msgid "Finds books that show no cover although the file is there."
 msgstr "Vindt boeken die geen omslag tonen, terwijl het bestand er wel is."
 
@@ -9393,6 +9455,10 @@ msgid ""
 msgstr ""
 "Bijvoorbeeld: ingest/James/scifi voegt standaard James toe. Neem geneste "
 "mappen mee om ook scifi toe te voegen."
+
+#: cps/spa_strings.py
+msgid "For the whole server"
+msgstr "Voor de hele server"
 
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "Force full kobo sync"
@@ -9655,6 +9721,14 @@ msgid "Heading"
 msgstr "Kop"
 
 #: cps/spa_strings.py
+msgid ""
+"Hear from your library when something happens, on your phone or in another "
+"program."
+msgstr ""
+"Je bibliotheek laat het weten als er iets gebeurt, op je telefoon of in een "
+"ander programma."
+
+#: cps/spa_strings.py
 msgid "Height (px)"
 msgstr "Hoogte (px)"
 
@@ -9804,6 +9878,18 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "I don't know when"
 msgstr "Ik weet niet wanneer"
+
+#: cps/spa_strings.py
+msgid "I finish a book"
+msgstr "Ik heb een boek uit"
+
+#: cps/spa_strings.py
+msgid "I rate a book"
+msgstr "Ik beoordeel een boek"
+
+#: cps/spa_strings.py
+msgid "I start a book"
+msgstr "Ik begin aan een boek"
 
 #: cps/spa_strings.py
 msgid "IP address"
@@ -9979,6 +10065,15 @@ msgid "Issuer / base URL"
 msgstr "Issuer / basis-URL"
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "It answered with error {code}."
+msgstr "Het antwoord was fout {code}."
+
+#: cps/spa_strings.py
+msgid "It didn't answer in time."
+msgstr "Er kwam niet op tijd antwoord."
+
+#: cps/spa_strings.py
 msgid ""
 "It holds the log and the settings without passwords, names and addresses. "
 "Making it can take a minute."
@@ -10007,12 +10102,24 @@ msgstr ""
 "interface."
 
 #: cps/spa_strings.py
+msgid "It points to another address. Enter that one instead."
+msgstr "Het verwijst door naar een ander adres. Vul dat in."
+
+#: cps/spa_strings.py
+msgid "It refused the message. Check the access token."
+msgstr "Het bericht is geweigerd. Controleer het toegangstoken."
+
+#: cps/spa_strings.py
 msgid "It's mine"
 msgstr "Dit is van mij"
 
 #: cps/spa_strings.py
 msgid "Italic"
 msgstr "Cursief"
+
+#: cps/spa_strings.py
+msgid "Its certificate is not trusted."
+msgstr "Het certificaat wordt niet vertrouwd."
 
 #: cps/spa_strings.py
 msgid "Justified"
@@ -10213,6 +10320,11 @@ msgstr "Laatst gezien {when}"
 #, python-brace-format
 msgid "Last seen: {when}"
 msgstr "Laatst gezien: {when}"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Last sent {when}"
+msgstr "Laatst verstuurd: {when}"
 
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Last synced"
@@ -10488,6 +10600,10 @@ msgstr "Zelf opzoeken: {title}"
 #: cps/spa_strings.py
 msgid "Look what is there"
 msgstr "Kijken wat daar staat"
+
+#: cps/spa_strings.py
+msgid "Looking for new books. This takes a few minutes."
+msgstr "Nieuwe boeken zoeken. Dit duurt een paar minuten."
 
 #: cps/spa_strings.py
 msgid "Looking up who asked…"
@@ -10960,6 +11076,10 @@ msgid "New books will be added to {name}'s library."
 msgstr "Nieuwe boeken worden aan de bibliotheek van {name} toegevoegd."
 
 #: cps/spa_strings.py
+msgid "New by authors in your library"
+msgstr "Nieuw van schrijvers uit je bibliotheek"
+
+#: cps/spa_strings.py
 msgid "New cover"
 msgstr "Nieuwe omslag"
 
@@ -11311,6 +11431,10 @@ msgid "Not matched to this library"
 msgstr "Niet gekoppeld aan deze bibliotheek"
 
 #: cps/spa_strings.py
+msgid "Not now"
+msgstr "Niet nu"
+
+#: cps/spa_strings.py
 msgid "Not picked"
 msgstr "Niet gekozen"
 
@@ -11401,6 +11525,14 @@ msgstr ""
 "de globale bibliotheek; ze verschijnen hier en op je e-reader."
 
 #: cps/spa_strings.py
+msgid "Nothing is there. Check the address."
+msgstr "Daar is niets. Controleer het adres."
+
+#: cps/spa_strings.py
+msgid "Nothing new right now."
+msgstr "Nu niets nieuws."
+
+#: cps/spa_strings.py
 msgid "Nothing on this page"
 msgstr "Geen resultaten op deze pagina"
 
@@ -11413,6 +11545,10 @@ msgid "Nothing requested yet."
 msgstr "Nog niets aangevraagd."
 
 #: cps/spa_strings.py
+msgid "Nothing set up yet."
+msgstr "Er is nog niets ingesteld."
+
+#: cps/spa_strings.py
 msgid "Nothing to delete with this strategy."
 msgstr "Niets te verwijderen met deze strategie."
 
@@ -11423,6 +11559,10 @@ msgstr "Nog niets om te tonen."
 #: cps/spa_strings.py
 msgid "Nothing to repair in this EPUB."
 msgstr "Niets te herstellen in deze EPUB."
+
+#: cps/spa_strings.py
+msgid "Notifications"
+msgstr "Meldingen"
 
 #: cps/spa_strings.py
 msgid "Number of shelves"
@@ -11527,6 +11667,16 @@ msgstr ""
 "Open op de e-reader het menu met het moersleutelpictogram ▸ CWNG library ▸ "
 "Connect this device en kies ‘Sign in with username and password’."
 
+#: cps/spa_strings.py
+msgid ""
+"Once a week, this server asks openlibrary.org what is new. It sends the "
+"names of your authors and nothing else. Everyone who can use this page sees "
+"the result."
+msgstr ""
+"Eén keer per week vraagt deze server aan openlibrary.org wat er nieuw is. "
+"Hij stuurt de namen van je schrijvers en verder niets. Iedereen die deze "
+"pagina kan gebruiken ziet het resultaat."
+
 #: cps/spa_strings.py cps/templates/read.html
 msgid "One column"
 msgstr "Éé kolom"
@@ -11601,6 +11751,10 @@ msgstr "Open ‘Boeken zoeken’"
 #: cps/spa_strings.py
 msgid "Open Highlights"
 msgstr "Markeringen openen"
+
+#: cps/spa_strings.py
+msgid "Open Library couldn't be reached. It will be tried again tomorrow."
+msgstr "Open Library was niet bereikbaar. Morgen wordt het opnieuw geprobeerd."
 
 #: cps/spa_strings.py
 msgid ""
@@ -12364,6 +12518,10 @@ msgstr "Wordt verwijderd bij het opslaan"
 msgid "Removed {n} values no book uses now."
 msgstr "{n} waarden die geen boek meer gebruikt zijn verwijderd."
 
+#: cps/spa_strings.py
+msgid "Removed."
+msgstr "Verwijderd."
+
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "Rename"
 msgstr "Hernoemen"
@@ -12771,6 +12929,10 @@ msgid "Save and continue"
 msgstr "Opslaan en doorgaan"
 
 #: cps/spa_strings.py
+msgid "Save and send a test"
+msgstr "Opslaan en een test sturen"
+
+#: cps/spa_strings.py
 msgid "Save and send test email"
 msgstr "Opslaan en testmail verzenden"
 
@@ -13084,6 +13246,10 @@ msgid "See it on Hardcover"
 msgstr "Op Hardcover bekijken"
 
 #: cps/spa_strings.py
+msgid "See new books by authors in your library"
+msgstr "Zie nieuwe boeken van schrijvers uit je bibliotheek"
+
+#: cps/spa_strings.py
 msgid "See the tasks"
 msgstr "De taken bekijken"
 
@@ -13094,6 +13260,10 @@ msgstr "Bekijk wat er met elk bestand is gebeurd"
 #: cps/spa_strings.py
 msgid "See your devices"
 msgstr "Je apparaten bekijken"
+
+#: cps/spa_strings.py
+msgid "See your requests"
+msgstr "Bekijk je aanvragen"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -13181,6 +13351,10 @@ msgid "Send"
 msgstr "Verzenden"
 
 #: cps/spa_strings.py
+msgid "Send a test"
+msgstr "Stuur een test"
+
+#: cps/spa_strings.py
 msgid "Send a test to me"
 msgstr "Een test naar mij sturen"
 
@@ -13197,6 +13371,10 @@ msgid "Send failed."
 msgstr "Verzenden mislukt."
 
 #: cps/spa_strings.py
+msgid "Send it to"
+msgstr "Stuur naar"
+
+#: cps/spa_strings.py
 msgid "Send this email to one person?"
 msgstr "Deze e-mail naar één persoon sturen?"
 
@@ -13208,6 +13386,11 @@ msgstr "Deze e-mail naar {count} personen sturen?"
 #: cps/spa_strings.py
 msgid "Send to e-reader"
 msgstr "Versturen naar e-reader"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Send to {address}"
+msgstr "Stuur naar {address}"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -13323,6 +13506,10 @@ msgstr ""
 #: cps/spa_strings.py cps/templates/kosync_plugin.html
 msgid "Set up by hand"
 msgstr "Handmatig instellen"
+
+#: cps/spa_strings.py
+msgid "Set up notifications"
+msgstr "Meldingen instellen"
 
 #: cps/spa_strings.py
 msgid "Set up the mail server"
@@ -14059,6 +14246,10 @@ msgid "Technical details"
 msgstr "Technische details"
 
 #: cps/spa_strings.py
+msgid "Tell me when"
+msgstr "Laat het me weten als"
+
+#: cps/spa_strings.py
 msgid "Test connection"
 msgstr "Verbinding testen"
 
@@ -14067,6 +14258,10 @@ msgstr "Verbinding testen"
 msgid "Test email queued for {email}. Check Tasks for the result."
 msgstr ""
 "Testmail in de wachtrij voor {email}. Bekijk de taken voor het resultaat."
+
+#: cps/spa_strings.py
+msgid "Test sent. It should be there now."
+msgstr "Test verstuurd. Die zou er nu moeten zijn."
 
 #: cps/spa_strings.py
 msgid "Testing the connection…"
@@ -14533,6 +14728,11 @@ msgstr "De bibliotheek"
 #: cps/spa_strings.py
 msgid "The library cover is back for you."
 msgstr "De bibliotheekomslag is voor je hersteld."
+
+#: cps/spa_strings.py
+msgid "The library's server can't reach it. Check the address."
+msgstr ""
+"De server van de bibliotheek kan het niet bereiken. Controleer het adres."
 
 #: cps/spa_strings.py
 msgid "The list of people could not be loaded."
@@ -15321,6 +15521,14 @@ msgstr "Mijn bibliotheek proberen"
 msgid "Try again"
 msgstr "Opnieuw proberen"
 
+#: cps/spa_strings.py
+msgid "Turn off"
+msgstr "Uitschakelen"
+
+#: cps/spa_strings.py
+msgid "Turn off new books by authors in your library"
+msgstr "Nieuwe boeken van schrijvers uit je bibliotheek uitschakelen"
+
 #: cps/spa_strings.py cps/templates/config_edit.html
 msgid "Turn off password sign-in"
 msgstr "Aanmelden met wachtwoord uitzetten"
@@ -15334,6 +15542,10 @@ msgid "Turn off the rule? The books it added stay in the library."
 msgstr ""
 "De regel uitschakelen? De boeken die hij heeft toegevoegd blijven in de "
 "bibliotheek."
+
+#: cps/spa_strings.py
+msgid "Turn on"
+msgstr "Inschakelen"
 
 #: cps/spa_strings.py
 msgid "Turn pages"
@@ -15354,6 +15566,14 @@ msgstr ""
 "indexer of downloadclient op een 192.168- of 10.x-adres. Dit geldt alleen "
 "voor deze verbinding. Loopback-, link-local- en cloudmetadata-adressen zijn "
 "nooit toegestaan."
+
+#: cps/spa_strings.py
+msgid "Turned off."
+msgstr "Uitgeschakeld."
+
+#: cps/spa_strings.py
+msgid "Turned on."
+msgstr "Ingeschakeld."
 
 #: cps/spa_strings.py cps/templates/read.html
 msgid "Two columns"
@@ -16226,6 +16446,14 @@ msgstr "zojuist"
 #: cps/spa_strings.py cps/templates/annotations_import.html
 msgid "new highlights imported"
 msgstr "nieuwe markeringen geïmporteerd"
+
+#: cps/spa_strings.py
+msgid ""
+"ntfy is a free app. Subscribe in it to the address below, and messages show "
+"up there."
+msgstr ""
+"ntfy is een gratis app. Abonneer je daarin op het adres hieronder, dan "
+"verschijnen de berichten daar."
 
 #: cps/spa_strings.py cps/templates/annotations_import.html
 msgid ""
@@ -18929,6 +19157,20 @@ msgstr ""
 "zonder gevolgen voor andere gebruikers. Terughalen kan via de profielpagina "
 "(link Verborgen boeken)."
 
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Let readers set up notifications"
+msgstr "Lezers meldingen laten instellen"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid ""
+"Readers can then enter an address that this server calls when they start, "
+"finish or rate a book, including addresses inside your network. Admins can "
+"always do this."
+msgstr ""
+"Lezers kunnen dan een adres invullen dat deze server aanroept als ze een "
+"boek beginnen, uitlezen of beoordelen, ook adressen binnen je netwerk. "
+"Beheerders kunnen dit altijd."
+
 #: cps/api/admin_server.py
 msgid "Uploads and downloads"
 msgstr "Uploads en downloads"
@@ -19421,6 +19663,31 @@ msgstr "Je mag deze boekenplank niet bekijken"
 msgid "visible must be a boolean"
 msgstr "visible moet een booleaanse waarde zijn"
 
+#: cps/api/notifications.py
+msgid "An admin has to allow notifications for readers first."
+msgstr ""
+
+#: cps/api/notifications.py
+msgid "Enter a web address, such as https://ntfy.sh/my-books."
+msgstr ""
+
+#: cps/api/notifications.py
+msgid "An ntfy address ends in its topic, such as https://ntfy.sh/my-books."
+msgstr ""
+
+#: cps/api/notifications.py
+msgid "The access token has a character that can't be sent."
+msgstr ""
+
+#: cps/api/notifications.py
+msgid "Choose at least one thing to be told about."
+msgstr ""
+
+#: cps/api/notifications.py
+#, python-format
+msgid "You have %(num)d addresses already. Remove one first."
+msgstr ""
+
 #: cps/api/search.py
 msgid "Choose a shelf count comparison and a non-negative whole number."
 msgstr ""
@@ -19471,6 +19738,80 @@ msgstr ""
 "Synchronisatie van slimme boekenplanken is globaal uitgeschakeld. Schakel "
 "“%(setting)s” in bij CWA-instellingen zodat deze boekenplank je e-readers "
 "bereikt."
+
+#: cps/services/event_hooks.py
+msgid "Test from your library"
+msgstr "Test van je bibliotheek"
+
+#: cps/services/event_hooks.py
+msgid "This address works. You'll hear from your library here."
+msgstr "Dit adres werkt. Hier hoor je van je bibliotheek."
+
+#: cps/services/event_hooks.py
+#, python-format
+msgid "Book finished"
+msgid_plural "%(num)d books finished"
+msgstr[0] "Boek uitgelezen"
+msgstr[1] "%(num)d boeken uitgelezen"
+
+#: cps/services/event_hooks.py
+#, python-format
+msgid "Book started"
+msgid_plural "%(num)d books started"
+msgstr[0] "Boek begonnen"
+msgstr[1] "%(num)d boeken begonnen"
+
+#: cps/services/event_hooks.py
+#, python-format
+msgid "Rated %(stars)s of 5"
+msgstr "Beoordeeld met %(stars)s van 5"
+
+#: cps/services/event_hooks.py
+#, python-format
+msgid "Book rated"
+msgid_plural "%(num)d books rated"
+msgstr[0] "Boek beoordeeld"
+msgstr[1] "%(num)d boeken beoordeeld"
+
+#: cps/services/event_hooks.py
+#, python-format
+msgid "Added to %(shelf)s"
+msgid_plural "%(num)d books added to %(shelf)s"
+msgstr[0] "Toegevoegd aan %(shelf)s"
+msgstr[1] "%(num)d boeken toegevoegd aan %(shelf)s"
+
+#: cps/services/event_hooks.py
+#, python-format
+msgid "Your book has arrived"
+msgid_plural "%(num)d of your books have arrived"
+msgstr[0] "Je boek is er"
+msgstr[1] "%(num)d van je boeken zijn er"
+
+#: cps/services/event_hooks.py
+#, python-format
+msgid "New book in the library"
+msgid_plural "%(num)d new books in the library"
+msgstr[0] "Nieuw boek in de bibliotheek"
+msgstr[1] "%(num)d nieuwe boeken in de bibliotheek"
+
+#: cps/services/event_hooks.py
+#, python-format
+msgid "A file wasn't imported"
+msgid_plural "%(num)d files weren't imported"
+msgstr[0] "Een bestand is niet geïmporteerd"
+msgstr[1] "%(num)d bestanden zijn niet geïmporteerd"
+
+#: cps/services/event_hooks.py
+#, python-format
+msgid "A request waits for approval"
+msgid_plural "%(num)d requests wait for approval"
+msgstr[0] "Een aanvraag wacht op goedkeuring"
+msgstr[1] "%(num)d aanvragen wachten op goedkeuring"
+
+#: cps/services/event_hooks.py
+#, python-format
+msgid "and %(num)d more"
+msgstr "en nog %(num)d"
 
 #: cps/services/gmail.py
 msgid "Found no valid gmail.json file with OAuth information"
@@ -25904,227 +26245,6 @@ msgstr "Geselecteerde boekenplanken via OPDS tonen"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Sectie Gelezen/Ongelezen tonen"
-
-msgid "Notifications"
-msgstr "Meldingen"
-
-msgid "Hear from your library when something happens, on your phone or in another program."
-msgstr "Je bibliotheek laat het weten als er iets gebeurt, op je telefoon of in een ander programma."
-
-msgid "Set up notifications"
-msgstr "Meldingen instellen"
-
-msgid "I start a book"
-msgstr "Ik begin aan een boek"
-
-msgid "I finish a book"
-msgstr "Ik heb een boek uit"
-
-msgid "I rate a book"
-msgstr "Ik beoordeel een boek"
-
-msgid "A book is added to one of my shelves"
-msgstr "Er komt een boek op een van mijn boekenplanken"
-
-msgid "A book I asked for arrives"
-msgstr "Een boek dat ik heb aangevraagd is er"
-
-msgid "A book is added to the library"
-msgstr "Er komt een boek bij in de bibliotheek"
-
-msgid "A file can't be imported"
-msgstr "Een bestand kan niet worden geïmporteerd"
-
-msgid "It didn't answer in time."
-msgstr "Er kwam niet op tijd antwoord."
-
-msgid "The library's server can't reach it. Check the address."
-msgstr "De server van de bibliotheek kan het niet bereiken. Controleer het adres."
-
-msgid "Its certificate is not trusted."
-msgstr "Het certificaat wordt niet vertrouwd."
-
-msgid "It points to another address. Enter that one instead."
-msgstr "Het verwijst door naar een ander adres. Vul dat in."
-
-msgid "It refused the message. Check the access token."
-msgstr "Het bericht is geweigerd. Controleer het toegangstoken."
-
-msgid "Nothing is there. Check the address."
-msgstr "Daar is niets. Controleer het adres."
-
-msgid "It answered with error {code}."
-msgstr "Het antwoord was fout {code}."
-
-msgid "Test sent. It should be there now."
-msgstr "Test verstuurd. Die zou er nu moeten zijn."
-
-msgid "Removed."
-msgstr "Verwijderd."
-
-msgid "Could not load your notifications."
-msgstr "Kan je meldingen niet laden."
-
-msgid "Send it to"
-msgstr "Stuur naar"
-
-msgid "A phone or computer, with ntfy"
-msgstr "Een telefoon of computer, met ntfy"
-
-msgid "ntfy is a free app. Subscribe in it to the address below, and messages show up there."
-msgstr "ntfy is een gratis app. Abonneer je daarin op het adres hieronder, dan verschijnen de berichten daar."
-
-msgid "Discord or another program"
-msgstr "Discord of een ander programma"
-
-msgid "A Discord webhook gets a readable message. Anything else gets the details as JSON, one call for each book."
-msgstr "Een Discord-webhook krijgt een leesbaar bericht. Al het andere krijgt de gegevens als JSON, met één aanroep per boek."
-
-msgid "Address"
-msgstr "Adres"
-
-msgid "Anyone who knows this address can read along, so keep it hard to guess."
-msgstr "Iedereen die dit adres kent kan meelezen, dus maak het moeilijk te raden."
-
-msgid "Access token (only if it needs one)"
-msgstr "Toegangstoken (alleen als dat nodig is)"
-
-msgid "Tell me when"
-msgstr "Laat het me weten als"
-
-msgid "For the whole server"
-msgstr "Voor de hele server"
-
-msgid "Save and send a test"
-msgstr "Opslaan en een test sturen"
-
-msgid "Nothing set up yet."
-msgstr "Er is nog niets ingesteld."
-
-msgid "Last sent {when}"
-msgstr "Laatst verstuurd: {when}"
-
-msgid "Send to {address}"
-msgstr "Stuur naar {address}"
-
-msgid "Send a test"
-msgstr "Stuur een test"
-
-msgid "Let readers set up notifications"
-msgstr "Lezers meldingen laten instellen"
-
-msgid "Readers can then enter an address that this server calls when they start, finish or rate a book, including addresses inside your network. Admins can always do this."
-msgstr "Lezers kunnen dan een adres invullen dat deze server aanroept als ze een boek beginnen, uitlezen of beoordelen, ook adressen binnen je netwerk. Beheerders kunnen dit altijd."
-
-msgid "Test from your library"
-msgstr "Test van je bibliotheek"
-
-msgid "This address works. You'll hear from your library here."
-msgstr "Dit adres werkt. Hier hoor je van je bibliotheek."
-
-#, python-format
-msgid "Rated %(stars)s of 5"
-msgstr "Beoordeeld met %(stars)s van 5"
-
-#, python-format
-msgid "and %(num)d more"
-msgstr "en nog %(num)d"
-
-#, python-format
-msgid "Book finished"
-msgid_plural "%(num)d books finished"
-msgstr[0] "Boek uitgelezen"
-msgstr[1] "%(num)d boeken uitgelezen"
-
-#, python-format
-msgid "Book started"
-msgid_plural "%(num)d books started"
-msgstr[0] "Boek begonnen"
-msgstr[1] "%(num)d boeken begonnen"
-
-#, python-format
-msgid "Book rated"
-msgid_plural "%(num)d books rated"
-msgstr[0] "Boek beoordeeld"
-msgstr[1] "%(num)d boeken beoordeeld"
-
-#, python-format
-msgid "Added to %(shelf)s"
-msgid_plural "%(num)d books added to %(shelf)s"
-msgstr[0] "Toegevoegd aan %(shelf)s"
-msgstr[1] "%(num)d boeken toegevoegd aan %(shelf)s"
-
-#, python-format
-msgid "Your book has arrived"
-msgid_plural "%(num)d of your books have arrived"
-msgstr[0] "Je boek is er"
-msgstr[1] "%(num)d van je boeken zijn er"
-
-#, python-format
-msgid "New book in the library"
-msgid_plural "%(num)d new books in the library"
-msgstr[0] "Nieuw boek in de bibliotheek"
-msgstr[1] "%(num)d nieuwe boeken in de bibliotheek"
-
-#, python-format
-msgid "A file wasn't imported"
-msgid_plural "%(num)d files weren't imported"
-msgstr[0] "Een bestand is niet geïmporteerd"
-msgstr[1] "%(num)d bestanden zijn niet geïmporteerd"
-
-#, python-format
-msgid "A request waits for approval"
-msgid_plural "%(num)d requests wait for approval"
-msgstr[0] "Een aanvraag wacht op goedkeuring"
-msgstr[1] "%(num)d aanvragen wachten op goedkeuring"
-
-msgid "A request needs approval"
-msgstr "Een aanvraag moet worden goedgekeurd"
-
-msgid "Turned on."
-msgstr "Ingeschakeld."
-
-msgid "Turned off."
-msgstr "Uitgeschakeld."
-
-msgid "Turn on"
-msgstr "Inschakelen"
-
-msgid "Turn off"
-msgstr "Uitschakelen"
-
-msgid "Not now"
-msgstr "Niet nu"
-
-msgid "See new books by authors in your library"
-msgstr "Zie nieuwe boeken van schrijvers uit je bibliotheek"
-
-msgid "Once a week, this server asks openlibrary.org what is new. It sends the names of your authors and nothing else. Everyone who can use this page sees the result."
-msgstr "Eén keer per week vraagt deze server aan openlibrary.org wat er nieuw is. Hij stuurt de namen van je schrijvers en verder niets. Iedereen die deze pagina kan gebruiken ziet het resultaat."
-
-msgid "New by authors in your library"
-msgstr "Nieuw van schrijvers uit je bibliotheek"
-
-msgid "Turn off new books by authors in your library"
-msgstr "Nieuwe boeken van schrijvers uit je bibliotheek uitschakelen"
-
-msgid "Looking for new books. This takes a few minutes."
-msgstr "Nieuwe boeken zoeken. Dit duurt een paar minuten."
-
-msgid "Open Library couldn't be reached. It will be tried again tomorrow."
-msgstr "Open Library was niet bereikbaar. Morgen wordt het opnieuw geprobeerd."
-
-msgid "Nothing new right now."
-msgstr "Nu niets nieuws."
-
-msgid "Find {title} by {author}"
-msgstr "Zoek {title} van {author}"
-
-msgid "Back to new books"
-msgstr "Terug naar nieuwe boeken"
-
-msgid "See your requests"
-msgstr "Bekijk je aanvragen"
 
 #~ msgid ""
 #~ "You are not allowed to access localhost or the local network for cover "

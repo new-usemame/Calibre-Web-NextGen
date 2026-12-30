@@ -5800,6 +5800,16 @@ msgid "3:4 (generic)"
 msgstr "3:4（通用）"
 
 #: cps/spa_strings.py
+msgid ""
+"A Discord webhook gets a readable message. Anything else gets the details as "
+"JSON, one call for each book."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "A book I asked for arrives"
+msgstr ""
+
+#: cps/spa_strings.py
 #, python-brace-format
 msgid ""
 "A book added by hand can get the value by itself, too. For that, the rule "
@@ -5807,6 +5817,14 @@ msgid ""
 msgstr ""
 "手动添加的书也可单独获得此值。为此，规则只能包含一个条"
 "件：“{column}”、“{is}”和完整的值。"
+
+#: cps/spa_strings.py
+msgid "A book is added to one of my shelves"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "A book is added to the library"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "A copy was already in the library; it was kept."
@@ -5841,6 +5859,10 @@ msgid "A few random picks from your Discover source"
 msgstr "从您的发现页来源中随机推荐几本书"
 
 #: cps/spa_strings.py
+msgid "A file can't be imported"
+msgstr ""
+
+#: cps/spa_strings.py
 #, python-brace-format
 msgid "A magic link let it into your account {when}."
 msgstr "该设备于 {when} 通过魔法链接登录了您的账户。"
@@ -5866,10 +5888,18 @@ msgid ""
 msgstr "需要先进行一次完整的重复书籍扫描。请使用上方的“扫描重复书籍”运行扫描。"
 
 #: cps/spa_strings.py
+msgid "A phone or computer, with ntfy"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid ""
 "A repair only corrects the library. It never moves, renames or deletes a "
 "file."
 msgstr "修复操作只更正书库信息，不会移动、重命名或删除文件。"
+
+#: cps/spa_strings.py
+msgid "A request needs approval"
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "A value cannot be pasted into itself"
@@ -5902,6 +5932,10 @@ msgstr "API 密钥"
 #: cps/spa_strings.py
 msgid "About this device"
 msgstr "关于此设备"
+
+#: cps/spa_strings.py
+msgid "Access token (only if it needs one)"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Account settings"
@@ -6042,6 +6076,10 @@ msgstr "按添加时间从旧到新"
 #: cps/spa_strings.py
 msgid "Additional local download origins"
 msgstr "其他本地下载源"
+
+#: cps/spa_strings.py
+msgid "Address"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -6236,6 +6274,10 @@ msgstr "任何丛书"
 #: cps/spa_strings.py
 msgid "Any tags"
 msgstr "任何标签"
+
+#: cps/spa_strings.py
+msgid "Anyone who knows this address can read along, so keep it hard to guess."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "App password"
@@ -6437,6 +6479,10 @@ msgstr "返回书库"
 #: cps/spa_strings.py
 msgid "Back to my library"
 msgstr "返回我的书库"
+
+#: cps/spa_strings.py
+msgid "Back to new books"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Back to top"
@@ -7456,6 +7502,10 @@ msgstr "无法加载用户。"
 msgid "Could not load where you are signed in."
 msgstr "无法加载已登录的会话。"
 
+#: cps/spa_strings.py
+msgid "Could not load your notifications."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/personal_rating.html
 msgid "Could not load your rating."
 msgstr "无法加载您的评分。"
@@ -8180,6 +8230,10 @@ msgid "Discard"
 msgstr "放弃"
 
 #: cps/spa_strings.py
+msgid "Discord or another program"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Discover picks updated."
 msgstr "发现页推荐已更新。"
 
@@ -8840,6 +8894,11 @@ msgid "Find moved book files"
 msgstr "查找已移动的图书文件"
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Find {title} by {author}"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Finds books that show no cover although the file is there."
 msgstr "查找文件存在但未显示封面的书籍。"
 
@@ -8954,6 +9013,10 @@ msgid ""
 msgstr ""
 "例如，ingest/James/scifi 默认添加 James 标签。启用包含嵌套文件夹后，也会添加 "
 "scifi。"
+
+#: cps/spa_strings.py
+msgid "For the whole server"
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "Force full kobo sync"
@@ -9204,6 +9267,12 @@ msgid "Heading"
 msgstr "标题"
 
 #: cps/spa_strings.py
+msgid ""
+"Hear from your library when something happens, on your phone or in another "
+"program."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Height (px)"
 msgstr "高度（像素）"
 
@@ -9347,6 +9416,18 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "I don't know when"
 msgstr "我不知道具体时间"
+
+#: cps/spa_strings.py
+msgid "I finish a book"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "I rate a book"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "I start a book"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "IP address"
@@ -9514,6 +9595,15 @@ msgid "Issuer / base URL"
 msgstr "发行者 / 基础 URL"
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "It answered with error {code}."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "It didn't answer in time."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid ""
 "It holds the log and the settings without passwords, names and addresses. "
 "Making it can take a minute."
@@ -9534,12 +9624,24 @@ msgid "It may have moved, or it might still live in the classic interface."
 msgstr "它可能已移动，或可能仍保留在经典界面中。"
 
 #: cps/spa_strings.py
+msgid "It points to another address. Enter that one instead."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "It refused the message. Check the access token."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "It's mine"
 msgstr "这是我的"
 
 #: cps/spa_strings.py
 msgid "Italic"
 msgstr "斜体"
+
+#: cps/spa_strings.py
+msgid "Its certificate is not trusted."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Justified"
@@ -9738,6 +9840,11 @@ msgstr "上次连接 {when}"
 #, python-brace-format
 msgid "Last seen: {when}"
 msgstr "上次连接：{when}"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Last sent {when}"
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Last synced"
@@ -10000,6 +10107,10 @@ msgstr "手动查询：{title}"
 #: cps/spa_strings.py
 msgid "Look what is there"
 msgstr "查看现有内容"
+
+#: cps/spa_strings.py
+msgid "Looking for new books. This takes a few minutes."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Looking up who asked…"
@@ -10454,6 +10565,10 @@ msgid "New books will be added to {name}'s library."
 msgstr "新书将添加到 {name} 的书库。"
 
 #: cps/spa_strings.py
+msgid "New by authors in your library"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "New cover"
 msgstr "新封面"
 
@@ -10796,6 +10911,10 @@ msgid "Not matched to this library"
 msgstr "未匹配此书库"
 
 #: cps/spa_strings.py
+msgid "Not now"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Not picked"
 msgstr "未选中"
 
@@ -10879,6 +10998,14 @@ msgstr ""
 "籍。从全局书库添加书籍后，它们会出现在这里及您的电子阅读器上。"
 
 #: cps/spa_strings.py
+msgid "Nothing is there. Check the address."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Nothing new right now."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Nothing on this page"
 msgstr "此页没有内容"
 
@@ -10891,6 +11018,10 @@ msgid "Nothing requested yet."
 msgstr "还没有请求。"
 
 #: cps/spa_strings.py
+msgid "Nothing set up yet."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Nothing to delete with this strategy."
 msgstr "使用此策略时没有可删除的内容。"
 
@@ -10901,6 +11032,10 @@ msgstr "尚无可预览的内容。"
 #: cps/spa_strings.py
 msgid "Nothing to repair in this EPUB."
 msgstr "此 EPUB 无需修复。"
+
+#: cps/spa_strings.py
+msgid "Notifications"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Number of shelves"
@@ -10998,6 +11133,13 @@ msgstr ""
 "在电子阅读器上打开 Tools ▸ CWNG library ▸ Connect this device，然后选择 Sign "
 "in with username and password。"
 
+#: cps/spa_strings.py
+msgid ""
+"Once a week, this server asks openlibrary.org what is new. It sends the "
+"names of your authors and nothing else. Everyone who can use this page sees "
+"the result."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/read.html
 msgid "One column"
 msgstr "单栏"
@@ -11067,6 +11209,10 @@ msgstr "打开查找书籍"
 #: cps/spa_strings.py
 msgid "Open Highlights"
 msgstr "打开高亮"
+
+#: cps/spa_strings.py
+msgid "Open Library couldn't be reached. It will be tried again tomorrow."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -11803,6 +11949,10 @@ msgstr "保存时移除"
 msgid "Removed {n} values no book uses now."
 msgstr "已移除 {n} 个不再被任何书籍使用的值。"
 
+#: cps/spa_strings.py
+msgid "Removed."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "Rename"
 msgstr "重命名"
@@ -12200,6 +12350,10 @@ msgid "Save and continue"
 msgstr "保存并继续"
 
 #: cps/spa_strings.py
+msgid "Save and send a test"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Save and send test email"
 msgstr "保存并发送测试邮件"
 
@@ -12505,6 +12659,10 @@ msgid "See it on Hardcover"
 msgstr "在 Hardcover 上查看"
 
 #: cps/spa_strings.py
+msgid "See new books by authors in your library"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "See the tasks"
 msgstr "查看任务"
 
@@ -12515,6 +12673,10 @@ msgstr "查看每个文件的处理结果"
 #: cps/spa_strings.py
 msgid "See your devices"
 msgstr "查看您的设备"
+
+#: cps/spa_strings.py
+msgid "See your requests"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -12599,6 +12761,10 @@ msgid "Send"
 msgstr "发送"
 
 #: cps/spa_strings.py
+msgid "Send a test"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Send a test to me"
 msgstr "给我发送测试邮件"
 
@@ -12613,6 +12779,10 @@ msgid "Send failed."
 msgstr "发送失败。"
 
 #: cps/spa_strings.py
+msgid "Send it to"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Send this email to one person?"
 msgstr "要将此邮件发送给 1 人吗？"
 
@@ -12624,6 +12794,11 @@ msgstr "要将此邮件发送给 {count} 人吗？"
 #: cps/spa_strings.py
 msgid "Send to e-reader"
 msgstr "发送到电子阅读器"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Send to {address}"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -12731,6 +12906,10 @@ msgstr "请先设置 Kobo 同步，此选项才会启用。"
 #: cps/spa_strings.py cps/templates/kosync_plugin.html
 msgid "Set up by hand"
 msgstr "手动设置"
+
+#: cps/spa_strings.py
+msgid "Set up notifications"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Set up the mail server"
@@ -13443,6 +13622,10 @@ msgid "Technical details"
 msgstr "技术详情"
 
 #: cps/spa_strings.py
+msgid "Tell me when"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Test connection"
 msgstr "测试连接"
 
@@ -13450,6 +13633,10 @@ msgstr "测试连接"
 #, python-brace-format
 msgid "Test email queued for {email}. Check Tasks for the result."
 msgstr "已将测试邮件加入发送队列：{email}。请在“任务”中查看结果。"
+
+#: cps/spa_strings.py
+msgid "Test sent. It should be there now."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Testing the connection…"
@@ -13870,6 +14057,10 @@ msgstr "书库"
 #: cps/spa_strings.py
 msgid "The library cover is back for you."
 msgstr "已为您恢复显示书库封面。"
+
+#: cps/spa_strings.py
+msgid "The library's server can't reach it. Check the address."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "The list of people could not be loaded."
@@ -14576,6 +14767,14 @@ msgstr "试试「我的书库」"
 msgid "Try again"
 msgstr "再试一次"
 
+#: cps/spa_strings.py
+msgid "Turn off"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Turn off new books by authors in your library"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/config_edit.html
 msgid "Turn off password sign-in"
 msgstr "关闭密码登录"
@@ -14587,6 +14786,10 @@ msgstr "关闭规则"
 #: cps/spa_strings.py
 msgid "Turn off the rule? The books it added stay in the library."
 msgstr "要关闭此规则吗？通过规则添加的书籍将保留在书库中。"
+
+#: cps/spa_strings.py
+msgid "Turn on"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Turn pages"
@@ -14606,6 +14809,14 @@ msgstr ""
 "如果连接运行在您自己的网络上，例如位于 192.168 或 10.x 地址的目录、索引器或下"
 "载客户端，请开启此选项。此设置仅适用于当前连接。不允许使用回环地址、链路本地"
 "地址或云元数据地址。"
+
+#: cps/spa_strings.py
+msgid "Turned off."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Turned on."
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/read.html
 msgid "Two columns"
@@ -15436,6 +15647,12 @@ msgstr "刚刚"
 #: cps/spa_strings.py cps/templates/annotations_import.html
 msgid "new highlights imported"
 msgstr "已导入的新高亮"
+
+#: cps/spa_strings.py
+msgid ""
+"ntfy is a free app. Subscribe in it to the address below, and messages show "
+"up there."
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/annotations_import.html
 msgid ""
@@ -17954,6 +18171,17 @@ msgstr ""
 "隐藏按钮，可将书籍从自己的索引、搜索和 OPDS 中隐藏，不影响其他用户。可通过个"
 "人资料页的“隐藏书籍”链接恢复。"
 
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Let readers set up notifications"
+msgstr ""
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid ""
+"Readers can then enter an address that this server calls when they start, "
+"finish or rate a book, including addresses inside your network. Admins can "
+"always do this."
+msgstr ""
+
 #: cps/api/admin_server.py
 msgid "Uploads and downloads"
 msgstr "上传和下载"
@@ -18420,6 +18648,31 @@ msgstr "您无权查看此书架"
 msgid "visible must be a boolean"
 msgstr "visible 必须为布尔值"
 
+#: cps/api/notifications.py
+msgid "An admin has to allow notifications for readers first."
+msgstr ""
+
+#: cps/api/notifications.py
+msgid "Enter a web address, such as https://ntfy.sh/my-books."
+msgstr ""
+
+#: cps/api/notifications.py
+msgid "An ntfy address ends in its topic, such as https://ntfy.sh/my-books."
+msgstr ""
+
+#: cps/api/notifications.py
+msgid "The access token has a character that can't be sent."
+msgstr ""
+
+#: cps/api/notifications.py
+msgid "Choose at least one thing to be told about."
+msgstr ""
+
+#: cps/api/notifications.py
+#, python-format
+msgid "You have %(num)d addresses already. Remove one first."
+msgstr ""
+
 #: cps/api/search.py
 msgid "Choose a shelf count comparison and a non-negative whole number."
 msgstr "请选择书架数量的比较方式并输入非负整数。"
@@ -18463,6 +18716,72 @@ msgid ""
 msgstr ""
 "智能书架同步已在全局设置中禁用。请在 CWA 设置中启用“%(setting)s”，使此书架能"
 "够同步到您的电子阅读器。"
+
+#: cps/services/event_hooks.py
+msgid "Test from your library"
+msgstr ""
+
+#: cps/services/event_hooks.py
+msgid "This address works. You'll hear from your library here."
+msgstr ""
+
+#: cps/services/event_hooks.py
+#, python-format
+msgid "Book finished"
+msgid_plural "%(num)d books finished"
+msgstr[0] ""
+
+#: cps/services/event_hooks.py
+#, python-format
+msgid "Book started"
+msgid_plural "%(num)d books started"
+msgstr[0] ""
+
+#: cps/services/event_hooks.py
+#, python-format
+msgid "Rated %(stars)s of 5"
+msgstr ""
+
+#: cps/services/event_hooks.py
+#, python-format
+msgid "Book rated"
+msgid_plural "%(num)d books rated"
+msgstr[0] ""
+
+#: cps/services/event_hooks.py
+#, python-format
+msgid "Added to %(shelf)s"
+msgid_plural "%(num)d books added to %(shelf)s"
+msgstr[0] ""
+
+#: cps/services/event_hooks.py
+#, python-format
+msgid "Your book has arrived"
+msgid_plural "%(num)d of your books have arrived"
+msgstr[0] ""
+
+#: cps/services/event_hooks.py
+#, python-format
+msgid "New book in the library"
+msgid_plural "%(num)d new books in the library"
+msgstr[0] ""
+
+#: cps/services/event_hooks.py
+#, python-format
+msgid "A file wasn't imported"
+msgid_plural "%(num)d files weren't imported"
+msgstr[0] ""
+
+#: cps/services/event_hooks.py
+#, python-format
+msgid "A request waits for approval"
+msgid_plural "%(num)d requests wait for approval"
+msgstr[0] ""
+
+#: cps/services/event_hooks.py
+#, python-format
+msgid "and %(num)d more"
+msgstr ""
 
 #: cps/services/gmail.py
 msgid "Found no valid gmail.json file with OAuth information"

@@ -6245,6 +6245,18 @@ msgid "3:4 (generic)"
 msgstr "3:4 (générique)"
 
 #: cps/spa_strings.py
+msgid ""
+"A Discord webhook gets a readable message. Anything else gets the details as "
+"JSON, one call for each book."
+msgstr ""
+"Un webhook Discord reçoit un message lisible. Tout autre programme reçoit "
+"les détails en JSON, avec un appel par livre."
+
+#: cps/spa_strings.py
+msgid "A book I asked for arrives"
+msgstr "Un livre que j’ai demandé arrive"
+
+#: cps/spa_strings.py
 #, python-brace-format
 msgid ""
 "A book added by hand can get the value by itself, too. For that, the rule "
@@ -6253,6 +6265,14 @@ msgstr ""
 "Un livre ajouté à la main peut aussi recevoir la valeur automatiquement. "
 "Pour cela, la règle doit se limiter à une seule condition : « {column} », "
 "« {is} » et la valeur entière."
+
+#: cps/spa_strings.py
+msgid "A book is added to one of my shelves"
+msgstr "Un livre est ajouté à l’une de mes étagères"
+
+#: cps/spa_strings.py
+msgid "A book is added to the library"
+msgstr "Un livre est ajouté à la bibliothèque"
 
 #: cps/spa_strings.py
 msgid "A copy was already in the library; it was kept."
@@ -6294,6 +6314,10 @@ msgid "A few random picks from your Discover source"
 msgstr "Quelques suggestions aléatoires de votre source de découverte"
 
 #: cps/spa_strings.py
+msgid "A file can't be imported"
+msgstr "Un fichier ne peut pas être importé"
+
+#: cps/spa_strings.py
 #, python-brace-format
 msgid "A magic link let it into your account {when}."
 msgstr "Un lien magique lui a donné accès à votre compte {when}."
@@ -6324,12 +6348,20 @@ msgstr ""
 "« Rechercher les doublons » ci-dessus pour la lancer."
 
 #: cps/spa_strings.py
+msgid "A phone or computer, with ntfy"
+msgstr "Un téléphone ou un ordinateur, avec ntfy"
+
+#: cps/spa_strings.py
 msgid ""
 "A repair only corrects the library. It never moves, renames or deletes a "
 "file."
 msgstr ""
 "Une réparation corrige uniquement la bibliothèque. Elle ne déplace, ne "
 "renomme et ne supprime jamais de fichier."
+
+#: cps/spa_strings.py
+msgid "A request needs approval"
+msgstr "Une demande est à approuver"
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "A value cannot be pasted into itself"
@@ -6364,6 +6396,10 @@ msgstr "Clés API"
 #: cps/spa_strings.py
 msgid "About this device"
 msgstr "À propos de cet appareil"
+
+#: cps/spa_strings.py
+msgid "Access token (only if it needs one)"
+msgstr "Jeton d’accès (seulement s’il en faut un)"
 
 #: cps/spa_strings.py
 msgid "Account settings"
@@ -6511,6 +6547,10 @@ msgstr "Ajoutés, du plus ancien au plus récent"
 #: cps/spa_strings.py
 msgid "Additional local download origins"
 msgstr "Origines locales de téléchargement supplémentaires"
+
+#: cps/spa_strings.py
+msgid "Address"
+msgstr "Adresse"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -6712,6 +6752,12 @@ msgstr "Toutes les séries"
 #: cps/spa_strings.py
 msgid "Any tags"
 msgstr "Toutes les étiquettes"
+
+#: cps/spa_strings.py
+msgid "Anyone who knows this address can read along, so keep it hard to guess."
+msgstr ""
+"Toute personne qui connaît cette adresse peut lire vos messages : choisissez-"
+"la difficile à deviner."
 
 #: cps/spa_strings.py
 msgid "App password"
@@ -6924,6 +6970,10 @@ msgstr "Retour à la bibliothèque"
 #: cps/spa_strings.py
 msgid "Back to my library"
 msgstr "Retour à ma bibliothèque"
+
+#: cps/spa_strings.py
+msgid "Back to new books"
+msgstr "Retour aux nouveautés"
 
 #: cps/spa_strings.py
 msgid "Back to top"
@@ -7977,6 +8027,10 @@ msgstr "Impossible de charger les utilisateurs."
 msgid "Could not load where you are signed in."
 msgstr "Impossible de charger la liste de vos connexions."
 
+#: cps/spa_strings.py
+msgid "Could not load your notifications."
+msgstr "Impossible de charger vos notifications."
+
 #: cps/spa_strings.py cps/templates/personal_rating.html
 msgid "Could not load your rating."
 msgstr "Impossible de charger votre note."
@@ -8730,6 +8784,10 @@ msgid "Discard"
 msgstr "Abandonner"
 
 #: cps/spa_strings.py
+msgid "Discord or another program"
+msgstr "Discord ou un autre programme"
+
+#: cps/spa_strings.py
 msgid "Discover picks updated."
 msgstr "Sélection Découvrir mise à jour."
 
@@ -9421,6 +9479,11 @@ msgid "Find moved book files"
 msgstr "Retrouver les fichiers de livres déplacés"
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Find {title} by {author}"
+msgstr "Chercher {title} de {author}"
+
+#: cps/spa_strings.py
 msgid "Finds books that show no cover although the file is there."
 msgstr ""
 "Trouve les livres affichés sans couverture alors que le fichier est présent."
@@ -9544,6 +9607,10 @@ msgid ""
 msgstr ""
 "Par exemple, ingest/James/scifi ajoute James par défaut. Incluez les "
 "dossiers imbriqués pour ajouter aussi scifi."
+
+#: cps/spa_strings.py
+msgid "For the whole server"
+msgstr "Pour tout le serveur"
 
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "Force full kobo sync"
@@ -9807,6 +9874,14 @@ msgid "Heading"
 msgstr "Titre"
 
 #: cps/spa_strings.py
+msgid ""
+"Hear from your library when something happens, on your phone or in another "
+"program."
+msgstr ""
+"Votre bibliothèque vous prévient quand il se passe quelque chose, sur votre "
+"téléphone ou dans un autre programme."
+
+#: cps/spa_strings.py
 msgid "Height (px)"
 msgstr "Hauteur (px)"
 
@@ -9959,6 +10034,18 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "I don't know when"
 msgstr "Je ne sais plus quand"
+
+#: cps/spa_strings.py
+msgid "I finish a book"
+msgstr "Je termine un livre"
+
+#: cps/spa_strings.py
+msgid "I rate a book"
+msgstr "Je note un livre"
+
+#: cps/spa_strings.py
+msgid "I start a book"
+msgstr "Je commence un livre"
 
 #: cps/spa_strings.py
 msgid "IP address"
@@ -10135,6 +10222,15 @@ msgid "Issuer / base URL"
 msgstr "Émetteur / URL de base"
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "It answered with error {code}."
+msgstr "Réponse reçue : erreur {code}."
+
+#: cps/spa_strings.py
+msgid "It didn't answer in time."
+msgstr "Pas de réponse à temps."
+
+#: cps/spa_strings.py
 msgid ""
 "It holds the log and the settings without passwords, names and addresses. "
 "Making it can take a minute."
@@ -10162,12 +10258,24 @@ msgstr ""
 "classique."
 
 #: cps/spa_strings.py
+msgid "It points to another address. Enter that one instead."
+msgstr "Elle renvoie vers une autre adresse. Saisissez plutôt celle-là."
+
+#: cps/spa_strings.py
+msgid "It refused the message. Check the access token."
+msgstr "Le message a été refusé. Vérifiez le jeton d’accès."
+
+#: cps/spa_strings.py
 msgid "It's mine"
 msgstr "C’est le mien"
 
 #: cps/spa_strings.py
 msgid "Italic"
 msgstr "Italique"
+
+#: cps/spa_strings.py
+msgid "Its certificate is not trusted."
+msgstr "Son certificat n’est pas reconnu."
 
 #: cps/spa_strings.py
 msgid "Justified"
@@ -10368,6 +10476,11 @@ msgstr "Vu pour la dernière fois {when}"
 #, python-brace-format
 msgid "Last seen: {when}"
 msgstr "Dernière activité : {when}"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Last sent {when}"
+msgstr "Dernier envoi : {when}"
 
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Last synced"
@@ -10646,6 +10759,10 @@ msgstr "Rechercher à la main : {title}"
 #: cps/spa_strings.py
 msgid "Look what is there"
 msgstr "Voir ce qui s'y trouve"
+
+#: cps/spa_strings.py
+msgid "Looking for new books. This takes a few minutes."
+msgstr "Recherche de nouveaux livres. Cela prend quelques minutes."
 
 #: cps/spa_strings.py
 msgid "Looking up who asked…"
@@ -11121,6 +11238,10 @@ msgid "New books will be added to {name}'s library."
 msgstr "Les nouveaux livres seront ajoutés à la bibliothèque de {name}."
 
 #: cps/spa_strings.py
+msgid "New by authors in your library"
+msgstr "Nouveautés des auteurs de votre bibliothèque"
+
+#: cps/spa_strings.py
 msgid "New cover"
 msgstr "Nouvelle couverture"
 
@@ -11482,6 +11603,10 @@ msgid "Not matched to this library"
 msgstr "Aucune correspondance dans cette bibliothèque"
 
 #: cps/spa_strings.py
+msgid "Not now"
+msgstr "Pas maintenant"
+
+#: cps/spa_strings.py
 msgid "Not picked"
 msgstr "Non sélectionné"
 
@@ -11572,6 +11697,14 @@ msgstr ""
 "depuis la bibliothèque globale ; ils apparaissent ici et sur votre liseuse."
 
 #: cps/spa_strings.py
+msgid "Nothing is there. Check the address."
+msgstr "Il n’y a rien à cette adresse. Vérifiez-la."
+
+#: cps/spa_strings.py
+msgid "Nothing new right now."
+msgstr "Rien de nouveau pour l’instant."
+
+#: cps/spa_strings.py
 msgid "Nothing on this page"
 msgstr "Aucun résultat sur cette page"
 
@@ -11584,6 +11717,10 @@ msgid "Nothing requested yet."
 msgstr "Aucune demande pour l'instant."
 
 #: cps/spa_strings.py
+msgid "Nothing set up yet."
+msgstr "Rien n’est encore configuré."
+
+#: cps/spa_strings.py
 msgid "Nothing to delete with this strategy."
 msgstr "Rien à supprimer avec cette stratégie."
 
@@ -11594,6 +11731,10 @@ msgstr "Rien à prévisualiser pour l'instant."
 #: cps/spa_strings.py
 msgid "Nothing to repair in this EPUB."
 msgstr "Rien à réparer dans cet EPUB."
+
+#: cps/spa_strings.py
+msgid "Notifications"
+msgstr "Notifications"
 
 #: cps/spa_strings.py
 msgid "Number of shelves"
@@ -11700,6 +11841,16 @@ msgstr ""
 "Sur la liseuse, ouvrez le menu à l’icône de clé ▸ CWNG library ▸ Connect "
 "this device, puis choisissez « Sign in with username and password »."
 
+#: cps/spa_strings.py
+msgid ""
+"Once a week, this server asks openlibrary.org what is new. It sends the "
+"names of your authors and nothing else. Everyone who can use this page sees "
+"the result."
+msgstr ""
+"Une fois par semaine, ce serveur demande les nouveautés à openlibrary.org. "
+"Il envoie les noms de vos auteurs et rien d’autre. Toute personne ayant "
+"accès à cette page voit le résultat."
+
 #: cps/spa_strings.py cps/templates/read.html
 msgid "One column"
 msgstr "Une colonne"
@@ -11775,6 +11926,10 @@ msgstr "Ouvrir « Trouver des livres »"
 #: cps/spa_strings.py
 msgid "Open Highlights"
 msgstr "Ouvrir les surlignages"
+
+#: cps/spa_strings.py
+msgid "Open Library couldn't be reached. It will be tried again tomorrow."
+msgstr "Open Library n’a pas pu être jointe. Un nouvel essai aura lieu demain."
 
 #: cps/spa_strings.py
 msgid ""
@@ -12542,6 +12697,10 @@ msgstr "Supprimé à l'enregistrement"
 msgid "Removed {n} values no book uses now."
 msgstr "{n} valeurs qu’aucun livre n’utilise plus ont été retirées."
 
+#: cps/spa_strings.py
+msgid "Removed."
+msgstr "Supprimé."
+
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "Rename"
 msgstr "Renommer"
@@ -12957,6 +13116,10 @@ msgid "Save and continue"
 msgstr "Enregistrer et continuer"
 
 #: cps/spa_strings.py
+msgid "Save and send a test"
+msgstr "Enregistrer et envoyer un essai"
+
+#: cps/spa_strings.py
 msgid "Save and send test email"
 msgstr "Enregistrer et envoyer un e-mail de test"
 
@@ -13270,6 +13433,10 @@ msgid "See it on Hardcover"
 msgstr "Le voir sur Hardcover"
 
 #: cps/spa_strings.py
+msgid "See new books by authors in your library"
+msgstr "Voir les nouveaux livres des auteurs de votre bibliothèque"
+
+#: cps/spa_strings.py
 msgid "See the tasks"
 msgstr "Voir les tâches"
 
@@ -13280,6 +13447,10 @@ msgstr "Voir ce qu’est devenu chaque fichier"
 #: cps/spa_strings.py
 msgid "See your devices"
 msgstr "Voir vos appareils"
+
+#: cps/spa_strings.py
+msgid "See your requests"
+msgstr "Voir vos demandes"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -13368,6 +13539,10 @@ msgid "Send"
 msgstr "Envoyer"
 
 #: cps/spa_strings.py
+msgid "Send a test"
+msgstr "Envoyer un essai"
+
+#: cps/spa_strings.py
 msgid "Send a test to me"
 msgstr "M’envoyer un test"
 
@@ -13384,6 +13559,10 @@ msgid "Send failed."
 msgstr "Échec de l’envoi."
 
 #: cps/spa_strings.py
+msgid "Send it to"
+msgstr "Envoyer vers"
+
+#: cps/spa_strings.py
 msgid "Send this email to one person?"
 msgstr "Envoyer cet e-mail à une personne ?"
 
@@ -13395,6 +13574,11 @@ msgstr "Envoyer cet e-mail à {count} personnes ?"
 #: cps/spa_strings.py
 msgid "Send to e-reader"
 msgstr "Envoyer vers la liseuse"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Send to {address}"
+msgstr "Envoyer vers {address}"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -13512,6 +13696,10 @@ msgstr ""
 #: cps/spa_strings.py cps/templates/kosync_plugin.html
 msgid "Set up by hand"
 msgstr "Configurer manuellement"
+
+#: cps/spa_strings.py
+msgid "Set up notifications"
+msgstr "Configurer les notifications"
 
 #: cps/spa_strings.py
 msgid "Set up the mail server"
@@ -14250,6 +14438,10 @@ msgid "Technical details"
 msgstr "Détails techniques"
 
 #: cps/spa_strings.py
+msgid "Tell me when"
+msgstr "Me prévenir quand"
+
+#: cps/spa_strings.py
 msgid "Test connection"
 msgstr "Tester la connexion"
 
@@ -14259,6 +14451,10 @@ msgid "Test email queued for {email}. Check Tasks for the result."
 msgstr ""
 "E-mail de test mis en file d'attente pour {email}. Consultez les tâches pour "
 "le résultat."
+
+#: cps/spa_strings.py
+msgid "Test sent. It should be there now."
+msgstr "Essai envoyé. Il devrait être arrivé."
 
 #: cps/spa_strings.py
 msgid "Testing the connection…"
@@ -14731,6 +14927,11 @@ msgstr "La bibliothèque"
 #: cps/spa_strings.py
 msgid "The library cover is back for you."
 msgstr "La couverture de la bibliothèque est rétablie pour vous."
+
+#: cps/spa_strings.py
+msgid "The library's server can't reach it. Check the address."
+msgstr ""
+"Le serveur de la bibliothèque n’arrive pas à la joindre. Vérifiez l’adresse."
 
 #: cps/spa_strings.py
 msgid "The list of people could not be loaded."
@@ -15520,6 +15721,14 @@ msgstr "Essayer Ma bibliothèque"
 msgid "Try again"
 msgstr "Réessayer"
 
+#: cps/spa_strings.py
+msgid "Turn off"
+msgstr "Désactiver"
+
+#: cps/spa_strings.py
+msgid "Turn off new books by authors in your library"
+msgstr "Désactiver les nouveautés des auteurs de votre bibliothèque"
+
 #: cps/spa_strings.py cps/templates/config_edit.html
 msgid "Turn off password sign-in"
 msgstr "Désactiver la connexion par mot de passe"
@@ -15533,6 +15742,10 @@ msgid "Turn off the rule? The books it added stay in the library."
 msgstr ""
 "Désactiver la règle ? Les livres qu’elle a ajoutés restent dans la "
 "bibliothèque."
+
+#: cps/spa_strings.py
+msgid "Turn on"
+msgstr "Activer"
 
 #: cps/spa_strings.py
 msgid "Turn pages"
@@ -15553,6 +15766,14 @@ msgstr ""
 "indexeur ou client de téléchargement à une adresse 192.168 ou 10.x. Cela ne "
 "concerne que cette connexion. Les adresses de bouclage, locales au lien et "
 "de métadonnées cloud sont toujours interdites."
+
+#: cps/spa_strings.py
+msgid "Turned off."
+msgstr "Désactivé."
+
+#: cps/spa_strings.py
+msgid "Turned on."
+msgstr "Activé."
 
 #: cps/spa_strings.py cps/templates/read.html
 msgid "Two columns"
@@ -16440,6 +16661,14 @@ msgstr "à l’instant"
 #: cps/spa_strings.py cps/templates/annotations_import.html
 msgid "new highlights imported"
 msgstr "nouveaux surlignages importés"
+
+#: cps/spa_strings.py
+msgid ""
+"ntfy is a free app. Subscribe in it to the address below, and messages show "
+"up there."
+msgstr ""
+"ntfy est une application gratuite. Abonnez-vous-y à l’adresse ci-dessous et "
+"les messages y apparaîtront."
 
 #: cps/spa_strings.py cps/templates/annotations_import.html
 msgid ""
@@ -19202,6 +19431,20 @@ msgstr ""
 "affecter les autres utilisateurs. Pour le rétablir, utilisez la page du "
 "profil (lien Livres masqués)."
 
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid "Let readers set up notifications"
+msgstr "Laisser les lecteurs configurer des notifications"
+
+#: cps/api/admin_server.py cps/templates/config_edit.html
+msgid ""
+"Readers can then enter an address that this server calls when they start, "
+"finish or rate a book, including addresses inside your network. Admins can "
+"always do this."
+msgstr ""
+"Les lecteurs peuvent alors saisir une adresse que ce serveur appelle quand "
+"ils commencent, terminent ou notent un livre, y compris une adresse de votre "
+"réseau. Les administrateurs le peuvent toujours."
+
 #: cps/api/admin_server.py
 msgid "Uploads and downloads"
 msgstr "Envois et téléchargements"
@@ -19704,6 +19947,31 @@ msgstr "Vous n’êtes pas autorisé à consulter cette étagère"
 msgid "visible must be a boolean"
 msgstr "`visible` doit être une valeur booléenne"
 
+#: cps/api/notifications.py
+msgid "An admin has to allow notifications for readers first."
+msgstr ""
+
+#: cps/api/notifications.py
+msgid "Enter a web address, such as https://ntfy.sh/my-books."
+msgstr ""
+
+#: cps/api/notifications.py
+msgid "An ntfy address ends in its topic, such as https://ntfy.sh/my-books."
+msgstr ""
+
+#: cps/api/notifications.py
+msgid "The access token has a character that can't be sent."
+msgstr ""
+
+#: cps/api/notifications.py
+msgid "Choose at least one thing to be told about."
+msgstr ""
+
+#: cps/api/notifications.py
+#, python-format
+msgid "You have %(num)d addresses already. Remove one first."
+msgstr ""
+
 #: cps/api/search.py
 msgid "Choose a shelf count comparison and a non-negative whole number."
 msgstr ""
@@ -19754,6 +20022,80 @@ msgstr ""
 "La synchronisation des étagères intelligentes est désactivée globalement. "
 "Activez « %(setting)s » dans les paramètres CWA pour que cette étagère "
 "arrive sur vos liseuses."
+
+#: cps/services/event_hooks.py
+msgid "Test from your library"
+msgstr "Essai de votre bibliothèque"
+
+#: cps/services/event_hooks.py
+msgid "This address works. You'll hear from your library here."
+msgstr "Cette adresse fonctionne. Votre bibliothèque vous écrira ici."
+
+#: cps/services/event_hooks.py
+#, python-format
+msgid "Book finished"
+msgid_plural "%(num)d books finished"
+msgstr[0] "Livre terminé"
+msgstr[1] "%(num)d livres terminés"
+
+#: cps/services/event_hooks.py
+#, python-format
+msgid "Book started"
+msgid_plural "%(num)d books started"
+msgstr[0] "Livre commencé"
+msgstr[1] "%(num)d livres commencés"
+
+#: cps/services/event_hooks.py
+#, python-format
+msgid "Rated %(stars)s of 5"
+msgstr "Noté %(stars)s sur 5"
+
+#: cps/services/event_hooks.py
+#, python-format
+msgid "Book rated"
+msgid_plural "%(num)d books rated"
+msgstr[0] "Livre noté"
+msgstr[1] "%(num)d livres notés"
+
+#: cps/services/event_hooks.py
+#, python-format
+msgid "Added to %(shelf)s"
+msgid_plural "%(num)d books added to %(shelf)s"
+msgstr[0] "Ajouté à %(shelf)s"
+msgstr[1] "%(num)d livres ajoutés à %(shelf)s"
+
+#: cps/services/event_hooks.py
+#, python-format
+msgid "Your book has arrived"
+msgid_plural "%(num)d of your books have arrived"
+msgstr[0] "Votre livre est arrivé"
+msgstr[1] "%(num)d de vos livres sont arrivés"
+
+#: cps/services/event_hooks.py
+#, python-format
+msgid "New book in the library"
+msgid_plural "%(num)d new books in the library"
+msgstr[0] "Nouveau livre dans la bibliothèque"
+msgstr[1] "%(num)d nouveaux livres dans la bibliothèque"
+
+#: cps/services/event_hooks.py
+#, python-format
+msgid "A file wasn't imported"
+msgid_plural "%(num)d files weren't imported"
+msgstr[0] "Un fichier n’a pas été importé"
+msgstr[1] "%(num)d fichiers n’ont pas été importés"
+
+#: cps/services/event_hooks.py
+#, python-format
+msgid "A request waits for approval"
+msgid_plural "%(num)d requests wait for approval"
+msgstr[0] "Une demande attend une approbation"
+msgstr[1] "%(num)d demandes attendent une approbation"
+
+#: cps/services/event_hooks.py
+#, python-format
+msgid "and %(num)d more"
+msgstr "et %(num)d de plus"
 
 #: cps/services/gmail.py
 msgid "Found no valid gmail.json file with OAuth information"
@@ -26329,227 +26671,6 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
-
-msgid "Notifications"
-msgstr "Notifications"
-
-msgid "Hear from your library when something happens, on your phone or in another program."
-msgstr "Votre bibliothèque vous prévient quand il se passe quelque chose, sur votre téléphone ou dans un autre programme."
-
-msgid "Set up notifications"
-msgstr "Configurer les notifications"
-
-msgid "I start a book"
-msgstr "Je commence un livre"
-
-msgid "I finish a book"
-msgstr "Je termine un livre"
-
-msgid "I rate a book"
-msgstr "Je note un livre"
-
-msgid "A book is added to one of my shelves"
-msgstr "Un livre est ajouté à l’une de mes étagères"
-
-msgid "A book I asked for arrives"
-msgstr "Un livre que j’ai demandé arrive"
-
-msgid "A book is added to the library"
-msgstr "Un livre est ajouté à la bibliothèque"
-
-msgid "A file can't be imported"
-msgstr "Un fichier ne peut pas être importé"
-
-msgid "It didn't answer in time."
-msgstr "Pas de réponse à temps."
-
-msgid "The library's server can't reach it. Check the address."
-msgstr "Le serveur de la bibliothèque n’arrive pas à la joindre. Vérifiez l’adresse."
-
-msgid "Its certificate is not trusted."
-msgstr "Son certificat n’est pas reconnu."
-
-msgid "It points to another address. Enter that one instead."
-msgstr "Elle renvoie vers une autre adresse. Saisissez plutôt celle-là."
-
-msgid "It refused the message. Check the access token."
-msgstr "Le message a été refusé. Vérifiez le jeton d’accès."
-
-msgid "Nothing is there. Check the address."
-msgstr "Il n’y a rien à cette adresse. Vérifiez-la."
-
-msgid "It answered with error {code}."
-msgstr "Réponse reçue : erreur {code}."
-
-msgid "Test sent. It should be there now."
-msgstr "Essai envoyé. Il devrait être arrivé."
-
-msgid "Removed."
-msgstr "Supprimé."
-
-msgid "Could not load your notifications."
-msgstr "Impossible de charger vos notifications."
-
-msgid "Send it to"
-msgstr "Envoyer vers"
-
-msgid "A phone or computer, with ntfy"
-msgstr "Un téléphone ou un ordinateur, avec ntfy"
-
-msgid "ntfy is a free app. Subscribe in it to the address below, and messages show up there."
-msgstr "ntfy est une application gratuite. Abonnez-vous-y à l’adresse ci-dessous et les messages y apparaîtront."
-
-msgid "Discord or another program"
-msgstr "Discord ou un autre programme"
-
-msgid "A Discord webhook gets a readable message. Anything else gets the details as JSON, one call for each book."
-msgstr "Un webhook Discord reçoit un message lisible. Tout autre programme reçoit les détails en JSON, avec un appel par livre."
-
-msgid "Address"
-msgstr "Adresse"
-
-msgid "Anyone who knows this address can read along, so keep it hard to guess."
-msgstr "Toute personne qui connaît cette adresse peut lire vos messages : choisissez-la difficile à deviner."
-
-msgid "Access token (only if it needs one)"
-msgstr "Jeton d’accès (seulement s’il en faut un)"
-
-msgid "Tell me when"
-msgstr "Me prévenir quand"
-
-msgid "For the whole server"
-msgstr "Pour tout le serveur"
-
-msgid "Save and send a test"
-msgstr "Enregistrer et envoyer un essai"
-
-msgid "Nothing set up yet."
-msgstr "Rien n’est encore configuré."
-
-msgid "Last sent {when}"
-msgstr "Dernier envoi : {when}"
-
-msgid "Send to {address}"
-msgstr "Envoyer vers {address}"
-
-msgid "Send a test"
-msgstr "Envoyer un essai"
-
-msgid "Let readers set up notifications"
-msgstr "Laisser les lecteurs configurer des notifications"
-
-msgid "Readers can then enter an address that this server calls when they start, finish or rate a book, including addresses inside your network. Admins can always do this."
-msgstr "Les lecteurs peuvent alors saisir une adresse que ce serveur appelle quand ils commencent, terminent ou notent un livre, y compris une adresse de votre réseau. Les administrateurs le peuvent toujours."
-
-msgid "Test from your library"
-msgstr "Essai de votre bibliothèque"
-
-msgid "This address works. You'll hear from your library here."
-msgstr "Cette adresse fonctionne. Votre bibliothèque vous écrira ici."
-
-#, python-format
-msgid "Rated %(stars)s of 5"
-msgstr "Noté %(stars)s sur 5"
-
-#, python-format
-msgid "and %(num)d more"
-msgstr "et %(num)d de plus"
-
-#, python-format
-msgid "Book finished"
-msgid_plural "%(num)d books finished"
-msgstr[0] "Livre terminé"
-msgstr[1] "%(num)d livres terminés"
-
-#, python-format
-msgid "Book started"
-msgid_plural "%(num)d books started"
-msgstr[0] "Livre commencé"
-msgstr[1] "%(num)d livres commencés"
-
-#, python-format
-msgid "Book rated"
-msgid_plural "%(num)d books rated"
-msgstr[0] "Livre noté"
-msgstr[1] "%(num)d livres notés"
-
-#, python-format
-msgid "Added to %(shelf)s"
-msgid_plural "%(num)d books added to %(shelf)s"
-msgstr[0] "Ajouté à %(shelf)s"
-msgstr[1] "%(num)d livres ajoutés à %(shelf)s"
-
-#, python-format
-msgid "Your book has arrived"
-msgid_plural "%(num)d of your books have arrived"
-msgstr[0] "Votre livre est arrivé"
-msgstr[1] "%(num)d de vos livres sont arrivés"
-
-#, python-format
-msgid "New book in the library"
-msgid_plural "%(num)d new books in the library"
-msgstr[0] "Nouveau livre dans la bibliothèque"
-msgstr[1] "%(num)d nouveaux livres dans la bibliothèque"
-
-#, python-format
-msgid "A file wasn't imported"
-msgid_plural "%(num)d files weren't imported"
-msgstr[0] "Un fichier n’a pas été importé"
-msgstr[1] "%(num)d fichiers n’ont pas été importés"
-
-#, python-format
-msgid "A request waits for approval"
-msgid_plural "%(num)d requests wait for approval"
-msgstr[0] "Une demande attend une approbation"
-msgstr[1] "%(num)d demandes attendent une approbation"
-
-msgid "A request needs approval"
-msgstr "Une demande est à approuver"
-
-msgid "Turned on."
-msgstr "Activé."
-
-msgid "Turned off."
-msgstr "Désactivé."
-
-msgid "Turn on"
-msgstr "Activer"
-
-msgid "Turn off"
-msgstr "Désactiver"
-
-msgid "Not now"
-msgstr "Pas maintenant"
-
-msgid "See new books by authors in your library"
-msgstr "Voir les nouveaux livres des auteurs de votre bibliothèque"
-
-msgid "Once a week, this server asks openlibrary.org what is new. It sends the names of your authors and nothing else. Everyone who can use this page sees the result."
-msgstr "Une fois par semaine, ce serveur demande les nouveautés à openlibrary.org. Il envoie les noms de vos auteurs et rien d’autre. Toute personne ayant accès à cette page voit le résultat."
-
-msgid "New by authors in your library"
-msgstr "Nouveautés des auteurs de votre bibliothèque"
-
-msgid "Turn off new books by authors in your library"
-msgstr "Désactiver les nouveautés des auteurs de votre bibliothèque"
-
-msgid "Looking for new books. This takes a few minutes."
-msgstr "Recherche de nouveaux livres. Cela prend quelques minutes."
-
-msgid "Open Library couldn't be reached. It will be tried again tomorrow."
-msgstr "Open Library n’a pas pu être jointe. Un nouvel essai aura lieu demain."
-
-msgid "Nothing new right now."
-msgstr "Rien de nouveau pour l’instant."
-
-msgid "Find {title} by {author}"
-msgstr "Chercher {title} de {author}"
-
-msgid "Back to new books"
-msgstr "Retour aux nouveautés"
-
-msgid "See your requests"
-msgstr "Voir vos demandes"
 
 #~ msgid ""
 #~ "You are not allowed to access localhost or the local network for cover "

@@ -56,6 +56,22 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.121',
+    date: '2026-12-30',
+    items: [
+      {
+        title: 'Clearer reason when a cover can’t be saved',
+        body: 'If your server can’t fetch a cover because a DNS filter or your network sends it to a local address, the message now names the site, and the log shows the address it found.',
+        category: 'Library',
+      },
+      {
+        title: 'Simplified Chinese is complete',
+        body: 'Almost a thousand texts that still showed in English are translated, thanks to @systemannounce.',
+        category: 'Account',
+      },
+    ],
+  },
+  {
     version: 'v4.1.120',
     date: '2026-12-29',
     items: [

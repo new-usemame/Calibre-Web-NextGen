@@ -12936,6 +12936,23 @@ msgid "Shelf: {name}"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Shelfmark address"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Shelfmark finds and downloads the book, and CWNG fetches the finished file "
+"from it. Needs Shelfmark 1.5 or newer."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Shelfmark finished this download, but its file was gone before CWNG could "
+"fetch it. If Shelfmark saves into CWNG’s ingest folder, look in the library: "
+"the book is probably there already."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Shelves sorted A–Z."
 msgstr ""
 
@@ -13287,6 +13304,10 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Some sources need a key for better covers"
 msgstr "Algunas fuentes necesitan una clave para obtener mejores portadas"
+
+#: cps/spa_strings.py
+msgid "Someone here has already asked for this book."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Something is already there. Move it first."
@@ -13696,6 +13717,12 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "The KOReader plugin is not part of this installation."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"The SHELFMARK_API_KEY set on Shelfmark’s container. Leave it empty if your "
+"Shelfmark has no sign-in."
 msgstr ""
 
 #: cps/spa_strings.py

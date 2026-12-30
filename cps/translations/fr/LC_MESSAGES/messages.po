@@ -13578,6 +13578,29 @@ msgid "Shelf: {name}"
 msgstr "Étagère : {name}"
 
 #: cps/spa_strings.py
+msgid "Shelfmark address"
+msgstr "Adresse de Shelfmark"
+
+#: cps/spa_strings.py
+msgid ""
+"Shelfmark finds and downloads the book, and CWNG fetches the finished file "
+"from it. Needs Shelfmark 1.5 or newer."
+msgstr ""
+"Shelfmark trouve et télécharge le livre, puis CWNG récupère le fichier "
+"terminé. Nécessite Shelfmark 1.5 ou plus récent."
+
+#: cps/spa_strings.py
+msgid ""
+"Shelfmark finished this download, but its file was gone before CWNG could "
+"fetch it. If Shelfmark saves into CWNG’s ingest folder, look in the library: "
+"the book is probably there already."
+msgstr ""
+"Shelfmark a terminé ce téléchargement, mais le fichier avait disparu avant "
+"que CWNG puisse le récupérer. Si Shelfmark enregistre dans le dossier "
+"d’importation de CWNG, regardez dans la bibliothèque : le livre y est "
+"probablement déjà."
+
+#: cps/spa_strings.py
 msgid "Shelves sorted A–Z."
 msgstr "Étagères triées de A à Z."
 
@@ -13941,6 +13964,10 @@ msgstr "Certaines sources nécessitent une clé"
 #: cps/spa_strings.py
 msgid "Some sources need a key for better covers"
 msgstr "Certaines sources nécessitent une clé pour de meilleures couvertures"
+
+#: cps/spa_strings.py
+msgid "Someone here has already asked for this book."
+msgstr "Quelqu’un ici a déjà demandé ce livre."
 
 #: cps/spa_strings.py
 msgid "Something is already there. Move it first."
@@ -14371,6 +14398,14 @@ msgstr "L’EPUB est réparé. Problèmes corrigés : {n}."
 #: cps/spa_strings.py
 msgid "The KOReader plugin is not part of this installation."
 msgstr "Le module KOReader ne fait pas partie de cette installation."
+
+#: cps/spa_strings.py
+msgid ""
+"The SHELFMARK_API_KEY set on Shelfmark’s container. Leave it empty if your "
+"Shelfmark has no sign-in."
+msgstr ""
+"La valeur SHELFMARK_API_KEY définie sur le conteneur de Shelfmark. Laissez "
+"vide si votre Shelfmark n’a pas de connexion."
 
 #: cps/spa_strings.py
 msgid "The acquisition database could not be opened."
@@ -26286,21 +26321,6 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
-
-msgid "Shelfmark address"
-msgstr "Adresse de Shelfmark"
-
-msgid "Someone here has already asked for this book."
-msgstr "Quelqu’un ici a déjà demandé ce livre."
-
-msgid "The SHELFMARK_API_KEY set on Shelfmark’s container. Leave it empty if your Shelfmark has no sign-in."
-msgstr "La valeur SHELFMARK_API_KEY définie sur le conteneur de Shelfmark. Laissez vide si votre Shelfmark n’a pas de connexion."
-
-msgid "Shelfmark finds and downloads the book, and CWNG fetches the finished file from it. Needs Shelfmark 1.5 or newer."
-msgstr "Shelfmark trouve et télécharge le livre, puis CWNG récupère le fichier terminé. Nécessite Shelfmark 1.5 ou plus récent."
-
-msgid "Shelfmark finished this download, but its file was gone before CWNG could fetch it. If Shelfmark saves into CWNG’s ingest folder, look in the library: the book is probably there already."
-msgstr "Shelfmark a terminé ce téléchargement, mais le fichier avait disparu avant que CWNG puisse le récupérer. Si Shelfmark enregistre dans le dossier d’importation de CWNG, regardez dans la bibliothèque : le livre y est probablement déjà."
 
 #~ msgid ""
 #~ "Browse the catalogs your administrator has added. A book you pick is "

@@ -8,6 +8,9 @@
   padding: var(--sp-2); color: var(--text); font-size: var(--fs-sm);
 }
 .ruleRow input { flex: 1; min-width: 0; }
+/* The field with suggestions brings its own box. */
+.ruleRow > div { flex: 1; min-width: 0; }
+.ruleRow > div input { width: 100%; }
 .rangeInputs { display: flex; gap: var(--sp-2); flex: 1; min-width: 0; }
 .rangeInputs input { width: 50%; }
 .noValue { flex: 1; }
@@ -31,7 +34,7 @@
     align-items: stretch;
   }
   .ruleRow select { min-width: 0; width: 100%; }
-  .ruleRow input { grid-column: 1 / 3; width: 100%; }
+  .ruleRow input, .ruleRow > div { grid-column: 1 / 3; width: 100%; }
   .rangeInputs { grid-column: 1 / 3; width: 100%; }
   .rangeInputs input { grid-column: auto; }
   .noValue { grid-column: 1 / 3; }

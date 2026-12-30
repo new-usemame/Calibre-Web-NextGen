@@ -828,7 +828,11 @@ def build_filter_from_rule(rule, user_id=None):
         return None
     
     model, column_name = field_info
-    
+
+    if field_name == 'author' and isinstance(value, str):
+        # Calibre stores the comma of "Sanderson, Brandon" as '|'; people type what they see.
+        value = value.replace(',', '|')
+
     # Special handling for hardcover_id identifier
     if model == 'identifier' and column_name == 'hardcover-id':
         # Value is 1 (has hardcover ID) or 0 (doesn't have hardcover ID)

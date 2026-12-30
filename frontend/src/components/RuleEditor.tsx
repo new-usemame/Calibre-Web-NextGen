@@ -6,12 +6,30 @@ import {
 } from '../lib/magicRuleTree';
 import type { RuleGroup, RuleLeaf } from '../lib/magicRuleTree';
 import { useT } from '../lib/i18n';
+import { apiGet, type EntityList } from '../lib/api';
+import { MetadataTypeahead, type TypeaheadField } from './MetadataTypeahead';
 import styles from './RuleEditor.module.css';
 
 let _rid = 0;
 const nextKey = () => ++_rid;
 const newRule = (): RuleLeaf => ({ kind: 'rule', key: nextKey(), id: 'title', operator: 'contains', value: '' });
 const newGroup = (): RuleGroup => ({ kind: 'group', key: nextKey(), condition: 'AND', rules: [newRule()] });
+
+/** Fields whose values the reader can browse, so their names can be suggested. */
+const NAMED: Record<string, TypeaheadField> = { author: 'authors', series: 'series', publisher: 'publishers', tag: 'tags' };
+const SUGGESTIONS = 25;
+
+/** Names in the reader's library that hold every word typed, those that begin with it first. */
+async function suggestNames(plural: TypeaheadField, query: string, signal: AbortSignal): Promise<string[]> {
+  // Tags come as one list; the others can be thousands, and the server searches those.
+  const { items } = await apiGet<EntityList>(plural === 'tags' ? '/api/v1/tags'
+    : `/api/v1/${plural}?limit=${SUGGESTIONS * 4}&q=${encodeURIComponent(query)}`, { signal });
+  const typed = query.toLowerCase();
+  const words = typed.split(/\s+/).filter(Boolean);
+  const names = items.map((item) => item.name).filter((name) => words.every((word) => name.toLowerCase().includes(word)));
+  const first = names.filter((name) => name.toLowerCase().startsWith(typed));
+  return [...first, ...names.filter((name) => !first.includes(name))].slice(0, SUGGESTIONS);
+}
 
 const hasValue = (value: MagicRule['value']) =>
   Array.isArray(value) ? value.some((item) => ruleValueText(item ?? '').trim()) : ruleValueText(value ?? '').trim().length > 0;
@@ -94,6 +112,15 @@ export function RuleEditor({ tree, setTree, schema }: {
               type={inputType(field, operator)} />
           ))}
         </span>
+      );
+    }
+    const named = NAMED[field.id];
+    if (named) {
+      return (
+        <MetadataTypeahead key={named} field={named} multi={false} value={ruleValueText(rule.value ?? '')}
+          suggest={(query, signal) => suggestNames(named, query, signal)}
+          onChange={(value) => setRule(rule.key, { value })}
+          aria-label={`${t(field.label)} ${t('value')}`} placeholder={t('value')} />
       );
     }
     return (

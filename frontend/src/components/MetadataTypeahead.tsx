@@ -9,6 +9,8 @@ interface Props {
   value: string;
   onChange: (v: string) => void;
   field: TypeaheadField;
+  /** Where suggestions come from. Default: the editor's own list, which needs the right to edit books. */
+  suggest?: (query: string, signal: AbortSignal) => Promise<string[]>;
   /** Multi-value fields (tags/publishers/languages/authors) suggest for the
    *  token at the caret and keep the rest; single-value (series) replaces all. */
   multi: boolean;
@@ -97,13 +99,19 @@ export function MetadataTypeahead(props: Props) {
     const ctrl = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch(
-          apiUrl(`/api/v1/metadata/typeahead/${field}?q=${encodeURIComponent(query)}`),
-          { credentials: 'include', signal: ctrl.signal, headers: { Accept: 'application/json' } },
-        );
-        if (!res.ok) { setSuggestions([]); return; }
-        const data = await res.json();
-        const list: string[] = Array.isArray(data?.suggestions) ? data.suggestions : [];
+        let list: string[];
+        if (props.suggest) {
+          list = await props.suggest(query, ctrl.signal);
+        } else {
+          const res = await fetch(
+            apiUrl(`/api/v1/metadata/typeahead/${field}?q=${encodeURIComponent(query)}`),
+            { credentials: 'include', signal: ctrl.signal, headers: { Accept: 'application/json' } },
+          );
+          if (!res.ok) { setSuggestions([]); return; }
+          const data = await res.json();
+          list = Array.isArray(data?.suggestions) ? data.suggestions : [];
+        }
+        if (ctrl.signal.aborted) return;
         setSuggestions(list.filter((s) => !currentTokens.has(s.toLowerCase())));
         // A fresh list must not silently re-arm Enter on a row nobody picked.
         setActiveIndex(-1);

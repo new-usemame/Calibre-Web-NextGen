@@ -64,8 +64,10 @@ def _list_browse_entities(entity, link, foreign_key, authors=False, order_column
         displayed_name = func.replace(entity.name, '|', ',') if authors else entity.name
         # SQLAlchemy's SQLite REGEXP handles Unicode case, without the accent
         # transliteration of this database's custom lower(). Escape the input
-        # so punctuation (including SQL LIKE wildcards) stays literal.
-        query = query.filter(displayed_name.regexp_match('(?i)' + re.escape(needle)))
+        # so punctuation (including SQL LIKE wildcards) stays literal. Words
+        # match in any order: "Brandon Sanderson" is also "Sanderson, Brandon".
+        for word in needle.split() or [needle]:
+            query = query.filter(displayed_name.regexp_match('(?i)' + re.escape(word)))
     if 'min_count' in values:
         # SQLite counts are signed 64-bit integers, even for a larger input.
         query = query.having(count >= min(values['min_count'], 2**63 - 1))

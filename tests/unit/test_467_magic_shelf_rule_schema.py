@@ -124,3 +124,22 @@ def test_relative_date_rules_filter_real_rows(field_id):
     assert [title for (title,) in session.query(db.Books.title).filter(in_window).all()] == [field_id]
     assert sorted(title for (title,) in session.query(db.Books.title).filter(outside_window).all()) == sorted(
         {"timestamp", "pubdate", "last_modified"} - {field_id})
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("operator,value", [("equal", "Sanderson, Brandon"), ("contains", "son, B")])
+def test_author_rule_matches_a_name_with_a_comma(operator, value):
+    # Calibre stores that comma as '|', and the rule compared the two as written.
+    engine = create_engine("sqlite://")
+    db.Base.metadata.create_all(engine, tables=[
+        db.Books.__table__, db.Authors.__table__, db.books_authors_link])
+    session = sessionmaker(bind=engine)()
+    now = datetime.now()
+    for title, author in (("wanted", "Sanderson| Brandon"), ("other", "Ann Leckie")):
+        book = db.Books(title=title, sort=title, author_sort=author, path=title, series_index=1.0, has_cover=0,
+                        timestamp=now, pubdate=now, last_modified=now, tags=[], authors=[])
+        book.authors.append(db.Authors(author, author))
+        session.add(book)
+    session.commit()
+    rule = magic_shelf.build_filter_from_rule({"id": "author", "operator": operator, "value": value})
+    assert session.query(db.Books.title).filter(rule).all() == [("wanted",)]

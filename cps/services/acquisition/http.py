@@ -327,7 +327,7 @@ def run_transfer(url: str, policy: HTTPPolicy, *, destination: Path | None = Non
         raise TransportError('invalid_configuration')
     if (headers is not None and (not isinstance(headers, dict) or set(headers) - {'Cookie', 'Referer', 'Content-Type', 'X-Transmission-Session-Id'}
             or any(not isinstance(v, str) or len(v) > 4096 or any(ord(c) < 32 or ord(c) == 127 for c in v) for v in headers.values()))
-            or upload_field not in ('name', 'torrents') or set(accepted_statuses) - {200, 204, 400, 401, 403, 409, 415}
+            or upload_field not in ('name', 'torrents') or set(accepted_statuses) - {200, 204, 400, 401, 403, 404, 409, 415, 500}
             or destination is not None and (headers or accepted_statuses != (200,) or accept_empty)):
         raise TransportError('invalid_configuration')
     if destination is not None:

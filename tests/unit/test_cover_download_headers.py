@@ -58,3 +58,13 @@ def test_personal_cover_url_sends_the_identifying_headers(monkeypatch):
     staged, _message = user_cover.stage_url(1, 1, datetime.now(timezone.utc), "https://upload.example.test/cover.png")
     assert staged is None
     assert seen["headers"] == cover_fetch_headers()
+
+
+def test_a_refused_address_names_the_site_and_logs_where_it_leads(helper, monkeypatch, tmp_path):
+    """A DNS filter answered 0.0.0.0 for Google's covers; the message blamed the local network (#3455)."""
+    logged = []
+    monkeypatch.setattr(helper.log, "error", lambda text, *args: logged.append(text % args))
+    monkeypatch.setattr(helper.socket, "getaddrinfo", lambda host, port, *a, **k: [(2, 1, 6, "", ("0.0.0.0", port))])
+    ok, message = helper.save_cover_from_url("http://books.example.test/cover.jpg", str(tmp_path))
+    assert ok is False and "books.example.test" in str(message)
+    assert "books.example.test at 0.0.0.0" in logged[0]

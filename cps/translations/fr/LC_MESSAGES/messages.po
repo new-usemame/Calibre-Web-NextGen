@@ -26322,6 +26322,10 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
 
+#, python-format
+msgid "The cover was not saved: this server finds %(host)s at an address it may not fetch from, such as one on your local network. A DNS filter can cause this. The log has the address."
+msgstr "La couverture n’a pas été enregistrée : ce serveur trouve %(host)s à une adresse depuis laquelle il ne peut rien récupérer, par exemple sur votre réseau local. Un filtre DNS peut en être la cause. L’adresse figure dans le journal."
+
 #~ msgid ""
 #~ "Browse the catalogs your administrator has added. A book you pick is "
 #~ "imported into the library here — it is not just downloaded to your device."

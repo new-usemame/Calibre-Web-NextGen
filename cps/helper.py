@@ -41,7 +41,7 @@ from werkzeug.datastructures import Headers
 from werkzeug.http import parse_options_header
 from werkzeug.security import generate_password_hash
 from markupsafe import escape
-from urllib.parse import quote
+from urllib.parse import quote, urlparse
 
 from .utils.filename_sanitizer import build_content_disposition
 
@@ -2859,6 +2859,13 @@ def book_cover_is_locked(book_id) -> bool:
     return bool(record and record.locked)
 
 
+def _addresses_of(host, port):
+    try:
+        return ", ".join(sorted({str(row[4][0]) for row in socket.getaddrinfo(host, port, 0, socket.SOCK_STREAM)}))
+    except OSError:
+        return "no address"
+
+
 def save_cover_from_url(url, book_path):
     max_cover_bytes, max_cover_mb = _get_cover_download_limit()
     img = None
@@ -2928,9 +2935,16 @@ def save_cover_from_url(url, book_path):
     except MissingDelegateError as ex:
         log.info(u'File Format Error %s', ex)
         return False, _("Cover Format Error")
-    except UnacceptableAddressException:
-        log.error("Localhost or local network was accessed for cover upload")
-        return False, _("You are not allowed to access localhost or the local network for cover uploads")
+    except UnacceptableAddressException as ex:
+        # The connection that was refused, which after a redirect isn't the link's own site.
+        refused = ex.args[0] if ex.args and isinstance(ex.args[0], tuple) else (urlparse(url).hostname, 443)
+        host = str(refused[0])
+        log.error("Cover not fetched: this server finds %s at %s. Only public IPv4 addresses are allowed. "
+                  "A DNS filter that blocks the site, or a network with only IPv6, looks like this too.",
+                  host, _addresses_of(*refused[:2]))
+        return False, _("The cover was not saved: this server finds %(host)s at an address it may not fetch from, "
+                        "such as one on your local network. A DNS filter can cause this. The log has the address.",
+                        host=host)
     finally:
         try:
             if img is not None:

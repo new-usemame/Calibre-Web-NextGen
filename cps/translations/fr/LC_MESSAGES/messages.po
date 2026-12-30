@@ -6219,6 +6219,10 @@ msgid "1 more in the global library"
 msgstr "1 autre dans la bibliothèque globale"
 
 #: cps/spa_strings.py
+msgid "1 more is in a book outside your library."
+msgstr "1 autre se trouve dans un livre hors de votre bibliothèque."
+
+#: cps/spa_strings.py
 msgid "1 page left in chapter"
 msgstr "Encore 1 page dans le chapitre"
 
@@ -6912,6 +6916,10 @@ msgstr "Retour à la mise en forme"
 #: cps/spa_strings.py
 msgid "Back to library"
 msgstr "Retour à la bibliothèque"
+
+#: cps/spa_strings.py
+msgid "Back to my library"
+msgstr "Retour à ma bibliothèque"
 
 #: cps/spa_strings.py
 msgid "Back to top"
@@ -14921,6 +14929,10 @@ msgid "There is nothing to check right now."
 msgstr "Il n’y a rien à vérifier pour le moment."
 
 #: cps/spa_strings.py
+msgid "These are in books outside your library."
+msgstr "Ils se trouvent dans des livres hors de votre bibliothèque."
+
+#: cps/spa_strings.py
 msgid ""
 "These are the entries below without the names of your accounts, email and "
 "network addresses, and sign-in tokens. Book titles stay. Have a look before "
@@ -16813,6 +16825,11 @@ msgstr "{n} trouvé(s)"
 #, python-brace-format
 msgid "{n} highlights and notes"
 msgstr "{n} surlignages et notes"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} more are in books outside your library."
+msgstr "{n} autres se trouvent dans des livres hors de votre bibliothèque."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -26269,18 +26286,6 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
-
-msgid "These are in books outside your library."
-msgstr "Ils se trouvent dans des livres hors de votre bibliothèque."
-
-msgid "Back to my library"
-msgstr "Retour à ma bibliothèque"
-
-msgid "1 more is in a book outside your library."
-msgstr "1 autre se trouve dans un livre hors de votre bibliothèque."
-
-msgid "{n} more are in books outside your library."
-msgstr "{n} autres se trouvent dans des livres hors de votre bibliothèque."
 
 #~ msgid ""
 #~ "Browse the catalogs your administrator has added. A book you pick is "

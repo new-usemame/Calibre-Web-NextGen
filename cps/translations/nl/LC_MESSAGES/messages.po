@@ -6092,6 +6092,10 @@ msgid "1 more in the global library"
 msgstr "Nog 1 in de globale bibliotheek"
 
 #: cps/spa_strings.py
+msgid "1 more is in a book outside your library."
+msgstr "Nog 1 staat in een boek buiten je bibliotheek."
+
+#: cps/spa_strings.py
 msgid "1 page left in chapter"
 msgstr "Nog 1 pagina in het hoofdstuk"
 
@@ -6782,6 +6786,10 @@ msgstr "Terug naar opmaak"
 #: cps/spa_strings.py
 msgid "Back to library"
 msgstr "Terug naar bibliotheek"
+
+#: cps/spa_strings.py
+msgid "Back to my library"
+msgstr "Terug naar mijn bibliotheek"
 
 #: cps/spa_strings.py
 msgid "Back to top"
@@ -14727,6 +14735,10 @@ msgid "There is nothing to check right now."
 msgstr "Er is nu niets te controleren."
 
 #: cps/spa_strings.py
+msgid "These are in books outside your library."
+msgstr "Deze staan in boeken buiten je bibliotheek."
+
+#: cps/spa_strings.py
 msgid ""
 "These are the entries below without the names of your accounts, email and "
 "network addresses, and sign-in tokens. Book titles stay. Have a look before "
@@ -16600,6 +16612,11 @@ msgstr "{n} gevonden"
 #, python-brace-format
 msgid "{n} highlights and notes"
 msgstr "{n} markeringen en notities"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} more are in books outside your library."
+msgstr "Nog {n} staan in boeken buiten je bibliotheek."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -25845,18 +25862,6 @@ msgstr "Geselecteerde boekenplanken via OPDS tonen"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Sectie Gelezen/Ongelezen tonen"
-
-msgid "These are in books outside your library."
-msgstr "Deze staan in boeken buiten je bibliotheek."
-
-msgid "Back to my library"
-msgstr "Terug naar mijn bibliotheek"
-
-msgid "1 more is in a book outside your library."
-msgstr "Nog 1 staat in een boek buiten je bibliotheek."
-
-msgid "{n} more are in books outside your library."
-msgstr "Nog {n} staan in boeken buiten je bibliotheek."
 
 #~ msgid ""
 #~ "Browse the catalogs your administrator has added. A book you pick is "

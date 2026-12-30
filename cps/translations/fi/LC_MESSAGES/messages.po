@@ -5728,6 +5728,10 @@ msgid "1 more in the global library"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "1 more is in a book outside your library."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "1 page left in chapter"
 msgstr ""
 
@@ -6364,6 +6368,10 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Back to library"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Back to my library"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -13822,6 +13830,10 @@ msgid "There is nothing to check right now."
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "These are in books outside your library."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid ""
 "These are the entries below without the names of your accounts, email and "
 "network addresses, and sign-in tokens. Book titles stay. Have a look before "
@@ -15506,6 +15518,11 @@ msgstr ""
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{n} highlights and notes"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} more are in books outside your library."
 msgstr ""
 
 #: cps/spa_strings.py

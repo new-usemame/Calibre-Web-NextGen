@@ -103,6 +103,8 @@ test('changing an indexer server asks for credential reentry and preserves the f
     const path = new URL(route.request().url()).pathname;
     if (path.endsWith('/connections/source') && route.request().method() === 'PATCH') {
       const body = route.request().postDataJSON();
+      // Once saved, the page tests the source and switches it on again: a second PATCH, without settings.
+      if (!body.config) return route.fulfill({ json: { ok: true } });
       if (!body.config.secret) return route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: { code: 'credential_required_for_new_origin' } }) });
       expect(body.config.secret).toBe('reentered-test-key');
       expect(body.config.endpoint).toBe('http://replacement:9696/1/api');

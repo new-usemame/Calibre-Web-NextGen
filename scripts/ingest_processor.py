@@ -423,6 +423,23 @@ def _load_optional_cps_modules() -> None:
         _CPS_AVAILABLE = False
 
 
+def preload() -> None:
+    """Load the app's code for ingest_warm.py: only imports, no database and no settings."""
+    _ensure_project_root_on_path()
+    _load_runtime_dependencies()
+    try:
+        _load_fork_cps_imports()
+        from cps import (calibre_init, comic, config_sql, gdriveutils,  # noqa: F401
+                         metadata_helper, ub, uploader)
+        from cps.services import worker  # noqa: F401
+        from cps.tasks import auto_send  # noqa: F401
+        from sqlalchemy.orm import configure_mappers
+        configure_mappers()
+    except Exception as e:
+        # Each import then meets, and reports, the same problem itself.
+        print(f"[ingest-processor] WARN: Could not load everything ahead: {e}", flush=True)
+
+
 def _ensure_processed_books_dirs() -> None:
     """Ensure processed backups directory structure exists so backups never crash on missing folders."""
     try:

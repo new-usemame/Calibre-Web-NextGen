@@ -2020,7 +2020,7 @@ class NewBookProcessor:
             destination = _unused_copy_path(output_path, os.path.basename(input_file), input_file)
             if not destination.exists():
                 try:
-                    shutil.copy(input_file, destination)
+                    _copy_file(input_file, destination)
                 except BaseException:
                     # Half a copy is no copy, and would look like a different file.
                     destination.unlink(missing_ok=True)

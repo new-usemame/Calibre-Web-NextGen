@@ -45,6 +45,7 @@ except Exception:
         "CWA_METADATA_TEMP_DIR", os.path.join(_config_root, "metadata_temp"))
 
 from cwa_db import CWA_DB
+from library_copy import copy_file
 try:
     from cps.utils.filename_sanitizer import get_valid_filename_shared
 except ModuleNotFoundError:
@@ -1058,7 +1059,7 @@ class Enforcer:
                             suffix=kepub_suffix,
                         )
                         os.close(descriptor)
-                        shutil.copy2(file, staged_kepub)
+                        copy_file(file, staged_kepub)
                         cmd[1] = staged_kepub
 
                     if cmd is not None:
@@ -1266,13 +1267,15 @@ class Enforcer:
     def replace_old_metadata(self, old_metadata: str, new_metadata: str) -> None:
         """Switches the metadata in metadata_temp with the metadata in the Calibre-Library.
 
-        Uses shutil.copy (no shell) to avoid command-injection if a book's
+        Uses shutil (no shell) to avoid command-injection if a book's
         directory or filename ever contains shell metacharacters that
         survive Calibre's title sanitization (quotes, semicolons,
         backticks, dollar signs). The previous implementation interpolated
         these paths into an os.system 'cp "..." "..."' call.
         """
-        shutil.copy(new_metadata, old_metadata)
+        # Contents only. shutil.copy also sets the mode, which a network share refuses for a file another
+        # user owns, and that error left the book files themselves without the edit (#3460).
+        shutil.copyfile(new_metadata, old_metadata)
 
 
     def print_library_list(self) -> None:

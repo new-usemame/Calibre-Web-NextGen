@@ -15,12 +15,13 @@ import shutil
 import time
 
 from .catalog import policy
-from .contracts import DIRECT_FORMATS, MOBI_MEDIA_TYPE, direct_format_allowed
+from .contracts import DIRECT_FORMATS, MOBI_MEDIA_TYPE, RELEASE_TRANSPORTS, direct_format_allowed
 from .http import TransportError, run_transfer
 from .staging import (StagingError, cleanup_settled, digest, discard_publication, persist_capability,
                       publish, publication_state, validate_book)
-from .storage import Conflict
-from .clients import CLIENTS, USENET_KINDS, TORRENT_KINDS, torrent_book, torrent_books
+from .shelfmark import UNREACHABLE, ShelfmarkClient, release_identity
+from .storage import CLIENT_ADAPTERS, Conflict
+from .clients import CLIENTS, torrent_book, torrent_books
 from .torrent import magnet_identities, validate_torrent
 from .sabnzbd import SABClient, ClientError, completed_book, completed_books, open_completed_file, validate_nzb, _safe_root
 from .bundle_files import fingerprint_candidates
@@ -144,9 +145,9 @@ class AcquisitionWorker:
             material = repo.material(job.id, token)
             offer, config = material.offer, material.config
             if (offer.get('kind') != 'acquisition'
-                    or offer.get('media_type') not in tuple(DIRECT_FORMATS) + ('application/x-nzb', 'application/x-bittorrent')):
+                    or offer.get('media_type') not in tuple(DIRECT_FORMATS) + tuple(RELEASE_TRANSPORTS)):
                 raise TransportError('unsupported_offer')
-            usenet = offer.get('transport') in ('nzb', 'torrent')
+            usenet = offer.get('transport') in CLIENT_ADAPTERS
             media_type = None if usenet else offer['media_type']
             if not usenet and not direct_format_allowed(media_type, config):
                 raise TransportError('unsupported_offer')
@@ -164,7 +165,8 @@ class AcquisitionWorker:
                 if shutil.disk_usage(private).free < self.max_bytes + 64 * 1024 * 1024:
                     raise TransportError('insufficient_storage')
                 if usenet:
-                    completed = self._download_client(job, token, offer, config, source, checkpoint)
+                    download = self._download_shelfmark if offer['transport'] == 'shelfmark' else self._download_client
+                    completed = download(job, token, offer, config, source, checkpoint)
                     if completed is None:
                         current = repo.get_job(job.owner_id, job.id)
                         if current.state == 'awaiting_selection':
@@ -195,24 +197,9 @@ class AcquisitionWorker:
             if digest(source) != source_hash:
                 raise StagingError('source_changed')
             if usenet:
-                with source.open('rb') as stream:
-                    signature = stream.read(68)
                 # A staged client source is already hash-bound, but its format
-                # must survive a new worker. Magic selects the existing strict
-                # byte validator; it never grants admission on its own.
-                media_type = ('application/pdf' if signature[:5] == b'%PDF-' else
-                              MOBI_MEDIA_TYPE if signature[60:68] == b'BOOKMOBI' else
-                              'application/epub+zip')
-                if signature[:5] == b'%PDF-' and signature[60:68] == b'BOOKMOBI':
-                    # A legal PalmDB name can begin with the PDF marker, and a
-                    # legal PDF can contain BOOKMOBI at this offset. Resolve
-                    # that ambiguity with the existing full validators.
-                    try:
-                        validate_book(source, MOBI_MEDIA_TYPE, max_bytes=self.max_bytes)
-                    except StagingError:
-                        pass  # Still requires the PDF validator below.
-                    else:
-                        media_type = MOBI_MEDIA_TYPE
+                # must survive a new worker.
+                media_type = self._source_media_type(source)
                 validate_book(source, media_type, max_bytes=self.max_bytes)
                 extension = DIRECT_FORMATS[media_type][1]
             token_path = private / 'publication.token'
@@ -292,9 +279,69 @@ class AcquisitionWorker:
             self._cleanup(job.id)
         return current
 
+    def _source_media_type(self, source):
+        """Magic selects the strict byte validator; it never grants admission on its own."""
+        with source.open('rb') as stream:
+            signature = stream.read(68)
+        pdf, mobi = signature[:5] == b'%PDF-', signature[60:68] == b'BOOKMOBI'
+        if pdf and mobi:
+            # A legal PalmDB name can begin with the PDF marker, and a legal PDF
+            # can contain BOOKMOBI at this offset. The full validator decides.
+            try:
+                validate_book(source, MOBI_MEDIA_TYPE, max_bytes=self.max_bytes)
+            except StagingError:
+                mobi = False
+        return MOBI_MEDIA_TYPE if mobi else 'application/pdf' if pdf else 'application/epub+zip'
+
+    def _download_shelfmark(self, job, token, offer, _config, source, checkpoint):
+        """Look, order only if it isn't there, and fetch the file when it's done."""
+        repo, release = self.repository, offer['release']
+        _, config = self._client_material(offer)
+        client = (self.client_factory or ShelfmarkClient)(config, transfer=self.transfer)
+        external_id, started, _ = repo.submission_identity(job.id, token)
+        overdue = started is not None and repo.submission_age(job.id, token) >= self.download_deadline_seconds
+        try:
+            state = client.state(release, checkpoint=checkpoint)
+            if not external_id:
+                # Never ordered, or the answer to the order got lost.
+                if started is None:
+                    repo.begin_submission(job.id, token)
+                if state in (None, 'error', 'cancelled'):
+                    checkpoint()
+                    try:
+                        client.order(release, checkpoint=checkpoint)
+                    except TransportError as error:
+                        if error.code in ('needs_auth', 'client_error'):
+                            repo.clear_rejected_submission(job.id, token, error_code=error.code)
+                        raise
+                    state = 'queued'
+                repo.record_external(job.id, token, release_identity(release))
+            if state in ('error', 'cancelled'):
+                raise ClientError('client_job_failed')
+            if state in ('complete', None):
+                # Shelfmark forgets a finished download after an hour, but not its file.
+                if client.fetch(release, source, max_bytes=self.max_bytes, checkpoint=checkpoint):
+                    media = self._source_media_type(source)
+                    if not self.media_allowed(media):
+                        raise ClientError('format_not_allowed')
+                    try:
+                        validate_book(source, media, max_bytes=self.max_bytes)
+                    except StagingError:
+                        raise ClientError('no_usable_book') from None
+                    return media
+                raise ClientError('shelfmark_file_moved' if state else 'client_job_missing')
+        except TransportError as error:
+            if error.code not in UNREACHABLE or overdue:
+                raise
+            source.unlink(missing_ok=True)
+            return None
+        if overdue:
+            raise ClientError('client_job_stalled')
+        return None
+
     def _client_material(self, offer):
         clients = [row for row in self.repository.list_connections() if row.id == offer.get('client_id')
-            and row.adapter in (USENET_KINDS if offer['transport'] == 'nzb' else TORRENT_KINDS) and row.revision == offer.get('client_revision')]
+            and row.adapter in CLIENT_ADAPTERS[offer['transport']] and row.revision == offer.get('client_revision')]
         if not clients:
             raise ClientError('download_client_unavailable')
         material = self.repository.connection_config(clients[0].id)

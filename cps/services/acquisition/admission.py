@@ -7,7 +7,7 @@ import re
 
 from ... import constants
 from .migration import VERSION
-from .contracts import DIRECT_FORMATS, MOBI_MEDIA_TYPE
+from .contracts import DIRECT_FORMATS, MOBI_MEDIA_TYPE, RELEASE_TRANSPORTS
 
 
 class AdmissionError(ValueError):
@@ -74,7 +74,7 @@ def account_allowed(database, owner_id):
 def allowed_client_media_types(repo, client_id, revision=None, *, allowed_media_types=None):
     """Current shared-client capability intersected with the upload policy."""
     rows = [row for row in repo.list_connections() if row.id == client_id
-            and row.adapter in ('sabnzbd', 'nzbget', 'qbittorrent', 'transmission')
+            and row.adapter in ('sabnzbd', 'nzbget', 'qbittorrent', 'transmission', 'shelfmark')
             and (revision is None or row.revision == revision)]
     if not rows:
         return frozenset()
@@ -91,12 +91,12 @@ def allowed_client_media_types(repo, client_id, revision=None, *, allowed_media_
 
 def acquisition_offer(payload, allowed_media_types=None, *, allow_mobi=False, allow_client_mobi=False):
     if (not isinstance(payload, dict) or payload.get('kind') != 'acquisition'
-            or payload.get('media_type') not in tuple(DIRECT_FORMATS) + ('application/x-nzb','application/x-bittorrent')):
+            or payload.get('media_type') not in tuple(DIRECT_FORMATS) + tuple(RELEASE_TRANSPORTS)):
         raise AdmissionError('unsupported_offer')
     if payload['media_type'] == MOBI_MEDIA_TYPE and allow_mobi is not True:
         raise AdmissionError('unsupported_offer')
-    if payload['media_type'] in ('application/x-nzb', 'application/x-bittorrent'):
-        if (payload.get('transport') != ('nzb' if payload['media_type'] == 'application/x-nzb' else 'torrent')
+    if payload['media_type'] in RELEASE_TRANSPORTS:
+        if (payload.get('transport') != RELEASE_TRANSPORTS[payload['media_type']]
                 or not allowed_media_types or not set(allowed_media_types) & (
                     {'application/epub+zip', 'application/pdf', MOBI_MEDIA_TYPE}
                     if allow_client_mobi is True else {'application/epub+zip', 'application/pdf'})):
@@ -115,7 +115,7 @@ def create_request(repo, owner_id, *, connection_id, offer_id, idempotency_key, 
     for value in (connection_id, offer_id, idempotency_key):
         if not isinstance(value, str) or not value.strip() or len(value)>128:
             raise AdmissionError('invalid_request')
-    if not any(row.id==connection_id and row.adapter in ('opds', 'newznab') for row in repo.list_connections()):
+    if not any(row.id==connection_id and row.adapter in ('opds', 'newznab', 'shelfmark') for row in repo.list_connections()):
         raise AdmissionError('unsupported_connection')
     formats=configured_media_types(repo.engine)
     connection_config = repo.connection_config(connection_id).config

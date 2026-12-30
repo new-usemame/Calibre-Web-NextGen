@@ -1,0 +1,187 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Shelfmark (#1785): one connection that finds books and downloads them.
+
+Shelfmark files a download under its release's own id, lists it in /api/status
+by that id, and refuses a second order while the first is there. So a look at
+the status decides whether to order, also after a lost answer, and the
+finished file is fetched over HTTP by the same id.
+"""
+from dataclasses import replace
+import hashlib
+import json
+import re
+from urllib.parse import urlencode, urljoin, urlsplit
+
+from .catalog import connection_config as transport_config, policy
+from .contracts import DIRECT_FORMATS
+from .http import TransportError, run_transfer
+from .newznab import SEARCH_LIMITS
+from .sabnzbd import ClientError
+from .storage import NotFound
+
+MEDIA_TYPE = 'application/x-shelfmark-release'
+MAX_RESULTS = 60
+MAX_RELEASE_BYTES = 32 * 1024
+FORMATS = {label for label, _extension in DIRECT_FORMATS.values()}
+STATES = ('queued', 'resolving', 'locating', 'downloading', 'complete', 'error', 'cancelled')
+# Shelfmark restarting or a dropped connection, not an answer.
+UNREACHABLE = ('source_unreachable', 'transfer_timeout', 'source_busy')
+
+
+def connection_config(value):
+    if not isinstance(value, dict):
+        raise ClientError('invalid_connection')
+    config = transport_config(dict(value, auth_kind='bearer', username=''))
+    if not config['secret'].strip() or len(config['secret']) > 512:
+        raise ClientError('invalid_authentication')
+    if urlsplit(config['endpoint']).query:
+        raise ClientError('invalid_connection')
+    # The key belongs to this server alone.
+    config['credential_origins'] = [config['endpoint']]
+    return config
+
+
+def _text(value, limit=512):
+    return ' '.join(value.split())[:limit] if isinstance(value, str) else ''
+
+
+class ShelfmarkClient:
+    def __init__(self, config, *, transfer=run_transfer):
+        self.config, self.transfer = config, transfer
+
+    def url(self, path, **params):
+        base = self.config['endpoint'].rstrip('/')
+        if base.endswith('/api'):
+            base = base[:-4]
+        return f'{base}/api/{path}' + ('?' + urlencode(params) if params else '')
+
+    def call(self, path, *, limits=None, body=None, accepted=(200,), checkpoint=lambda: None, **params):
+        options = {}
+        if body is not None:
+            options = {'body': json.dumps(body).encode(), 'headers': {'Content-Type': 'application/json'}}
+        document = self.transfer(self.url(path, **params),
+            replace(policy(self.config), max_redirects=0, **(limits or {})),
+            max_bytes=8 * 1024 * 1024, checkpoint=checkpoint, accepted_statuses=accepted, **options)
+        try:
+            return document.status, json.loads(document.body)
+        except (ValueError, UnicodeError):
+            raise ClientError('invalid_client_response') from None
+
+    def statuses(self, *, checkpoint=lambda: None):
+        _, value = self.call('status', checkpoint=checkpoint)
+        if not isinstance(value, dict) or any(not isinstance(tasks, dict) for tasks in value.values()):
+            raise ClientError('invalid_client_response')
+        return value
+
+    def probe(self):
+        self.statuses()
+        _, sources = self.call('release-sources')
+        if not isinstance(sources, list):
+            raise ClientError('invalid_client_response')
+        return {'title': 'Shelfmark', 'protocol': 'shelfmark', 'browse': True,
+            'search_advertised': True, 'direct_download_advertised': False}
+
+    def search(self, query):
+        try:
+            _, value = self.call('releases', limits=SEARCH_LIMITS, provider='manual', book_id='cwng',
+                title=query, manual_query=query, content_type='ebook')
+        except TransportError as error:
+            # Its 503 means that none of its own sources answered.
+            raise TransportError('source_unavailable' if error.code == 'source_busy' else error.code) from None
+        releases = value.get('releases') if isinstance(value, dict) else None
+        if not isinstance(releases, list):
+            raise ClientError('invalid_client_response')
+        return [row for row in releases if isinstance(row, dict)
+            and all(isinstance(row.get(key), str) and row[key] for key in ('source', 'source_id'))
+            and row.get('content_type') in (None, '', 'ebook')
+            and len(json.dumps(row)) <= MAX_RELEASE_BYTES]
+
+    def state(self, release, *, checkpoint=lambda: None):
+        """This release's state in the queue, or None when it isn't there."""
+        for state, tasks in self.statuses(checkpoint=checkpoint).items():
+            task = tasks.get(release['source_id'])
+            if isinstance(task, dict) and state in STATES:
+                if task.get('source') not in (None, release['source']):
+                    raise ClientError('client_job_mismatch')
+                return state
+        return None
+
+    def order(self, release, *, checkpoint=lambda: None):
+        status, answer = self.call('releases/download', body=release,
+            accepted=(200, 400, 403, 404, 409, 500), checkpoint=checkpoint)
+        if status == 200:
+            return
+        message = answer.get('error') if isinstance(answer, dict) else None
+        if isinstance(message, str) and 'already in the download queue' in message:
+            return
+        raise ClientError('client_error')
+
+    def fetch(self, release, destination, *, max_bytes, checkpoint=lambda: None):
+        """False when Shelfmark has no file for this release any more."""
+        try:
+            self.transfer(self.url('localdownload', id=release['source_id']), policy(self.config, download=True),
+                destination=destination, max_bytes=max_bytes, checkpoint=checkpoint)
+        except TransportError as error:
+            if error.code != 'source_http_error':
+                raise
+            destination.unlink(missing_ok=True)
+            return False
+        return True
+
+
+def release_identity(release):
+    return hashlib.sha256(json.dumps([release['source'], release['source_id']]).encode()).hexdigest()
+
+
+class ShelfmarkService:
+    def __init__(self, repository, *, transfer=run_transfer):
+        self.repository, self.transfer = repository, transfer
+
+    def browse(self, owner_id, connection_id, *, selection=None, query=None):
+        snapshot = self.repository.connection_config(connection_id)
+        if selection is not None:
+            payload = self.repository.offer_payload(owner_id, selection, connection_id).offer
+            if payload.get('kind') != 'shelfmark_search':
+                raise NotFound('Search selection is unavailable')
+        if query is not None and (not isinstance(query, str) or not query.strip() or len(query) > 500):
+            raise TransportError('invalid_search')
+        page = self.repository.offer_page(owner_id, connection_id, expected_revision=snapshot.revision)
+        result = {'title': 'Shelfmark', 'protocol': 'shelfmark', 'publications': [], 'navigation': [],
+            'pagination': [], 'groups': [], 'facets': [],
+            'searches': [{'title': '', 'selection': page.add({'kind': 'shelfmark_search'})}]}
+        if query is not None:
+            client = ShelfmarkClient(snapshot.config, transfer=self.transfer)
+            shown = [self._publication(client, page, connection_id, snapshot.revision, release)
+                for release in client.search(query.strip())[:MAX_RESULTS]]
+            # What can be added comes first; each half keeps Shelfmark's order.
+            result['publications'] = sorted(shown, key=lambda row: not row['offers'])
+        page.save()
+        return result
+
+    def _publication(self, client, page, connection_id, revision, release):
+        extra = release.get('extra') if isinstance(release.get('extra'), dict) else {}
+        title = _text(release.get('title')) or 'Untitled release'
+        key = self.repository.box.display_identity(json.dumps([connection_id, revision, release_identity(release)]))
+        author, language = _text(extra.get('author')), _text(release.get('language'), 16)
+        origin = _text(release.get('indexer') or release['source'].replace('_', ' '), 80)
+        cover = extra.get('preview')
+        row = {'title': title, 'identity': key, 'authors': [author] if author else [],
+            'languages': [language] if re.fullmatch(r'[a-z]{2,3}(-[A-Za-z]+)?', language) else [],
+            'description': ' · '.join(filter(None, (_text(release.get('format'), 16).upper(), _text(release.get('size'), 32), origin))),
+            'offers': [], 'navigation': [],
+            'cover': page.add({'kind': 'cover', 'href': urljoin(client.url(''), cover)})
+                if isinstance(cover, str) and cover and len(cover) < 2048 else None}
+        kind = _text(release.get('format'), 16).upper()
+        if not kind:
+            # Torrent and Usenet names often don't tell; the file is checked once it's here.
+            kind = {'torrent': 'Torrent', 'nzb': 'NZB', 'usenet': 'NZB'}.get(release.get('protocol'))
+        if kind == 'MOBI' and client.config.get('allow_mobi') is not True:
+            row['unavailable_reason'] = 'unsupported_release'
+        elif kind in FORMATS or kind in ('Torrent', 'NZB'):
+            row['offers'] = [{'format': kind, 'label': None, 'identity': key, 'relation': 'download',
+                'offer_id': page.add({'kind': 'acquisition', 'transport': 'shelfmark', 'media_type': MEDIA_TYPE,
+                    'title': title, 'release_key': key, 'release': release,
+                    'client_id': connection_id, 'client_revision': revision})}]
+        else:
+            row['unavailable_reason'] = 'unsupported_release'
+        return row

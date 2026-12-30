@@ -64,6 +64,8 @@ export interface AcquisitionNavigation {
 
 export interface AcquisitionPublication {
   unavailable_reason?: string;
+  /** Somebody else is waiting for this one; never says who. */
+  already_requested?: boolean;
   title: string;
   identity: string;
   authors: string[];

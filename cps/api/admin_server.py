@@ -133,6 +133,8 @@ def _sections():
             _bool("config_register_email", _("Use Email as Username"), when=[["config_public_reg", True]]),
             _bool("config_user_hide_enabled", _("Allow users to hide books from their personal library"),
                   _("On by default for new installations; an existing saved choice is preserved during upgrades. When enabled, each user gets a hide button on the book detail page that drops the book out of their own index/search/OPDS without affecting other users. Recovery is via the profile page (Hidden Books link).")),
+            _bool("config_reader_notifications", _("Let readers set up notifications"),
+                  _("Readers can then enter an address that this server calls when they start, finish or rate a book, including addresses inside your network. Admins can always do this.")),
         ]},
         {"key": "files", "title": _("Uploads and downloads"), "fields": [
             _bool("config_uploading", _("Enable Uploads")),

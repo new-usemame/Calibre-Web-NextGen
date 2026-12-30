@@ -1,4 +1,5 @@
 import {
+  Bell,
   Bot,
   Archive, BookCopy, BookPlus, Building2, CalendarHeart, Files, FileType, Flame, Globe, HardDriveDownload, Highlighter, Image,
   Info, Languages, Layers, Library, ListChecks, Pencil, SearchX, Shuffle, SlidersHorizontal,
@@ -34,6 +35,7 @@ export const PAGE_ICONS = {
   search: SlidersHorizontal,
   account: User,
   devices: Smartphone,
+  notifications: Bell,
   keptBooks: HardDriveDownload,
   readingYear: CalendarHeart,
   connectedDevice: Usb,

@@ -41,6 +41,7 @@ import { AdminTools } from './pages/AdminTools';
 import { AdminWrite } from './pages/AdminWrite';
 import { AdminValueMaps } from './pages/AdminValueMaps';
 import { LibraryRule } from './pages/LibraryRule';
+import { Notifications } from './pages/Notifications';
 import { ManagedLibrary } from './pages/ManagedLibrary';
 import { FindBooks } from './pages/FindBooks';
 import { About } from './pages/About';
@@ -340,6 +341,7 @@ export function App() {
             {() => me.role?.admin ? <AdminValueMaps /> : <NotFound />}
           </Route>
           <Route path={SPA_ROUTES.libraryRule}>{() => <LibraryRule />}</Route>
+          <Route path={SPA_ROUTES.notifications}>{() => <Notifications />}</Route>
           <Route path={SPA_ROUTES.adminUserLibraryRule}>
             {({ id }) => me.role?.admin ? <LibraryRule key={id} userId={Number(id)} /> : <NotFound />}
           </Route>

@@ -620,6 +620,27 @@ class ServiceToken(Base):
     revoked = Column(Boolean, nullable=False, default=False)
 
 
+class EventHook(Base):
+    """An address to call when something happens (#2857, services/event_hooks.py)."""
+    __tablename__ = 'event_hook'
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey('user.id'), nullable=False, index=True)
+    kind = Column(String(16), nullable=False)
+    url = Column(String, nullable=False)
+    token = Column(String)
+    events = Column(String, nullable=False, default="")  # space-separated names
+    enabled = Column(Boolean, nullable=False, default=True)
+    # The address its owner opens the library at, for the links in a message.
+    link_base = Column(String)
+    # JSON: how far each source that is looked up has been reported.
+    seen = Column(String)
+    created_at = Column(DateTime, nullable=False,
+                        default=lambda: datetime.now(timezone.utc))
+    last_at = Column(DateTime)
+    last_error = Column(String)
+
+
 class KOReaderPairing(Base):
     """One "connect this e-reader with a code" request (a device grant).
 
@@ -2896,6 +2917,34 @@ def _discard_annotation_backup_writes(session):
         log.error("annotation_backup rollback hook failed: %s", e)
 
 
+# Notifications (#2857): the same three steps. See cps/services/event_hooks.py.
+@event.listens_for(Session, 'after_flush')
+def _collect_event_hooks(session, flush_context):
+    try:
+        from .services import event_hooks
+        event_hooks.collect(session)
+    except Exception as e:
+        log.error("event_hooks collect hook failed: %s", e)
+
+
+@event.listens_for(Session, 'after_commit')
+def _dispatch_event_hooks(session):
+    try:
+        from .services import event_hooks
+        event_hooks.dispatch(session)
+    except Exception as e:
+        log.error("event_hooks dispatch hook failed: %s", e)
+
+
+@event.listens_for(Session, 'after_rollback')
+def _discard_event_hooks(session):
+    try:
+        from .services import event_hooks
+        event_hooks.discard(session)
+    except Exception as e:
+        log.error("event_hooks rollback hook failed: %s", e)
+
+
 # Baseclass representing Downloads from calibre-web in app.db
 class Downloads(Base):
     __tablename__ = 'downloads'
@@ -3024,6 +3073,7 @@ def add_missing_tables(engine, _session):
         ("device_storage_snapshot", DeviceStorageSnapshot.__table__),
         ("device_book_deletion", DeviceBookDeletion.__table__),
         ("device_collection_sync", DeviceCollectionSync.__table__),
+        ("event_hook", EventHook.__table__),
     )
     kobo_entitlement_tables = (
         ("kobo_device_book_entitlement", KoboDeviceBookEntitlement.__table__),

@@ -212,6 +212,8 @@ def _server_features():
         # so the UI can never advertise an upload the endpoints would refuse.
         "uploading": uploads_enabled(config),
         "kindle_usb": bool(getattr(config, "config_kindle_usb_enabled", False)),
+        # Admins have it either way (services/event_hooks.allowed).
+        "reader_notifications": bool(getattr(config, "config_reader_notifications", False)),
     }
 
 

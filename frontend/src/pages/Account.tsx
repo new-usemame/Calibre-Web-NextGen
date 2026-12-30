@@ -502,6 +502,18 @@ export function Account() {
         </div>
       </section>
 
+      {(me?.role?.admin || me?.features?.reader_notifications) && (
+        <section className={styles.card} aria-labelledby="notifications-title">
+          <h2 id="notifications-title" className={styles.cardTitle}>
+            <PAGE_ICONS.notifications size={16} aria-hidden="true" focusable={false} /> {t('Notifications')}
+          </h2>
+          <p className={styles.hint}>{t('Hear from your library when something happens, on your phone or in another program.')}</p>
+          <div className={styles.deviceActions}>
+            <Link href={SPA_ROUTES.notifications} className={styles.pairLink}>{t('Set up notifications')}</Link>
+          </div>
+        </section>
+      )}
+
       <section className={styles.card} aria-labelledby="library-contents-title">
         <fieldset className={styles.scopeGroup}>
           <legend id="library-contents-title" className={styles.cardTitle}>{t('Library contents')}</legend>

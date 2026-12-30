@@ -43,6 +43,7 @@ export const SPA_ROUTES = {
   connectedDevice: '/device/:id',
   account: '/account',
   libraryRule: '/account/library-rule',
+  notifications: '/account/notifications',
   deviceDetail: '/account/devices/:id',
   devices: '/account/devices',
   keptBooks: '/on-this-device',

@@ -28,6 +28,7 @@ enumeration against the model registry).
 import os
 
 from . import logger, ub
+from .services import event_hooks
 
 log = logger.create()
 
@@ -146,9 +147,12 @@ def migrate_user_book_data(from_book_id, to_book_id, session=None):
     than blindly re-pointed. Does not commit.
     """
     session = session if session is not None else ub.session
-    if from_book_id == to_book_id:
-        return
+    if from_book_id != to_book_id:
+        with event_hooks.quiet(session):  # nobody finished or rated a book here
+            _migrate_user_book_data(from_book_id, to_book_id, session)
 
+
+def _migrate_user_book_data(from_book_id, to_book_id, session):
     # An inexact-delivery guard names a Location in one book's file. Merging
     # reading graphs cannot preserve that proof; the next delivery re-arms it.
     session.query(ub.KoboPlaceEchoGuard).filter(

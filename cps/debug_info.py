@@ -189,6 +189,7 @@ _SAFE_SETTINGS = frozenset({
     "config_use_google_drive",
     "config_use_https",
     "config_user_hide_enabled",
+    "config_reader_notifications",
     "db_configured",
     "mail_port",
     "mail_server_type",

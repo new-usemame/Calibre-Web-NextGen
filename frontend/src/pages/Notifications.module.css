@@ -1,0 +1,26 @@
+.form { display: grid; gap: var(--sp-4); padding: var(--sp-4); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface-1); }
+.heading { font-family: var(--font-display); font-size: var(--fs-lg); outline: none; }
+.group { display: grid; gap: var(--sp-1); min-width: 0; margin: 0; padding: 0; border: 0; }
+.group legend { padding: 0; margin-bottom: var(--sp-1); font-weight: 600; }
+.choice { display: flex; align-items: flex-start; gap: var(--sp-3); min-height: 44px; padding: var(--sp-2) 0; cursor: pointer; }
+.choice input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--accent); }
+.choice span { min-width: 0; }
+.choice strong { font-weight: 600; }
+.choice small { display: block; margin-top: 2px; color: var(--text-muted); font-size: var(--fs-sm); }
+.field { display: grid; gap: var(--sp-2); min-width: 0; }
+.field > span { font-weight: 600; }
+.field input { min-height: 44px; width: 100%; min-width: 0; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-2); color: var(--text); font-size: max(16px, var(--fs-md)); }
+.field input:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: 2px; }
+.note { margin-top: calc(-1 * var(--sp-2)); color: var(--text-muted); font-size: var(--fs-sm); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.actions button { min-height: 44px; }
+.last { margin-left: auto; }
+.list { display: grid; gap: var(--sp-3); margin: 0; padding: 0; list-style: none; }
+.row { display: grid; gap: var(--sp-3); padding: var(--sp-4); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface-1); }
+.what { display: grid; gap: var(--sp-1); min-width: 0; }
+.address { overflow-wrap: anywhere; }
+.meta { color: var(--text-muted); font-size: var(--fs-sm); }
+.switch { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 44px; margin-right: auto; cursor: pointer; }
+.switch input { width: 20px; height: 20px; accent-color: var(--accent); }
+.ok { color: var(--success); }
+.bad { color: var(--danger-text); }

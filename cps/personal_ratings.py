@@ -9,6 +9,7 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.sql.functions import coalesce
 
 from . import calibre_db, config, constants, db, ub
+from .services import event_hooks
 
 
 PERSONAL_RATING_SORTS = frozenset(('ratingdesc', 'ratingasc'))
@@ -51,6 +52,8 @@ def set_personal_rating(session, user_id, book_id, score):
         index_elements=[ub.BookRating.user_id, ub.BookRating.book_id],
         set_={'rating': score, 'updated_at': now},
     ))
+    if score:
+        event_hooks.note(session, "rated", int(user_id), book_id, rating=score / 2)
 
 
 def personal_rating_order(user_id, descending=True):

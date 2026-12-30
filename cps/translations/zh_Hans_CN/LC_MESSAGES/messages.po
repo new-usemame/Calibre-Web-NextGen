@@ -44,7 +44,7 @@ msgstr "数据库重新连接成功"
 msgid ""
 "The library is still in use, so it was not reconnected. Try again in a "
 "moment."
-msgstr "图书馆仍在使用中，未重新连接。请稍后重试。"
+msgstr "书库仍在使用中，未重新连接。请稍后重试。"
 
 #: cps/admin.py
 msgid "Unknown command"
@@ -2977,7 +2977,7 @@ msgstr "手动（在下方拖动）"
 #: cps/spa_strings.py cps/templates/admin.html
 msgid ""
 "A pack is already being prepared. Please wait a few seconds, then try again."
-msgstr "正在准备一个打包文件。请稍等几秒后重试。"
+msgstr "已经在准备一个打包文件。请稍等几秒后重试。"
 
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid ""
@@ -3834,7 +3834,7 @@ msgstr "设备可用空间不足。"
 
 #: cps/spa_strings.py
 msgid "It has no format the device can open."
-msgstr "此书没有设备可打开的格式。"
+msgstr "设备无法打开此格式。"
 
 #: cps/spa_strings.py
 msgid "This device is no longer connected to your account."
@@ -5072,7 +5072,9 @@ msgid ""
 "A rename, merge or delete on the Tags page adds a rule here only when “Also "
 "add a rule” is ticked. Every edit made there is listed in History, where it "
 "can be undone."
-msgstr "仅在勾选“同时添加规则”时，标签页面上的重命名、合并或删除操作才会在此添加规则。该页面的每次编辑都会列在“历史记录”中，可在那里撤销。"
+msgstr ""
+"仅在勾选“同时添加规则”时，标签页面上的重命名、合并或删除操作才会在此添加规则。"
+"该页面的每次编辑都会列在“历史记录”中，可在那里撤销。"
 
 #: cps/spa_strings.py
 msgid "Also add a rule in Metadata clean-up"

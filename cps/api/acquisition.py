@@ -399,7 +399,7 @@ def acquisition_catalog():
             for section in [result]+result.get('groups',[]):
                 for publication in section.get('publications',[]):
                     publication['offers']=[offer for offer in publication.get('offers',[]) if offer.get('format') in formats or offer.get('format') in ('NZB', 'Torrent') and client_formats]
-                    if publication['offers'] and (publication['identity'] in keys or publication['title'].casefold().strip() in titles):
+                    if publication['offers'] and (publication.get('identity') in keys or publication.get('title', '').casefold().strip() in titles):
                         publication['already_requested'] = True
             return result
     return jsonify(_run_private_blocking(browse))

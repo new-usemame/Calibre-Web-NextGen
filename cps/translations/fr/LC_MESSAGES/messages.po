@@ -26548,6 +26548,9 @@ msgstr "Chercher {title} de {author}"
 msgid "Back to new books"
 msgstr "Retour aux nouveautés"
 
+msgid "See your requests"
+msgstr "Voir vos demandes"
+
 #~ msgid ""
 #~ "You are not allowed to access localhost or the local network for cover "
 #~ "uploads"

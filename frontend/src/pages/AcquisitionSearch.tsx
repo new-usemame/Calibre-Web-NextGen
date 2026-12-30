@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
 import { getAcquisitionCatalog, type AcquisitionConnection } from '../lib/acquisition';
-import { SEARCH_BATCH_SIZE, searchCatalogBatch, type CatalogSearchResult } from '../lib/acquisitionSearch';
+import { bookQuery, SEARCH_BATCH_SIZE, searchCatalogBatch, type CatalogSearchResult } from '../lib/acquisitionSearch';
 import { useT } from '../lib/i18n';
 import styles from './FindBooks.module.css';
 
@@ -10,7 +10,7 @@ import styles from './FindBooks.module.css';
 export function AcquisitionSearch({ connections, ask, onBrowse, renderCatalog }: {
   connections: AcquisitionConnection[];
   /** Searched as soon as it is given: a book picked elsewhere on the page. */
-  ask?: { term: string } | null;
+  ask?: { title: string; author: string } | null;
   onBrowse: (id: string) => void;
   renderCatalog: (result: CatalogSearchResult, query: string) => React.ReactNode;
 }) {
@@ -22,7 +22,9 @@ export function AcquisitionSearch({ connections, ask, onBrowse, renderCatalog }:
   const [results, setResults] = useState<Record<string, CatalogSearchResult>>({});
   const [pending, setPending] = useState<string[]>([]);
   const [offset, setOffset] = useState(0);
+  const section = useRef<HTMLElement>(null);
   const active = useRef<AbortController | null>(null);
+  const book = useRef(ask);
   const currentConnections = useRef(connections);
   currentConnections.current = connections;
   const withdrawn = useRef(new Set<string>());
@@ -55,7 +57,8 @@ export function AcquisitionSearch({ connections, ask, onBrowse, renderCatalog }:
       !batch.some((c) => c.id === id))));
     setPending(batch.map((c) => c.id));
     try {
-      await searchCatalogBatch(batch, term, getAcquisitionCatalog, controller.signal, (result) => {
+      const wanted = book.current;
+      await searchCatalogBatch(batch, wanted ? (source) => bookQuery(source, wanted) : term, getAcquisitionCatalog, controller.signal, (result) => {
         if (active.current !== controller || !live(result.connection)) return;
         setResults((old) => ({ ...old, [result.connection.id]: result }));
         setPending((old) => old.filter((id) => id !== result.connection.id));
@@ -72,12 +75,16 @@ export function AcquisitionSearch({ connections, ask, onBrowse, renderCatalog }:
     setQuery(term); setSources(snapshot); setOffset(SEARCH_BATCH_SIZE);
     void run(snapshot.slice(0, SEARCH_BATCH_SIZE), term, true);
   };
-  const submit = (event: React.FormEvent) => { event.preventDefault(); search(draft.trim()); };
+  const submit = (event: React.FormEvent) => { event.preventDefault(); book.current = null; search(draft.trim()); };
   useEffect(() => {
-    if (ask) { setDraft(ask.term); search(ask.term); }
+    // The book that was pressed is gone from the page, and the focus with it.
+    if (!ask) return;
+    book.current = ask;
+    const term = bookQuery(connections.find((c) => c.adapter !== 'opds') ?? connections[0], ask);
+    setDraft(term); search(term); section.current?.focus();
   }, [ask]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return <section aria-label={t('Search all catalogs')}>
+  return <section ref={section} tabIndex={-1} aria-label={t('Search all catalogs')}>
     <form className={styles.search} onSubmit={submit} role="search">
       <label className={styles.srOnly} htmlFor={inputId}>{t('Search all catalogs')}</label>
       <input id={inputId} type="search" value={draft} onChange={(e) => setDraft(e.target.value)}

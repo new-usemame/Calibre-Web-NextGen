@@ -46,6 +46,7 @@ def library(world, monkeypatch):  # noqa: F811
     monkeypatch.setattr(service.requests, "get", lambda *a, **kw: pytest.fail("unexpected network request"))
     monkeypatch.setattr(ub, "owned_session", lambda: nullcontext(world.session))
     monkeypatch.setattr(config, "config_new_from_authors", True, raising=False)
+    monkeypatch.setattr(config, "config_default_locale", "en", raising=False)
     monkeypatch.setattr(admission, "instance_enabled", lambda path: True)
     monkeypatch.setattr(admission, "account_role", lambda path, owner: constants.ROLE_ACQUISITION_ACCESS)
     world.add_book(3, "Secret", authors=("Secret Author",), tags=("adult",))
@@ -86,6 +87,7 @@ def test_failed_search_preserves_previous_books(library, monkeypatch):
         raise TimeoutError()
 
     monkeypatch.setattr(service.Search, "request", failed)
+    monkeypatch.setattr(service, "fill_covers", lambda generation: None)
     service.refresh()
     assert library.session.query(ub.NewBook).count() == 2
     assert library.session.get(ub.NewBookLookup, 1).last_error

@@ -6,6 +6,7 @@ import re
 from threading import Lock
 import time
 import unicodedata
+from urllib.parse import urlsplit
 
 import requests
 
@@ -52,6 +53,7 @@ def owned(titles, author, title):
 
 
 _generation = 0
+TRIES = 5
 
 
 class Search:
@@ -60,7 +62,8 @@ class Search:
         self.generation = _generation
 
     def request(self, params):
-        for attempt in range(3):
+        # A big library asks hundreds of times, so sit out a short outage (two and a half minutes).
+        for attempt in range(TRIES):
             time.sleep(max(0, self.next_request - time.monotonic()))
             if self.generation != _generation:
                 raise RuntimeError("Lookup disabled")
@@ -69,11 +72,10 @@ class Search:
                 response = requests.get("https://openlibrary.org/search.json", headers=HEADERS,
                                         timeout=30, params=params, allow_redirects=False)
             except (requests.ConnectionError, requests.Timeout):
-                # A big library asks hundreds of times; one slow answer mustn't end the lookup.
-                if attempt == 2:
+                if attempt == TRIES - 1:
                     raise
             else:
-                if response.status_code not in (429, 500, 502, 503, 504) or attempt == 2:
+                if response.status_code not in (429, 500, 502, 503, 504) or attempt == TRIES - 1:
                     response.raise_for_status()
                     return response.json()
             time.sleep(5 * (attempt + 1) ** 2)
@@ -197,36 +199,97 @@ def save(books, error):
     from .. import ub
     with ub.owned_session() as session:
         if not error:
+            had = {key: dict(cover=cover, cover_type=kind) for key, cover, kind in session.query(
+                ub.NewBook.work_key, ub.NewBook.cover, ub.NewBook.cover_type).filter(ub.NewBook.cover_type.isnot(None))}
             session.query(ub.NewBook).delete()
-            session.add_all(ub.NewBook(**row) for row in books)
+            session.add_all(ub.NewBook(**row, **had.get(row["work_key"], {})) for row in books)
         session.merge(ub.NewBookLookup(id=1, last_run=datetime.now(timezone.utc), last_error=error))
         session.commit()
 
 
+COVERS = 100  # Nobody sees more than 24 books; this leaves room for readers who may see fewer authors.
+
+
+def fetch_cover(cover_id):
+    """(picture, type), or None when Open Library has none that we can show."""
+    url = f"https://covers.openlibrary.org/b/id/{int(cover_id)}-M.jpg?default=false"
+    # Pictures often come from an Internet Archive machine, two redirects away.
+    for _ in range(4):
+        with requests.get(url, headers=HEADERS, stream=True, timeout=30, allow_redirects=False) as response:
+            if response.is_redirect:
+                url = response.headers["Location"]
+                target = urlsplit(url)
+                if target.scheme != "https" or not f".{target.hostname}".endswith(".archive.org"):
+                    return None
+                continue
+            if response.status_code == 404:
+                return None
+            response.raise_for_status()
+            kind = response.headers.get("Content-Type", "").split(";")[0].lower()
+            if kind not in ("image/jpeg", "image/png", "image/webp", "image/gif"):
+                return None
+            body = b""
+            for chunk in response.iter_content(32768):
+                body += chunk
+                if len(body) > 2 * 1024 * 1024:
+                    return None
+            return body, kind
+    return None
+
+
+def fill_covers(generation):
+    """Fetch what is still missing. What fails is tried again an hour later."""
+    from .. import ub
+    with ub.owned_session() as session:
+        first = session.query(ub.NewBook.id, ub.NewBook.cover_id, ub.NewBook.cover_type).order_by(
+            ub.NewBook.year.desc(), ub.NewBook.id).limit(COVERS).all()
+    for book_id, cover_id, kind in first:
+        if not cover_id or kind:
+            continue
+        if generation != _generation:
+            return
+        try:
+            picture = fetch_cover(cover_id)
+        except requests.RequestException:
+            continue
+        values = dict(cover=picture[0], cover_type=picture[1]) if picture else dict(cover_id=None)
+        with ub.owned_session() as session:
+            session.query(ub.NewBook).filter_by(id=book_id).update(values)
+            session.commit()
+        time.sleep(1)
+
+
 def refresh():
-    from .. import config, logger
+    from .. import config
     if not _running.acquire(blocking=False):
         return
     try:
         generation = _generation
-        if not config.config_new_from_authors or not due():
+        if not config.config_new_from_authors:
             return
-        try:
-            data = library_data()
-            if generation != _generation:
-                return
-            books = lookup(*data)
-            with _switch:
-                if generation == _generation:
-                    save(books, None)
-        except Exception as error:
-            # Request exceptions may include library names in the URL.
-            logger.create().warning("New book lookup failed (%s)", type(error).__name__)
-            with _switch:
-                if generation == _generation:
-                    save([], "Lookup failed. Will try again tomorrow.")
+        if due():
+            look(generation)
+        fill_covers(generation)
     finally:
         _running.release()
+
+
+def look(generation):
+    from .. import logger
+    try:
+        data = library_data()
+        if generation != _generation:
+            return
+        books = lookup(*data)
+        with _switch:
+            if generation == _generation:
+                save(books, None)
+    except Exception as error:
+        # Request exceptions may include library names in the URL.
+        logger.create().warning("New book lookup failed (%s)", type(error).__name__)
+        with _switch:
+            if generation == _generation:
+                save([], "Lookup failed. Will try again tomorrow.")
 
 
 def looking():

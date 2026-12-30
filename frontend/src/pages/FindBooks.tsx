@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link } from 'wouter';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, BookOpen, ChevronLeft, ChevronRight, Download, FolderOpen, RefreshCw, Search, Send, X } from 'lucide-react';
+import { AlertTriangle, BookOpen, Check, ChevronLeft, ChevronRight, Download, FolderOpen, RefreshCw, Search, Send, X } from 'lucide-react';
 import {
   ACQUISITION_CANCELLABLE_STATES,
   cancelAcquisitionJob,
@@ -17,7 +17,7 @@ import {
   type AcquisitionNavigation,
   type AcquisitionPublication,
 } from '../lib/acquisition';
-import { isTooSlow } from '../lib/acquisitionSearch';
+import { bookQuery, isTooSlow } from '../lib/acquisitionSearch';
 import { useAcquisitionErrorText, useRuntimeReasonText } from '../lib/acquisitionCopy';
 import {
   acquisitionSectionView,
@@ -103,12 +103,14 @@ export function FindBooks() {
 
   const [searchAll, setSearchAll] = useState(false);
   // A new book picked from the strip, and whether all catalogs were shown before.
-  const [picked, setPicked] = useState<{ term: string; cameFromAll: boolean } | null>(null);
+  const [picked, setPicked] = useState<(NewBook & { cameFromAll: boolean }) | null>(null);
   const [connectionId, setConnectionId] = useState<string | null>(null);
   const [trail, setTrail] = useState<Step[]>([]);
   const [draftQuery, setDraftQuery] = useState('');
   const [addToMyLibrary, setAddToMyLibrary] = useState(true);
   const [requestError, setRequestError] = useState<string | null>(null);
+  // The list of requests is far down the page, so a card says itself that it was asked for.
+  const [asked, setAsked] = useState<ReadonlySet<string>>(new Set());
   // Cancel and retry act on the activity list, which is far down the page from
   // the catalog, so their failures get their own line next to the jobs.
   const [activityError, setActivityError] = useState<string | null>(null);
@@ -184,8 +186,9 @@ export function FindBooks() {
       idempotency_key: keyFor(variables.offerId),
       add_to_my_library: addToMyLibrary,
     }),
-    onSuccess: (job) => {
+    onSuccess: (job, { offerId }) => {
       setRequestError(null);
+      setAsked((old) => new Set(old).add(offerId));
       invalidateJobs();
       announce(job.state === 'awaiting_approval'
         ? t('Requested. An administrator has to approve it.')
@@ -297,14 +300,14 @@ export function FindBooks() {
   };
 
   const pickNewBook = (book: NewBook) => {
-    const term = `${book.title} ${book.author}`;
     window.scrollTo(0, 0);
     if (connections.length === 1 && searchCapability) {
+      const term = bookQuery(connections[0], book);
       focusCatalogAfterNavigation.current = true;
       setDraftQuery(term);
       setTrail([{ title: t('Search: {query}', { query: term }), selection: searchCapability.selection, query: term }]);
     } else {
-      setPicked({ term, cameFromAll: searchAll });
+      setPicked({ ...book, cameFromAll: searchAll });
       setSearchAll(true);
     }
   };
@@ -478,14 +481,14 @@ export function FindBooks() {
 
           {requestError && <p className={styles.error} role="alert">{requestError}</p>}
           {picked && (
-            <button type="button" className={styles.secondary} onClick={() => { setSearchAll(picked.cameFromAll); setPicked(null); }}>
+            <button type="button" className={`${styles.secondary} ${styles.back}`} onClick={() => { setSearchAll(picked.cameFromAll); setPicked(null); }}>
               <ChevronLeft size={14} aria-hidden="true" focusable={false} /> <span>{t('Back to new books')}</span>
             </button>
           )}
           {searchAll && <AcquisitionSearch key={`${me?.id}-${picked ? 'picked' : ''}`} connections={connections} ask={picked}
             onBrowse={(id) => { setPicked(null); setConnectionId(id); setTrail([]); setSearchAll(false); }}
             renderCatalog={(result, query) => <CatalogView connectionId={result.connection.id} catalog={result.catalog!} query={query}
-              canAcquire={canAcquire} requestsPaused={!runtime?.available}
+              canAcquire={canAcquire} asked={asked} requestsPaused={!runtime?.available}
               pendingOffer={request.isPending ? request.variables?.offerId : undefined}
               onOpen={(nav) => {
                 focusCatalogAfterNavigation.current = true;
@@ -550,6 +553,7 @@ export function FindBooks() {
                 catalog={catalog.data}
                 query={current?.query}
                 canAcquire={canAcquire}
+                asked={asked}
                 requestsPaused={!runtime?.available}
                 pendingOffer={request.isPending ? request.variables?.offerId : undefined}
                 onOpen={openSelection}
@@ -562,7 +566,7 @@ export function FindBooks() {
       )}
 
       <section className={styles.activity} aria-labelledby="acquisition-activity">
-        <h2 id="acquisition-activity">{t('Your requests')}</h2>
+        <h2 id="acquisition-activity" tabIndex={-1}>{t('Your requests')}</h2>
         {activityError && <p className={styles.error} role="alert">{activityError}</p>}
         {/* A failed read used to arrive here as "Nothing requested yet.", so a
             user whose session had expired, or who hit a 502, was told their
@@ -674,12 +678,14 @@ function CatalogCover({ connectionId, cover, icon: Icon }: {
   );
 }
 
-function CatalogView({ connectionId, catalog, query, canAcquire, requestsPaused, pendingOffer, onOpen, onRequest }: {
+function CatalogView({ connectionId, catalog, query, canAcquire, asked, requestsPaused, pendingOffer, onOpen, onRequest }: {
   connectionId: string;
   catalog: AcquisitionCatalog;
   /** The search term this page answers, when it answers one. */
   query?: string;
   canAcquire: boolean;
+  /** Offers asked for since this page was opened. */
+  asked: ReadonlySet<string>;
   requestsPaused: boolean;
   pendingOffer?: string;
   onOpen: (nav: AcquisitionNavigation) => void;
@@ -759,6 +765,7 @@ function CatalogView({ connectionId, catalog, query, canAcquire, requestsPaused,
                   connectionId={connectionId}
                   publication={publication}
                   canAcquire={canAcquire}
+                  asked={asked}
                   requestsPaused={requestsPaused}
                   pendingOffer={pendingOffer}
                   onOpen={onOpen}
@@ -783,10 +790,12 @@ function CatalogView({ connectionId, catalog, query, canAcquire, requestsPaused,
   );
 }
 
-function PublicationCard({ connectionId, publication, canAcquire, requestsPaused, pendingOffer, onOpen, onRequest }: {
+function PublicationCard({ connectionId, publication, canAcquire, asked, requestsPaused, pendingOffer, onOpen, onRequest }: {
   connectionId: string;
   publication: AcquisitionPublication;
   canAcquire: boolean;
+  /** Offers asked for since this page was opened. */
+  asked: ReadonlySet<string>;
   requestsPaused: boolean;
   pendingOffer?: string;
   onOpen: (nav: AcquisitionNavigation) => void;
@@ -853,6 +862,15 @@ function PublicationCard({ connectionId, publication, canAcquire, requestsPaused
               </span>
             </button>
           ))}
+          {publication.offers.some((offer) => asked.has(offer.offer_id)) && (
+            <p className={styles.asked}>
+              <Check size={15} aria-hidden="true" focusable={false} /> {t('Requested')}{' '}
+              <button type="button" onClick={() => {
+                const list = document.getElementById('acquisition-activity');
+                list?.scrollIntoView({ block: 'start' }); list?.focus({ preventScroll: true });
+              }}>{t('See your requests')}</button>
+            </p>
+          )}
           {requestsPaused && <p className={styles.muted}>{t('Books cannot be added right now. This page checks again by itself.')}</p>}
         </div>
       ) : (publication.unavailable_reason || publication.navigation.length === 0) ? (

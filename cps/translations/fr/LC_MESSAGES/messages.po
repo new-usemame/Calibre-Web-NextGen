@@ -26330,6 +26330,182 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
 
+msgid "Notifications"
+msgstr "Notifications"
+
+msgid "Hear from your library when something happens, on your phone or in another program."
+msgstr "Votre bibliothèque vous prévient quand il se passe quelque chose, sur votre téléphone ou dans un autre programme."
+
+msgid "Set up notifications"
+msgstr "Configurer les notifications"
+
+msgid "I start a book"
+msgstr "Je commence un livre"
+
+msgid "I finish a book"
+msgstr "Je termine un livre"
+
+msgid "I rate a book"
+msgstr "Je note un livre"
+
+msgid "A book is added to one of my shelves"
+msgstr "Un livre est ajouté à l’une de mes étagères"
+
+msgid "A book I asked for arrives"
+msgstr "Un livre que j’ai demandé arrive"
+
+msgid "A book is added to the library"
+msgstr "Un livre est ajouté à la bibliothèque"
+
+msgid "A file can't be imported"
+msgstr "Un fichier ne peut pas être importé"
+
+msgid "It didn't answer in time."
+msgstr "Pas de réponse à temps."
+
+msgid "The library's server can't reach it. Check the address."
+msgstr "Le serveur de la bibliothèque n’arrive pas à la joindre. Vérifiez l’adresse."
+
+msgid "Its certificate is not trusted."
+msgstr "Son certificat n’est pas reconnu."
+
+msgid "It points to another address. Enter that one instead."
+msgstr "Elle renvoie vers une autre adresse. Saisissez plutôt celle-là."
+
+msgid "It refused the message. Check the access token."
+msgstr "Le message a été refusé. Vérifiez le jeton d’accès."
+
+msgid "Nothing is there. Check the address."
+msgstr "Il n’y a rien à cette adresse. Vérifiez-la."
+
+msgid "It answered with error {code}."
+msgstr "Réponse reçue : erreur {code}."
+
+msgid "Test sent. It should be there now."
+msgstr "Essai envoyé. Il devrait être arrivé."
+
+msgid "Removed."
+msgstr "Supprimé."
+
+msgid "Could not load your notifications."
+msgstr "Impossible de charger vos notifications."
+
+msgid "Send it to"
+msgstr "Envoyer vers"
+
+msgid "A phone or computer, with ntfy"
+msgstr "Un téléphone ou un ordinateur, avec ntfy"
+
+msgid "ntfy is a free app. Subscribe in it to the address below, and messages show up there."
+msgstr "ntfy est une application gratuite. Abonnez-vous-y à l’adresse ci-dessous et les messages y apparaîtront."
+
+msgid "Discord or another program"
+msgstr "Discord ou un autre programme"
+
+msgid "A Discord webhook gets a readable message. Anything else gets the details as JSON, one call for each book."
+msgstr "Un webhook Discord reçoit un message lisible. Tout autre programme reçoit les détails en JSON, avec un appel par livre."
+
+msgid "Address"
+msgstr "Adresse"
+
+msgid "Anyone who knows this address can read along, so keep it hard to guess."
+msgstr "Toute personne qui connaît cette adresse peut lire vos messages : choisissez-la difficile à deviner."
+
+msgid "Access token (only if it needs one)"
+msgstr "Jeton d’accès (seulement s’il en faut un)"
+
+msgid "Tell me when"
+msgstr "Me prévenir quand"
+
+msgid "For the whole server"
+msgstr "Pour tout le serveur"
+
+msgid "Save and send a test"
+msgstr "Enregistrer et envoyer un essai"
+
+msgid "Nothing set up yet."
+msgstr "Rien n’est encore configuré."
+
+msgid "Last sent {when}"
+msgstr "Dernier envoi : {when}"
+
+msgid "Send to {address}"
+msgstr "Envoyer vers {address}"
+
+msgid "Send a test"
+msgstr "Envoyer un essai"
+
+msgid "Let readers set up notifications"
+msgstr "Laisser les lecteurs configurer des notifications"
+
+msgid "Readers can then enter an address that this server calls when they start, finish or rate a book, including addresses inside your network. Admins can always do this."
+msgstr "Les lecteurs peuvent alors saisir une adresse que ce serveur appelle quand ils commencent, terminent ou notent un livre, y compris une adresse de votre réseau. Les administrateurs le peuvent toujours."
+
+msgid "Test from your library"
+msgstr "Essai de votre bibliothèque"
+
+msgid "This address works. You'll hear from your library here."
+msgstr "Cette adresse fonctionne. Votre bibliothèque vous écrira ici."
+
+#, python-format
+msgid "Rated %(stars)s of 5"
+msgstr "Noté %(stars)s sur 5"
+
+#, python-format
+msgid "and %(num)d more"
+msgstr "et %(num)d de plus"
+
+#, python-format
+msgid "Book finished"
+msgid_plural "%(num)d books finished"
+msgstr[0] "Livre terminé"
+msgstr[1] "%(num)d livres terminés"
+
+#, python-format
+msgid "Book started"
+msgid_plural "%(num)d books started"
+msgstr[0] "Livre commencé"
+msgstr[1] "%(num)d livres commencés"
+
+#, python-format
+msgid "Book rated"
+msgid_plural "%(num)d books rated"
+msgstr[0] "Livre noté"
+msgstr[1] "%(num)d livres notés"
+
+#, python-format
+msgid "Added to %(shelf)s"
+msgid_plural "%(num)d books added to %(shelf)s"
+msgstr[0] "Ajouté à %(shelf)s"
+msgstr[1] "%(num)d livres ajoutés à %(shelf)s"
+
+#, python-format
+msgid "Your book has arrived"
+msgid_plural "%(num)d of your books have arrived"
+msgstr[0] "Votre livre est arrivé"
+msgstr[1] "%(num)d de vos livres sont arrivés"
+
+#, python-format
+msgid "New book in the library"
+msgid_plural "%(num)d new books in the library"
+msgstr[0] "Nouveau livre dans la bibliothèque"
+msgstr[1] "%(num)d nouveaux livres dans la bibliothèque"
+
+#, python-format
+msgid "A file wasn't imported"
+msgid_plural "%(num)d files weren't imported"
+msgstr[0] "Un fichier n’a pas été importé"
+msgstr[1] "%(num)d fichiers n’ont pas été importés"
+
+#, python-format
+msgid "A request waits for approval"
+msgid_plural "%(num)d requests wait for approval"
+msgstr[0] "Une demande attend une approbation"
+msgstr[1] "%(num)d demandes attendent une approbation"
+
+msgid "A request needs approval"
+msgstr "Une demande est à approuver"
+
 #~ msgid ""
 #~ "You are not allowed to access localhost or the local network for cover "
 #~ "uploads"

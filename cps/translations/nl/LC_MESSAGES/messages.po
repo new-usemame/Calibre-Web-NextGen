@@ -25905,6 +25905,182 @@ msgstr "Geselecteerde boekenplanken via OPDS tonen"
 msgid "Show Read/Unread Section"
 msgstr "Sectie Gelezen/Ongelezen tonen"
 
+msgid "Notifications"
+msgstr "Meldingen"
+
+msgid "Hear from your library when something happens, on your phone or in another program."
+msgstr "Je bibliotheek laat het weten als er iets gebeurt, op je telefoon of in een ander programma."
+
+msgid "Set up notifications"
+msgstr "Meldingen instellen"
+
+msgid "I start a book"
+msgstr "Ik begin aan een boek"
+
+msgid "I finish a book"
+msgstr "Ik heb een boek uit"
+
+msgid "I rate a book"
+msgstr "Ik beoordeel een boek"
+
+msgid "A book is added to one of my shelves"
+msgstr "Er komt een boek op een van mijn boekenplanken"
+
+msgid "A book I asked for arrives"
+msgstr "Een boek dat ik heb aangevraagd is er"
+
+msgid "A book is added to the library"
+msgstr "Er komt een boek bij in de bibliotheek"
+
+msgid "A file can't be imported"
+msgstr "Een bestand kan niet worden geïmporteerd"
+
+msgid "It didn't answer in time."
+msgstr "Er kwam niet op tijd antwoord."
+
+msgid "The library's server can't reach it. Check the address."
+msgstr "De server van de bibliotheek kan het niet bereiken. Controleer het adres."
+
+msgid "Its certificate is not trusted."
+msgstr "Het certificaat wordt niet vertrouwd."
+
+msgid "It points to another address. Enter that one instead."
+msgstr "Het verwijst door naar een ander adres. Vul dat in."
+
+msgid "It refused the message. Check the access token."
+msgstr "Het bericht is geweigerd. Controleer het toegangstoken."
+
+msgid "Nothing is there. Check the address."
+msgstr "Daar is niets. Controleer het adres."
+
+msgid "It answered with error {code}."
+msgstr "Het antwoord was fout {code}."
+
+msgid "Test sent. It should be there now."
+msgstr "Test verstuurd. Die zou er nu moeten zijn."
+
+msgid "Removed."
+msgstr "Verwijderd."
+
+msgid "Could not load your notifications."
+msgstr "Kan je meldingen niet laden."
+
+msgid "Send it to"
+msgstr "Stuur naar"
+
+msgid "A phone or computer, with ntfy"
+msgstr "Een telefoon of computer, met ntfy"
+
+msgid "ntfy is a free app. Subscribe in it to the address below, and messages show up there."
+msgstr "ntfy is een gratis app. Abonneer je daarin op het adres hieronder, dan verschijnen de berichten daar."
+
+msgid "Discord or another program"
+msgstr "Discord of een ander programma"
+
+msgid "A Discord webhook gets a readable message. Anything else gets the details as JSON, one call for each book."
+msgstr "Een Discord-webhook krijgt een leesbaar bericht. Al het andere krijgt de gegevens als JSON, met één aanroep per boek."
+
+msgid "Address"
+msgstr "Adres"
+
+msgid "Anyone who knows this address can read along, so keep it hard to guess."
+msgstr "Iedereen die dit adres kent kan meelezen, dus maak het moeilijk te raden."
+
+msgid "Access token (only if it needs one)"
+msgstr "Toegangstoken (alleen als dat nodig is)"
+
+msgid "Tell me when"
+msgstr "Laat het me weten als"
+
+msgid "For the whole server"
+msgstr "Voor de hele server"
+
+msgid "Save and send a test"
+msgstr "Opslaan en een test sturen"
+
+msgid "Nothing set up yet."
+msgstr "Er is nog niets ingesteld."
+
+msgid "Last sent {when}"
+msgstr "Laatst verstuurd: {when}"
+
+msgid "Send to {address}"
+msgstr "Stuur naar {address}"
+
+msgid "Send a test"
+msgstr "Stuur een test"
+
+msgid "Let readers set up notifications"
+msgstr "Lezers meldingen laten instellen"
+
+msgid "Readers can then enter an address that this server calls when they start, finish or rate a book, including addresses inside your network. Admins can always do this."
+msgstr "Lezers kunnen dan een adres invullen dat deze server aanroept als ze een boek beginnen, uitlezen of beoordelen, ook adressen binnen je netwerk. Beheerders kunnen dit altijd."
+
+msgid "Test from your library"
+msgstr "Test van je bibliotheek"
+
+msgid "This address works. You'll hear from your library here."
+msgstr "Dit adres werkt. Hier hoor je van je bibliotheek."
+
+#, python-format
+msgid "Rated %(stars)s of 5"
+msgstr "Beoordeeld met %(stars)s van 5"
+
+#, python-format
+msgid "and %(num)d more"
+msgstr "en nog %(num)d"
+
+#, python-format
+msgid "Book finished"
+msgid_plural "%(num)d books finished"
+msgstr[0] "Boek uitgelezen"
+msgstr[1] "%(num)d boeken uitgelezen"
+
+#, python-format
+msgid "Book started"
+msgid_plural "%(num)d books started"
+msgstr[0] "Boek begonnen"
+msgstr[1] "%(num)d boeken begonnen"
+
+#, python-format
+msgid "Book rated"
+msgid_plural "%(num)d books rated"
+msgstr[0] "Boek beoordeeld"
+msgstr[1] "%(num)d boeken beoordeeld"
+
+#, python-format
+msgid "Added to %(shelf)s"
+msgid_plural "%(num)d books added to %(shelf)s"
+msgstr[0] "Toegevoegd aan %(shelf)s"
+msgstr[1] "%(num)d boeken toegevoegd aan %(shelf)s"
+
+#, python-format
+msgid "Your book has arrived"
+msgid_plural "%(num)d of your books have arrived"
+msgstr[0] "Je boek is er"
+msgstr[1] "%(num)d van je boeken zijn er"
+
+#, python-format
+msgid "New book in the library"
+msgid_plural "%(num)d new books in the library"
+msgstr[0] "Nieuw boek in de bibliotheek"
+msgstr[1] "%(num)d nieuwe boeken in de bibliotheek"
+
+#, python-format
+msgid "A file wasn't imported"
+msgid_plural "%(num)d files weren't imported"
+msgstr[0] "Een bestand is niet geïmporteerd"
+msgstr[1] "%(num)d bestanden zijn niet geïmporteerd"
+
+#, python-format
+msgid "A request waits for approval"
+msgid_plural "%(num)d requests wait for approval"
+msgstr[0] "Een aanvraag wacht op goedkeuring"
+msgstr[1] "%(num)d aanvragen wachten op goedkeuring"
+
+msgid "A request needs approval"
+msgstr "Een aanvraag moet worden goedgekeurd"
+
 #~ msgid ""
 #~ "You are not allowed to access localhost or the local network for cover "
 #~ "uploads"

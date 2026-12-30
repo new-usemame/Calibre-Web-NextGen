@@ -478,27 +478,22 @@ def test_unwritable_failed_quarantine_is_terminal_and_keeps_source(
 ):
     source = tmp_path / "incoming.epub"
     source.write_bytes(b"broken incoming")
-    failed = tmp_path / "processed_books" / "failed"
-    failed.mkdir(parents=True)
+    existing = tmp_path / "library" / "Book.epub"
+    existing.parent.mkdir()
+    existing.write_bytes(b"known good existing")
+    failed = tmp_path / "failed"
+    failed.write_text("a file where the folder should be")
     monkeypatch.setattr(ingest_processor, "backup_destinations", {"failed": str(failed)})
     processor = _processor(ingest_processor, tmp_path)
     _disable_post_import_work(ingest_processor, processor, monkeypatch)
     processor._incoming_file_is_sane = lambda *_args, **_kwargs: False
     processor._run_calibre_transaction = lambda *_args: {
-        "formats": [{"book_id": 7, "path": str(tmp_path / "existing.epub")}]
+        "status": "inspect", "formats": [{"book_id": 7, "path": str(existing)}]
     }
 
-    original_copy = shutil.copy
-
-    def unwritable_failed_copy(input_file, output_path):
-        if Path(output_path) == failed:
-            raise PermissionError("processed_books/failed is unwritable")
-        return original_copy(input_file, output_path)
-
-    monkeypatch.setattr(ingest_processor.shutil, "copy", unwritable_failed_copy)
-
-    with pytest.raises(ingest_processor.PreserveIngestSourceError):
+    with pytest.raises(ingest_processor.PreserveIngestSourceError, match="quarantine failed"):
         processor.add_book_to_library(str(source))
+    assert existing.read_bytes() == b"known good existing"
     assert source.read_bytes() == b"broken incoming"
 
 

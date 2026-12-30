@@ -15991,6 +15991,10 @@ msgid "at least {count} characters"
 msgstr "legalább {count} karakter"
 
 #: cps/spa_strings.py
+msgid "book matches"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "books"
 msgstr "könyvek"
 

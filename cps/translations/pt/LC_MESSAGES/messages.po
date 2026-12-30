@@ -16346,6 +16346,10 @@ msgid "at least {count} characters"
 msgstr "pelo menos {count} caracteres"
 
 #: cps/spa_strings.py
+msgid "book matches"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "books"
 msgstr "livros"
 

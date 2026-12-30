@@ -16371,6 +16371,10 @@ msgid "at least {count} characters"
 msgstr "minstens {count} tekens"
 
 #: cps/spa_strings.py
+msgid "book matches"
+msgstr "boek komt overeen"
+
+#: cps/spa_strings.py
 msgid "books"
 msgstr "boeken"
 
@@ -26245,9 +26249,6 @@ msgstr "Geselecteerde boekenplanken via OPDS tonen"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Sectie Gelezen/Ongelezen tonen"
-
-msgid "book matches"
-msgstr "boek komt overeen"
 
 #~ msgid ""
 #~ "You are not allowed to access localhost or the local network for cover "

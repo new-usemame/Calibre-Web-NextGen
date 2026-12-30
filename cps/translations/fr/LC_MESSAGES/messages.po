@@ -16586,6 +16586,10 @@ msgid "at least {count} characters"
 msgstr "au moins {count} caractères"
 
 #: cps/spa_strings.py
+msgid "book matches"
+msgstr "livre correspond"
+
+#: cps/spa_strings.py
 msgid "books"
 msgstr "livres"
 
@@ -26671,9 +26675,6 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
-
-msgid "book matches"
-msgstr "livre correspond"
 
 #~ msgid ""
 #~ "You are not allowed to access localhost or the local network for cover "

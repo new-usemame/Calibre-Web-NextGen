@@ -15899,6 +15899,10 @@ msgid "at least {count} characters"
 msgstr "počet znakov najmenej {count}"
 
 #: cps/spa_strings.py
+msgid "book matches"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "books"
 msgstr "kníh"
 

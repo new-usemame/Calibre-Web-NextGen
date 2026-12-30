@@ -56,6 +56,18 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.120',
+    date: '2026-12-29',
+    items: [
+      {
+        title: 'Shelfmark in Find books',
+        body: 'Add your Shelfmark under Book sources and its results show up in Find books. Pick one, and Shelfmark downloads it and it lands in your library. Find books also tells you when someone else here has already asked for the same book.',
+        category: 'Library',
+        link: { to: '/admin/acquisition', label: 'Open Book sources' },
+      },
+    ],
+  },
+  {
     version: 'v4.1.119',
     date: '2026-12-29',
     items: [

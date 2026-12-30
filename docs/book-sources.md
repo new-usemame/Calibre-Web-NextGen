@@ -77,10 +77,9 @@ SAB receives the NZB bytes, not an indexer URL or its credentials. CWNG stores t
 [Shelfmark](https://github.com/calibrain/shelfmark) 1.5 or newer can be a source on its own. It searches the sources you set up there and does the download, so it needs no separate download client here.
 
 1. On Shelfmark's container, set `SHELFMARK_API_KEY` to a long random value (`openssl rand -base64 32`). If your Shelfmark has no sign-in, it needs no key.
-2. Give Shelfmark a download folder of its own. If it saves into CWNG's ingest folder, the book is imported from there before CWNG can fetch it, and it isn't linked to the person who asked.
-3. In **Admin → Book sources**, add a connection of the type **Shelfmark** with its address, such as `http://shelfmark:8084`, and the key.
+2. In **Admin → Book sources**, add a connection of the type **Shelfmark** with its address, such as `http://shelfmark:8084`, and the key.
 
-Its results then appear in **Find books**. CWNG asks Shelfmark for the finished file, so the two don't need a shared folder. EPUB and PDF can be added, and MOBI when you allow it under **More options**. If Shelfmark restarts during a download, the request fails and can be tried again; a book Shelfmark already has in its queue is not ordered twice.
+Its results then appear in **Find books**. CWNG asks Shelfmark for the finished file, so the two don't need a shared folder. If Shelfmark already saves into CWNG's ingest folder, as in the [README's setup](../README.md#pair-with-shelfmark), leave it: the book is still added once, and linked to whoever asked. EPUB and PDF can be added, and MOBI when you allow it under **More options**. If Shelfmark restarts during a download, the request fails and can be tried again; a book Shelfmark already has in its queue is not ordered twice.
 
 The key gives full control of Shelfmark. CWNG stores it encrypted and sends it only to that address.
 

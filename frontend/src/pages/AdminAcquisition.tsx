@@ -680,7 +680,7 @@ export function AdminAcquisition() {
             {t('An indexer finds books, and a download client fetches them. Add your download client first.')}
           </p>}
           {adapter === 'shelfmark' && <p className={styles.hint}>
-            {t('Shelfmark finds and downloads the book, and CWNG fetches the finished file from it. Needs Shelfmark 1.5 or newer. Give Shelfmark a download folder of its own, not CWNG’s ingest folder.')}
+            {t('Shelfmark finds and downloads the book, and CWNG fetches the finished file from it. Needs Shelfmark 1.5 or newer.')}
           </p>}
           <div className={styles.fields}>
             <label className={styles.field}>

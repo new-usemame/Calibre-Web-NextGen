@@ -175,7 +175,10 @@ class AcquisitionWorker:
                             shutil.rmtree(private)
                             private.parent.rmdir()
                             return current
-                        repo.release(job.id, token, delay_seconds=30)
+                        # Shelfmark may save into the ingest folder, which empties itself in
+                        # seconds: its file has to be fetched as soon as it's there.
+                        repo.release(job.id, token, delay_seconds=30 if offer['transport'] != 'shelfmark'
+                            else 2 if repo.submission_age(job.id, token) < 900 else 8)
                         shutil.rmtree(private)
                         return repo.get_job(job.owner_id, job.id)
                     media_type = completed

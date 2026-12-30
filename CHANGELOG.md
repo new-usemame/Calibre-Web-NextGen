@@ -20,6 +20,7 @@ is for things you can see or feel when running the app.
 
 ### Changed
 
+- **Importing many books is about two and a half times faster.** The importer loaded the whole app again for every single book, and that took longer than the import itself. Now it loads once for a batch, and each book still gets a process of its own. In a test, 60 small EPUBs took 1:47 minutes instead of 4:28. The loaded app stays in memory until 30 seconds after the last book. Suggested by @raphaelbahat (#3425).
 - **Simplified Chinese is complete.** 980 texts that still showed in English are translated. Contributed by @systemannounce (#3457).
 
 ### Fixed

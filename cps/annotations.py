@@ -2190,7 +2190,10 @@ def is_page_bookmark(row):
     """A place kept on an e-reader: no words marked and none written (#3438).
 
     Kobo calls it a dogear. A row from before the type was stored is known by
-    having nothing to read, unless it is a note about the whole book."""
+    having nothing to read, unless it is a note about the whole book. KOReader
+    writes "in <chapter>" as its text; it has a start and, unlike a highlight, no end."""
+    if row.source == "koreader" and row.position_type == "koreader_xpointer" and not row.end_xpointer:
+        return True
     return getattr(row, "annotation_type", None) == "dogear" or not (
         (row.highlighted_text or "").strip() or (row.note_text or "").strip()
         or getattr(row, "position_type", None) == "unanchored")
@@ -2202,7 +2205,9 @@ def render_markdown(book_title: str, rows) -> str:
     bulleted attribution line for color/note/source/chapter)."""
     out = [f"# {book_title}", ""]
     for r in rows:
-        text = (r.highlighted_text or "").strip() or ("Bookmark" if is_page_bookmark(r) else "")
+        text = (r.highlighted_text or "").strip()
+        if is_page_bookmark(r):
+            text = f"Bookmark {text}".strip()
         # Markdown blockquote — every line of the highlight gets `> `.
         quoted = "\n".join("> " + line for line in text.splitlines() or [""])
         out.append(quoted)

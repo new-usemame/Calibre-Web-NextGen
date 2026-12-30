@@ -42,16 +42,20 @@ def test_books_outside_the_personal_library_are_counted_apart(world, monkeypatch
     assert [(book["id"], book["in_library"]) for book in page["items"]] == [(2, False)]
 
 
-def test_a_kobo_page_bookmark_is_not_an_empty_highlight(world, monkeypatch):  # noqa: F811
+def test_a_page_bookmark_is_not_a_highlight(world, monkeypatch):  # noqa: F811
     monkeypatch.setattr("cps.api.highlights.calibre_db", world.cdb)
     highlight(world, world.alice, 1, "words")
     for name, kind in (("dogear", "dogear"), ("before types", None)):
         row = highlight(world, world.alice, 1, name, annotation_type=kind)
         row.source, row.highlighted_text = "kobo", ""
+    for name, end in (("koreader page", None), ("koreader words", "/body/p[2]/text().9")):
+        row = highlight(world, world.alice, 1, name)
+        row.source, row.highlighted_text, row.position_type = "koreader", "in Chapter 6", "koreader_xpointer"
+        row.start_xpointer, row.end_xpointer = "/body/p[2]/text().1", end
     world.session.commit()
     browser = world.browser("alice")
-    rows = browser.get("/api/v1/annotations/books").get_json()["items"][0]["highlights"]
+    rows = browser.get("/api/v1/annotations/books?book=1").get_json()["items"][0]["highlights"]
     assert {row["annotation_id"]: row["bookmark"] for row in rows} == {
-        "words": False, "dogear": True, "before types": True}
+        "words": False, "dogear": True, "before types": True, "koreader page": True, "koreader words": False}
     text = browser.get("/api/v1/annotations?format=markdown").get_data(as_text=True)
-    assert text.count("> Bookmark") == 2
+    assert text.count("> Bookmark") == 3 and text.count("> Bookmark in Chapter 6") == 1

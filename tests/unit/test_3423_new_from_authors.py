@@ -40,6 +40,17 @@ def test_open_library_results(monkeypatch):
     assert not service.same_author("Percival L. Everett", "Percival J. Everett")
 
 
+def test_a_translations_cover_is_replaced_by_the_books_own(monkeypatch):
+    # Open Library, 2026-12-30: "Threshing Day" came with the cover of "Dia da Ceifa".
+    asked = []
+    monkeypatch.setattr(service.Search, "request", lambda self, params: asked.append(params["q"]) or {"docs": [
+        {"editions": {"docs": [{"title": "Threshing Day (Wing and Claw Collection)", "cover_i": 15260611}]}}]})
+    book = dict(key="/works/OL45870364W", title="Threshing Day", cover_i=15260919)
+    assert service.Search().cover({**book, "editions": {"docs": [{"title": "Threshing day: Empyrean"}]}}) == 15260919
+    assert service.Search().cover(book) == 15260919 and asked == []
+    assert service.Search().cover({**book, "editions": {"docs": [{"title": "Dia da Ceifa"}]}}) == 15260611
+
+
 @pytest.fixture
 def library(world, monkeypatch):  # noqa: F811
     monkeypatch.setattr(api, "calibre_db", world.cdb)

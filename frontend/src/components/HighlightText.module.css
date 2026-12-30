@@ -8,6 +8,8 @@
 }
 .bookmark { display: flex; gap: var(--sp-2); align-items: center; margin: 0; color: var(--text); font-size: var(--fs-base); }
 .bookmark > svg { flex: none; color: var(--text-muted); }
+.bookmark ~ .quote, .bookmark ~ .note { margin-left: calc(16px + var(--sp-2)); }
+.bookmark ~ .quote { color: var(--text-muted); font-size: var(--fs-sm); }
 .note {
   display: flex; gap: var(--sp-2); align-items: flex-start; margin: 0 0 0 calc(4px + var(--sp-3));
   color: var(--text-muted); font-size: var(--fs-sm); line-height: 1.5; overflow-wrap: anywhere;

@@ -143,6 +143,7 @@ def export_annotations():
         columns.annotation_id, columns.book_id, columns.hidden, columns.highlighted_text,
         columns.note_text, columns.highlight_color, columns.annotation_type,
         columns.chapter_progress, columns.pdf_page, columns.comic_page, columns.source,
+        columns.position_type, columns.end_xpointer,
         columns.created_at, _CHANGED.label("changed_at"))
         .filter(columns.user_id == int(current_user.id)))
     if since is None or output == "markdown":

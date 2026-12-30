@@ -7,7 +7,7 @@ import { useAnnouncer } from '../lib/a11y/announcer';
 import { annotationSourceLabel, highlightHref, isInBook } from '../lib/annotationDevices';
 import { deleteHighlights } from '../lib/deleteHighlights';
 import { formatAuthors } from '../lib/authors';
-import { useI18n, useT } from '../lib/i18n';
+import { useT } from '../lib/i18n';
 import { PAGE_ICONS } from '../lib/pageIcons';
 import { SPA_ROUTES } from '../lib/routes';
 import { usePersistentBool } from '../lib/usePersistentBool';
@@ -20,6 +20,7 @@ import { PageLayout } from '../components/PageLayout';
 import { SectionError } from '../components/SectionError';
 import { SpinnerCentered } from '../components/Spinner';
 import styles from './Highlights.module.css';
+import { formatDate } from '../lib/dateFormat';
 
 interface Highlight {
   annotation_id: string; highlighted_text: string | null; note_text: string | null;
@@ -210,7 +211,6 @@ function BookHighlights({ book, query, picked, busy, onPick, onDelete }: {
   onPick: (ids: string[], book: number, on: boolean) => void; onDelete: (id: string) => void;
 }) {
   const t = useT();
-  const { locale } = useI18n();
   const [open, setOpen] = useState(false);
   const client = useQueryClient();
   const whole = {
@@ -233,7 +233,6 @@ function BookHighlights({ book, query, picked, busy, onPick, onDelete }: {
   };
   // Outside the library the book's own page may be closed to this account; its highlights never are.
   const page = book.in_library ? `/book/${book.id}` : `/book/${book.id}/annotations`;
-  const dates = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
 
   return (
     <li className={styles.book}>
@@ -274,7 +273,7 @@ function BookHighlights({ book, query, picked, busy, onPick, onDelete }: {
                 )}
               </label>
               <div className={styles.meta}>
-                <span>{[where, annotationSourceLabel(row.source, t), row.created_at && dates.format(new Date(row.created_at))]
+                <span>{[where, annotationSourceLabel(row.source, t), row.created_at && formatDate(row.created_at)]
                   .filter(Boolean).join(' · ')}</span>
                 {!picked && (
                   <span className={styles.rowActions}>

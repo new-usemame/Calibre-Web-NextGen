@@ -51,6 +51,7 @@ import { useAnnouncer } from '../lib/a11y/announcer';
 import { managedLibraryFailureReason, managedLibrarySummary } from '../lib/bulkRemoval';
 import { useMediaQuery } from '../lib/useMediaQuery';
 import { copyText } from '../lib/clipboard';
+import { formatDate as formatLocaleDate } from '../lib/dateFormat';
 
 /* `fetchpriority` is a plain DOM attribute. react-dom 18.3 has no knowledge of
    it, so the camelCase `fetchPriority` that @types/react declares would trip its
@@ -68,7 +69,7 @@ const BOOK_DETAIL_NARROW_QUERY = '(max-width: 700px)';
 function formatDate(date: string): string {
   const d = new Date(date);
   if (!isNaN(d.getTime())) {
-    return d.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+    return formatLocaleDate(d, { year: 'numeric', month: 'long', day: 'numeric' });
   }
   return date;
 }

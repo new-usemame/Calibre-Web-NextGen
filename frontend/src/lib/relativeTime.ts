@@ -1,3 +1,4 @@
+import { formatDate } from './dateFormat.ts';
 /*
  * Relative "last seen" formatting shared by the device pages. Kept tiny and
  * locale-aware: minutes within the hour, hours under 48h, then days. A missing
@@ -64,5 +65,5 @@ export function relativeWhen(value: string | null): string {
 export function formatDay(value: string | null): string | null {
   const timestamp = value ? parseApiTimestamp(value) : null;
   return timestamp === null ? null
-    : new Date(timestamp).toLocaleDateString(document.documentElement.lang || undefined, { dateStyle: 'medium' });
+    : formatDate(timestamp);
 }

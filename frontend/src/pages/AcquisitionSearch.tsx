@@ -7,8 +7,10 @@ import styles from './FindBooks.module.css';
 
 /** Browser orchestration of the existing permission/opaque-selection API.
  * No source endpoints, search templates or credentials enter this component. */
-export function AcquisitionSearch({ connections, onBrowse, renderCatalog }: {
+export function AcquisitionSearch({ connections, ask, onBrowse, renderCatalog }: {
   connections: AcquisitionConnection[];
+  /** Searched as soon as it is given: a book picked elsewhere on the page. */
+  ask?: { term: string } | null;
   onBrowse: (id: string) => void;
   renderCatalog: (result: CatalogSearchResult, query: string) => React.ReactNode;
 }) {
@@ -63,15 +65,17 @@ export function AcquisitionSearch({ connections, onBrowse, renderCatalog }: {
     }
   };
 
-  const submit = (event: React.FormEvent) => {
-    event.preventDefault();
-    const term = draft.trim();
+  const search = (term: string) => {
     if (!term) return;
     const snapshot = connections.filter((c) => c.enabled);
     withdrawn.current.clear();
     setQuery(term); setSources(snapshot); setOffset(SEARCH_BATCH_SIZE);
     void run(snapshot.slice(0, SEARCH_BATCH_SIZE), term, true);
   };
+  const submit = (event: React.FormEvent) => { event.preventDefault(); search(draft.trim()); };
+  useEffect(() => {
+    if (ask) { setDraft(ask.term); search(ask.term); }
+  }, [ask]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return <section aria-label={t('Search all catalogs')}>
     <form className={styles.search} onSubmit={submit} role="search">

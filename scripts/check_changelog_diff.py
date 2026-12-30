@@ -91,6 +91,27 @@ def _distinct_entries(text: str) -> set[str]:
     return entries
 
 
+def _sections(text: str) -> dict[str, set[str]]:
+    """Each release's distinct entries."""
+    parts = re.split(r"^(?=## \[)", text, flags=re.MULTILINE)
+    return {found[1]: _distinct_entries(part) for part in parts if (found := RELEASE_HEADING.match(part))}
+
+
+def _folded_into_a_newer_release(version: str, base: str, proposed: str) -> bool:
+    """A release that was sectioned but never tagged is folded into the next one
+    (v4.1.122 into v4.1.123, 2026-12-30): test_changelog_tag_sections.py allows one
+    untagged section only, and wants a section for every tag. A stale branch loses
+    entries, so every one of them has to be there, unchanged, under a newer version.
+    """
+    def number(name: str) -> tuple[int, ...]:
+        return tuple(map(int, name[1:].split(".")))
+
+    entries = _sections(base)[version]
+    return bool(entries) and any(
+        number(name) > number(version) and entries <= kept
+        for name, kept in _sections(proposed).items())
+
+
 def structural_regressions(base: str, proposed: str) -> list[str]:
     """Return user-facing errors for structure lost from ``base``."""
     errors: list[str] = []
@@ -109,7 +130,9 @@ def structural_regressions(base: str, proposed: str) -> list[str]:
 
     base_releases = set(RELEASE_HEADING.findall(base))
     proposed_releases = set(RELEASE_HEADING.findall(proposed))
-    missing_releases = sorted(base_releases - proposed_releases)
+    missing_releases = sorted(
+        version for version in base_releases - proposed_releases
+        if not _folded_into_a_newer_release(version, base, proposed))
     if missing_releases:
         errors.append(
             "CHANGELOG.md removes existing release heading(s): "

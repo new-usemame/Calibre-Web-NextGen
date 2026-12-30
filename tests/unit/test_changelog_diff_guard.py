@@ -28,6 +28,18 @@ def test_missing_release_heading_is_rejected():
     assert any("v4.1.27" in error for error in errors)
 
 
+def test_an_unpublished_release_may_be_folded_into_the_next_one_only_whole():
+    base = "## [Unreleased]\n\n## [v1.0.2] - x\n\n- **One.** Text\n  goes on.\n- **Two.** Text\n\n## [v1.0.1] - x\n\n- **Old.** Text\n"
+    old = "## [v1.0.1] - x\n\n- **Old.** Text\n"
+    new = "## [Unreleased]\n\n## [v1.0.3] - x\n\n- **Three.** Text\n"
+
+    assert structural_regressions(base, new + "- **One.** Text goes on.\n- **Two.** Text\n\n" + old) == []
+    lost = structural_regressions(base, new + "- **One.** Text goes on.\n- **Four.** Text\n\n" + old)
+    assert len(lost) == 1 and "v1.0.2" in lost[0]
+    backwards = structural_regressions(base, new + "\n" + old + "- **One.** Text goes on.\n- **Two.** Text\n")
+    assert len(backwards) == 1 and "v1.0.2" in backwards[0]
+
+
 def test_missing_historical_en_dash_release_heading_is_rejected():
     base = """## [v4.0.147] – 2026-06-05\n"""
     errors = structural_regressions(base, "")

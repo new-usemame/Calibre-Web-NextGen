@@ -40,7 +40,7 @@ A result's navigation or next page opens that exact page in individual catalog b
 
 | Capability | Current support |
 | --- | --- |
-| Catalogs | OPDS 1 Atom and OPDS 2 JSON; Newznab/Torznab search, including Prowlarr and Jackett presets |
+| Catalogs | OPDS 1 Atom and OPDS 2 JSON; Newznab/Torznab search, including Prowlarr and Jackett presets; Shelfmark 1.5 or newer |
 | Browsing | Catalog navigation, groups, facets, pagination and explicitly opened OPDS 1 complete entries and OPDS 2 publication details |
 | Search | Individual or shared keyword search using advertised OpenSearch descriptions, supported OPDS 2 templates and Newznab/Torznab book search |
 | Files | Direct EPUB/PDF and explicitly enabled DRM-free MOBI 6 links, NZB releases, v1 torrent files/magnets, reviewed hybrid files and pure-v2 files or direct single-topic pure-v2 or paired-topic hybrid magnets on qBittorrent with libtorrent 2.0, containing completed EPUB/PDF or explicitly enabled DRM-free MOBI 6 books, intersected with allowed upload formats |
@@ -71,6 +71,18 @@ A summary can advertise a `self` or `alternate` link of type `application/opds-p
 These presets use the same protocol; they do not create an indexer or NNTP provider inside Prowlarr, Jackett, or SAB. Configure those services yourself and use sources you are authorized to access. SAB performs downloading and any repair/unpacking already configured there. CWNG does not unpack archives or execute scripts from releases. Single-book completions import automatically; completed multi-book bundles wait for your explicit choice as described below.
 
 SAB receives the NZB bytes, not an indexer URL or its credentials. CWNG stores the remote job identity before continuing and reconciles it after a restart. A lost submit response is handled conservatively: retry looks for the exact owned job and does not blindly submit again. If its acceptance cannot be established, it reports uncertain submission for administrator investigation. Keep the remote queue/history entry until CWNG has completed import. A download still unfinished after seven days fails with a waiting-limit message, releasing the connection for administration. It is not automatically resubmitted. A manual retry after SAB reports a definite failed download creates a new durable attempt; an uncertain submission retains its identity. Definite submission rejection also resolves requests that adopted that attempt.
+
+## Shelfmark
+
+[Shelfmark](https://github.com/calibrain/shelfmark) 1.5 or newer can be a source on its own. It searches the sources you set up there and does the download, so it needs no separate download client here.
+
+1. On Shelfmark's container, set `SHELFMARK_API_KEY` to a long random value (`openssl rand -base64 32`). If your Shelfmark has no sign-in, it needs no key.
+2. Give Shelfmark a download folder of its own. If it saves into CWNG's ingest folder, the book is imported from there before CWNG can fetch it, and it isn't linked to the person who asked.
+3. In **Admin → Book sources**, add a connection of the type **Shelfmark** with its address, such as `http://shelfmark:8084`, and the key.
+
+Its results then appear in **Find books**. CWNG asks Shelfmark for the finished file, so the two don't need a shared folder. EPUB and PDF can be added, and MOBI when you allow it under **More options**. If Shelfmark restarts during a download, the request fails and can be tried again; a book Shelfmark already has in its queue is not ordered twice.
+
+The key gives full control of Shelfmark. CWNG stores it encrypted and sends it only to that address.
 
 ## Connect NZBGet, qBittorrent or Transmission
 

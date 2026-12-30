@@ -34,8 +34,12 @@ test('select and sort stay in reach down the list', async ({ page }) => {
 
   // The books being looked at stay where they are, although every card changes
   // height when its buttons make way for a checkbox.
-  // More than a row and the toolbar, so the last row is in full view.
-  await page.evaluate(() => window.scrollBy(0, -600));
+  // The last row a little below the toolbar. How far back that is depends on the
+  // size of the library and on where the Discover strip sits.
+  await page.evaluate((top) => {
+    const cards = document.querySelectorAll('[data-virtual-grid-row] > [data-book-id]');
+    window.scrollBy(0, cards[cards.length - 1].getBoundingClientRect().top - top - 150);
+  }, bottom);
   const place = () => page.evaluate((top) => {
     const id = (window as unknown as { heldBook?: string }).heldBook;
     const cards = [...document.querySelectorAll<HTMLElement>('[data-virtual-grid-row] > [data-book-id]')];

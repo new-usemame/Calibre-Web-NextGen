@@ -56,6 +56,7 @@ EXPIRED_OFFER_CLEANUP_BATCH = 100
 WORK_STATES = ("queued", "resolving", "downloading", "staged", "publishing", "importing")
 # `importing` is owned by the ingest service, not by this worker: a claim on it
 # only reconciles what the processor did, and never repeats an external effect.
+CLIENT_ADAPTERS = {'nzb': ('sabnzbd', 'nzbget'), 'torrent': ('qbittorrent', 'transmission'), 'shelfmark': ('shelfmark',)}
 RECONCILE_STATES = ("importing",)
 TRANSITIONS = {
     "queued": {"resolving", "failed", "cancelled"},
@@ -523,14 +524,14 @@ class Repository(BundleChoicesMixin):
                 if validate_offer is not None:
                     # Pure validation only; do not contact sources in a transaction.
                     validate_offer(payload)
-                if payload.get('transport') in ('nzb', 'torrent'):
+                if payload.get('transport') in CLIENT_ADAPTERS:
                     release_key = _text(payload.get('release_key'), 64)
                     prior = previous(conn)
                     if prior is not None:
                         return prior
                     client = conn.execute(select(self.tables.connections).where(
                         self.tables.connections.c.id == payload.get('client_id'),
-                        self.tables.connections.c.adapter.in_(('sabnzbd', 'nzbget') if payload.get('transport') == 'nzb' else ('qbittorrent', 'transmission')),
+                        self.tables.connections.c.adapter.in_(CLIENT_ADAPTERS[payload['transport']]),
                         self.tables.connections.c.enabled.is_(True),
                         self.tables.connections.c.revision == payload.get('client_revision'))).mappings().first()
                     if client is None:
@@ -547,7 +548,9 @@ class Repository(BundleChoicesMixin):
                            client_id=payload.get('client_id') if release_key else None,
                            client_revision=payload.get('client_revision') if release_key else None,
                            release_key=release_key, external_id=None, submission_started=None,
-                           download_release_key=None, bundle_parent_id=None, selected_artifact_id=None)
+                           # Shelfmark's own queue keeps two people's orders of one release together.
+                           download_release_key=str(uuid.uuid4()) if payload.get('transport') == 'shelfmark' else None,
+                           bundle_parent_id=None, selected_artifact_id=None)
                 conn.execute(table.insert().values(**row))
                 return _job(row)
         except IntegrityError:
@@ -572,6 +575,16 @@ class Repository(BundleChoicesMixin):
         with self.engine.connect() as conn:
             return tuple(_job(row) for row in conn.execute(select(table).where(
                 table.c.owner_id == _user(owner_id)).order_by(table.c.created_at.desc(), table.c.id).limit(limit)).mappings())
+
+    def requested_by_others(self, owner_id, connection_id):
+        """Release keys, and titles in this source, that somebody else is waiting for."""
+        table = self.tables.jobs
+        with self.engine.connect() as conn:
+            rows = conn.execute(select(table.c.release_key, table.c.title, table.c.connection_id).where(
+                table.c.owner_id != _user(owner_id), table.c.cancel_requested.is_(False),
+                table.c.state.in_(WORK_STATES + ('awaiting_approval', 'awaiting_selection')))).all()
+        return ({row.release_key for row in rows if row.release_key},
+                {row.title.casefold().strip() for row in rows if row.title and row.connection_id == connection_id})
 
     def approve(self, job_id, *, admin_actor):
         """Application must verify administrator role before entering this seam."""
@@ -636,7 +649,10 @@ class Repository(BundleChoicesMixin):
             if not connection or not client:
                 raise ConnectionChanged("Connection changed; make a new selection before retrying")
             submission = {}
-            if (row['error_code'] == 'client_job_failed' and not row['publication_proof_hash']
+            if client is not True and client.adapter == 'shelfmark' and not row['publication_proof_hash']:
+                # Asking again is safe there: a release it still has isn't ordered twice.
+                submission = dict(external_id=None, submission_started=None, submission_key=None, submission_invalid=False)
+            elif (row['error_code'] == 'client_job_failed' and not row['publication_proof_hash']
                     and client is not True and client.adapter in ('sabnzbd', 'nzbget')):
                 # Usenet jobs get a fresh attempt. Torrents retain their hash
                 # and owned tag so a repaired job is reconciled without changing

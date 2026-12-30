@@ -15,6 +15,11 @@ DIRECT_FORMATS = MappingProxyType({
 })
 
 
+# Offers whose file comes through a download client, by what they are.
+RELEASE_TRANSPORTS = {'application/x-nzb': 'nzb', 'application/x-bittorrent': 'torrent',
+    'application/x-shelfmark-release': 'shelfmark'}
+
+
 def direct_format_allowed(media_type, config):
     """Source capability plus the administrator's explicit catalog opt-in."""
     return (isinstance(media_type, str) and media_type in DIRECT_FORMATS

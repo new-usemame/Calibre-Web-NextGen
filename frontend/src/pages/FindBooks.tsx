@@ -696,7 +696,7 @@ function CatalogView({ connectionId, catalog, query, canAcquire, requestsPaused,
           icon={FolderOpen}
           message={catalogEmptyListingKind(query) === 'no-search-results'
             ? t('No books on this catalog matched that search.')
-            : ['newznab', 'torznab', 'prowlarr', 'jackett'].includes(catalog.protocol)
+            : ['newznab', 'torznab', 'prowlarr', 'jackett', 'shelfmark'].includes(catalog.protocol)
               ? t('Search for a title or author. This source has no list to browse.')
               : t('This catalog page is empty.')}
         />
@@ -801,6 +801,10 @@ function PublicationCard({ connectionId, publication, canAcquire, requestsPaused
         </div>
       </div>
       {publication.description && <p className={styles.description}>{publication.description}</p>}
+
+      {publication.already_requested && (
+        <p className={styles.muted}>{t('Someone here has already asked for this book.')}</p>
+      )}
 
       {publication.offers.length > 0 ? (
         <div className={styles.offers}>

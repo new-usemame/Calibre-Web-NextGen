@@ -18,6 +18,7 @@ from ..services.acquisition.catalog import CatalogService, CatalogError, connect
 from ..services.acquisition.contracts import DIRECT_FORMATS, MOBI_MEDIA_TYPE
 from ..services.acquisition.http import TransportError, origin
 from ..services.acquisition.opds import CatalogParseError
+from ..services.acquisition.shelfmark import ShelfmarkClient, ShelfmarkService, connection_config as shelfmark_config
 from ..services.acquisition.newznab import IndexerError, IndexerService, connection_config as indexer_config
 from ..services.acquisition.sabnzbd import ClientError, SABClient, connection_config as client_config
 from ..services.acquisition.clients import CLIENTS, CLIENT_KINDS, connection_config as other_client_config
@@ -146,12 +147,14 @@ def _endpoint(*, admin=False, available=False, read=READ_RATE, write=WRITE_RATE)
 
 
 
-CONFIGURATORS = {'opds': connection_config, 'newznab': indexer_config, 'sabnzbd': client_config,
+# Connections people search in; the others only download.
+SOURCE_KINDS = ('opds', 'newznab', 'shelfmark')
+CONFIGURATORS = {'opds': connection_config, 'shelfmark': shelfmark_config, 'newznab': indexer_config, 'sabnzbd': client_config,
     **{kind: (lambda value, kind=kind: other_client_config(kind, value)) for kind in ('nzbget', 'qbittorrent', 'transmission')}}
 
 
 def _require_connection(repo, connection_id, *, include_disabled=False, catalog=False):
-    kinds = ('opds', 'newznab') if catalog else tuple(CONFIGURATORS)
+    kinds = SOURCE_KINDS if catalog else tuple(CONFIGURATORS)
     rows = [row for row in repo.list_connections(include_disabled=include_disabled)
         if row.id == connection_id and row.adapter in kinds]
     if not rows:
@@ -336,6 +339,8 @@ def acquisition_admin_probe(connection_id):
             value = repo.connection_config(connection_id,include_disabled=True).config
             if row.adapter in CLIENT_KINDS:
                 return CLIENTS[row.adapter](value).probe()
+            if row.adapter == 'shelfmark':
+                return ShelfmarkClient(value).probe()
             if row.adapter == 'newznab':
                 result = IndexerService(repo).probe(value)
                 client = _require_connection(repo, value['client_id'], include_disabled=True)
@@ -365,7 +370,7 @@ def acquisition_admin_probe(connection_id):
 def acquisition_bootstrap():
     role=admission.account_role(ub.app_DB_path,_owner()) or 0
     with runtime.open_repository(ub.app_DB_path) as repo:
-        return jsonify({'connections':[asdict(row) for row in repo.list_connections() if row.adapter in ('opds', 'newznab')],
+        return jsonify({'connections':[asdict(row) for row in repo.list_connections() if row.adapter in SOURCE_KINDS],
             'can_acquire':bool(role & constants.ROLE_ACQUISITION_AUTO_APPROVE),'runtime':worker_available()})
 
 
@@ -380,7 +385,8 @@ def acquisition_catalog():
     def browse():
         with runtime.open_repository(database) as repo:
             row = _require_connection(repo,connection_id,catalog=True)
-            service = IndexerService(repo) if row.adapter == 'newznab' else CatalogService(repo, preferred_language=language)
+            service = (IndexerService(repo) if row.adapter == 'newznab' else ShelfmarkService(repo) if row.adapter == 'shelfmark'
+                else CatalogService(repo, preferred_language=language))
             result=service.browse(owner,connection_id,selection=selection,query=query)
             allowed=admission.configured_media_types(repo.engine)
             formats={description[0] for media,description in DIRECT_FORMATS.items() if media in allowed}
@@ -389,9 +395,12 @@ def acquisition_catalog():
                 source_config = repo.connection_config(connection_id).config
                 client_formats = client_formats or MOBI_MEDIA_TYPE in admission.allowed_client_media_types(
                     repo, source_config.get('client_id'), allowed_media_types=allowed)
+            keys, titles = repo.requested_by_others(owner, connection_id)
             for section in [result]+result.get('groups',[]):
                 for publication in section.get('publications',[]):
                     publication['offers']=[offer for offer in publication.get('offers',[]) if offer.get('format') in formats or offer.get('format') in ('NZB', 'Torrent') and client_formats]
+                    if publication['offers'] and (publication['identity'] in keys or publication['title'].casefold().strip() in titles):
+                        publication['already_requested'] = True
             return result
     return jsonify(_run_private_blocking(browse))
 

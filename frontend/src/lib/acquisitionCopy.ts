@@ -54,6 +54,7 @@ export function useAcquisitionErrorText(): (code: string) => string {
       case 'download_client_unavailable': return t('The download client is unavailable or its settings changed. Make a new selection after an administrator checks it.');
       case 'client_job_stalled': return t('The download client did not finish this download before the waiting limit. Check its queue before retrying.');
       case 'client_job_failed': return t('The download client reported that this download failed.');
+      case 'shelfmark_file_moved': return t('Shelfmark finished this download, but its file was gone before CWNG could fetch it. If Shelfmark saves into CWNG’s ingest folder, the book was added to the library without this request. Give Shelfmark a folder of its own.');
       case 'client_job_missing': return t('This job is no longer in the download client queue or history. It will not be submitted again automatically.');
       case 'submission_ambiguous': return t('The submission could not be confirmed. Check the download client queue and history before trying again; CWNG will not blindly send a duplicate.');
       case 'no_usable_book': return t('The completed download contains no usable EPUB or PDF.');

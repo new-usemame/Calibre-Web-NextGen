@@ -51,7 +51,7 @@ const EMPTY_CONNECTION: AcquisitionConnectionInput & { label: string } = {
 
 const CLIENT_ADAPTERS = ['sabnzbd', 'nzbget', 'qbittorrent', 'transmission'];
 const PRODUCT_NAMES: Record<string, string> = {
-  sabnzbd: 'SABnzbd', nzbget: 'NZBGet', qbittorrent: 'qBittorrent', transmission: 'Transmission',
+  shelfmark: 'Shelfmark', sabnzbd: 'SABnzbd', nzbget: 'NZBGet', qbittorrent: 'qBittorrent', transmission: 'Transmission',
 };
 const GUTENBERG = { label: 'Project Gutenberg', endpoint: 'https://www.gutenberg.org/ebooks/search.opds/' };
 
@@ -77,6 +77,7 @@ function defaultName(adapter: string, preset: string | undefined, endpoint: stri
 /** What the address of each connection type usually looks like. */
 function endpointExample(adapter: string, preset?: string) {
   switch (adapter) {
+    case 'shelfmark': return 'http://shelfmark:8084';
     case 'sabnzbd': return 'http://sabnzbd:8080/api';
     case 'nzbget': return 'http://nzbget:6789/jsonrpc';
     case 'qbittorrent': return 'http://qbittorrent:8080/';
@@ -225,7 +226,7 @@ export function AdminAcquisition() {
         value.allow_private_network = draft.allow_private_network;
       }
       if (!editing || draft.secret) value.secret = (adapter === 'opds' || adapter === 'transmission') && draft.auth_kind === 'none' ? '' : draft.secret;
-      if (adapter === 'opds' || isClient) value.allow_mobi = draft.allow_mobi === true;
+      if (adapter === 'opds' || adapter === 'shelfmark' || isClient) value.allow_mobi = draft.allow_mobi === true;
       if (adapter === 'newznab') Object.assign(value, { category: draft.category, client_id: draft.client_id, preset: draft.preset, download_origins: downloadOrigins.split(',').map((item) => item.trim()).filter(Boolean), tracker_origins: trackerOrigins.split(',').map((item) => item.trim()).filter(Boolean) });
       if (isClient) Object.assign(value, { category: draft.category, remote_path: draft.remote_path, local_path: draft.local_path });
       const label = draft.label.trim() || defaultName(adapter, draft.preset, draft.endpoint);
@@ -683,12 +684,13 @@ export function AdminAcquisition() {
               <span>{t('Connection type')}</span>
               <select aria-invalid={formError ? true : undefined} aria-describedby={formError ? `${formId}-error` : undefined} value={adapter} disabled={!!editing} onChange={(event) => {
                 setAdapter(event.target.value); setLocalChosen(false);
-                setDraft({ ...EMPTY_CONNECTION, label: draft.label, endpoint: '', category: ['opds', 'newznab'].includes(event.target.value) ? '7020' : 'books', auth_kind: ['nzbget', 'qbittorrent', 'transmission'].includes(event.target.value) ? 'basic' : 'none',
+                setDraft({ ...EMPTY_CONNECTION, label: draft.label, endpoint: '', category: ['opds', 'newznab'].includes(event.target.value) ? '7020' : 'books', auth_kind: ['nzbget', 'qbittorrent', 'transmission'].includes(event.target.value) ? 'basic' : event.target.value === 'shelfmark' ? 'bearer' : 'none',
                   // A download client nearly always runs next to CWNG.
                   allow_private_network: CLIENT_ADAPTERS.includes(event.target.value) });
               }}>
                 <option value="opds">{t('OPDS catalog')}</option>
                 <option value="newznab">{t('Newznab / Torznab indexer')}</option>
+                <option value="shelfmark">Shelfmark</option>
                 <option value="sabnzbd">{t('SABnzbd download client')}</option>
                 <option value="nzbget">{t('NZBGet download client')}</option>
                 <option value="qbittorrent">{t('qBittorrent download client')}</option>
@@ -707,7 +709,7 @@ export function AdminAcquisition() {
               />
             </label>
             <label className={styles.field}>
-              <span>{adapter === 'opds' ? t('Catalog address') : t('API endpoint')}</span>
+              <span>{adapter === 'opds' ? t('Catalog address') : adapter === 'shelfmark' ? t('Shelfmark address') : t('API endpoint')}</span>
               <input
                 aria-invalid={formError ? true : undefined}
                 aria-describedby={formError ? `${formId}-error` : undefined}
@@ -735,7 +737,7 @@ export function AdminAcquisition() {
                 </select>
               </label>
             </>}
-            {adapter !== 'opds' && <label className={styles.field}><span>{isClient ? t('Client category or label') : t('Book category ID')}</span>
+            {adapter !== 'opds' && adapter !== 'shelfmark' && <label className={styles.field}><span>{isClient ? t('Client category or label') : t('Book category ID')}</span>
               <input aria-invalid={formError ? true : undefined} aria-describedby={formError ? `${formId}-error` : undefined} value={draft.category} required onChange={(event) => setDraft({ ...draft, category: event.target.value })} />
             </label>}
             {isClient && <>
@@ -832,7 +834,7 @@ export function AdminAcquisition() {
               </span>
             </span>
           </label>}
-          {isClient && <label className={styles.switchRow}>
+          {(isClient || adapter === 'shelfmark') && <label className={styles.switchRow}>
             <input type="checkbox" aria-label={t('Allow completed DRM-free MOBI 6 books')}
               aria-describedby={`${formId}-client-mobi-hint`}
               checked={draft.allow_mobi === true}
@@ -846,6 +848,7 @@ export function AdminAcquisition() {
           </label>}
           </details>
           {isClient && <p className={styles.hint}>{t('CWNG copies completed books allowed by this connection and the server format settings. It does not move files, delete client jobs, or change seeding limits. NZBGet needs credentials that can read configuration, queue and history. qBittorrent needs an existing category. Transmission uses the configured folder and label.')}</p>}
+          {adapter === 'shelfmark' && <p className={styles.hint}>{t('Shelfmark searches its own sources and downloads the book; CWNG fetches the finished file from it. Needs Shelfmark 1.5 or newer. The key is the SHELFMARK_API_KEY you set on Shelfmark’s container; it gives full control of Shelfmark. Let Shelfmark save into a folder of its own, not into CWNG’s ingest folder.')}</p>}
           {formError && <p id={`${formId}-error`} className={styles.bad} role="alert">{formError}</p>}
           <p className={styles.hint}>
             {t('It is tested as soon as you save it. A new one is switched on when the test passes.')}

@@ -31,13 +31,15 @@ UNREACHABLE = ('source_unreachable', 'transfer_timeout', 'source_busy')
 def connection_config(value):
     if not isinstance(value, dict):
         raise ClientError('invalid_connection')
-    config = transport_config(dict(value, auth_kind='bearer', username=''))
-    if not config['secret'].strip() or len(config['secret']) > 512:
+    secret = value.get('secret') or ''
+    if not isinstance(secret, str) or len(secret) > 512:
         raise ClientError('invalid_authentication')
+    # A Shelfmark without a sign-in needs no key.
+    config = transport_config(dict(value, auth_kind='bearer' if secret.strip() else 'none', username='', secret=secret.strip()))
     if urlsplit(config['endpoint']).query:
         raise ClientError('invalid_connection')
     # The key belongs to this server alone.
-    config['credential_origins'] = [config['endpoint']]
+    config['credential_origins'] = [config['endpoint']] if secret.strip() else []
     return config
 
 

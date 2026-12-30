@@ -679,6 +679,9 @@ export function AdminAcquisition() {
           {needsClient && <p className={styles.hint} role="status">
             {t('An indexer finds books, and a download client fetches them. Add your download client first.')}
           </p>}
+          {adapter === 'shelfmark' && <p className={styles.hint}>
+            {t('Shelfmark finds and downloads the book, and CWNG fetches the finished file from it. Needs Shelfmark 1.5 or newer. Give Shelfmark a download folder of its own, not CWNG’s ingest folder.')}
+          </p>}
           <div className={styles.fields}>
             <label className={styles.field}>
               <span>{t('Connection type')}</span>
@@ -785,6 +788,7 @@ export function AdminAcquisition() {
                   autoComplete="new-password"
                   onChange={(event) => setDraft({ ...draft, secret: event.target.value })}
                 />
+                {adapter === 'shelfmark' && <span className={styles.hint}>{t('The SHELFMARK_API_KEY set on Shelfmark’s container. Leave it empty if your Shelfmark has no sign-in.')}</span>}
               </div>
             )}
           </div>
@@ -848,7 +852,6 @@ export function AdminAcquisition() {
           </label>}
           </details>
           {isClient && <p className={styles.hint}>{t('CWNG copies completed books allowed by this connection and the server format settings. It does not move files, delete client jobs, or change seeding limits. NZBGet needs credentials that can read configuration, queue and history. qBittorrent needs an existing category. Transmission uses the configured folder and label.')}</p>}
-          {adapter === 'shelfmark' && <p className={styles.hint}>{t('Shelfmark searches its own sources and downloads the book; CWNG fetches the finished file from it. Needs Shelfmark 1.5 or newer. The key is the SHELFMARK_API_KEY you set on Shelfmark’s container; it gives full control of Shelfmark. Let Shelfmark save into a folder of its own, not into CWNG’s ingest folder.')}</p>}
           {formError && <p id={`${formId}-error`} className={styles.bad} role="alert">{formError}</p>}
           <p className={styles.hint}>
             {t('It is tested as soon as you save it. A new one is switched on when the test passes.')}

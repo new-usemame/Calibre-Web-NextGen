@@ -234,12 +234,16 @@ def acquisition_admin_settings():
     return jsonify(dict(admission.instance_state(ub.app_DB_path),runtime=worker_available()))
 
 
+def _awaiting_first_source():
+    # Reads before first setup must not create a key or hide a lost key for existing sources.
+    return not (Path(ub.app_DB_path).parent/'acquisition.key').exists() and not admission.has_connections(ub.app_DB_path)
+
+
 @api_v1.route('/admin/acquisition/connections',methods=['GET','POST'])
 @_endpoint(admin=True)
 def acquisition_admin_connections():
     if request.method=='GET':
-        # Fresh disabled installs have no key and no connections; no key creation.
-        if not (Path(ub.app_DB_path).parent/'acquisition.key').exists() and not admission.has_connections(ub.app_DB_path):
+        if _awaiting_first_source():
             return jsonify({'connections':[]})
         with runtime.open_repository(ub.app_DB_path) as repo:
             return jsonify({'connections':[asdict(row) for row in repo.list_connections(include_disabled=True) if row.adapter in CONFIGURATORS]})
@@ -369,9 +373,12 @@ def acquisition_admin_probe(connection_id):
 @_endpoint()
 def acquisition_bootstrap():
     role=admission.account_role(ub.app_DB_path,_owner()) or 0
-    with runtime.open_repository(ub.app_DB_path) as repo:
-        return jsonify({'connections':[asdict(row) for row in repo.list_connections() if row.adapter in SOURCE_KINDS],
-            'can_acquire':bool(role & constants.ROLE_ACQUISITION_AUTO_APPROVE),'runtime':worker_available()})
+    connections=[]
+    if not _awaiting_first_source():
+        with runtime.open_repository(ub.app_DB_path) as repo:
+            connections=[asdict(row) for row in repo.list_connections() if row.adapter in SOURCE_KINDS]
+    return jsonify({'connections':connections,
+        'can_acquire':bool(role & constants.ROLE_ACQUISITION_AUTO_APPROVE),'runtime':worker_available()})
 
 
 @api_v1.route('/acquisition/catalog',methods=['GET'])
@@ -424,6 +431,8 @@ def acquisition_cover():
 @api_v1.route('/acquisition/jobs',methods=['GET','POST'])
 @_endpoint()
 def acquisition_jobs():
+    if request.method=='GET' and _awaiting_first_source():
+        return jsonify({'jobs':[]})
     if request.method=='POST' and not worker_available()['available']:
         return _error('acquisition_unavailable',503)
     with runtime.open_repository(ub.app_DB_path) as repo:
@@ -506,6 +515,8 @@ def acquisition_reject(job_id):
 @_endpoint(admin=True)
 def acquisition_admin_jobs():
     from sqlalchemy import select
+    if _awaiting_first_source():
+        return jsonify({'jobs':[]})
     with runtime.open_repository(ub.app_DB_path) as repo:
         with repo.engine.connect() as connection:
             rows=connection.execute(select(repo.tables.jobs.c.owner_id,repo.tables.jobs.c.id).where(

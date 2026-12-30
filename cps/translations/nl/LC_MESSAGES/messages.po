@@ -26081,6 +26081,48 @@ msgstr[1] "%(num)d aanvragen wachten op goedkeuring"
 msgid "A request needs approval"
 msgstr "Een aanvraag moet worden goedgekeurd"
 
+msgid "Turned on."
+msgstr "Ingeschakeld."
+
+msgid "Turned off."
+msgstr "Uitgeschakeld."
+
+msgid "Turn on"
+msgstr "Inschakelen"
+
+msgid "Turn off"
+msgstr "Uitschakelen"
+
+msgid "Not now"
+msgstr "Niet nu"
+
+msgid "See new books by authors in your library"
+msgstr "Zie nieuwe boeken van schrijvers uit je bibliotheek"
+
+msgid "Once a week, this server asks openlibrary.org what is new. It sends the names of your authors and nothing else. Everyone who can use this page sees the result."
+msgstr "Eén keer per week vraagt deze server aan openlibrary.org wat er nieuw is. Hij stuurt de namen van je schrijvers en verder niets. Iedereen die deze pagina kan gebruiken ziet het resultaat."
+
+msgid "New by authors in your library"
+msgstr "Nieuw van schrijvers uit je bibliotheek"
+
+msgid "Turn off new books by authors in your library"
+msgstr "Nieuwe boeken van schrijvers uit je bibliotheek uitschakelen"
+
+msgid "Looking for new books. This takes a few minutes."
+msgstr "Nieuwe boeken zoeken. Dit duurt een paar minuten."
+
+msgid "Open Library couldn't be reached. It will be tried again tomorrow."
+msgstr "Open Library was niet bereikbaar. Morgen wordt het opnieuw geprobeerd."
+
+msgid "Nothing new right now."
+msgstr "Nu niets nieuws."
+
+msgid "Find {title} by {author}"
+msgstr "Zoek {title} van {author}"
+
+msgid "Back to new books"
+msgstr "Terug naar nieuwe boeken"
+
 #~ msgid ""
 #~ "You are not allowed to access localhost or the local network for cover "
 #~ "uploads"

@@ -34,7 +34,7 @@ function eventLabel(t: T, name: string) {
     case 'request_arrived': return t('A book I asked for arrives');
     case 'book_added': return t('A book is added to the library');
     case 'import_failed': return t("A file can't be imported");
-    case 'request_waiting': return t('A request waits for approval');
+    case 'request_waiting': return t('A request needs approval');
     default: return name;
   }
 }

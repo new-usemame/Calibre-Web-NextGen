@@ -10,6 +10,7 @@ import { SpinnerCentered } from '../components/Spinner';
 import { PageLayout } from '../components/PageLayout';
 import { PAGE_ICONS } from '../lib/pageIcons';
 import styles from './AdminValueMaps.module.css';
+import { formatDateTime, NUMERIC_DATE_TIME } from '../lib/dateFormat';
 
 type Field = 'tags';
 
@@ -469,7 +470,7 @@ function FieldPanel({ field }: { field: Field }) {
                   <span className={styles.incoming}>{describe(item)}</span>
                   <span className={styles.historyCounts}>
                     {[
-                      item.applied_at ? new Date(item.applied_at).toLocaleString() : `#${item.id}`,
+                      item.applied_at ? formatDateTime(item.applied_at, NUMERIC_DATE_TIME) : `#${item.id}`,
                       t('{n} books', { n: item.books ?? 0 }),
                       ...Object.entries(item.counts).filter(([key]) => key !== item.status).map(([key, n]) => `${t(key)} ${n}`),
                     ].join(' · ')}

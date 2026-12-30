@@ -2,13 +2,13 @@ import { Link } from 'wouter';
 import { CheckCircle2, Info } from 'lucide-react';
 import { useIngestResults, useMe } from '../lib/queries';
 import { useI18n } from '../lib/i18n';
-import { browserLocale } from '../lib/locale';
 import styles from './RecentImports.module.css';
+import { formatDateTime } from '../lib/dateFormat';
 
 /** What became of each uploaded or dropped file. Without this, a file the
  *  library turned away simply disappeared (#2802). */
 export function RecentImports() {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const isAdmin = !!useMe().data?.role?.admin;
   const { data } = useIngestResults();
   const items = data?.items ?? [];
@@ -17,9 +17,7 @@ export function RecentImports() {
 
   const when = (iso: string) => {
     const date = new Date(iso);
-    return Number.isNaN(date.getTime()) ? iso : date.toLocaleString(browserLocale(locale), {
-      dateStyle: 'medium', timeStyle: 'short',
-    });
+    return Number.isNaN(date.getTime()) ? iso : formatDateTime(date);
   };
 
   return (

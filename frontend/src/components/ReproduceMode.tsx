@@ -1,15 +1,15 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Play, Square } from 'lucide-react';
 import { apiPost, ApiError } from '../lib/api';
-import { useI18n, useT } from '../lib/i18n';
+import { useT } from '../lib/i18n';
 import { REPRODUCE_ADDRESS, REPRODUCE_KEY, useReproduceMode, type ReproduceStatus } from '../lib/useReproduceMode';
 import { Button } from './Button';
 import styles from '../pages/AdminTools.module.css';
+import { formatTime } from '../lib/dateFormat';
 
 /** The Tools row for DEBUG logging that ends by itself. */
 export function ReproduceMode() {
   const t = useT();
-  const { locale } = useI18n();
   const client = useQueryClient();
   const data = useReproduceMode();
   const change = useMutation({
@@ -25,7 +25,7 @@ export function ReproduceMode() {
         <p role="status">
           {data.active && data.ends_at_utc
             ? t('Reproduce mode is on: logging at DEBUG until {time}.', {
-              time: new Date(data.ends_at_utc).toLocaleTimeString(locale, { timeStyle: 'short' }),
+              time: formatTime(data.ends_at_utc),
             })
             : data.available
               ? t('Logs at DEBUG for {minutes} minutes, then goes back to your log level. Repeat the problem, then get the support pack.', { minutes: data.minutes })

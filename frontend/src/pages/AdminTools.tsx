@@ -9,9 +9,10 @@ import { ReproduceMode } from '../components/ReproduceMode';
 import { SectionError } from '../components/SectionError';
 import { SpinnerCentered } from '../components/Spinner';
 import { apiGet, apiPost, apiUrl, ApiError } from '../lib/api';
-import { useI18n, useT } from '../lib/i18n';
+import { useT } from '../lib/i18n';
 import { serverIsBack } from '../lib/serverIsBack';
 import styles from './AdminTools.module.css';
+import { formatDateTime } from '../lib/dateFormat';
 
 interface Job { key: string; running: boolean; log: string; at: string | null; current: number; total: number }
 interface Tools { jobs: Job[]; format: string; keeps_repaired: boolean; backup: boolean; hardcover: boolean }
@@ -23,7 +24,6 @@ const ADDRESS = '/api/v1/admin/tools';
  *  server itself (cps/api/admin_tools.py). */
 export function AdminTools() {
   const t = useT();
-  const { locale } = useI18n();
   const client = useQueryClient();
   const { data, error, refetch } = useQuery({
     queryKey: ['admin-tools'], queryFn: () => apiGet<Tools>(ADDRESS), staleTime: 0,
@@ -131,7 +131,7 @@ export function AdminTools() {
               {note(job.key)}
               {job.log && <details className={styles.log}>
                 <summary>{job.running || !job.at ? t('What it is doing')
-                  : t('Last run: {date}', { date: new Date(job.at).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' }) })}</summary>
+                  : t('Last run: {date}', { date: formatDateTime(job.at) })}</summary>
                 {/* The newest lines are the last ones: start there. */}
                 <pre tabIndex={0} ref={(box) => { if (box) box.scrollTop = box.scrollHeight; }}>{job.log}</pre>
               </details>}

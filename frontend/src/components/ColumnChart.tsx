@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useT } from '../lib/i18n';
 import styles from './ColumnChart.module.css';
+import { formatDate } from '../lib/dateFormat';
 
 export interface Columns {
   unit: 'day' | 'month' | 'year';
@@ -16,7 +17,7 @@ function dateOf(point: string, unit: Columns['unit'], short: boolean) {
   const how: Intl.DateTimeFormatOptions = unit === 'day'
     ? { day: 'numeric', month: 'short', ...(!short && { weekday: 'short' }) }
     : { month: short ? 'short' : 'long', ...(!short && { year: 'numeric' }) };
-  return day.toLocaleDateString(language(), { ...how, timeZone: 'UTC' });
+  return formatDate(day, { ...how, utc: true });
 }
 
 /** A round number to end the axis on, whose half is a whole number too. */

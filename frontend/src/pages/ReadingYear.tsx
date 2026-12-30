@@ -16,13 +16,14 @@ import { useReadingYear, useSetFinishedOn, type YearBook, type YearInBooks } fro
 import { SPA_ROUTES } from '../lib/routes';
 import { drawYear } from '../lib/yearPicture';
 import styles from './ReadingYear.module.css';
+import { formatDate } from '../lib/dateFormat';
 
 /** So many on one day were marked as read together, not finished then. */
 const IN_ONE_GO = 8;
 
 /** A calendar day, so no time zone may move it. */
 const onDay = (day: string, how: Intl.DateTimeFormatOptions) =>
-  new Date(`${day}T12:00:00Z`).toLocaleDateString(document.documentElement.lang || undefined, { ...how, timeZone: 'UTC' });
+  formatDate(`${day}T12:00:00Z`, { ...how, utc: true });
 
 function mostRead(books: YearBook[]) {
   const times = new Map<string, number>();

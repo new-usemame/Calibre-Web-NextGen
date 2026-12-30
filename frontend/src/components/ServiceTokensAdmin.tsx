@@ -7,6 +7,7 @@ import { copyText } from '../lib/clipboard';
 import { useT } from '../lib/i18n';
 import { Button } from './Button';
 import styles from './ServiceTokensAdmin.module.css';
+import { formatDateTime, NUMERIC_DATE_TIME } from '../lib/dateFormat';
 
 // #548: scoped API tokens for services such as an invitation manager. The
 // server decides what a token can reach (cps/services/service_tokens.py); this
@@ -34,7 +35,7 @@ const QUERY_KEY = ['admin-service-tokens'] as const;
 function formatStamp(value: string | null): string {
   if (!value) return '';
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '' : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? '' : formatDateTime(date, NUMERIC_DATE_TIME);
 }
 
 function roleLabel(t: ReturnType<typeof useT>, role: string): string {

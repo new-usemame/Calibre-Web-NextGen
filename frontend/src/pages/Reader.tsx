@@ -59,6 +59,7 @@ import { markPage, unmarkPage } from '../lib/reader/pageMark';
 import type { PageSide, TapZone } from '../lib/reader/touchGestures';
 import { ReaderTouchLayer, type TouchSelection } from './ReaderTouchLayer';
 import styles from './Reader.module.css';
+import { formatDateTime } from '../lib/dateFormat';
 
 /*
  * Parent-side hit target for one visible run of one link in the book.
@@ -370,9 +371,7 @@ function readingSourceTime(value: string | null): string | null {
   if (!value) return null;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
-  return new Intl.DateTimeFormat(undefined, {
-    dateStyle: 'medium', timeStyle: 'short',
-  }).format(date);
+  return formatDateTime(date);
 }
 
 function readingSourcePercent(value: number): string {

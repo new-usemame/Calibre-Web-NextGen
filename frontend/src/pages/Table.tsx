@@ -17,6 +17,7 @@ import { useAnnouncer } from '../lib/a11y/announcer';
 import { PageLayout } from '../components/PageLayout';
 import { PAGE_ICONS } from '../lib/pageIcons';
 import styles from './Table.module.css';
+import { formatDate, NUMERIC_DATE } from '../lib/dateFormat';
 
 // Column key -> the API sort tokens for ascending / descending.
 interface Col { key: string; label: string; sortAsc?: string; sortDesc?: string; custom?: ListCustomColumnDefinition; }
@@ -45,7 +46,7 @@ function formatCustomCell(book: Book, column: ListCustomColumnDefinition, locale
 function formatLibraryDate(value: string | null | undefined): string {
   if (!value) return '—';
   const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleDateString();
+  return Number.isNaN(parsed.getTime()) ? value : formatDate(parsed, NUMERIC_DATE);
 }
 
 function EditableTitleCell({ book, canEdit, onSaved }: {

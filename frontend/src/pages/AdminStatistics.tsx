@@ -10,6 +10,7 @@ import { SpinnerCentered } from '../components/Spinner';
 import { apiGet, apiUrl } from '../lib/api';
 import { useT } from '../lib/i18n';
 import styles from './AdminStatistics.module.css';
+import { browserTimeZone, formatDateTime } from '../lib/dateFormat';
 
 type Period = 'week' | 'month' | 'year' | 'all';
 type Work = 'imported' | 'converted' | 'repaired' | 'written';
@@ -29,7 +30,7 @@ interface Statistics {
 const language = () => document.documentElement.lang || undefined;
 const number = (count: number) => count.toLocaleString(language());
 const when = (moment: string | null) => moment
-  ? new Date(moment).toLocaleString(language(), { dateStyle: 'medium', timeStyle: 'short' }) : '';
+  ? formatDateTime(moment) : '';
 const total = (columns: Columns) => columns.points.reduce((sum, [, count]) => sum + count, 0);
 
 /** What someone did, without the things they didn't do. */
@@ -47,7 +48,7 @@ export function AdminStatistics() {
   const t = useT();
   const [period, setPeriod] = useState<Period>('month');
   const [person, setPerson] = useState('');
-  const asked = new URLSearchParams({ period, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, ...(person && { user: person }) });
+  const asked = new URLSearchParams({ period, tz: browserTimeZone(), ...(person && { user: person }) });
   const { data, error, isPlaceholderData, refetch } = useQuery({
     queryKey: ['admin-statistics', period, person], queryFn: () => apiGet<Statistics>(`/api/v1/admin/statistics?${asked}`),
     placeholderData: keepPreviousData, staleTime: 0,

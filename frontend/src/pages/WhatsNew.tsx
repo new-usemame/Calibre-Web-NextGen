@@ -3,12 +3,12 @@ import { ArrowRight } from 'lucide-react';
 import { Link } from 'wouter';
 import { useI18n, type TFunction } from '../lib/i18n';
 import { markWhatsNewSeen } from '../lib/whatsNew';
-import { browserLocale } from '../lib/locale';
 import { WHATS_NEW, type WhatsNewCategory, type WhatsNewRelease } from '../data/whatsNew';
 import { EmptyState } from '../components/EmptyState';
 import { PageLayout } from '../components/PageLayout';
 import { PAGE_ICONS } from '../lib/pageIcons';
 import styles from './WhatsNew.module.css';
+import { formatDate } from '../lib/dateFormat';
 
 /** Category → CSS-module chip class. Each category gets a subtle, distinct tint
  *  so the eye can group changes at a glance without a loud legend. */
@@ -27,12 +27,7 @@ function humanDate(iso: string, locale: string): string {
   const [y, m, d] = iso.split('-').map(Number);
   if (!y || !m || !d) return iso;
   try {
-    return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(browserLocale(locale), {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      timeZone: 'UTC',
-    });
+    return formatDate(Date.UTC(y, m - 1, d), { year: 'numeric', month: 'long', day: 'numeric', locale, utc: true });
   } catch {
     return iso;
   }

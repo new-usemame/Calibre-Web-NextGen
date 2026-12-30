@@ -56,6 +56,53 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.123',
+    date: '2026-12-30',
+    items: [
+      {
+        title: 'Hear from your library when something happens',
+        body: 'Get a message on your phone through ntfy, in Discord, or in a program of your own when you start, finish or rate a book, or when a book you asked for arrives. Admins can also hear about new books, failed imports and waiting requests. Readers can set it up once an admin allows it in the server settings.',
+        category: 'Account',
+        link: { to: '/account/notifications', label: 'Set up notifications' },
+      },
+      {
+        title: 'New books by authors you already have',
+        body: 'Find books can now show what is new by the authors in your library. Press a book to look for it in your book sources. An admin turns it on at the top of that page. It is off at first, because it sends the names of your authors to openlibrary.org once a week.',
+        category: 'Library',
+        link: { to: '/find-books', label: 'Find books' },
+      },
+      {
+        title: 'Marking a book keeps your place',
+        body: 'After you marked a book as read, rated it or made it a favorite, the library jumped back to the top. Now only that book changes and you stay where you were.',
+        category: 'Library',
+        link: { to: '/', label: 'Open your library' },
+      },
+      {
+        title: 'Smart shelf rules suggest names',
+        body: 'Start typing an author, series, publisher or tag in a rule and pick it from your own library. Author rules also match names written with a comma, such as "Sanderson, Brandon".',
+        category: 'Library',
+        link: { to: '/magic', label: 'Smart shelves' },
+      },
+      {
+        title: 'Page bookmarks look like bookmarks',
+        body: 'A page you bookmarked on a Kobo showed up among your highlights as an empty one. It now has a bookmark icon and says so, also in the Markdown download.',
+        category: 'Reading',
+        link: { to: '/highlights', label: 'Open Highlights' },
+      },
+      {
+        title: 'You can see that you asked for a book',
+        body: 'After you request a book on Find books, it says "Requested" and takes you to your list of requests.',
+        category: 'Library',
+        link: { to: '/find-books', label: 'Find books' },
+      },
+      {
+        title: 'Edits reach book files on network shares',
+        body: 'On a share where some files belong to another user, a changed title or cover was saved in the library but not in the book file. Now it is written to both.',
+        category: 'Under the hood',
+      },
+    ],
+  },
+  {
     version: 'v4.1.121',
     date: '2026-12-30',
     items: [

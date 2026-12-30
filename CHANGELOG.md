@@ -24,17 +24,11 @@ is for things you can see or feel when running the app.
 
 - **Hear from your library when something happens.** Under Account → Notifications you can get a message on your phone through ntfy, in Discord, or as JSON in a program of your own. Choose from starting, finishing or rating a book, a book added to your shelf, and a requested book that arrived. Admins can also hear about new books, failed imports and requests that wait for approval. An import of many books is one message on your phone. Readers can use it once an admin allows it. Asked for by @eagene (#2857) and @raphaelbahat (#3425).
 
-### Fixed
-
-- **Find books says that you asked for a book.** After you press the button on a book, its card says "Requested" and takes you to your requests, which are at the bottom of the page. Until now only screen readers were told.
-
-## [v4.1.122] - 2026-12-30
-
-### Added
-
 - **Smart shelf rules suggest names as you type.** Author, series, publisher and tag fields offer what is in your library. Words match in any order, so "brandon sanderson" also finds "Sanderson, Brandon". Suggested by @budget-coder (#3465).
 
 ### Fixed
+
+- **Find books says that you asked for a book.** After you press the button on a book, its card says "Requested" and takes you to your requests, which are at the bottom of the page. Until now only screen readers were told.
 
 - **Smart shelf rules match authors written with a comma.** A rule such as Author is "Sanderson, Brandon" found nothing.
 

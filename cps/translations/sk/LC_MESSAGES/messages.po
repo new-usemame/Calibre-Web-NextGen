@@ -2223,12 +2223,12 @@ msgid "Cover Format Error"
 msgstr "Chyba formátu obálky knihy"
 
 #: cps/helper.py
+#, python-format
 msgid ""
-"You are not allowed to access localhost or the local network for cover "
-"uploads"
+"The cover was not saved: this server finds %(host)s at an address it may not "
+"fetch from, such as one on your local network. A DNS filter can cause this. "
+"The log has the address."
 msgstr ""
-"Nemáte povolené pristupovať na lokálneho hostiteľa alebo lokálnu sieť na pre "
-"nahrávanie obálok kníh"
 
 #: cps/helper.py
 msgid "Failed to create path for cover"
@@ -25241,6 +25241,13 @@ msgstr "Sprístupniť vybrané police cez OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Zobraziť sekciu Prečítané/Neprečítané"
+
+#~ msgid ""
+#~ "You are not allowed to access localhost or the local network for cover "
+#~ "uploads"
+#~ msgstr ""
+#~ "Nemáte povolené pristupovať na lokálneho hostiteľa alebo lokálnu sieť na "
+#~ "pre nahrávanie obálok kníh"
 
 #~ msgid ""
 #~ "Browse the catalogs your administrator has added. A book you pick is "

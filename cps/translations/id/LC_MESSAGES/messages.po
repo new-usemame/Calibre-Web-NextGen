@@ -2158,12 +2158,12 @@ msgid "Cover Format Error"
 msgstr "Kesalahan Format Sampul"
 
 #: cps/helper.py
+#, python-format
 msgid ""
-"You are not allowed to access localhost or the local network for cover "
-"uploads"
+"The cover was not saved: this server finds %(host)s at an address it may not "
+"fetch from, such as one on your local network. A DNS filter can cause this. "
+"The log has the address."
 msgstr ""
-"Anda tidak diizinkan mengakses localhost atau jaringan lokal untuk unggahan "
-"sampul"
 
 #: cps/helper.py
 msgid "Failed to create path for cover"
@@ -24238,6 +24238,13 @@ msgstr "Sinkronkan Rak yang dipilih dengan Kob"
 #, fuzzy
 msgid "Show Read/Unread Section"
 msgstr "Tampilkan pilihan baca/belum dibaca"
+
+#~ msgid ""
+#~ "You are not allowed to access localhost or the local network for cover "
+#~ "uploads"
+#~ msgstr ""
+#~ "Anda tidak diizinkan mengakses localhost atau jaringan lokal untuk "
+#~ "unggahan sampul"
 
 #, fuzzy
 #~ msgid "Default Theme"

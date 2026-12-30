@@ -2199,12 +2199,12 @@ msgid "Cover Format Error"
 msgstr "Napaka vrste naslovnice"
 
 #: cps/helper.py
+#, python-format
 msgid ""
-"You are not allowed to access localhost or the local network for cover "
-"uploads"
+"The cover was not saved: this server finds %(host)s at an address it may not "
+"fetch from, such as one on your local network. A DNS filter can cause this. "
+"The log has the address."
 msgstr ""
-"Dostop do lokalnega gostitelja ali lokalnega omrežja za prenos naslovnice ni "
-"dovoljen."
 
 #: cps/helper.py
 msgid "Failed to create path for cover"
@@ -24460,6 +24460,13 @@ msgstr "Usklajevanje izbrane police s Kobo"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Prikaži razdelek Prebrano/neprebrano"
+
+#~ msgid ""
+#~ "You are not allowed to access localhost or the local network for cover "
+#~ "uploads"
+#~ msgstr ""
+#~ "Dostop do lokalnega gostitelja ali lokalnega omrežja za prenos naslovnice "
+#~ "ni dovoljen."
 
 #, fuzzy
 #~ msgid "Default Theme"

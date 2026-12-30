@@ -2268,11 +2268,12 @@ msgid "Cover Format Error"
 msgstr "Coverdatei fehlerhaft"
 
 #: cps/helper.py
+#, python-format
 msgid ""
-"You are not allowed to access localhost or the local network for cover "
-"uploads"
+"The cover was not saved: this server finds %(host)s at an address it may not "
+"fetch from, such as one on your local network. A DNS filter can cause this. "
+"The log has the address."
 msgstr ""
-"Keine Berechtigung Cover von localhost oder dem lokalen Netzwerk hochzuladen"
 
 #: cps/helper.py
 msgid "Failed to create path for cover"
@@ -25767,6 +25768,13 @@ msgstr "Ausgewählte Regale für OPDS freigeben"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Zeige Gelesen/Ungelesen-Abschnitt"
+
+#~ msgid ""
+#~ "You are not allowed to access localhost or the local network for cover "
+#~ "uploads"
+#~ msgstr ""
+#~ "Keine Berechtigung Cover von localhost oder dem lokalen Netzwerk "
+#~ "hochzuladen"
 
 #~ msgid ""
 #~ "Browse the catalogs your administrator has added. A book you pick is "

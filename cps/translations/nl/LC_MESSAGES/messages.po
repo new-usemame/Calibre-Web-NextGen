@@ -2266,11 +2266,15 @@ msgid "Cover Format Error"
 msgstr "Onjuist omslagformaat"
 
 #: cps/helper.py
+#, python-format
 msgid ""
-"You are not allowed to access localhost or the local network for cover "
-"uploads"
+"The cover was not saved: this server finds %(host)s at an address it may not "
+"fetch from, such as one on your local network. A DNS filter can cause this. "
+"The log has the address."
 msgstr ""
-"Voor omslagen is toegang tot localhost of het lokale netwerk niet toegestaan"
+"De omslag is niet opgeslagen: deze server vindt %(host)s op een adres waar "
+"hij niets mag ophalen, bijvoorbeeld in je lokale netwerk. Een DNS-filter kan "
+"dit veroorzaken. Het adres staat in het logboek."
 
 #: cps/helper.py
 msgid "Failed to create path for cover"
@@ -25897,9 +25901,12 @@ msgstr "Geselecteerde boekenplanken via OPDS tonen"
 msgid "Show Read/Unread Section"
 msgstr "Sectie Gelezen/Ongelezen tonen"
 
-#, python-format
-msgid "The cover was not saved: this server finds %(host)s at an address it may not fetch from, such as one on your local network. A DNS filter can cause this. The log has the address."
-msgstr "De omslag is niet opgeslagen: deze server vindt %(host)s op een adres waar hij niets mag ophalen, bijvoorbeeld in je lokale netwerk. Een DNS-filter kan dit veroorzaken. Het adres staat in het logboek."
+#~ msgid ""
+#~ "You are not allowed to access localhost or the local network for cover "
+#~ "uploads"
+#~ msgstr ""
+#~ "Voor omslagen is toegang tot localhost of het lokale netwerk niet "
+#~ "toegestaan"
 
 #~ msgid ""
 #~ "Browse the catalogs your administrator has added. A book you pick is "

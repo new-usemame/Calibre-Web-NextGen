@@ -2188,12 +2188,12 @@ msgid "Cover Format Error"
 msgstr "Fel på omslagsformat"
 
 #: cps/helper.py
+#, python-format
 msgid ""
-"You are not allowed to access localhost or the local network for cover "
-"uploads"
+"The cover was not saved: this server finds %(host)s at an address it may not "
+"fetch from, such as one on your local network. A DNS filter can cause this. "
+"The log has the address."
 msgstr ""
-"Du får inte använda localhost eller det lokala nätverket för uppladdning av "
-"omslag"
 
 #: cps/helper.py
 msgid "Failed to create path for cover"
@@ -24811,6 +24811,13 @@ msgstr "Exponera valda hyllor via OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Visa avsnittet Läst/oläst"
+
+#~ msgid ""
+#~ "You are not allowed to access localhost or the local network for cover "
+#~ "uploads"
+#~ msgstr ""
+#~ "Du får inte använda localhost eller det lokala nätverket för uppladdning "
+#~ "av omslag"
 
 #~ msgid "Device data"
 #~ msgstr "Enhetsdata"

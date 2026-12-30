@@ -2246,12 +2246,12 @@ msgid "Cover Format Error"
 msgstr "Borító formátum hiba"
 
 #: cps/helper.py
+#, python-format
 msgid ""
-"You are not allowed to access localhost or the local network for cover "
-"uploads"
+"The cover was not saved: this server finds %(host)s at an address it may not "
+"fetch from, such as one on your local network. A DNS filter can cause this. "
+"The log has the address."
 msgstr ""
-"Nem férhetsz hozzá a localhost-hoz vagy a helyi hálózathoz, hogy borítókat "
-"tölts fel"
 
 #: cps/helper.py
 msgid "Failed to create path for cover"
@@ -25415,6 +25415,13 @@ msgstr "Kijelölt polcok megjelenítése az OPDS-ben"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Olvasott/olvasatlan mutatása"
+
+#~ msgid ""
+#~ "You are not allowed to access localhost or the local network for cover "
+#~ "uploads"
+#~ msgstr ""
+#~ "Nem férhetsz hozzá a localhost-hoz vagy a helyi hálózathoz, hogy "
+#~ "borítókat tölts fel"
 
 #~ msgid ""
 #~ "Browse the catalogs your administrator has added. A book you pick is "

@@ -2258,12 +2258,12 @@ msgid "Cover Format Error"
 msgstr "Error de format de la coberta"
 
 #: cps/helper.py
+#, python-format
 msgid ""
-"You are not allowed to access localhost or the local network for cover "
-"uploads"
+"The cover was not saved: this server finds %(host)s at an address it may not "
+"fetch from, such as one on your local network. A DNS filter can cause this. "
+"The log has the address."
 msgstr ""
-"No teniu permís per accedir a localhost ni a la xarxa local per penjar "
-"cobertes."
 
 #: cps/helper.py
 msgid "Failed to create path for cover"
@@ -25408,6 +25408,13 @@ msgstr "Mostra els prestatges seleccionats a OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Mostra la secció de llibres llegits i no llegits"
+
+#~ msgid ""
+#~ "You are not allowed to access localhost or the local network for cover "
+#~ "uploads"
+#~ msgstr ""
+#~ "No teniu permís per accedir a localhost ni a la xarxa local per penjar "
+#~ "cobertes."
 
 #~ msgid ""
 #~ "Browse the catalogs your administrator has added. A book you pick is "

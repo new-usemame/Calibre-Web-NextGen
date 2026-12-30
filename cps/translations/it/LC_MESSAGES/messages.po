@@ -2223,12 +2223,12 @@ msgid "Cover Format Error"
 msgstr "Errore nel formato della copertina"
 
 #: cps/helper.py
+#, python-format
 msgid ""
-"You are not allowed to access localhost or the local network for cover "
-"uploads"
+"The cover was not saved: this server finds %(host)s at an address it may not "
+"fetch from, such as one on your local network. A DNS filter can cause this. "
+"The log has the address."
 msgstr ""
-"Non ti è consentito accedere all'host locale o alla rete locale per caricare "
-"le copertine"
 
 #: cps/helper.py
 msgid "Failed to create path for cover"
@@ -25040,6 +25040,13 @@ msgstr "Sincronizza gli scaffali selezionati con OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Mostra sezione Libri letti e Libri da leggere"
+
+#~ msgid ""
+#~ "You are not allowed to access localhost or the local network for cover "
+#~ "uploads"
+#~ msgstr ""
+#~ "Non ti è consentito accedere all'host locale o alla rete locale per "
+#~ "caricare le copertine"
 
 #~ msgid "Device data"
 #~ msgstr "Dati del dispositivo"

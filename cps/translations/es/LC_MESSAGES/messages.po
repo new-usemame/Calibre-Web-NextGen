@@ -2243,11 +2243,12 @@ msgid "Cover Format Error"
 msgstr "Error en el formato de la portada"
 
 #: cps/helper.py
+#, python-format
 msgid ""
-"You are not allowed to access localhost or the local network for cover "
-"uploads"
+"The cover was not saved: this server finds %(host)s at an address it may not "
+"fetch from, such as one on your local network. A DNS filter can cause this. "
+"The log has the address."
 msgstr ""
-"No se permite acceder a localhost ni a la red local para subir portadas"
 
 #: cps/helper.py
 msgid "Failed to create path for cover"
@@ -25001,6 +25002,12 @@ msgstr "Exponer las estanterías seleccionadas en OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Mostrar Selección Leidos/No Leidos"
+
+#~ msgid ""
+#~ "You are not allowed to access localhost or the local network for cover "
+#~ "uploads"
+#~ msgstr ""
+#~ "No se permite acceder a localhost ni a la red local para subir portadas"
 
 #~ msgid "Device data"
 #~ msgstr "Datos del dispositivo"

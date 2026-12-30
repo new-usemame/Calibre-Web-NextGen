@@ -2364,12 +2364,16 @@ msgid "Cover Format Error"
 msgstr "Erreur de format de couverture"
 
 #: cps/helper.py
+#, python-format
 msgid ""
-"You are not allowed to access localhost or the local network for cover "
-"uploads"
+"The cover was not saved: this server finds %(host)s at an address it may not "
+"fetch from, such as one on your local network. A DNS filter can cause this. "
+"The log has the address."
 msgstr ""
-"Vous n’êtes pas autorisé à accéder à localhost ou au réseau local pour "
-"téléverser des couvertures"
+"La couverture n’a pas été enregistrée : ce serveur trouve %(host)s à une "
+"adresse depuis laquelle il ne peut rien récupérer, par exemple sur votre "
+"réseau local. Un filtre DNS peut en être la cause. L’adresse figure dans le "
+"journal."
 
 #: cps/helper.py
 msgid "Failed to create path for cover"
@@ -26322,9 +26326,12 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
 
-#, python-format
-msgid "The cover was not saved: this server finds %(host)s at an address it may not fetch from, such as one on your local network. A DNS filter can cause this. The log has the address."
-msgstr "La couverture n’a pas été enregistrée : ce serveur trouve %(host)s à une adresse depuis laquelle il ne peut rien récupérer, par exemple sur votre réseau local. Un filtre DNS peut en être la cause. L’adresse figure dans le journal."
+#~ msgid ""
+#~ "You are not allowed to access localhost or the local network for cover "
+#~ "uploads"
+#~ msgstr ""
+#~ "Vous n’êtes pas autorisé à accéder à localhost ou au réseau local pour "
+#~ "téléverser des couvertures"
 
 #~ msgid ""
 #~ "Browse the catalogs your administrator has added. A book you pick is "

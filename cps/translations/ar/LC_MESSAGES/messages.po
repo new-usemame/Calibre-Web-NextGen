@@ -2114,10 +2114,12 @@ msgid "Cover Format Error"
 msgstr "خطأ في تنسيق الغلاف"
 
 #: cps/helper.py
+#, python-format
 msgid ""
-"You are not allowed to access localhost or the local network for cover "
-"uploads"
-msgstr "لا يُسمح لك بالوصول إلى localhost أو الشبكة المحلية لتحميل الغلاف"
+"The cover was not saved: this server finds %(host)s at an address it may not "
+"fetch from, such as one on your local network. A DNS filter can cause this. "
+"The log has the address."
+msgstr ""
 
 #: cps/helper.py
 msgid "Failed to create path for cover"
@@ -23926,6 +23928,11 @@ msgstr "عرض الرفوف المحددة عبر OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "إظهار قسم المقروء/غير المقروء"
+
+#~ msgid ""
+#~ "You are not allowed to access localhost or the local network for cover "
+#~ "uploads"
+#~ msgstr "لا يُسمح لك بالوصول إلى localhost أو الشبكة المحلية لتحميل الغلاف"
 
 #~ msgid "Default Theme"
 #~ msgstr "المظهر الافتراضي"

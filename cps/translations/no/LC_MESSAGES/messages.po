@@ -2157,12 +2157,12 @@ msgid "Cover Format Error"
 msgstr "Omslagsformatfeil"
 
 #: cps/helper.py
+#, python-format
 msgid ""
-"You are not allowed to access localhost or the local network for cover "
-"uploads"
+"The cover was not saved: this server finds %(host)s at an address it may not "
+"fetch from, such as one on your local network. A DNS filter can cause this. "
+"The log has the address."
 msgstr ""
-"Du har ikke tilgang til localhost eller det lokale nettverket for "
-"coveropplastinger"
 
 #: cps/helper.py
 msgid "Failed to create path for cover"
@@ -24286,6 +24286,13 @@ msgstr ""
 #, fuzzy
 msgid "Show Read/Unread Section"
 msgstr "Vis serieutvalg"
+
+#~ msgid ""
+#~ "You are not allowed to access localhost or the local network for cover "
+#~ "uploads"
+#~ msgstr ""
+#~ "Du har ikke tilgang til localhost eller det lokale nettverket for "
+#~ "coveropplastinger"
 
 #, fuzzy
 #~ msgid "Default Theme"

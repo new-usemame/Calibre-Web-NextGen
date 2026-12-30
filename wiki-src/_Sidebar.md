@@ -22,6 +22,7 @@
 - [[Configuration]]
 - [[KOReader Sync]]
 - [[Kobo Sync]]
+- [[Notifications]]
 
 **Reference**
 - [[Troubleshooting]]

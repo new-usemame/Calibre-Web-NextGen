@@ -26506,6 +26506,48 @@ msgstr[1] "%(num)d demandes attendent une approbation"
 msgid "A request needs approval"
 msgstr "Une demande est à approuver"
 
+msgid "Turned on."
+msgstr "Activé."
+
+msgid "Turned off."
+msgstr "Désactivé."
+
+msgid "Turn on"
+msgstr "Activer"
+
+msgid "Turn off"
+msgstr "Désactiver"
+
+msgid "Not now"
+msgstr "Pas maintenant"
+
+msgid "See new books by authors in your library"
+msgstr "Voir les nouveaux livres des auteurs de votre bibliothèque"
+
+msgid "Once a week, this server asks openlibrary.org what is new. It sends the names of your authors and nothing else. Everyone who can use this page sees the result."
+msgstr "Une fois par semaine, ce serveur demande les nouveautés à openlibrary.org. Il envoie les noms de vos auteurs et rien d’autre. Toute personne ayant accès à cette page voit le résultat."
+
+msgid "New by authors in your library"
+msgstr "Nouveautés des auteurs de votre bibliothèque"
+
+msgid "Turn off new books by authors in your library"
+msgstr "Désactiver les nouveautés des auteurs de votre bibliothèque"
+
+msgid "Looking for new books. This takes a few minutes."
+msgstr "Recherche de nouveaux livres. Cela prend quelques minutes."
+
+msgid "Open Library couldn't be reached. It will be tried again tomorrow."
+msgstr "Open Library n’a pas pu être jointe. Un nouvel essai aura lieu demain."
+
+msgid "Nothing new right now."
+msgstr "Rien de nouveau pour l’instant."
+
+msgid "Find {title} by {author}"
+msgstr "Chercher {title} de {author}"
+
+msgid "Back to new books"
+msgstr "Retour aux nouveautés"
+
 #~ msgid ""
 #~ "You are not allowed to access localhost or the local network for cover "
 #~ "uploads"

@@ -990,6 +990,7 @@ _("Book sources could not be reached just now. This is not a change to your acce
 _("Book {id}")
 _("Book {number}")
 _("Book {position} of {total}")
+_("Bookmark")
 _("Books")
 _("Books added")
 _("Books assigned a value in this column will appear here.")

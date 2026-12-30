@@ -47,7 +47,8 @@ test('#2257 a smart shelf with a nested rule group opens, edits and saves in the
     const group = page.getByRole('group', { name: 'Rule group' });
     await expect(group).toBeVisible();
     await expect(group.getByRole('combobox', { name: 'Match condition' })).toHaveValue('OR');
-    const nestedValue = group.getByRole('textbox').nth(1);
+    // A tag's value suggests names (#3465), so it is a combobox; anything typed still counts.
+    const nestedValue = group.getByRole('combobox', { name: 'Tag value' }).nth(1);
     await expect(nestedValue).toHaveValue('e2e-2257-b');
     await nestedValue.fill('e2e-2257-c');
 

@@ -41,6 +41,7 @@ See **[[Differences from Upstream]]** for what still behaves differently from CW
 | Network shares, plugins, reverse proxy, Hardcover | **[[Configuration]]** |
 | Sync reading progress with KOReader | **[[KOReader Sync]]** |
 | Read on a Kobo e-reader | **[[Kobo Sync]]** |
+| Get a message when something happens in your library | **[[Notifications]]** |
 | Fix a problem | **[[Troubleshooting]]** |
 | Help out | **[[Contributing]]** |
 

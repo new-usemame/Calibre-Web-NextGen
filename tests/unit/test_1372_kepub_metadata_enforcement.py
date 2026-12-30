@@ -415,3 +415,16 @@ def test_default_kepubify_output_takes_the_metadata_only_path(
     assert tools == ["ebook-meta"], (
         f"a default-named kepubify file must take the metadata-only path, got {tools}"
     )
+
+
+def test_share_that_refuses_a_mode_change_still_gets_the_metadata(enforcer_module, tmp_path, monkeypatch):
+    """#3460: on NFS only a file's owner may change its mode, and that refusal left the book files without the edit."""
+    new, old = tmp_path / "new.opf", tmp_path / "metadata.opf"
+    new.write_text("new"); old.write_text("old")
+
+    def refuse(*_args, **_kwargs):
+        raise PermissionError(1, "Operation not permitted")
+
+    monkeypatch.setattr(enforcer_module.os, "chmod", refuse)
+    _bare_enforcer(enforcer_module).replace_old_metadata(str(old), str(new))
+    assert old.read_text() == "new"

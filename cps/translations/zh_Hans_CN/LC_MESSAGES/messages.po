@@ -44,7 +44,7 @@ msgstr "数据库重新连接成功"
 msgid ""
 "The library is still in use, so it was not reconnected. Try again in a "
 "moment."
-msgstr ""
+msgstr "图书馆仍在使用中，未重新连接。请稍后重试。"
 
 #: cps/admin.py
 msgid "Unknown command"
@@ -286,7 +286,7 @@ msgstr "请先修正或清除不兼容的全局限制和用户限制，然后再
 #: cps/admin.py
 #, python-format
 msgid "“%(text)s” is not a valid regular expression: %(error)s"
-msgstr ""
+msgstr "“%(text)s”不是有效的正则表达式：%(error)s"
 
 #: cps/admin.py
 msgid ""
@@ -301,7 +301,7 @@ msgstr ""
 msgid ""
 "The sidebar links were not saved. Write each one as a name, a | and an "
 "address that starts with http://, https:// or /."
-msgstr ""
+msgstr "侧边栏链接未保存。请按“名称|地址”的格式逐行填写，地址须以 http://、https:// 或 / 开头。"
 
 #: cps/admin.py
 msgid "Invalid default body font option"
@@ -317,7 +317,7 @@ msgstr "无效的阅读栏目"
 
 #: cps/admin.py
 msgid "Invalid page count column"
-msgstr ""
+msgstr "页数列无效"
 
 #: cps/admin.py
 msgid "Invalid Restricted Column"
@@ -507,17 +507,17 @@ msgstr "无效的动作"
 
 #: cps/admin.py
 msgid "Cloudflare Access verification needs both a team domain and an AUD tag"
-msgstr ""
+msgstr "Cloudflare Access 验证需要团队域名和 AUD 标记"
 
 #: cps/admin.py
 msgid "The Cloudflare Access team domain must start with https://"
-msgstr ""
+msgstr "Cloudflare Access 团队域名必须以 https:// 开头"
 
 #: cps/admin.py
 #, python-format
 msgid ""
 "Could not get signing keys from that Cloudflare Access team domain: %(error)s"
-msgstr ""
+msgstr "无法从该 Cloudflare Access 团队域名获取签名密钥：%(error)s"
 
 #: cps/admin.py
 msgid "client_secrets.json Is Not Configured For Web Application"
@@ -700,7 +700,7 @@ msgstr "日志文件查看器"
 
 #: cps/admin.py cps/api/admin_logs.py cps/spa_strings.py
 msgid "The log level is already DEBUG."
-msgstr ""
+msgstr "日志级别已是 DEBUG。"
 
 #: cps/admin.py
 msgid "Requesting update package"
@@ -888,13 +888,13 @@ msgstr "密码长度必须在1到40之间"
 
 #: cps/admin.py
 msgid "Converting the missing KEPUBs. You can follow it under Tasks."
-msgstr ""
+msgstr "正在转换缺失的 KEPUB 文件。可在“任务”中查看进度。"
 
 #: cps/admin.py
 msgid ""
 "The missing KEPUBs are already being converted. You can follow it under "
 "Tasks."
-msgstr ""
+msgstr "正在转换缺失的 KEPUB 文件。可在“任务”中查看进度。"
 
 #: cps/admin.py
 msgid ""
@@ -908,7 +908,7 @@ msgstr ""
 msgid ""
 "Your proxy signs you in as “%(name)s”, who is not an admin, so this browser "
 "keeps its current sign-in. Sign out to switch."
-msgstr ""
+msgstr "代理将您登录为“%(name)s”，该用户没有管理员权限，因此浏览器保留当前登录状态。请先退出登录以切换用户。"
 
 #: cps/admin.py
 msgid "Database Settings updated"
@@ -1093,7 +1093,7 @@ msgstr "还原完成。备份和还原日志已保存到 %(dir)s。所有关联�
 #: cps/annotations.py cps/spa_strings.py cps/templates/annotations_import.html
 #: cps/templates/annotations_view.html
 msgid "Import highlights and notes"
-msgstr ""
+msgstr "导入高亮和笔记"
 
 #: cps/annotations.py
 #, python-format
@@ -1102,7 +1102,7 @@ msgstr "文件超过 %(max)d MB。"
 
 #: cps/annotations.py
 msgid "This file holds no Kindle highlights."
-msgstr ""
+msgstr "此文件不含 Kindle 高亮。"
 
 #: cps/annotations.py
 msgid "No file uploaded."
@@ -1332,11 +1332,11 @@ msgstr "作者 Z–A"
 
 #: cps/custom_column_sort.py cps/spa_strings.py
 msgid "Series A–Z"
-msgstr ""
+msgstr "丛书 A–Z"
 
 #: cps/custom_column_sort.py cps/spa_strings.py
 msgid "Series Z–A"
-msgstr ""
+msgstr "丛书 Z–A"
 
 #: cps/custom_column_sort.py cps/spa_strings.py
 msgid "Newest published"
@@ -1370,7 +1370,7 @@ msgstr "图书库刷新 🔄 正在检查是否有可能被遗漏的书籍，请
 #, python-format
 msgid ""
 "These can't be used as extra file extensions and were left out: %(names)s"
-msgstr ""
+msgstr "以下内容不能用作附加文件扩展名，已忽略：%(names)s"
 
 #: cps/cwa_functions.py
 msgid "Invalid cron expression for duplicate scans. Changes were not saved."
@@ -1513,23 +1513,23 @@ msgstr "发生错误"
 
 #: cps/api/admin_tools.py cps/cwa_functions.py
 msgid "Could not start the run."
-msgstr ""
+msgstr "无法启动运行。"
 
 #: cps/api/admin_tools.py cps/cwa_functions.py
 msgid "A run is already in progress. Cancel it or wait for it to finish."
-msgstr ""
+msgstr "已有任务正在运行。请取消该任务或等待其完成。"
 
 #: cps/api/admin_tools.py cps/cwa_functions.py
 msgid "No run is in progress."
-msgstr ""
+msgstr "当前没有正在运行的任务。"
 
 #: cps/cwa_functions.py
 msgid "Could not schedule the run."
-msgstr ""
+msgstr "无法安排运行。"
 
 #: cps/cwa_functions.py
 msgid "The scheduler is unavailable."
-msgstr ""
+msgstr "调度器不可用。"
 
 #: cps/cwa_functions.py
 msgid "Calibre-Web NextGen - Convert Library"
@@ -1561,7 +1561,7 @@ msgstr "磁盘上未找到 EPUB 文件。"
 
 #: cps/cwa_functions.py
 msgid "An EPUB Fixer run is already in progress."
-msgstr ""
+msgstr "EPUB 修复任务已在运行。"
 
 #: cps/cwa_functions.py
 msgid "EPUB Fixer started for selected book."
@@ -1761,7 +1761,7 @@ msgstr "'%(langname)s' 不是一种有效语言"
 
 #: cps/editbooks.py
 msgid "The Hardcover settings could not be saved"
-msgstr ""
+msgstr "无法保存 Hardcover 设置"
 
 #: cps/editbooks.py cps/helper.py
 msgid "Cover-file is not a valid image file, or could not be stored"
@@ -1883,51 +1883,51 @@ msgstr "磁盘上的元数据与当前数据一致，无需更新。"
 
 #: cps/email_change.py
 msgid "Too many confirmation emails. Try again in an hour."
-msgstr ""
+msgstr "确认邮件发送次数过多。请一小时后重试。"
 
 #: cps/email_change.py
 msgid "Enter a single email address."
-msgstr ""
+msgstr "请输入一个电子邮件地址。"
 
 #: cps/email_change.py
 #, python-format
 msgid "Hi %(name)s!"
-msgstr ""
+msgstr "您好，%(name)s！"
 
 #: cps/email_change.py
 msgid ""
 "To use this email address for your Calibre-Web NextGen account, enter this "
 "code on your account page:"
-msgstr ""
+msgstr "如需在 Calibre-Web NextGen 账户中使用此邮箱，请在账户页面输入以下验证码："
 
 #: cps/email_change.py
 msgid "The code works for one hour."
-msgstr ""
+msgstr "验证码一小时内有效。"
 
 #: cps/email_change.py
 msgid "If you didn't ask for this, you can ignore this email."
-msgstr ""
+msgstr "如果您没有提出此请求，可以忽略这封邮件。"
 
 #: cps/email_change.py
 msgid "Confirm your new email address"
-msgstr ""
+msgstr "确认您的新电子邮箱"
 
 #: cps/email_change.py
 #, python-format
 msgid "Email address confirmation for user: %(name)s"
-msgstr ""
+msgstr "用户电子邮箱确认：%(name)s"
 
 #: cps/email_change.py
 msgid "This code no longer works. Save the new address again to get another."
-msgstr ""
+msgstr "此验证码已失效。请重新保存新邮箱以获取验证码。"
 
 #: cps/email_change.py
 msgid "Too many wrong codes. Save the new address again to get another."
-msgstr ""
+msgstr "验证码错误次数过多。请重新保存新邮箱以获取验证码。"
 
 #: cps/email_change.py
 msgid "That code isn't right. Check the email and try again."
-msgstr ""
+msgstr "验证码不正确。请核对邮件后重试。"
 
 #: cps/gdrive.py
 msgid ""
@@ -2560,7 +2560,7 @@ msgstr "搜索"
 #: cps/remotelogin.py
 msgid ""
 "Too many sign-ins are waiting on this network. Try again in ten minutes."
-msgstr ""
+msgstr "此网络上等待登录的请求过多。请十分钟后重试。"
 
 #: cps/remotelogin.py cps/spa_strings.py cps/templates/layout.html
 #: cps/templates/login.html cps/web.py
@@ -2575,7 +2575,7 @@ msgstr "尝试次数过多。请等待一分钟后重试。"
 msgid ""
 "Nothing is waiting with this code. Check it, or get a new code on the other "
 "device."
-msgstr ""
+msgstr "没有与此验证码对应的待处理请求。请核对验证码，或在另一台设备上获取新验证码。"
 
 #: cps/remotelogin.py cps/spa_strings.py
 msgid "This code has already been approved or declined."
@@ -2583,7 +2583,7 @@ msgstr "此代码已获批准或已被拒绝。"
 
 #: cps/remotelogin.py cps/spa_strings.py
 msgid "The other device declined this sign-in."
-msgstr ""
+msgstr "另一台设备已拒绝此次登录。"
 
 #: cps/remotelogin.py
 msgid "Token has expired"
@@ -2977,20 +2977,20 @@ msgstr "手动（在下方拖动）"
 #: cps/spa_strings.py cps/templates/admin.html
 msgid ""
 "A pack is already being prepared. Please wait a few seconds, then try again."
-msgstr ""
+msgstr "正在准备一个打包文件。请稍等几秒后重试。"
 
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid ""
 "Your Kobo then shows its books as not downloaded, so you have to download "
 "the ones you want again."
-msgstr ""
+msgstr "此后 Kobo 会将书籍显示为未下载，您需要重新下载想阅读的书籍。"
 
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid ""
 "A large library then arrives about 100 books per sync, so it can take many "
 "syncs to finish. Forcing another full sync part-way through starts again "
 "from the beginning."
-msgstr ""
+msgstr "大型书库每次同步约传输 100 本书，可能需要多次同步才能完成。中途强制再次全量同步会从头开始。"
 
 #: cps/spa_strings.py
 msgid "Allow direct DRM-free MOBI 6 books"
@@ -3010,40 +3010,40 @@ msgstr ""
 #: cps/spa_strings.py cps/templates/admin.html
 msgid ""
 "Preparing the pack… this can take a little while. Please don't click again."
-msgstr ""
+msgstr "正在打包，可能需要一点时间。请勿再次点击。"
 
 #: cps/spa_strings.py cps/templates/book_edit.html
 msgid "Search log"
-msgstr ""
+msgstr "搜索日志"
 
 #: cps/spa_strings.py cps/templates/book_edit.html
 msgid "Page count"
-msgstr ""
+msgstr "页数"
 
 #: cps/spa_strings.py cps/templates/book_edit.html
 msgid ""
 "The author and ISBN of this book are used too. Change the text to search "
 "only for what you type."
-msgstr ""
+msgstr "搜索时也会使用本书的作者和 ISBN。修改文本即可仅搜索您输入的内容。"
 
 #: cps/spa_strings.py cps/templates/admin.html
 msgid "The pack could not be created. Please try again, or check the logs."
-msgstr ""
+msgstr "无法创建打包文件。请重试或查看日志。"
 
 #: cps/spa_strings.py cps/templates/book_edit.html
 #, python-brace-format
 msgid "These lines are marked [search {id}] in the server log."
-msgstr ""
+msgstr "服务器日志中这些行标记为 [search {id}]。"
 
 #: cps/spa_strings.py cps/templates/admin.html
 msgid ""
 "This is taking longer than expected. If nothing downloads, wait a minute and "
 "try again."
-msgstr ""
+msgstr "所需时间比预期更长。如果没有开始下载，请等待一分钟后重试。"
 
 #: cps/spa_strings.py cps/templates/admin.html
 msgid "Your download has started."
-msgstr ""
+msgstr "下载已开始。"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -3065,7 +3065,7 @@ msgstr "已从所有用户的全局书库中永久删除 {succeeded} 本书；{f
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{succeeded} book(s) added to your library; {failed} failed."
-msgstr ""
+msgstr "已将 {succeeded} 本书添加到您的书库；{failed} 本失败。"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -3136,7 +3136,7 @@ msgstr "阅读 {title}"
 
 #: cps/spa_strings.py
 msgid "Choose a format to read"
-msgstr ""
+msgstr "选择阅读格式"
 
 #: cps/spa_strings.py
 msgid "Standard (username / password)"
@@ -3347,23 +3347,23 @@ msgstr "除非您有权浏览全局书库，否则无法移除最后一本书。
 
 #: cps/spa_strings.py
 msgid "Add to a user's library"
-msgstr ""
+msgstr "添加到用户书库"
 
 #: cps/spa_strings.py
 msgid "Add to this library"
-msgstr ""
+msgstr "添加到此书库"
 
 #: cps/spa_strings.py
 msgid "Books this account may have but does not. Select the ones to add."
-msgstr ""
+msgstr "此账户可添加但尚未拥有的书籍。请选择要添加的书籍。"
 
 #: cps/spa_strings.py
 msgid "In this library"
-msgstr ""
+msgstr "在此书库中"
 
 #: cps/spa_strings.py
 msgid "Remove from this library"
-msgstr ""
+msgstr "从此书库移除"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -3372,65 +3372,65 @@ msgid ""
 "regular shelves and, with Kobo's built-in sync, {name}'s Kobo devices at the "
 "next sync. Highlights, notes, bookmarks, and reading progress are kept, and "
 "nothing is deleted from the global library."
-msgstr ""
+msgstr "要从 {name} 的书库移除选中的 {n} 本书吗？这些书也会从 {name} 的普通书架中移除。启用 Kobo 内置同步时，还会在下次同步时从 {name} 的 Kobo 设备中移除。高亮、笔记、书签和阅读进度将保留，全局书库中的书籍不会被删除。"
 
 #: cps/spa_strings.py
 msgid "The books chosen for this account. Select the ones to take out."
-msgstr ""
+msgstr "为此账户选定的书籍。请选择要移除的书籍。"
 
 #: cps/spa_strings.py
 msgid ""
 "The last book cannot be removed unless this user can browse the global "
 "library."
-msgstr ""
+msgstr "除非此用户可以浏览全局书库，否则无法移除最后一本书。"
 
 #: cps/spa_strings.py
 msgid "This library already has every book the account may have."
-msgstr ""
+msgstr "此书库已包含该账户可以拥有的全部书籍。"
 
 #: cps/spa_strings.py
 msgid ""
 "This user's restrictions hide this book, or they hid or archived it "
 "themselves."
-msgstr ""
+msgstr "此用户的限制条件隐藏了这本书，或用户自行隐藏、归档了它。"
 
 #: cps/spa_strings.py
 msgid "Title, author, series, tag or book ID"
-msgstr ""
+msgstr "书名、作者、丛书、标签或图书 ID"
 
 #: cps/spa_strings.py
 msgid "View and change this library"
-msgstr ""
+msgstr "查看和修改此书库"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "View and change {name}'s library"
-msgstr ""
+msgstr "查看和修改 {name} 的书库"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{name}'s library"
-msgstr ""
+msgstr "{name} 的书库"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{n} book(s) added to {name}'s library."
-msgstr ""
+msgstr "已将 {n} 本书添加到 {name} 的书库。"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{n} book(s) removed from {name}'s library."
-msgstr ""
+msgstr "已从 {name} 的书库移除 {n} 本书。"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{succeeded} book(s) added to {name}'s library; {failed} failed."
-msgstr ""
+msgstr "已将 {succeeded} 本书添加到 {name} 的书库；{failed} 本失败。"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{succeeded} book(s) removed from {name}'s library; {failed} failed."
-msgstr ""
+msgstr "已从 {name} 的书库移除 {succeeded} 本书；{failed} 本失败。"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -3816,29 +3816,29 @@ msgstr "无法将此书加入设备队列。"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{n} book(s) will download to {device} at its next sync."
-msgstr ""
+msgstr "{n} 本书将在 {device} 下次同步时下载。"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{n} already there."
-msgstr ""
+msgstr "{n} 本已存在。"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{n} could not be sent."
-msgstr ""
+msgstr "无法发送 {n} 本。"
 
 #: cps/spa_strings.py
 msgid "There is not enough free space on the device."
-msgstr ""
+msgstr "设备可用空间不足。"
 
 #: cps/spa_strings.py
 msgid "It has no format the device can open."
-msgstr ""
+msgstr "此书没有设备可打开的格式。"
 
 #: cps/spa_strings.py
 msgid "This device is no longer connected to your account."
-msgstr ""
+msgstr "此设备已不再连接到您的账户。"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -4354,19 +4354,19 @@ msgstr "个人资料已保存。"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "We sent a code to {email}. Enter it here to change your email address."
-msgstr ""
+msgstr "我们已向 {email} 发送验证码。请在此输入验证码以更改邮箱。"
 
 #: cps/spa_strings.py
 msgid "Confirmation code"
-msgstr ""
+msgstr "验证码"
 
 #: cps/spa_strings.py
 msgid "Confirm address"
-msgstr ""
+msgstr "确认邮箱"
 
 #: cps/spa_strings.py
 msgid "Your new email address is confirmed."
-msgstr ""
+msgstr "新邮箱已确认。"
 
 #: cps/spa_strings.py
 msgid "Public shelf"
@@ -4593,7 +4593,7 @@ msgstr "{name} API 密钥"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{n} book(s) added to your library."
-msgstr ""
+msgstr "已将 {n} 本书添加到您的书库。"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -4603,7 +4603,7 @@ msgstr "{n} 本书籍已添加到书架。"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{n} book(s) archived. You can find them under Archived."
-msgstr ""
+msgstr "已归档 {n} 本书。您可在“已归档”中找到它们。"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -4623,7 +4623,7 @@ msgstr "{n} 本书已从您的书库中移除。"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{n} book(s) unarchived."
-msgstr ""
+msgstr "已取消归档 {n} 本书。"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -4796,7 +4796,7 @@ msgstr "返回到新界面"
 
 #: cps/spa_strings.py
 msgid "Switch to Classic"
-msgstr ""
+msgstr "切换到经典界面"
 
 #: cps/spa_strings.py
 msgid "Back to results"
@@ -4913,203 +4913,203 @@ msgstr "刷新书库"
 
 #: cps/spa_strings.py
 msgid "Library refreshed"
-msgstr ""
+msgstr "书库已刷新"
 
 #: cps/spa_strings.py
 msgid "Library refresh already in progress"
-msgstr ""
+msgstr "书库正在刷新"
 
 #: cps/spa_strings.py
 msgid "Library refresh timed out"
-msgstr ""
+msgstr "书库刷新超时"
 
 #: cps/spa_strings.py
 msgid "Library refresh failed"
-msgstr ""
+msgstr "书库刷新失败"
 
 #: cps/spa_strings.py
 msgid "A page without text"
-msgstr ""
+msgstr "无文本页面"
 
 #: cps/spa_strings.py
 msgid "Bookmark added"
-msgstr ""
+msgstr "已添加书签"
 
 #: cps/spa_strings.py
 msgid "From Wiktionary"
-msgstr ""
+msgstr "来自维基词典"
 
 #: cps/spa_strings.py
 msgid "Look up"
-msgstr ""
+msgstr "查词"
 
 #: cps/spa_strings.py
 msgid "Looking it up…"
-msgstr ""
+msgstr "正在查询…"
 
 #: cps/spa_strings.py
 msgid "Read aloud"
-msgstr ""
+msgstr "朗读"
 
 #: cps/spa_strings.py
 msgid "Previous sentence"
-msgstr ""
+msgstr "上一句"
 
 #: cps/spa_strings.py
 msgid "Next sentence"
-msgstr ""
+msgstr "下一句"
 
 #: cps/spa_strings.py
 msgid "Play"
-msgstr ""
+msgstr "播放"
 
 #: cps/spa_strings.py
 msgid "Pause"
-msgstr ""
+msgstr "暂停"
 
 #: cps/spa_strings.py
 msgid "Stop reading aloud"
-msgstr ""
+msgstr "停止朗读"
 
 #: cps/spa_strings.py
 msgid "Voice and speed"
-msgstr ""
+msgstr "语音和语速"
 
 #: cps/spa_strings.py
 msgid "Voice"
-msgstr ""
+msgstr "语音"
 
 #: cps/spa_strings.py
 msgid "Speed"
-msgstr ""
+msgstr "语速"
 
 #: cps/spa_strings.py
 msgid "Stop after"
-msgstr ""
+msgstr "停止计时"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{count} minutes"
-msgstr ""
+msgstr "{count} 分钟"
 
 #: cps/spa_strings.py
 msgid "online"
-msgstr ""
+msgstr "在线"
 
 #: cps/spa_strings.py
 msgid ""
 "An online voice sends the text it reads to the company behind your browser."
-msgstr ""
+msgstr "在线语音会将朗读的文本发送给浏览器提供商。"
 
 #: cps/spa_strings.py
 msgid "This browser has no voice to read with."
-msgstr ""
+msgstr "此浏览器没有可用的朗读语音。"
 
 #: cps/spa_strings.py
 msgid "The voice stopped. Try another one."
-msgstr ""
+msgstr "语音已停止。请尝试其他语音。"
 
 #: cps/spa_strings.py
 msgid "No definition found."
-msgstr ""
+msgstr "未找到释义。"
 
 #: cps/spa_strings.py
 msgid "The dictionary could not be reached."
-msgstr ""
+msgstr "无法连接词典。"
 
 #: cps/spa_strings.py
 msgid "Bookmark removed"
-msgstr ""
+msgstr "已移除书签"
 
 #: cps/spa_strings.py
 msgid "Bookmark this page"
-msgstr ""
+msgstr "为此页添加书签"
 
 #: cps/spa_strings.py
 msgid "Bookmarks"
-msgstr ""
+msgstr "书签"
 
 #: cps/spa_strings.py
 msgid "Chapters"
-msgstr ""
+msgstr "章节"
 
 #: cps/spa_strings.py
 msgid "Could not load your bookmarks."
-msgstr ""
+msgstr "无法加载书签。"
 
 #: cps/spa_strings.py
 msgid "Could not open that bookmark."
-msgstr ""
+msgstr "无法打开该书签。"
 
 #: cps/spa_strings.py
 msgid "Could not remove the bookmark."
-msgstr ""
+msgstr "无法移除书签。"
 
 #: cps/spa_strings.py
 msgid "Could not save the bookmark."
-msgstr ""
+msgstr "无法保存书签。"
 
 #: cps/spa_strings.py
 msgid "No bookmarks yet. Mark a page with the bookmark button at the top."
-msgstr ""
+msgstr "暂无书签。请使用顶部的书签按钮标记页面。"
 
 #: cps/spa_strings.py
 msgid "Remove bookmark"
-msgstr ""
+msgstr "移除书签"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Remove bookmark: {place}"
-msgstr ""
+msgstr "移除书签：{place}"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "(and {n} rules that pointed at it)"
-msgstr ""
+msgstr "（以及指向它的 {n} 条规则）"
 
 #: cps/spa_strings.py
 msgid ""
 "A rename, merge or delete on the Tags page adds a rule here only when “Also "
 "add a rule” is ticked. Every edit made there is listed in History, where it "
 "can be undone."
-msgstr ""
+msgstr "仅在勾选“同时添加规则”时，标签页面上的重命名、合并或删除操作才会在此添加规则。该页面的每次编辑都会列在“历史记录”中，可在那里撤销。"
 
 #: cps/spa_strings.py
 msgid "Also add a rule in Metadata clean-up"
-msgstr ""
+msgstr "同时在元数据清理中添加规则"
 
 #: cps/spa_strings.py
 msgid "Clean-up run"
-msgstr ""
+msgstr "整理运行"
 
 #: cps/spa_strings.py
 msgid "Open Metadata clean-up"
-msgstr ""
+msgstr "打开元数据清理"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid ""
 "Rule added: “{from}” becomes “{to}” when the clean-up rules are applied."
-msgstr ""
+msgstr "已添加规则：应用整理规则时，“{from}”将变为“{to}”。"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Rule added: “{from}” is dropped when the clean-up rules are applied."
-msgstr ""
+msgstr "已添加规则：应用整理规则时，将丢弃“{from}”。"
 
 #: cps/spa_strings.py
 msgid "Tags page edit"
-msgstr ""
+msgstr "标签页面编辑"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Tags page: rule drops “{name}”"
-msgstr ""
+msgstr "标签页面：规则丢弃“{name}”"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Tags page: rule “{from}” → “{to}”"
-msgstr ""
+msgstr "标签页面：规则“{from}”→“{to}”"
 
 #: cps/spa_strings.py
 msgid "<"
@@ -5150,7 +5150,7 @@ msgstr "删除「{name}」？它将从 {count} 本书中移除，书籍本身会
 
 #: cps/spa_strings.py
 msgid "Dismiss support message"
-msgstr ""
+msgstr "关闭支持项目提示"
 
 #: cps/spa_strings.py
 msgid "Dismiss help announcement"
@@ -5212,13 +5212,13 @@ msgstr "无法关闭通知，请再试一次。"
 
 #: cps/spa_strings.py
 msgid "How to help →"
-msgstr ""
+msgstr "如何提供帮助 →"
 
 #: cps/spa_strings.py
 msgid ""
 "You've used Calibre-Web NextGen for a while now. It's free, and you can help "
 "keep it going."
-msgstr ""
+msgstr "您使用 Calibre-Web NextGen 已有一段时间了。它是免费软件，您可以帮助项目持续运营。"
 
 #: cps/api/admin_automation.py cps/spa_strings.py
 #: cps/templates/cwa_settings.html
@@ -5532,7 +5532,7 @@ msgstr "面板上的标题和副标题"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "To try it with free books, add Project Gutenberg: {url}"
-msgstr ""
+msgstr "如想用免费书籍体验，请添加 Project Gutenberg：{url}"
 
 #: cps/spa_strings.py
 msgid "Top and bottom of the wash"
@@ -5601,11 +5601,11 @@ msgstr "无法保存“共享阅读位置”设置。请重试。"
 
 #: cps/spa_strings.py
 msgid "Share my highlights"
-msgstr ""
+msgstr "共享我的高亮"
 
 #: cps/spa_strings.py
 msgid "Could not save Share my highlights. Try again."
-msgstr ""
+msgstr "无法保存“共享我的高亮”。请重试。"
 
 #: cps/spa_strings.py
 msgid ""
@@ -5613,6 +5613,9 @@ msgid ""
 "deleting one changes it on all of them. The web reader always shows every "
 "highlight; its box shares the ones you make there."
 msgstr ""
+"共享高亮的设备会显示彼此创建的高亮。"
+"在任一设备上修改或删除高亮，都会同步到所有设备。"
+"网页阅读器始终显示全部高亮；其复选框用于共享在此创建的高亮。"
 
 #: cps/spa_strings.py
 msgid ""
@@ -5620,6 +5623,8 @@ msgid ""
 "highlight on that Kobo. If a book stays without them, remove its download on "
 "the Kobo and download it again."
 msgstr ""
+"在 Kobo 上创建过高亮后，打开书籍或同步时即可看到这些高亮。"
+"如果某本书仍未显示，请在 Kobo 上移除该书的下载文件并重新下载。"
 
 #: cps/spa_strings.py
 msgid ""
@@ -5739,15 +5744,15 @@ msgstr "，支持搜索"
 
 #: cps/spa_strings.py
 msgid "1 book matches."
-msgstr ""
+msgstr "匹配到 1 本书。"
 
 #: cps/spa_strings.py
 msgid "1 change"
-msgstr ""
+msgstr "1 项更改"
 
 #: cps/spa_strings.py
 msgid "1 highlight or note"
-msgstr ""
+msgstr "1 条高亮或笔记"
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "1 level"
@@ -5755,15 +5760,15 @@ msgstr "1 级"
 
 #: cps/spa_strings.py
 msgid "1 more in the global library"
-msgstr ""
+msgstr "全局书库中还有 1 本"
 
 #: cps/spa_strings.py
 msgid "1 more is in a book outside your library."
-msgstr ""
+msgstr "另有 1 条位于您书库之外的书中。"
 
 #: cps/spa_strings.py
 msgid "1 page left in chapter"
-msgstr ""
+msgstr "本章还剩 1 页"
 
 #: cps/spa_strings.py
 msgid "1 selected."
@@ -5784,6 +5789,8 @@ msgid ""
 "A book added by hand can get the value by itself, too. For that, the rule "
 "has to be one condition only: “{column}”, “{is}” and the whole value."
 msgstr ""
+"手动添加的书也可单独获得此值。"
+"为此，规则只能包含一个条件：“{column}”、“{is}”和完整的值。"
 
 #: cps/spa_strings.py
 msgid "A copy was already in the library; it was kept."
@@ -5820,17 +5827,17 @@ msgstr "从您的发现页来源中随机推荐几本书"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "A magic link let it into your account {when}."
-msgstr ""
+msgstr "该设备于 {when} 通过魔法链接登录了您的账户。"
 
 #: cps/spa_strings.py
 msgid "A new password stops them, and signs out every other browser."
-msgstr ""
+msgstr "设置新密码会终止这些登录，并让其他浏览器退出登录。"
 
 #: cps/spa_strings.py
 msgid ""
 "A new tag is only kept if a rule names it or a book in the library already "
 "has it."
-msgstr ""
+msgstr "只有规则指定了新标签，或书库中已有书籍使用该标签时，才会保留它。"
 
 #: cps/spa_strings.py
 msgid "A note about the book, not tied to a passage"
@@ -5846,7 +5853,7 @@ msgstr "需要先进行一次完整的重复书籍扫描。请使用上方的“
 msgid ""
 "A repair only corrects the library. It never moves, renames or deletes a "
 "file."
-msgstr ""
+msgstr "修复操作只更正书库信息，不会移动、重命名或删除文件。"
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "A value cannot be pasted into itself"
@@ -5878,7 +5885,7 @@ msgstr "API 密钥"
 
 #: cps/spa_strings.py
 msgid "About this device"
-msgstr ""
+msgstr "关于此设备"
 
 #: cps/spa_strings.py
 msgid "Account settings"
@@ -5905,11 +5912,11 @@ msgstr "活跃"
 
 #: cps/spa_strings.py
 msgid "Active people"
-msgstr ""
+msgstr "活跃用户"
 
 #: cps/spa_strings.py
 msgid "Add Project Gutenberg"
-msgstr ""
+msgstr "添加 Project Gutenberg"
 
 #: cps/spa_strings.py
 msgid "Add a connection"
@@ -5925,7 +5932,7 @@ msgstr "添加书籍"
 
 #: cps/spa_strings.py
 msgid "Add books that match a rule"
-msgstr ""
+msgstr "添加符合规则的书籍"
 
 #: cps/spa_strings.py
 msgid "Add books to shelf"
@@ -5937,7 +5944,7 @@ msgstr "添加连接"
 
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "Add every new book automatically"
-msgstr ""
+msgstr "自动添加每本新书"
 
 #: cps/spa_strings.py
 msgid "Add group"
@@ -5988,12 +5995,12 @@ msgstr "添加到书库"
 msgid ""
 "Add {format} to every book that does not have it? The files you have now "
 "stay."
-msgstr ""
+msgstr "要为所有缺少 {format} 格式的书籍添加该格式吗？现有文件将保留。"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Add {format} to library"
-msgstr ""
+msgstr "将 {format} 添加到书库"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -6002,7 +6009,7 @@ msgstr "将 {title} 添加到书架"
 
 #: cps/spa_strings.py
 msgid "Added to the library"
-msgstr ""
+msgstr "已添加到书库"
 
 #: cps/spa_strings.py
 msgid "Added to your activity."
@@ -6023,7 +6030,7 @@ msgstr "其他本地下载源"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Adds {format} to every book that does not have it yet."
-msgstr ""
+msgstr "为尚无 {format} 格式的所有书籍添加该格式。"
 
 #: cps/spa_strings.py
 msgid "Admin group"
@@ -6071,7 +6078,7 @@ msgstr "所有层级"
 
 #: cps/spa_strings.py
 msgid "All other browsers are signed out."
-msgstr ""
+msgstr "其他浏览器均已退出登录。"
 
 #: cps/spa_strings.py
 msgid "All shelves"
@@ -6083,20 +6090,20 @@ msgstr "所有标签"
 
 #: cps/spa_strings.py
 msgid "All time"
-msgstr ""
+msgstr "全部时间"
 
 #: cps/spa_strings.py
 msgid "Allow again"
-msgstr ""
+msgstr "重新允许"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Allow again: {title}"
-msgstr ""
+msgstr "重新允许：{title}"
 
 #: cps/spa_strings.py
 msgid "Allow all of them"
-msgstr ""
+msgstr "全部允许"
 
 #: cps/spa_strings.py
 msgid "Allow completed DRM-free MOBI 6 books"
@@ -6104,7 +6111,7 @@ msgstr "允许下载完成的无 DRM MOBI 6 书籍"
 
 #: cps/spa_strings.py
 msgid "Allow none"
-msgstr ""
+msgstr "全部拒绝"
 
 #: cps/spa_strings.py
 msgid "Allow remote (magic-link) login"
@@ -6136,7 +6143,7 @@ msgstr "在此级别中已是最后一项"
 
 #: cps/spa_strings.py
 msgid "Already on device"
-msgstr ""
+msgstr "已在设备上"
 
 #: cps/spa_strings.py
 msgid "Also add the book to My Library"
@@ -6144,12 +6151,12 @@ msgstr "同时将此书添加到“我的书库”"
 
 #: cps/spa_strings.py
 msgid "Also manage accounts that can:"
-msgstr ""
+msgstr "同时管理具备以下权限的账户："
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Also manages accounts that can: {roles}"
-msgstr ""
+msgstr "同时管理具备以下权限的账户：{roles}"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -6158,7 +6165,7 @@ msgstr "也在 {names} 上"
 
 #: cps/spa_strings.py
 msgid "Also take books out when they stop matching"
-msgstr ""
+msgstr "不再匹配时也移除书籍"
 
 #: cps/spa_strings.py
 msgid "An administrator has not added a book source, or none is switched on."
@@ -6171,13 +6178,13 @@ msgstr "管理员必须先启用书架同步，才能使用此选项。"
 
 #: cps/spa_strings.py
 msgid "An administrator needs to enable Kobo sync."
-msgstr ""
+msgstr "需要管理员启用 Kobo 同步。"
 
 #: cps/spa_strings.py
 msgid ""
 "An indexer finds books, and a download client fetches them. Add your "
 "download client first."
-msgstr ""
+msgstr "索引器负责查找书籍，下载客户端负责获取书籍。请先添加下载客户端。"
 
 #: cps/spa_strings.py
 msgid "An unexpected error occurred"
@@ -6187,7 +6194,7 @@ msgstr "发生意外错误"
 msgid ""
 "And clear it when a book is taken out by hand. Everyone on this server sees "
 "that column. Its other values stay."
-msgstr ""
+msgstr "手动移除书籍时也清除此值。此服务器上的所有用户都能看到该列，其他值将保留。"
 
 #: cps/spa_strings.py
 msgid "Annotation pages"
@@ -6215,7 +6222,7 @@ msgstr "任何标签"
 
 #: cps/spa_strings.py
 msgid "App password"
-msgstr ""
+msgstr "应用密码"
 
 #: cps/spa_strings.py
 msgid "Applied on device"
@@ -6258,11 +6265,11 @@ msgstr "应用所选项"
 
 #: cps/spa_strings.py
 msgid "Apply the rules"
-msgstr ""
+msgstr "应用规则"
 
 #: cps/spa_strings.py
 msgid "Apply the rules and leave out unknown tags"
-msgstr ""
+msgstr "应用规则并忽略未知标签"
 
 #: cps/spa_strings.py cps/templates/cover_picker.html
 msgid "Applying…"
@@ -6289,7 +6296,7 @@ msgstr "近似值"
 #: cps/spa_strings.py
 msgid ""
 "Apps that use your account password, such as OPDS readers, are not listed."
-msgstr ""
+msgstr "使用账户密码的应用（如 OPDS 阅读器）不会列出。"
 
 #: cps/spa_strings.py cps/templates/book_table.html
 #: cps/templates/duplicates.html cps/templates/kobo_reconcile.html
@@ -6310,7 +6317,7 @@ msgstr "布局"
 
 #: cps/spa_strings.py
 msgid "As in the book"
-msgstr ""
+msgstr "与书中一致"
 
 #: cps/spa_strings.py
 msgid "Ask in Discord"
@@ -6336,15 +6343,15 @@ msgstr "已指派到 {name}。"
 
 #: cps/spa_strings.py
 msgid "At least"
-msgstr ""
+msgstr "至少"
 
 #: cps/spa_strings.py
 msgid "At most"
-msgstr ""
+msgstr "至多"
 
 #: cps/spa_strings.py
 msgid "Atkinson Hyperlegible Next"
-msgstr ""
+msgstr "Atkinson Hyperlegible Next"
 
 #: cps/spa_strings.py cps/templates/cwa_stats_i18n.html
 msgid "Authentication"
@@ -6400,7 +6407,7 @@ msgstr "后退"
 
 #: cps/spa_strings.py
 msgid "Back in the picture."
-msgstr ""
+msgstr "已恢复显示。"
 
 #: cps/spa_strings.py
 msgid "Back to formatting"
@@ -6412,7 +6419,7 @@ msgstr "返回书库"
 
 #: cps/spa_strings.py
 msgid "Back to my library"
-msgstr ""
+msgstr "返回我的书库"
 
 #: cps/spa_strings.py
 msgid "Back to top"
@@ -6420,15 +6427,15 @@ msgstr "返回顶部"
 
 #: cps/spa_strings.py
 msgid "Back to where you were"
-msgstr ""
+msgstr "返回上次位置"
 
 #: cps/spa_strings.py
 msgid "Back to your books"
-msgstr ""
+msgstr "返回您的书籍"
 
 #: cps/spa_strings.py
 msgid "Back up the details of every book"
-msgstr ""
+msgstr "备份每本书的详细信息"
 
 #: cps/spa_strings.py
 msgid "Background"
@@ -6468,7 +6475,7 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Bitter"
-msgstr ""
+msgstr "Bitter"
 
 #: cps/spa_strings.py cps/templates/read.html
 msgid "Black"
@@ -6476,7 +6483,7 @@ msgstr "黑色"
 
 #: cps/spa_strings.py
 msgid "Blocked"
-msgstr ""
+msgstr "已阻止"
 
 #: cps/spa_strings.py
 msgid "Bold"
@@ -6513,7 +6520,7 @@ msgstr "书籍请求已提交，需由管理员批准。"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Book requests to approve: {count}"
-msgstr ""
+msgstr "待批准的图书请求：{count}"
 
 #: cps/spa_strings.py
 msgid "Book sources"
@@ -6546,7 +6553,7 @@ msgstr "书籍 {number}"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Book {position} of {total}"
-msgstr ""
+msgstr "第 {position} 本，共 {total} 本"
 
 #: cps/spa_strings.py cps/templates/cwa_library_stats.html
 #: cps/templates/cwa_user_activity.html
@@ -6555,7 +6562,7 @@ msgstr "书籍"
 
 #: cps/spa_strings.py
 msgid "Books added"
-msgstr ""
+msgstr "已添加的书籍"
 
 #: cps/spa_strings.py
 msgid "Books assigned a value in this column will appear here."
@@ -6567,23 +6574,23 @@ msgstr "等待确立本地权威数据的书籍"
 
 #: cps/spa_strings.py
 msgid "Books cannot be added right now. This page checks again by itself."
-msgstr ""
+msgstr "暂时无法添加书籍。此页面会自动再次检查。"
 
 #: cps/spa_strings.py
 msgid "Books finished"
-msgstr ""
+msgstr "已读完的书籍"
 
 #: cps/spa_strings.py
 msgid "Books on Hardcover"
-msgstr ""
+msgstr "Hardcover 上的书籍"
 
 #: cps/spa_strings.py
 msgid "Books opened"
-msgstr ""
+msgstr "已打开的书籍"
 
 #: cps/spa_strings.py
 msgid "Books opened, downloaded or sent"
-msgstr ""
+msgstr "已打开、下载或发送的书籍"
 
 #: cps/spa_strings.py
 msgid "Books placement"
@@ -6614,10 +6621,12 @@ msgid ""
 "Books that match join the library by themselves, now and whenever a book "
 "starts to match. A book taken out by hand stays out."
 msgstr ""
+"符合条件的书籍会立即自动加入书库，以后符合条件的书籍也会自动加入。"
+"手动移除的书籍不会重新加入。"
 
 #: cps/spa_strings.py
 msgid "Books whose files were found"
-msgstr ""
+msgstr "已找到文件的书籍"
 
 #: cps/spa_strings.py
 msgid "Books with a cover file but no cover"
@@ -6625,16 +6634,16 @@ msgstr "存在封面文件但未显示封面的书籍"
 
 #: cps/spa_strings.py
 msgid "Books with missing files"
-msgstr ""
+msgstr "文件缺失的书籍"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Books without a Hardcover ID ({count})"
-msgstr ""
+msgstr "没有 Hardcover ID 的书籍（{count}）"
 
 #: cps/spa_strings.py
 msgid "Bring in what you marked on a Kindle or a Kobo."
-msgstr ""
+msgstr "导入您在 Kindle 或 Kobo 上标记的内容。"
 
 #: cps/spa_strings.py
 msgid "Browse by Column"
@@ -6651,7 +6660,7 @@ msgstr "浏览器"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Browser on {system}"
-msgstr ""
+msgstr "{system} 上的浏览器"
 
 #: cps/spa_strings.py
 msgid "Browser reading source"
@@ -6659,7 +6668,7 @@ msgstr "浏览器阅读来源"
 
 #: cps/spa_strings.py
 msgid "Browsers only allow this when the library has an https address."
-msgstr ""
+msgstr "浏览器仅在书库使用 HTTPS 地址时允许此操作。"
 
 #: cps/spa_strings.py
 msgid "Built-in"
@@ -6679,7 +6688,7 @@ msgstr "项目符号清单"
 
 #: cps/spa_strings.py
 msgid "By account"
-msgstr ""
+msgstr "按账户"
 
 #: cps/spa_strings.py
 msgid "By name"
@@ -6687,7 +6696,7 @@ msgstr "按名称"
 
 #: cps/spa_strings.py
 msgid "By permission"
-msgstr ""
+msgstr "按权限"
 
 #: cps/spa_strings.py
 msgid "CA certificate path"
@@ -6698,7 +6707,7 @@ msgid ""
 "CWNG cannot open the folder entered under “Same completed folder inside "
 "CWNG”. Mount the download client’s completed folder into the CWNG container "
 "and enter that path."
-msgstr ""
+msgstr "CWNG 无法打开“CWNG 内对应的已完成文件夹”中填写的目录。请将下载客户端的完成目录挂载到 CWNG 容器中，并填写该路径。"
 
 #: cps/spa_strings.py
 msgid ""
@@ -6720,11 +6729,11 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Calibre"
-msgstr ""
+msgstr "Calibre"
 
 #: cps/spa_strings.py cps/templates/annotations_import.html
 msgid "Calibre's viewer on a computer"
-msgstr ""
+msgstr "电脑上的 Calibre 阅读器"
 
 #: cps/spa_strings.py
 msgid "Can browse and request"
@@ -6737,7 +6746,7 @@ msgstr "可以上传书籍"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Can't be repaired here ({count})"
-msgstr ""
+msgstr "无法在此修复（{count}）"
 
 #: cps/spa_strings.py cps/templates/admin.html cps/templates/book_edit.html
 #: cps/templates/book_review.html cps/templates/book_table.html
@@ -6817,20 +6826,20 @@ msgstr "更改发现页来源"
 
 #: cps/spa_strings.py
 msgid "Change it"
-msgstr ""
+msgstr "更改"
 
 #: cps/spa_strings.py
 msgid "Change roles"
-msgstr ""
+msgstr "更改角色"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Change roles for {label}"
-msgstr ""
+msgstr "更改 {label} 的角色"
 
 #: cps/spa_strings.py
 msgid "Change the rule"
-msgstr ""
+msgstr "更改规则"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -6846,7 +6855,7 @@ msgstr "已更改 {n} 本书。"
 msgid ""
 "Changes to a book are not written into its files: the service for it is not "
 "running."
-msgstr ""
+msgstr "对书籍的更改未写入文件，因为相关服务未运行。"
 
 #: cps/spa_strings.py
 msgid "Check again"
@@ -6858,7 +6867,7 @@ msgstr "请检查地址和登录信息。"
 
 #: cps/spa_strings.py
 msgid "Check uncertain matches"
-msgstr ""
+msgstr "检查不确定的匹配"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -6903,7 +6912,7 @@ msgstr "选择其他书籍"
 
 #: cps/spa_strings.py
 msgid "Choose another format"
-msgstr ""
+msgstr "选择其他格式"
 
 #: cps/spa_strings.py
 msgid "Choose another place"
@@ -6912,7 +6921,7 @@ msgstr "选择其他位置"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Choose at most {n} books to number them."
-msgstr ""
+msgstr "最多选择 {n} 本书进行编号。"
 
 #: cps/spa_strings.py
 msgid "Choose fields"
@@ -6940,12 +6949,12 @@ msgstr "从现有值中选择"
 
 #: cps/spa_strings.py
 msgid "Choose the book"
-msgstr ""
+msgstr "选择书籍"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Choose the book for {title}"
-msgstr ""
+msgstr "为 {title} 选择对应书籍"
 
 #: cps/spa_strings.py
 msgid "Choose visible columns"
@@ -6989,11 +6998,11 @@ msgstr "关闭阅读器"
 
 #: cps/spa_strings.py
 msgid "Cloudflare Access AUD tag"
-msgstr ""
+msgstr "Cloudflare Access AUD 标记"
 
 #: cps/spa_strings.py
 msgid "Cloudflare Access team domain"
-msgstr ""
+msgstr "Cloudflare Access 团队域名"
 
 #: cps/spa_strings.py
 msgid "Code"
@@ -7027,7 +7036,7 @@ msgstr "紧凑"
 
 #: cps/spa_strings.py
 msgid "Compare shelf count"
-msgstr ""
+msgstr "比较书架数量"
 
 #: cps/spa_strings.py
 msgid "Completed folder as the download client sees it"
@@ -7057,13 +7066,13 @@ msgstr "确认新密码"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Connect another {name}"
-msgstr ""
+msgstr "连接另一个 {name}"
 
 #: cps/spa_strings.py
 msgid ""
 "Connect the Kindle with its USB cable and choose the file My Clippings.txt "
 "from the folder documents on it."
-msgstr ""
+msgstr "使用 USB 线连接 Kindle，并在其 documents 文件夹中选择 My Clippings.txt。"
 
 #: cps/spa_strings.py
 msgid ""
@@ -7078,6 +7087,8 @@ msgid ""
 "from the folder .kobo on it. That folder is hidden: on a Mac, press Command, "
 "Shift and the full stop to see it, on Windows turn on “Hidden items”."
 msgstr ""
+"使用 USB 线连接 Kobo，并在其 .kobo 文件夹中选择 KoboReader.sqlite。"
+"该文件夹默认隐藏。在 Mac 上按 Command、Shift 和句点显示它，在 Windows 上启用“隐藏的项目”。"
 
 #: cps/spa_strings.py
 msgid ""
@@ -7092,15 +7103,15 @@ msgstr "连接此设备，并在 KOReader 中使用“立即同步”。"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Connect {name}"
-msgstr ""
+msgstr "连接 {name}"
 
 #: cps/spa_strings.py
 msgid "Connected device"
-msgstr ""
+msgstr "已连接的设备"
 
 #: cps/spa_strings.py
 msgid "Connecting…"
-msgstr ""
+msgstr "正在连接…"
 
 #: cps/spa_strings.py
 msgid "Connection changed. Reload its settings before saving."
@@ -7116,7 +7127,7 @@ msgstr "连接类型"
 
 #: cps/spa_strings.py
 msgid "Connection works and is switched on."
-msgstr ""
+msgstr "连接正常且已启用。"
 
 #: cps/spa_strings.py
 msgid "Connection works."
@@ -7133,11 +7144,11 @@ msgstr "继续"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Continue as {name}"
-msgstr ""
+msgstr "以 {name} 的身份继续"
 
 #: cps/spa_strings.py
 msgid "Continue reading"
-msgstr ""
+msgstr "继续阅读"
 
 #: cps/spa_strings.py cps/tasks/convert.py
 msgid "Convert"
@@ -7154,7 +7165,7 @@ msgstr "转换来源"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Convert the library to {format}"
-msgstr ""
+msgstr "将书库转换为 {format}"
 
 #: cps/spa_strings.py
 msgid "Copied"
@@ -7186,11 +7197,11 @@ msgstr "复制同步 URL"
 
 #: cps/spa_strings.py
 msgid "Copy this book to a device connected by USB"
-msgstr ""
+msgstr "将此书复制到通过 USB 连接的设备"
 
 #: cps/spa_strings.py cps/templates/tasks.html
 msgid "Copy:"
-msgstr ""
+msgstr "复制："
 
 #: cps/spa_strings.py
 msgid "Correct the minimum books value to see results."
@@ -7222,19 +7233,19 @@ msgstr "无法完成操作。"
 
 #: cps/spa_strings.py
 msgid "Could not confirm safe eject. Keep the Kindle connected and try again."
-msgstr ""
+msgstr "无法确认安全弹出。请保持 Kindle 连接并重试。"
 
 #: cps/spa_strings.py
 msgid "Could not connect."
-msgstr ""
+msgstr "无法连接。"
 
 #: cps/spa_strings.py
 msgid "Could not copy the selected text."
-msgstr ""
+msgstr "无法复制所选文本。"
 
 #: cps/spa_strings.py
 msgid "Could not copy. Select the UUID and copy it manually."
-msgstr ""
+msgstr "无法复制。请选中 UUID 并手动复制。"
 
 #: cps/spa_strings.py
 msgid "Could not copy. Select the address and copy it manually."
@@ -7242,7 +7253,7 @@ msgstr "无法复制。请选取地址并手动复制。"
 
 #: cps/spa_strings.py
 msgid "Could not copy. Select the token and copy it manually."
-msgstr ""
+msgstr "无法复制。请选中令牌并手动复制。"
 
 #: cps/spa_strings.py
 msgid "Could not create"
@@ -7258,7 +7269,7 @@ msgstr "无法创建书架。"
 
 #: cps/spa_strings.py
 msgid "Could not create the token."
-msgstr ""
+msgstr "无法创建令牌。"
 
 #: cps/spa_strings.py
 msgid "Could not delete"
@@ -7286,7 +7297,7 @@ msgstr "无法导出书籍列表。请重试。"
 
 #: cps/spa_strings.py
 msgid "Could not import this book."
-msgstr ""
+msgstr "无法导入此书。"
 
 #: cps/spa_strings.py
 msgid "Could not load Discover sources."
@@ -7354,7 +7365,7 @@ msgstr "无法加载移除详情。请重试。"
 
 #: cps/spa_strings.py
 msgid "Could not load service tokens."
-msgstr ""
+msgstr "无法加载服务令牌。"
 
 #: cps/spa_strings.py
 msgid "Could not load stats."
@@ -7370,7 +7381,7 @@ msgstr "无法加载任务。"
 
 #: cps/spa_strings.py
 msgid "Could not load the accounts."
-msgstr ""
+msgstr "无法加载账户。"
 
 #: cps/spa_strings.py
 msgid "Could not load the device board."
@@ -7378,7 +7389,7 @@ msgstr "无法加载设备面板。"
 
 #: cps/spa_strings.py
 msgid "Could not load the log."
-msgstr ""
+msgstr "无法加载日志。"
 
 #: cps/spa_strings.py
 msgid "Could not load the map."
@@ -7386,19 +7397,19 @@ msgstr "无法加载映射。"
 
 #: cps/spa_strings.py
 msgid "Could not load the matches."
-msgstr ""
+msgstr "无法加载匹配结果。"
 
 #: cps/spa_strings.py
 msgid "Could not load the settings."
-msgstr ""
+msgstr "无法加载设置。"
 
 #: cps/spa_strings.py
 msgid "Could not load the statistics."
-msgstr ""
+msgstr "无法加载统计数据。"
 
 #: cps/spa_strings.py
 msgid "Could not load the tools."
-msgstr ""
+msgstr "无法加载工具。"
 
 #: cps/spa_strings.py cps/templates/custom_column_modal.html
 msgid "Could not load the values for this column."
@@ -7418,7 +7429,7 @@ msgstr "无法加载用户。"
 
 #: cps/spa_strings.py
 msgid "Could not load where you are signed in."
-msgstr ""
+msgstr "无法加载已登录的会话。"
 
 #: cps/spa_strings.py cps/templates/personal_rating.html
 msgid "Could not load your rating."
@@ -7487,7 +7498,7 @@ msgstr "无法将此书从“正在阅读”中移除。"
 
 #: cps/spa_strings.py
 msgid "Could not remove this book from the device."
-msgstr ""
+msgstr "无法从设备移除此书。"
 
 #: cps/spa_strings.py
 msgid "Could not remove this source. Try again."
@@ -7507,7 +7518,7 @@ msgstr "无法重命名此来源。请重试。"
 
 #: cps/spa_strings.py
 msgid "Could not repair the books."
-msgstr ""
+msgstr "无法修复书籍。"
 
 #: cps/spa_strings.py
 msgid "Could not request a full Kobo sync."
@@ -7535,7 +7546,7 @@ msgstr "无法恢复此来源。请重试。"
 
 #: cps/spa_strings.py
 msgid "Could not revoke the token."
-msgstr ""
+msgstr "无法撤销令牌。"
 
 #: cps/spa_strings.py cps/web.py
 msgid "Could not save Discover source. Please try again."
@@ -7571,7 +7582,7 @@ msgstr "无法保存该笔记。"
 
 #: cps/spa_strings.py
 msgid "Could not save the Hardcover key."
-msgstr ""
+msgstr "无法保存 Hardcover 密钥。"
 
 #: cps/spa_strings.py
 msgid "Could not save the default library filter."
@@ -7579,7 +7590,7 @@ msgstr "无法保存默认书库筛选。"
 
 #: cps/spa_strings.py
 msgid "Could not save the new order. The shelves are back where they were."
-msgstr ""
+msgstr "无法保存新顺序。书架已恢复原位。"
 
 #: cps/spa_strings.py
 msgid "Could not save the preset. Try again."
@@ -7587,7 +7598,7 @@ msgstr "无法保存预设。请重试。"
 
 #: cps/spa_strings.py
 msgid "Could not save the settings."
-msgstr ""
+msgstr "无法保存设置。"
 
 #: cps/spa_strings.py
 msgid "Could not save the shelf."
@@ -7627,11 +7638,11 @@ msgstr "无法发送测试邮件。"
 
 #: cps/spa_strings.py
 msgid "Could not send to the device."
-msgstr ""
+msgstr "无法发送到设备。"
 
 #: cps/spa_strings.py
 msgid "Could not sign it out. Try again."
-msgstr ""
+msgstr "无法将其退出登录。请重试。"
 
 #: cps/spa_strings.py cps/templates/duplicates.html
 msgid "Could not start the duplicate scan."
@@ -7651,11 +7662,11 @@ msgstr "无法更新书架。"
 
 #: cps/spa_strings.py
 msgid "Could not update the library database. No books were changed."
-msgstr ""
+msgstr "无法更新书库数据库。未更改任何书籍。"
 
 #: cps/spa_strings.py
 msgid "Could not update the token."
-msgstr ""
+msgstr "无法更新令牌。"
 
 #: cps/spa_strings.py
 msgid "Could not update this book. Try again."
@@ -7671,7 +7682,7 @@ msgstr "无法上传字体。"
 
 #: cps/spa_strings.py
 msgid "Couldn’t start a magic link. Please try again."
-msgstr "无法启动免密链接，请再试一次。"
+msgstr "无法启动魔法链接，请再试一次。"
 
 #: cps/spa_strings.py
 msgid "Cover locked"
@@ -7704,12 +7715,12 @@ msgstr "封面已从选取的结果更新。"
 
 #: cps/spa_strings.py
 msgid "Cover view"
-msgstr ""
+msgstr "封面视图"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Cover: {size}"
-msgstr ""
+msgstr "封面：{size}"
 
 #: cps/spa_strings.py
 msgid "Covered by a rule"
@@ -7717,7 +7728,7 @@ msgstr "已被规则覆盖"
 
 #: cps/spa_strings.py
 msgid "Covers and details written into files"
-msgstr ""
+msgstr "已将封面和详细信息写入文件"
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "Create a value just below this one"
@@ -7754,7 +7765,7 @@ msgstr "创建书架并加入书籍"
 
 #: cps/spa_strings.py
 msgid "Create token"
-msgstr ""
+msgstr "创建令牌"
 
 #: cps/spa_strings.py
 msgid "Create user"
@@ -7782,7 +7793,7 @@ msgstr "已创建 {name}。"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Created {when}"
-msgstr ""
+msgstr "创建于 {when}"
 
 #: cps/spa_strings.py
 msgid "Creating…"
@@ -7850,7 +7861,7 @@ msgstr ""
 
 #: cps/spa_strings.py cps/templates/magic_shelf_edit.html
 msgid "Custom field, not available now"
-msgstr ""
+msgstr "自定义字段，当前不可用"
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "Cut"
@@ -7901,7 +7912,7 @@ msgstr "已保存默认书库筛选。"
 
 #: cps/spa_strings.py
 msgid "Default roles for new OAuth users (managed by environment variables)"
-msgstr ""
+msgstr "新 OAuth 用户的默认角色（由环境变量管理）"
 
 #: cps/spa_strings.py
 msgid "Default roles for new OAuth users:"
@@ -7965,7 +7976,7 @@ msgstr "删除此连接及其保存的凭据吗？请求历史记录会保留。
 
 #: cps/spa_strings.py
 msgid "Delete this highlight or note?"
-msgstr ""
+msgstr "要删除此高亮或笔记吗？"
 
 #: cps/spa_strings.py
 msgid "Delete this smart shelf? Your books are not affected."
@@ -7985,7 +7996,7 @@ msgid ""
 "Delete what all accounts stored with the books of the old library: reading "
 "places, highlights, ratings and the books on their shelves. This can’t be "
 "undone."
-msgstr ""
+msgstr "要删除所有账户在旧书库中随书籍保存的数据吗？包括阅读位置、高亮、评分和书架中的书籍。此操作无法撤销。"
 
 #: cps/spa_strings.py cps/templates/book_review.html
 msgid "Delete your review?"
@@ -8009,7 +8020,7 @@ msgstr "删除 {name} 吗？"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Delete {n} highlights and notes?"
-msgstr ""
+msgstr "要删除 {n} 条高亮和笔记吗？"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -8019,7 +8030,7 @@ msgstr "在 {name} 下次同步时删除 {path}？"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Delete: {text}"
-msgstr ""
+msgstr "删除：{text}"
 
 #: cps/spa_strings.py
 msgid "Deleted device"
@@ -8042,7 +8053,7 @@ msgstr "已删除 {name}。"
 
 #: cps/spa_strings.py
 msgid "Deleted."
-msgstr ""
+msgstr "已删除。"
 
 #: cps/spa_strings.py
 msgid "Deletion requested"
@@ -8079,7 +8090,7 @@ msgstr "设备名称"
 
 #: cps/spa_strings.py
 msgid "Device not connected"
-msgstr ""
+msgstr "设备未连接"
 
 #: cps/spa_strings.py
 msgid "Device renamed."
@@ -8176,7 +8187,7 @@ msgstr "显示名称（可选）"
 
 #: cps/spa_strings.py
 msgid "Do nothing"
-msgstr ""
+msgstr "不执行任何操作"
 
 #: cps/spa_strings.py
 msgid "Documentation"
@@ -8188,11 +8199,11 @@ msgstr "折角书签"
 
 #: cps/spa_strings.py
 msgid "Don't send highlights and notes from this book"
-msgstr ""
+msgstr "不发送此书的高亮和笔记"
 
 #: cps/spa_strings.py
 msgid "Don't send reading progress for this book"
-msgstr ""
+msgstr "不发送此书的阅读进度"
 
 #: cps/spa_strings.py
 msgid "Done reordering"
@@ -8200,7 +8211,7 @@ msgstr "排序完成"
 
 #: cps/spa_strings.py
 msgid "Don’t show this again"
-msgstr ""
+msgstr "不再显示"
 
 #: cps/spa_strings.py cps/templates/admin.html cps/templates/detail.html
 #: cps/templates/shelf.html cps/templates/user_table.html
@@ -8209,11 +8220,11 @@ msgstr "下载书籍"
 
 #: cps/spa_strings.py
 msgid "Download JSON"
-msgstr ""
+msgstr "下载 JSON"
 
 #: cps/spa_strings.py
 msgid "Download Markdown"
-msgstr ""
+msgstr "下载 Markdown"
 
 #: cps/spa_strings.py
 msgid "Download client"
@@ -8229,11 +8240,11 @@ msgstr "下载发布版本"
 
 #: cps/spa_strings.py cps/templates/kosync_plugin.html
 msgid "Download the NextGen Sync plugin."
-msgstr ""
+msgstr "下载 NextGen Sync 插件。"
 
 #: cps/spa_strings.py
 msgid "Download your highlights and notes from all your books in one file."
-msgstr ""
+msgstr "将所有书籍的高亮和笔记下载为一个文件。"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -8264,7 +8275,7 @@ msgstr "正在下载"
 
 #: cps/spa_strings.py
 msgid "Downloading…"
-msgstr ""
+msgstr "正在下载…"
 
 #: cps/spa_strings.py cps/templates/admin.html
 #: cps/templates/cwa_stats_i18n.html cps/web.py
@@ -8273,7 +8284,7 @@ msgstr "下载次数"
 
 #: cps/spa_strings.py
 msgid "Drag shelves into the order you want. The sidebar uses the same order."
-msgstr ""
+msgstr "拖动书架以调整顺序。侧边栏将使用相同顺序。"
 
 #: cps/spa_strings.py
 msgid "Drag to a shelf, or choose a shelf"
@@ -8285,7 +8296,7 @@ msgstr "正在绘制封面…"
 
 #: cps/spa_strings.py
 msgid "Drop books to upload"
-msgstr ""
+msgstr "拖放书籍以上传"
 
 #: cps/spa_strings.py
 msgid "Drop files here, or click to choose"
@@ -8331,11 +8342,11 @@ msgstr "电子阅读器"
 
 #: cps/spa_strings.py
 msgid "EB Garamond"
-msgstr ""
+msgstr "EB Garamond"
 
 #: cps/spa_strings.py
 msgid "EPUB files repaired"
-msgstr ""
+msgstr "已修复的 EPUB 文件"
 
 #: cps/spa_strings.py
 msgid ""
@@ -8349,13 +8360,13 @@ msgstr ""
 msgid ""
 "Each book added to the server from now on joins this library too. Books the "
 "user removes stay removed."
-msgstr ""
+msgstr "此后添加到服务器的每本书也会加入此书库。用户手动移除的书籍不会重新加入。"
 
 #: cps/spa_strings.py
 msgid ""
 "Each book added to the server from now on joins your library too. Books you "
 "remove stay removed."
-msgstr ""
+msgstr "此后添加到服务器的每本书也会加入您的书库。您手动移除的书籍不会重新加入。"
 
 #: cps/spa_strings.py
 msgid "Each type (isbn, amazon, google, doi…) may appear once."
@@ -8438,7 +8449,7 @@ msgstr "编辑 {name}"
 
 #: cps/spa_strings.py
 msgid "Eject"
-msgstr ""
+msgstr "弹出"
 
 #: cps/spa_strings.py
 msgid ""
@@ -8449,11 +8460,11 @@ msgstr "弹出电子阅读器，开启 Wi-Fi 并重启 KOReader。您的书库�
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Eject {name}"
-msgstr ""
+msgstr "弹出 {name}"
 
 #: cps/spa_strings.py
 msgid "Ejecting…"
-msgstr ""
+msgstr "正在弹出…"
 
 #: cps/api/admin_user.py cps/spa_strings.py cps/templates/admin.html
 #: cps/templates/cwa_stats_i18n.html cps/templates/register.html
@@ -8487,7 +8498,7 @@ msgstr "电子邮件设置已保存。"
 
 #: cps/spa_strings.py
 msgid "Email your users"
-msgstr ""
+msgstr "给用户发送邮件"
 
 #: cps/api/search.py cps/spa_strings.py cps/templates/search_form.html
 msgid "Empty"
@@ -8499,7 +8510,7 @@ msgstr "启用 Kobo 同步"
 
 #: cps/spa_strings.py
 msgid "Enable Kobo sync in Basic settings"
-msgstr ""
+msgstr "在基本设置中启用 Kobo 同步"
 
 #: cps/spa_strings.py
 msgid "Enable e-reader sync"
@@ -8564,15 +8575,15 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Every book by this author in the global library."
-msgstr ""
+msgstr "全局书库中该作者的所有书籍。"
 
 #: cps/spa_strings.py
 msgid "Every book has its files where the library expects them."
-msgstr ""
+msgstr "每本书的文件都在书库预期的位置。"
 
 #: cps/spa_strings.py
 msgid "Every book of this series in the global library."
-msgstr ""
+msgstr "全局书库中该丛书的所有书籍。"
 
 #: cps/spa_strings.py
 msgid ""
@@ -8581,7 +8592,7 @@ msgstr "每本书准备就绪后都会同步。您可以在下方排除个别书
 
 #: cps/spa_strings.py
 msgid "Every browser you sign in with shares one place in each book."
-msgstr ""
+msgstr "您登录的所有浏览器共享每本书的阅读位置。"
 
 #: cps/spa_strings.py
 msgid "Every filled field will replace each book's existing values."
@@ -8593,24 +8604,24 @@ msgstr "所有值均已被规则覆盖。"
 
 #: cps/spa_strings.py
 msgid "Everyone"
-msgstr ""
+msgstr "所有人"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Everyone with an email address ({count})"
-msgstr ""
+msgstr "有电子邮箱的所有用户（{count}）"
 
 #: cps/spa_strings.py
 msgid "Everything"
-msgstr ""
+msgstr "全部"
 
 #: cps/spa_strings.py
 msgid "Everything is back to its default."
-msgstr ""
+msgstr "所有设置已恢复默认值。"
 
 #: cps/spa_strings.py
 msgid "Exactly"
-msgstr ""
+msgstr "完全匹配"
 
 #: cps/spa_strings.py
 msgid "Excluded"
@@ -8660,7 +8671,7 @@ msgstr "失败"
 
 #: cps/spa_strings.py
 msgid "Failed sign-ins"
-msgstr ""
+msgstr "登录失败"
 
 #: cps/spa_strings.py
 msgid "Failed to load."
@@ -8676,7 +8687,7 @@ msgstr "功能"
 
 #: cps/spa_strings.py
 msgid "Fetch metadata"
-msgstr ""
+msgstr "获取元数据"
 
 #: cps/spa_strings.py
 msgid "Fetch metadata from web"
@@ -8684,7 +8695,7 @@ msgstr "从网络获取元数据"
 
 #: cps/spa_strings.py
 msgid "Fetch them from a script"
-msgstr ""
+msgstr "通过脚本获取"
 
 #: cps/spa_strings.py
 msgid "Field"
@@ -8693,7 +8704,7 @@ msgstr "字段"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "File name on disk: {name}"
-msgstr ""
+msgstr "磁盘上的文件名：{name}"
 
 #: cps/spa_strings.py
 msgid "Files"
@@ -8706,16 +8717,16 @@ msgstr "文件将加入书库导入队列，导入完成后即可显示。"
 
 #: cps/spa_strings.py
 msgid "Files converted"
-msgstr ""
+msgstr "已转换的文件"
 
 #: cps/spa_strings.py
 msgid "Files imported"
-msgstr ""
+msgstr "已导入的文件"
 
 #: cps/spa_strings.py
 msgid ""
 "Files that are uploaded or put in the ingest folder will be listed here."
-msgstr ""
+msgstr "上传或放入导入文件夹的文件将显示在这里。"
 
 #: cps/spa_strings.py cps/templates/book_edit.html
 #, python-brace-format
@@ -8724,7 +8735,7 @@ msgstr "无法解析的文件：{formats}"
 
 #: cps/spa_strings.py
 msgid "Fill in the series above first."
-msgstr ""
+msgstr "请先填写上方的丛书。"
 
 #: cps/api/admin_server.py cps/spa_strings.py cps/templates/config_edit.html
 #: cps/templates/cover_picker.html
@@ -8763,11 +8774,11 @@ msgstr "在书籍文件中查找 ISBN"
 
 #: cps/spa_strings.py
 msgid "Find a setting"
-msgstr ""
+msgstr "查找设置"
 
 #: cps/spa_strings.py
 msgid "Find an account"
-msgstr ""
+msgstr "查找账户"
 
 #: cps/spa_strings.py
 msgid "Find books"
@@ -8779,7 +8790,7 @@ msgstr "查找书籍功能不可用"
 
 #: cps/spa_strings.py
 msgid "Find books on Hardcover"
-msgstr ""
+msgstr "在 Hardcover 上查找书籍"
 
 #: cps/spa_strings.py cps/templates/cover_flag_repair.html
 msgid ""
@@ -8791,15 +8802,15 @@ msgstr "查找书籍所在文件夹中有 cover.jpg、但被标记为无封面�
 msgid ""
 "Find books that won't open because their folder or files have another name "
 "on disk than in the library, for example after a rename that was interrupted."
-msgstr ""
+msgstr "查找因磁盘上的文件夹或文件名与书库记录不一致而无法打开的书籍，例如重命名中断后出现的情况。"
 
 #: cps/spa_strings.py
 msgid "Find moved book files"
-msgstr ""
+msgstr "查找已移动的图书文件"
 
 #: cps/spa_strings.py
 msgid "Finds books that show no cover although the file is there."
-msgstr ""
+msgstr "查找文件存在但未显示封面的书籍。"
 
 #: cps/spa_strings.py
 msgid "Finish or cancel outstanding requests before editing this connection."
@@ -8812,27 +8823,27 @@ msgstr "已完成"
 
 #: cps/spa_strings.py
 msgid "First page"
-msgstr ""
+msgstr "第一页"
 
 #: cps/spa_strings.py
 msgid "First seen"
-msgstr ""
+msgstr "首次发现"
 
 #: cps/spa_strings.py
 msgid "Fixes faults that make a Kindle refuse a book or show it wrong."
-msgstr ""
+msgstr "修复导致 Kindle 拒绝打开或显示异常的问题。"
 
 #: cps/spa_strings.py
 msgid "Folder names as tags are under"
-msgstr ""
+msgstr "文件夹名称作为标签时所在的上级目录"
 
 #: cps/spa_strings.py
 msgid "Folder with metadata.db"
-msgstr ""
+msgstr "包含 metadata.db 的文件夹"
 
 #: cps/spa_strings.py
 msgid "Folder with the books"
-msgstr ""
+msgstr "包含书籍的文件夹"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -8873,7 +8884,7 @@ msgstr "各行字体、文字内容、封面尺寸"
 
 #: cps/spa_strings.py
 msgid "For a bug report"
-msgstr ""
+msgstr "用于报告问题"
 
 #: cps/spa_strings.py
 msgid ""
@@ -8887,21 +8898,21 @@ msgstr ""
 msgid ""
 "For books that do not open because their files are no longer where the "
 "library expects them."
-msgstr ""
+msgstr "用于文件已不在书库预期位置而无法打开的书籍。"
 
 #: cps/spa_strings.py
 msgid "For covers that look blurred, or are not the ones you chose."
-msgstr ""
+msgstr "用于模糊或与所选图片不符的封面。"
 
 #: cps/spa_strings.py
 msgid "For example every book with “Kids” in one of your Calibre columns."
-msgstr ""
+msgstr "例如，在某个 Calibre 列中包含“Kids”的所有书籍。"
 
 #: cps/spa_strings.py
 msgid ""
 "For example to Shelfmark. Everyone who is signed in sees these links in the "
 "sidebar. They open in a new tab."
-msgstr ""
+msgstr "例如 Shelfmark 的链接。所有已登录用户都可在侧边栏看到这些链接，点击后将在新标签页打开。"
 
 #: cps/spa_strings.py cps/templates/cwa_settings.html
 msgid ""
@@ -8947,7 +8958,7 @@ msgstr "在书籍页面支持的情况下，格式会被保留。"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Found in {folder}"
-msgstr ""
+msgstr "在 {folder} 中找到"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -8956,15 +8967,15 @@ msgstr "找到 {count} 本可用书籍。"
 
 #: cps/spa_strings.py cps/templates/annotations_import.html
 msgid "From Calibre"
-msgstr ""
+msgstr "来自 Calibre"
 
 #: cps/spa_strings.py
 msgid "From a Kindle"
-msgstr ""
+msgstr "来自 Kindle"
 
 #: cps/spa_strings.py cps/templates/annotations_import.html
 msgid "From a Kobo"
-msgstr ""
+msgstr "来自 Kobo"
 
 #: cps/spa_strings.py
 msgid "From address"
@@ -8973,7 +8984,7 @@ msgstr "发件人地址"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "From {device}"
-msgstr ""
+msgstr "来自 {device}"
 
 #: cps/spa_strings.py cps/templates/cwa_user_activity.html
 #: cps/templates/search_form.html
@@ -8990,7 +9001,7 @@ msgstr "已请求完整同步。请同步 Kobo，重新接收您的书库。"
 
 #: cps/spa_strings.py
 msgid "Full width"
-msgstr ""
+msgstr "全宽"
 
 #: cps/spa_strings.py
 msgid "Generate a new link"
@@ -9015,15 +9026,15 @@ msgstr "获取支持诊断包"
 
 #: cps/spa_strings.py
 msgid "Get a key"
-msgstr ""
+msgstr "获取密钥"
 
 #: cps/spa_strings.py
 msgid "Get your key"
-msgstr ""
+msgstr "获取您的密钥"
 
 #: cps/api/admin_user.py cps/spa_strings.py cps/templates/user_edit.html
 msgid "Give each Kobo its own highlights back"
-msgstr ""
+msgstr "恢复各 Kobo 设备自身的高亮"
 
 #: cps/spa_strings.py
 msgid "Give your smart shelf a name."
@@ -9061,7 +9072,7 @@ msgstr "转到笔记"
 
 #: cps/spa_strings.py
 msgid "Go to page"
-msgstr ""
+msgstr "跳转到页面"
 
 #: cps/spa_strings.py
 msgid "Go to this highlight"
@@ -9069,11 +9080,11 @@ msgstr "转到此高亮"
 
 #: cps/spa_strings.py
 msgid "Go to this place"
-msgstr ""
+msgstr "跳转到此位置"
 
 #: cps/spa_strings.py
 msgid "Go to where you are on another device. Nothing changes on that device."
-msgstr ""
+msgstr "跳转到另一台设备上的阅读位置。该设备上的内容不会改变。"
 
 #: cps/spa_strings.py
 msgid "Go to your library"
@@ -9083,13 +9094,13 @@ msgstr "前往您的书库"
 msgid ""
 "Goodreads asked for a browser check instead of answering. Try again later or "
 "use another source."
-msgstr ""
+msgstr "Goodreads 要求进行浏览器验证，未返回所需结果。请稍后重试或使用其他来源。"
 
 #: cps/spa_strings.py
 msgid ""
 "Google Drive, and rebuilding a damaged library from its book folders, are in "
 "the old interface:"
-msgstr ""
+msgstr "Google Drive 和从图书文件夹重建损坏的书库功能位于旧版界面："
 
 #: cps/api/admin_server.py cps/spa_strings.py cps/templates/config_edit.html
 #: cps/templates/cover_picker.html
@@ -9126,25 +9137,25 @@ msgstr "正在交给书库处理"
 
 #: cps/spa_strings.py
 msgid "Hardcover API key"
-msgstr ""
+msgstr "Hardcover API 密钥"
 
 #: cps/spa_strings.py
 msgid ""
 "Hardcover did not accept this key. It may have expired. Copy a new one from "
 "your Hardcover account."
-msgstr ""
+msgstr "Hardcover 未接受此密钥。它可能已过期，请从 Hardcover 账户复制新密钥。"
 
 #: cps/spa_strings.py
 msgid "Hardcover is switched off, or there is no key for it yet."
-msgstr ""
+msgstr "Hardcover 已关闭，或尚未设置密钥。"
 
 #: cps/spa_strings.py
 msgid "Hardcover key removed."
-msgstr ""
+msgstr "已移除 Hardcover 密钥。"
 
 #: cps/spa_strings.py
 msgid "Hardcover sync"
-msgstr ""
+msgstr "Hardcover 同步"
 
 #: cps/spa_strings.py
 msgid "Has pen or drawing notes"
@@ -9204,7 +9215,7 @@ msgstr "隐藏字段"
 
 #: cps/spa_strings.py
 msgid "Hide names"
-msgstr ""
+msgstr "隐藏姓名"
 
 #: cps/spa_strings.py cps/templates/layout.html
 msgid "Hide password"
@@ -9224,7 +9235,7 @@ msgstr "隐藏 {name} 吗？"
 msgid ""
 "Hiding these sections keeps your saved ratings, reviews and sharing settings "
 "intact."
-msgstr ""
+msgstr "隐藏这些区域后，已保存的评分、评论和共享设置仍会保留。"
 
 #: cps/spa_strings.py
 msgid "Highlight"
@@ -9232,7 +9243,7 @@ msgstr "高亮"
 
 #: cps/spa_strings.py
 msgid "Highlight restore setting saved."
-msgstr ""
+msgstr "已保存高亮恢复设置。"
 
 #: cps/spa_strings.py
 msgid "Highlight saved"
@@ -9244,7 +9255,7 @@ msgstr "高亮"
 
 #: cps/spa_strings.py
 msgid "Highlights and bookmarks need a connection to your library."
-msgstr ""
+msgstr "高亮和书签需要连接到书库。"
 
 #: cps/spa_strings.py
 msgid "Highlights and notes"
@@ -9253,7 +9264,7 @@ msgstr "高亮和笔记"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Highlights: {count}"
-msgstr ""
+msgstr "高亮：{count}"
 
 #: cps/spa_strings.py
 msgid "History"
@@ -9269,7 +9280,7 @@ msgstr "热门—最多下载"
 
 #: cps/spa_strings.py
 msgid "Hours read on a Kobo"
-msgstr ""
+msgstr "在 Kobo 上的阅读时长（小时）"
 
 #: cps/spa_strings.py cps/templates/personal_rating.html
 msgid "Household average"
@@ -9278,7 +9289,7 @@ msgstr "家庭平均评分"
 #: cps/spa_strings.py
 msgid ""
 "How lists and book pages look for everyone, and what new accounts start with."
-msgstr ""
+msgstr "设置所有用户看到的列表和图书页面外观，以及新账户的默认外观。"
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "How many levels of values to show"
@@ -9296,15 +9307,15 @@ msgstr "如何在全局书库和我的书库之间切换"
 msgid ""
 "How the shelf opens, here and in OPDS apps. Everyone can still sort it "
 "another way for themselves."
-msgstr ""
+msgstr "设置此处和 OPDS 应用中书架的默认排序。每位用户仍可自行选择其他排序方式。"
 
 #: cps/spa_strings.py
 msgid "I don't know when"
-msgstr ""
+msgstr "我不知道具体时间"
 
 #: cps/spa_strings.py
 msgid "IP address"
-msgstr ""
+msgstr "IP 地址"
 
 #: cps/spa_strings.py cps/templates/book_edit.html
 msgid "ISBN added to the form. Save changes to keep it."
@@ -9354,7 +9365,7 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "If one of these is here under another title, choose it."
-msgstr ""
+msgstr "如果其中某本书已用其他书名收录，请选择它。"
 
 #: cps/spa_strings.py
 msgid "Image fit"
@@ -9371,7 +9382,7 @@ msgstr "导入"
 
 #: cps/spa_strings.py
 msgid "Import and automation"
-msgstr ""
+msgstr "导入与自动化"
 
 #: cps/spa_strings.py
 msgid "Import and export"
@@ -9379,7 +9390,7 @@ msgstr "导入与导出"
 
 #: cps/spa_strings.py
 msgid "Import from LDAP"
-msgstr ""
+msgstr "从 LDAP 导入"
 
 #: cps/spa_strings.py
 msgid "Import this book"
@@ -9404,12 +9415,12 @@ msgstr "正在导入"
 
 #: cps/spa_strings.py
 msgid "Importing…"
-msgstr ""
+msgstr "正在导入…"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Importing… {count} books left"
-msgstr ""
+msgstr "正在导入…还剩 {count} 本书"
 
 #: cps/spa_strings.py
 msgid "In your book"
@@ -9457,11 +9468,11 @@ msgstr "让朋友自行挑选想读的书，而不必接收您的整个书库！
 
 #: cps/spa_strings.py
 msgid "Is a date wrong? Tap it to change it."
-msgstr ""
+msgstr "日期不对？点击即可修改。"
 
 #: cps/spa_strings.py
 msgid "Is it the same book?"
-msgstr ""
+msgstr "是同一本书吗？"
 
 #: cps/spa_strings.py
 msgid "Issuer / base URL"
@@ -9471,17 +9482,17 @@ msgstr "发行者 / 基础 URL"
 msgid ""
 "It holds the log and the settings without passwords, names and addresses. "
 "Making it can take a minute."
-msgstr ""
+msgstr "此文件包含日志和设置，不含密码、姓名和地址。生成文件可能需要一分钟。"
 
 #: cps/spa_strings.py
 msgid "It is safe to unplug. Connect again to see its books."
-msgstr ""
+msgstr "现在可以安全拔出设备。重新连接即可查看其中的书籍。"
 
 #: cps/spa_strings.py
 msgid ""
 "It is tested as soon as you save it. A new one is switched on when the test "
 "passes."
-msgstr ""
+msgstr "保存后会立即测试连接。新连接通过测试后将自动启用。"
 
 #: cps/spa_strings.py
 msgid "It may have moved, or it might still live in the classic interface."
@@ -9489,7 +9500,7 @@ msgstr "它可能已移动，或可能仍保留在经典界面中。"
 
 #: cps/spa_strings.py
 msgid "It's mine"
-msgstr ""
+msgstr "这是我的"
 
 #: cps/spa_strings.py
 msgid "Italic"
@@ -9497,7 +9508,7 @@ msgstr "斜体"
 
 #: cps/spa_strings.py
 msgid "Justified"
-msgstr ""
+msgstr "两端对齐"
 
 #: cps/spa_strings.py
 msgid "KOReader"
@@ -9525,7 +9536,7 @@ msgstr "保留连接"
 
 #: cps/spa_strings.py
 msgid "Keep on this device"
-msgstr ""
+msgstr "保留在此设备上"
 
 #: cps/spa_strings.py
 msgid "Keep the best format"
@@ -9571,7 +9582,7 @@ msgstr "密钥路径"
 
 #: cps/spa_strings.py
 msgid "Key saved. Search again to use it."
-msgstr ""
+msgstr "密钥已保存。请重新搜索以使用该密钥。"
 
 #: cps/spa_strings.py
 msgid "Kind"
@@ -9579,7 +9590,7 @@ msgstr "类型"
 
 #: cps/spa_strings.py
 msgid "Kindle file"
-msgstr ""
+msgstr "Kindle 文件"
 
 #: cps/spa_strings.py
 msgid "Kobo"
@@ -9595,12 +9606,12 @@ msgstr "Kobo Libra Color / Libra 2 (1264×1680)"
 
 #: cps/spa_strings.py
 msgid "Kobo highlight restore"
-msgstr ""
+msgstr "Kobo 高亮恢复"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Kobo highlight restore: {state}"
-msgstr ""
+msgstr "Kobo 高亮恢复：{state}"
 
 #: cps/spa_strings.py
 msgid "Kobo sync URL deleted."
@@ -9620,7 +9631,7 @@ msgstr "Kobo 同步已打开"
 
 #: cps/spa_strings.py
 msgid "Kobo syncs"
-msgstr ""
+msgstr "Kobo 同步记录"
 
 #: cps/spa_strings.py cps/templates/annotations_import.html
 #: cps/templates/kobo_reconcile.html
@@ -9634,11 +9645,11 @@ msgstr "语言"
 
 #: cps/spa_strings.py
 msgid "Language, lists and tags for uploads are under"
-msgstr ""
+msgstr "上传书籍的语言、列表和标签设置位于"
 
 #: cps/spa_strings.py
 msgid "Languages — exclude"
-msgstr ""
+msgstr "语言 — 排除"
 
 #: cps/spa_strings.py
 msgid "Languages — include"
@@ -9646,20 +9657,20 @@ msgstr "语言 — 包含"
 
 #: cps/spa_strings.py
 msgid "Last 12 months"
-msgstr ""
+msgstr "最近 12 个月"
 
 #: cps/spa_strings.py
 msgid "Last 30 days"
-msgstr ""
+msgstr "最近 30 天"
 
 #: cps/spa_strings.py
 msgid "Last 7 days"
-msgstr ""
+msgstr "最近 7 天"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Last active: {date}"
-msgstr ""
+msgstr "最后活动：{date}"
 
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Last modified"
@@ -9667,11 +9678,11 @@ msgstr "最后修改时间"
 
 #: cps/spa_strings.py
 msgid "Last page"
-msgstr ""
+msgstr "最后一页"
 
 #: cps/spa_strings.py
 msgid "Last page of chapter"
-msgstr ""
+msgstr "章节末页"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -9681,7 +9692,7 @@ msgstr "上次上报：{time}"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Last run: {date}"
-msgstr ""
+msgstr "上次运行：{date}"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -9700,16 +9711,16 @@ msgstr "上次同步"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Last try: {date}"
-msgstr ""
+msgstr "上次尝试：{date}"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Last used {when}"
-msgstr ""
+msgstr "上次使用于 {when}"
 
 #: cps/spa_strings.py
 msgid "Latest highlight"
-msgstr ""
+msgstr "最近的高亮"
 
 #: cps/spa_strings.py
 msgid "Leave a field empty to use its default."
@@ -9733,11 +9744,11 @@ msgstr "留空可显示任意数量的书籍。结果包含恰好达到最少数
 msgid ""
 "Leave the credential blank to keep it. Saving tests the connection again. "
 "People who had search results open have to search again."
-msgstr ""
+msgstr "留空即可保留现有凭据。保存时会重新测试连接。已打开搜索结果的用户需要重新搜索。"
 
 #: cps/spa_strings.py
 msgid "Leave them out"
-msgstr ""
+msgstr "将其排除"
 
 #: cps/spa_strings.py
 msgid "Left"
@@ -9745,7 +9756,7 @@ msgstr "左对齐"
 
 #: cps/spa_strings.py
 msgid "Left out of the picture."
-msgstr ""
+msgstr "未计入统计。"
 
 #: cps/spa_strings.py
 msgid ""
@@ -9772,12 +9783,16 @@ msgid ""
 "that can upload, edit or delete books are off limits too, unless you allow "
 "them for that token."
 msgstr ""
+"允许 Wizarr 等邀请服务代您创建和管理读者账户。"
+"令牌仅可列出、创建、更新、删除读者账户及重置其密码。"
+"它无法查看或更改访客账户或具有服务器管理权限的账户，也无法使用应用的其他部分。"
+"具有上传、编辑或删除图书权限的账户默认也不在管理范围内，除非您明确允许该令牌管理这些账户。"
 
 #: cps/spa_strings.py
 msgid ""
 "Let people find books in a catalog, or through an indexer and a download "
 "client, and request them. A requested book is added to this library."
-msgstr ""
+msgstr "允许用户在目录中，或通过索引器和下载客户端查找并申请书籍。申请的书籍将添加到此书库。"
 
 #: cps/spa_strings.py
 msgid "Lettering"
@@ -9785,11 +9800,11 @@ msgstr "字体样式"
 
 #: cps/spa_strings.py
 msgid "Library and display"
-msgstr ""
+msgstr "书库与显示"
 
 #: cps/spa_strings.py
 msgid "Library location"
-msgstr ""
+msgstr "书库位置"
 
 #: cps/spa_strings.py cps/templates/detail.html
 #: cps/templates/library_rating.html
@@ -9802,7 +9817,7 @@ msgstr "行高"
 
 #: cps/spa_strings.py
 msgid "Line width"
-msgstr ""
+msgstr "行宽"
 
 #: cps/spa_strings.py
 msgid "Link address"
@@ -9827,7 +9842,7 @@ msgstr "加载更多"
 
 #: cps/spa_strings.py
 msgid "Load more as you scroll"
-msgstr ""
+msgstr "滚动时加载更多"
 
 #: cps/spa_strings.py cps/templates/admin.html cps/templates/config_db.html
 #: cps/templates/config_edit.html cps/templates/cwa_settings.html
@@ -9890,12 +9905,12 @@ msgstr "锁定 2:3 比例"
 
 #: cps/spa_strings.py
 msgid "Log file"
-msgstr ""
+msgstr "日志文件"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Log level: {level}."
-msgstr ""
+msgstr "日志级别：{level}。"
 
 #: cps/spa_strings.py
 msgid "Login button text"
@@ -9918,32 +9933,32 @@ msgstr "日志"
 msgid ""
 "Logs at DEBUG for {minutes} minutes, then goes back to your log level. "
 "Repeat the problem, then get the support pack."
-msgstr ""
+msgstr "将日志级别设为 DEBUG，持续 {minutes} 分钟后恢复原级别。请重现问题，然后获取支持资料包。"
 
 #: cps/spa_strings.py
 msgid "Long lists"
-msgstr ""
+msgstr "长列表"
 
 #: cps/spa_strings.py
 msgid "Longest ago"
-msgstr ""
+msgstr "最早"
 
 #: cps/spa_strings.py
 msgid "Look them all up again"
-msgstr ""
+msgstr "重新查询全部"
 
 #: cps/spa_strings.py
 msgid "Look up by hand"
-msgstr ""
+msgstr "手动查询"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Look up by hand: {title}"
-msgstr ""
+msgstr "手动查询：{title}"
 
 #: cps/spa_strings.py
 msgid "Look what is there"
-msgstr ""
+msgstr "查看现有内容"
 
 #: cps/spa_strings.py
 msgid "Looking up who asked…"
@@ -9955,7 +9970,7 @@ msgstr "看起来不错"
 
 #: cps/spa_strings.py
 msgid "Looks up the Hardcover ID of books that have none."
-msgstr ""
+msgstr "为没有 Hardcover ID 的书籍查询 ID。"
 
 #: cps/spa_strings.py
 msgid "Low-res"
@@ -9963,15 +9978,15 @@ msgstr "低分辨率"
 
 #: cps/spa_strings.py cps/templates/annotations_import.html
 msgid "Made by"
-msgstr ""
+msgstr "作者"
 
 #: cps/spa_strings.py
 msgid "Magic link"
-msgstr "免密链接"
+msgstr "魔法链接"
 
 #: cps/spa_strings.py
 msgid "Magic link QR code"
-msgstr "免密链接二维码"
+msgstr "魔法链接二维码"
 
 #: cps/spa_strings.py
 msgid ""
@@ -9991,7 +10006,7 @@ msgstr "邮件服务尚未配置。请输入 SMTP 服务配置并保存。"
 
 #: cps/spa_strings.py
 msgid "Make a picture to share"
-msgstr ""
+msgstr "制作分享图片"
 
 #: cps/spa_strings.py
 msgid "Make one from the book's title and author"
@@ -10007,7 +10022,7 @@ msgstr "设为公开"
 
 #: cps/spa_strings.py
 msgid "Make the cover thumbnails again"
-msgstr ""
+msgstr "重新生成封面缩略图"
 
 #: cps/spa_strings.py
 msgid "Make this my default library view"
@@ -10041,7 +10056,7 @@ msgstr "手动排序"
 msgid ""
 "Mark a passage while you read, here or on your e-reader, and it shows up on "
 "this page."
-msgstr ""
+msgstr "在此处或电子阅读器上阅读时标记一段文字，它就会显示在此页面上。"
 
 #: cps/spa_strings.py cps/templates/_book_organizer.html
 #: cps/templates/book_table.html
@@ -10056,12 +10071,12 @@ msgstr "标为未读"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Mark {n} selected books as read?"
-msgstr ""
+msgstr "要将选中的 {n} 本书标记为已读吗？"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Mark {n} selected books as unread?"
-msgstr ""
+msgstr "要将选中的 {n} 本书标记为未读吗？"
 
 #: cps/spa_strings.py
 msgid "Match"
@@ -10069,7 +10084,7 @@ msgstr "匹配"
 
 #: cps/spa_strings.py
 msgid "Matched by its number only. Check that the folder is this book."
-msgstr ""
+msgstr "仅按编号匹配。请确认该文件夹对应此书。"
 
 #: cps/spa_strings.py
 msgid "Max"
@@ -10192,23 +10207,23 @@ msgstr "更多"
 
 #: cps/spa_strings.py
 msgid "More like this"
-msgstr ""
+msgstr "更多类似内容"
 
 #: cps/spa_strings.py
 msgid "More options"
-msgstr ""
+msgstr "更多选项"
 
 #: cps/spa_strings.py
 msgid "More settings"
-msgstr ""
+msgstr "更多设置"
 
 #: cps/spa_strings.py
 msgid "More than one folder or file could be this book."
-msgstr ""
+msgstr "有多个文件夹或文件可能对应此书。"
 
 #: cps/spa_strings.py
 msgid "More tools"
-msgstr ""
+msgstr "更多工具"
 
 #: cps/spa_strings.py
 msgid "Most books first"
@@ -10216,16 +10231,16 @@ msgstr "优先显示书籍最多的项"
 
 #: cps/spa_strings.py
 msgid "Most highlights"
-msgstr ""
+msgstr "高亮最多"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Most read author, {count} books"
-msgstr ""
+msgstr "阅读最多的作者，{count} 本书"
 
 #: cps/spa_strings.py
 msgid "Most used books"
-msgstr ""
+msgstr "使用最多的书籍"
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "Move down"
@@ -10267,11 +10282,11 @@ msgstr "已将 {name} 移至 {parent} 下"
 
 #: cps/spa_strings.py
 msgid "Moving through the book"
-msgstr ""
+msgstr "在书中导航"
 
 #: cps/spa_strings.py
 msgid "My Clippings.txt"
-msgstr ""
+msgstr "My Clippings.txt"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -10300,7 +10315,7 @@ msgstr "我的私人封面"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "My {year} in books"
-msgstr ""
+msgstr "我的 {year} 年阅读回顾"
 
 #: cps/spa_strings.py
 msgid "NZBGet download client"
@@ -10316,7 +10331,7 @@ msgstr "需要回报问题？试试新的"
 
 #: cps/spa_strings.py
 msgid "Needs a key"
-msgstr ""
+msgstr "需要密钥"
 
 #: cps/spa_strings.py
 msgid ""
@@ -10329,7 +10344,7 @@ msgstr "永不"
 
 #: cps/spa_strings.py
 msgid "Never used"
-msgstr ""
+msgstr "从未使用"
 
 #: cps/spa_strings.py cps/templates/cover_picker.html
 msgid "New"
@@ -10351,7 +10366,7 @@ msgstr ""
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "New accounts: {count}."
-msgstr ""
+msgstr "新账户：{count} 个。"
 
 #: cps/spa_strings.py
 msgid ""
@@ -10363,48 +10378,48 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "New books and fetched metadata"
-msgstr ""
+msgstr "新书和获取的元数据"
 
 #: cps/spa_strings.py
 msgid ""
 "New books and fetched metadata keep their tags. The rules only run from this "
 "page."
-msgstr ""
+msgstr "新书和获取的元数据会保留各自的标签。规则仅从此页面运行。"
 
 #: cps/spa_strings.py
 msgid "New books are no longer added to your library."
-msgstr ""
+msgstr "新书将不再添加到您的书库。"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "New books are no longer added to {name}'s library."
-msgstr ""
+msgstr "新书将不再添加到 {name} 的书库。"
 
 #: cps/spa_strings.py
 msgid "New books in My Library"
-msgstr ""
+msgstr "我的书库中的新书"
 
 #: cps/spa_strings.py
 msgid "New books stay in the global library until someone adds them here."
-msgstr ""
+msgstr "新书会留在全局书库中，直到有人将其添加到此处。"
 
 #: cps/spa_strings.py
 msgid "New books will be added to your library."
-msgstr ""
+msgstr "新书将添加到您的书库。"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "New books will be added to {name}'s library."
-msgstr ""
+msgstr "新书将添加到 {name} 的书库。"
 
 #: cps/spa_strings.py
 msgid "New cover"
-msgstr ""
+msgstr "新封面"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "New device: {name}"
-msgstr ""
+msgstr "新设备：{name}"
 
 #: cps/spa_strings.py
 msgid "New name"
@@ -10428,12 +10443,12 @@ msgstr "新智能书架"
 
 #: cps/spa_strings.py
 msgid "New tags"
-msgstr ""
+msgstr "新标签"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "New token for “{label}”. Copy it now: it won’t be shown again."
-msgstr ""
+msgstr "“{label}”的新令牌已生成。请立即复制，之后将不再显示。"
 
 #: cps/spa_strings.py
 msgid "New user"
@@ -10471,7 +10486,7 @@ msgstr "允许上传的格式中不包含 EPUB 或 PDF。"
 
 #: cps/spa_strings.py
 msgid "No account has this name or address."
-msgstr ""
+msgstr "没有账户使用此姓名或地址。"
 
 #: cps/spa_strings.py
 msgid "No approval needed"
@@ -10494,7 +10509,7 @@ msgstr "尚无书籍就绪—就绪后会显示在这里。"
 msgid ""
 "No books finished in {year}. A book counts once you finish it on a connected "
 "e-reader or mark it as read."
-msgstr ""
+msgstr "{year} 年没有读完的书籍。在已连接的电子阅读器上读完或标记为已读后，书籍才会计入。"
 
 #: cps/spa_strings.py
 msgid "No books here yet"
@@ -10518,7 +10533,7 @@ msgstr "此目录中没有符合搜索条件的书籍。"
 
 #: cps/spa_strings.py
 msgid "No books were opened, downloaded or sent in this time."
-msgstr ""
+msgstr "此时段内没有打开、下载或发送书籍。"
 
 #: cps/spa_strings.py
 msgid "No books were reported in the latest device inventory."
@@ -10527,7 +10542,7 @@ msgstr "设备上报的最新书籍清单为空。"
 #: cps/spa_strings.py cps/templates/remote_login.html
 #, python-brace-format
 msgid "No camera? Open {url} there and type the code."
-msgstr ""
+msgstr "没有摄像头？请在另一台设备上打开 {url} 并输入验证码。"
 
 #: cps/spa_strings.py cps/templates/cover_picker.html
 msgid "No candidates found yet. Try a different search or refresh."
@@ -10570,15 +10585,15 @@ msgstr "没有排除的标签"
 
 #: cps/spa_strings.py
 msgid "No failed sign-ins in this time."
-msgstr ""
+msgstr "此时段内没有登录失败记录。"
 
 #: cps/spa_strings.py
 msgid "No highlight, note or book matches that."
-msgstr ""
+msgstr "没有匹配的高亮、笔记或书籍。"
 
 #: cps/spa_strings.py
 msgid "No highlights yet"
-msgstr ""
+msgstr "暂无高亮"
 
 #: cps/spa_strings.py
 msgid "No highlights yet. Select text in the book to make one."
@@ -10586,7 +10601,7 @@ msgstr "还没有高亮。选中书中文字即可添加。"
 
 #: cps/spa_strings.py
 msgid "No match"
-msgstr ""
+msgstr "无匹配项"
 
 #: cps/spa_strings.py
 msgid "No matches found in this book."
@@ -10594,7 +10609,7 @@ msgstr "在此书中找不到符合项目。"
 
 #: cps/spa_strings.py
 msgid "No matches found."
-msgstr ""
+msgstr "未找到匹配项。"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -10603,7 +10618,7 @@ msgstr "没有符合所选筛选条件的{items}。"
 
 #: cps/spa_strings.py
 msgid "No name"
-msgstr ""
+msgstr "无名称"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -10636,11 +10651,11 @@ msgstr "还没有保存的阅读位置。"
 
 #: cps/spa_strings.py
 msgid "No service tokens yet."
-msgstr ""
+msgstr "暂无服务令牌。"
 
 #: cps/spa_strings.py
 msgid "No setting matches."
-msgstr ""
+msgstr "没有匹配的设置。"
 
 #: cps/spa_strings.py
 msgid "No shelves yet — create one below."
@@ -10702,15 +10717,15 @@ msgstr "尚无 {items}。"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "No {name} connected"
-msgstr ""
+msgstr "未连接 {name}"
 
 #: cps/spa_strings.py
 msgid "None from here yet."
-msgstr ""
+msgstr "此处暂时没有"
 
 #: cps/spa_strings.py
 msgid "None of these"
-msgstr ""
+msgstr "以上均无"
 
 #: cps/spa_strings.py
 msgid "Not assigned"
@@ -10722,16 +10737,16 @@ msgstr "未设置"
 
 #: cps/spa_strings.py
 msgid "Not found in this library"
-msgstr ""
+msgstr "在此书库中未找到"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Not found: {formats}"
-msgstr ""
+msgstr "未找到：{formats}"
 
 #: cps/spa_strings.py
 msgid "Not in this library"
-msgstr ""
+msgstr "不在此书库中"
 
 #: cps/spa_strings.py
 msgid "Not matched to this library"
@@ -10743,7 +10758,7 @@ msgstr "未选中"
 
 #: cps/spa_strings.py
 msgid "Not possible while the Calibre content server is on."
-msgstr ""
+msgstr "Calibre 内容服务器运行时无法执行此操作。"
 
 #: cps/spa_strings.py
 msgid "Not set"
@@ -10782,7 +10797,7 @@ msgstr "笔记"
 msgid ""
 "Nothing answered at that address. Check the address and the port, and that "
 "the other server is running."
-msgstr ""
+msgstr "该地址没有响应。请检查地址和端口，并确认另一台服务器正在运行。"
 
 #: cps/spa_strings.py
 msgid "Nothing applied yet."
@@ -10797,11 +10812,11 @@ msgstr "这里还没有内容。阅读时添加高亮或笔记，或从 Kobo 设
 #: cps/spa_strings.py
 msgid ""
 "Nothing here yet. Open a book and choose “Keep on this device” under Files."
-msgstr ""
+msgstr "此处暂无内容。请打开一本书，在“文件”中选择“保留在此设备上”。"
 
 #: cps/spa_strings.py
 msgid "Nothing in the log matches."
-msgstr ""
+msgstr "日志中没有匹配项。"
 
 #: cps/spa_strings.py
 msgid "Nothing in this category yet."
@@ -10826,7 +10841,7 @@ msgstr "此页没有内容"
 
 #: cps/spa_strings.py
 msgid "Nothing read on this device yet."
-msgstr ""
+msgstr "尚未在此设备上阅读。"
 
 #: cps/spa_strings.py
 msgid "Nothing requested yet."
@@ -10842,20 +10857,20 @@ msgstr "尚无可预览的内容。"
 
 #: cps/spa_strings.py
 msgid "Nothing to repair in this EPUB."
-msgstr ""
+msgstr "此 EPUB 无需修复。"
 
 #: cps/spa_strings.py
 msgid "Number of shelves"
-msgstr ""
+msgstr "书架数量"
 
 #: cps/spa_strings.py
 msgid "Number these books in the series"
-msgstr ""
+msgstr "为这些书设置丛书编号"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Number {n} is the next one in this series. You can change it."
-msgstr ""
+msgstr "{n} 是此丛书的下一个编号。您可以修改。"
 
 #: cps/spa_strings.py
 msgid "Numbered list"
@@ -10887,10 +10902,12 @@ msgid ""
 "only gets the highlights made on it. You see the highlights from all your "
 "devices together on the book’s highlights page and in the web reader."
 msgstr ""
+"默认关闭。启用后，如果 Kobo 上某本书的高亮丢失（例如重新下载书籍后），系统会将其恢复。"
+"每台 Kobo 只会恢复在该设备上创建的高亮。您可在该书的高亮页面和网页阅读器中一起查看所有设备上的高亮。"
 
 #: cps/spa_strings.py
 msgid "Older entries are in the file you can download."
-msgstr ""
+msgstr "较早的记录位于可下载的文件中。"
 
 #: cps/spa_strings.py
 msgid ""
@@ -10898,10 +10915,12 @@ msgid ""
 "only in Amazon’s app “Send to Kindle”, under Tools ▸ USB File Manager. The "
 "same file from KOReader or an Xteink reader works too."
 msgstr ""
+"在 Mac 上，Kindle Scribe 或 2024 年及以后发布的 Kindle 仅能通过亚马逊的“Send to Kindle”应用，"
+"在“工具 ▸ USB 文件管理器”中查看文件。来自 KOReader 或 Xteink 阅读器的同名文件也可使用。"
 
 #: cps/spa_strings.py
 msgid "On a large library this can take hours."
-msgstr ""
+msgstr "对于大型书库，此操作可能需要数小时。"
 
 #: cps/spa_strings.py
 msgid ""
@@ -10944,6 +10963,8 @@ msgid ""
 "(split) or none (drop), matching regardless of case and accents. Books "
 "already in the library only change when you apply the preview."
 msgstr ""
+"每个字段对应一张映射表。规则可将一个值改为另一个值（重命名）、多个值（拆分）或无值（丢弃），"
+"匹配时忽略大小写和重音符号。书库中已有的书籍只有在您应用预览结果后才会更改。"
 
 #: cps/spa_strings.py cps/templates/index.html
 msgid "Only Discover picks change; books remain in your library."
@@ -10951,15 +10972,15 @@ msgstr "仅更改发现页的推荐范围，书籍仍保留在您的书库中。
 
 #: cps/spa_strings.py
 msgid "Only books added by hand"
-msgstr ""
+msgstr "仅手动添加的书籍"
 
 #: cps/spa_strings.py cps/templates/remote_login.html
 msgid "Only go on there if it shows this code:"
-msgstr ""
+msgstr "仅在对方显示此代码时继续："
 
 #: cps/spa_strings.py
 msgid "Only some of them"
-msgstr ""
+msgstr "仅其中一部分"
 
 #: cps/spa_strings.py
 msgid ""
@@ -10979,11 +11000,11 @@ msgstr "只能删除没有子值的值。请先移动或重命名其子值。"
 
 #: cps/spa_strings.py
 msgid "Only you can see this page."
-msgstr ""
+msgstr "只有您能看到此页面。"
 
 #: cps/spa_strings.py
 msgid "Open"
-msgstr ""
+msgstr "打开"
 
 #: cps/spa_strings.py
 msgid "Open Account"
@@ -10991,15 +11012,15 @@ msgstr "打开账户"
 
 #: cps/spa_strings.py
 msgid "Open Book sources"
-msgstr ""
+msgstr "打开书源"
 
 #: cps/spa_strings.py
 msgid "Open Find books"
-msgstr ""
+msgstr "打开查找书籍"
 
 #: cps/spa_strings.py
 msgid "Open Highlights"
-msgstr ""
+msgstr "打开高亮"
 
 #: cps/spa_strings.py
 msgid ""
@@ -11027,7 +11048,7 @@ msgstr "打开封面编辑器"
 
 #: cps/spa_strings.py
 msgid "Open in book"
-msgstr ""
+msgstr "在书中打开"
 
 #: cps/spa_strings.py
 msgid "Open navigation"
@@ -11043,7 +11064,7 @@ msgstr "打开经典界面"
 
 #: cps/spa_strings.py
 msgid "Open the classic profile page"
-msgstr ""
+msgstr "打开经典个人资料页面"
 
 #: cps/spa_strings.py
 msgid "Open the link below on your signed-in device."
@@ -11051,7 +11072,7 @@ msgstr "在您的已登录设备上打开以下链接。"
 
 #: cps/spa_strings.py
 msgid "Open the old page"
-msgstr ""
+msgstr "打开旧版页面"
 
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Open without saving progress"
@@ -11059,7 +11080,7 @@ msgstr "打开但不保存阅读进度"
 
 #: cps/spa_strings.py
 msgid "OpenDyslexic"
-msgstr ""
+msgstr "OpenDyslexic"
 
 #: cps/spa_strings.py
 msgid "OpenLDAP server"
@@ -11067,7 +11088,7 @@ msgstr "OpenLDAP 服务器"
 
 #: cps/spa_strings.py
 msgid "Opened"
-msgstr ""
+msgstr "已打开"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -11099,7 +11120,7 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Optional"
-msgstr ""
+msgstr "可选"
 
 #: cps/spa_strings.py
 msgid ""
@@ -11145,7 +11166,7 @@ msgstr "第 {number} 页"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Page {n}"
-msgstr ""
+msgstr "第 {n} 页"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -11154,12 +11175,12 @@ msgstr "第 {page} 页，共 {pages} 页"
 
 #: cps/spa_strings.py
 msgid "Pages"
-msgstr ""
+msgstr "页数"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Pages of {count} books"
-msgstr ""
+msgstr "{count} 本书的页数"
 
 #: cps/spa_strings.py cps/templates/hardcover_missing_ids.html
 msgid "Pagination"
@@ -11175,7 +11196,7 @@ msgstr "配对电子阅读器"
 
 #: cps/spa_strings.py
 msgid "Pair another e-reader"
-msgstr ""
+msgstr "配对另一台电子阅读器"
 
 #: cps/spa_strings.py
 msgid "Pair with a code"
@@ -11202,7 +11223,7 @@ msgstr "密码要求："
 msgid ""
 "Password sign-in is off here. Open the library at its usual address, so your "
 "proxy can sign you in."
-msgstr ""
+msgstr "此处已关闭密码登录。请通过书库的常用地址打开，以便代理为您登录。"
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "Paste"
@@ -11227,7 +11248,7 @@ msgstr "发生问题后已暂停"
 
 #: cps/spa_strings.py
 msgid "People"
-msgstr ""
+msgstr "用户"
 
 #: cps/spa_strings.py
 msgid "People & devices"
@@ -11235,24 +11256,24 @@ msgstr "用户与设备"
 
 #: cps/spa_strings.py
 msgid "Period"
-msgstr ""
+msgstr "时段"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Permanently delete \"{file}\" from {name}?"
-msgstr ""
+msgstr "要从 {name} 中永久删除“{file}”吗？"
 
 #: cps/spa_strings.py
 msgid "Permission"
-msgstr ""
+msgstr "权限"
 
 #: cps/spa_strings.py
 msgid "Permissions and My Library are on the list of accounts."
-msgstr ""
+msgstr "可在账户列表中设置权限和“我的书库”。"
 
 #: cps/spa_strings.py
 msgid "Person"
-msgstr ""
+msgstr "用户"
 
 #: cps/spa_strings.py
 msgid "Picked"
@@ -11285,16 +11306,16 @@ msgstr "请试试看，您之后可以轻松复原。"
 
 #: cps/spa_strings.py
 msgid "Please wait…"
-msgstr ""
+msgstr "请稍候…"
 
 #: cps/spa_strings.py
 msgid "Plug in your device with a USB cable, unlock it, and connect it here."
-msgstr ""
+msgstr "用 USB 线连接设备，解锁后在此连接。"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Plug in your {name} with a USB cable, unlock it, and connect it here."
-msgstr ""
+msgstr "用 USB 线连接 {name}，解锁后在此连接。"
 
 #: cps/spa_strings.py cps/templates/admin.html
 msgid "Port"
@@ -11314,7 +11335,7 @@ msgstr "正在准备书籍列表…"
 
 #: cps/spa_strings.py
 msgid "Preparing your magic link…"
-msgstr "正在准备您的免密链接…"
+msgstr "正在准备您的魔法链接…"
 
 #: cps/spa_strings.py
 msgid "Preparing…"
@@ -11357,7 +11378,7 @@ msgstr "上一个"
 
 #: cps/spa_strings.py
 msgid "Previous chapter"
-msgstr ""
+msgstr "上一章"
 
 #: cps/spa_strings.py
 msgid "Previous page"
@@ -11378,11 +11399,11 @@ msgstr "任务进度"
 #: cps/spa_strings.py
 msgid ""
 "Progress, read status and highlights of these books do not reach Hardcover."
-msgstr ""
+msgstr "这些书籍的进度、阅读状态和高亮不会同步到 Hardcover。"
 
 #: cps/spa_strings.py
 msgid "Project Gutenberg"
-msgstr ""
+msgstr "Project Gutenberg"
 
 #: cps/spa_strings.py
 msgid "Published after"
@@ -11396,13 +11417,13 @@ msgstr "出版时间早于"
 msgid ""
 "Put every setting on this page back to its default? Your current settings "
 "are lost."
-msgstr ""
+msgstr "要将此页面上的所有设置恢复默认值吗？当前设置将丢失。"
 
 #: cps/spa_strings.py
 msgid ""
 "Puts the cover, title, author and the rest, as you see them here, into the "
 "files of every book."
-msgstr ""
+msgstr "将此处显示的封面、书名、作者等信息写入每本书的文件。"
 
 #: cps/spa_strings.py
 msgid "Quarantined books"
@@ -11436,15 +11457,15 @@ msgstr "从这里开始阅读"
 
 #: cps/spa_strings.py
 msgid "Read in the browser"
-msgstr ""
+msgstr "在浏览器中阅读"
 
 #: cps/spa_strings.py
 msgid "Read it in this browser without a connection."
-msgstr ""
+msgstr "在此浏览器中离线阅读。"
 
 #: cps/spa_strings.py
 msgid "Read on this device"
-msgstr ""
+msgstr "在此设备上阅读"
 
 #: cps/spa_strings.py
 msgid "Read status"
@@ -11507,7 +11528,7 @@ msgstr "已准备好执行请求。"
 
 #: cps/spa_strings.py
 msgid "Ready to use."
-msgstr ""
+msgstr "可以使用了。"
 
 #: cps/spa_strings.py
 msgid "Ready-made plugin (USB)"
@@ -11516,7 +11537,7 @@ msgstr "已配置的插件（USB）"
 #: cps/spa_strings.py
 msgid ""
 "Rebuilding a damaged library from its book folders is in the old interface:"
-msgstr ""
+msgstr "从图书文件夹重建损坏书库的功能位于旧版界面："
 
 #: cps/spa_strings.py
 msgid "Recent"
@@ -11524,7 +11545,7 @@ msgstr "最近"
 
 #: cps/spa_strings.py cps/templates/tasks.html
 msgid "Recent imports"
-msgstr ""
+msgstr "最近导入"
 
 #: cps/spa_strings.py
 msgid "Recipient(s)"
@@ -11536,17 +11557,17 @@ msgstr "收件人"
 
 #: cps/spa_strings.py
 msgid "Reconnect"
-msgstr ""
+msgstr "重新连接"
 
 #: cps/spa_strings.py
 msgid "Reconnect the library"
-msgstr ""
+msgstr "重新连接书库"
 
 #: cps/spa_strings.py
 msgid ""
 "Reconnect when the library was changed or replaced from outside and the "
 "change does not show here."
-msgstr ""
+msgstr "如果书库在外部被修改或替换，而此处未显示更改，请重新连接。"
 
 #: cps/spa_strings.py
 msgid "Redirect host (full URL)"
@@ -11562,7 +11583,7 @@ msgstr "刷新目录"
 
 #: cps/spa_strings.py
 msgid "Refreshing…"
-msgstr ""
+msgstr "正在刷新…"
 
 #: cps/spa_strings.py
 msgid "Registering…"
@@ -11570,7 +11591,7 @@ msgstr "正在注册…"
 
 #: cps/spa_strings.py
 msgid "Regular shelf count"
-msgstr ""
+msgstr "普通书架数量"
 
 #: cps/spa_strings.py
 msgid "Reject"
@@ -11625,7 +11646,7 @@ msgstr "从“正在阅读”中移除"
 
 #: cps/spa_strings.py
 msgid "Remove from device"
-msgstr ""
+msgstr "从设备移除"
 
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Remove from favorites"
@@ -11637,12 +11658,12 @@ msgstr "从书架中移除"
 
 #: cps/spa_strings.py
 msgid "Remove from this device"
-msgstr ""
+msgstr "从此设备移除"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Remove from {name}"
-msgstr ""
+msgstr "从 {name} 移除"
 
 #: cps/spa_strings.py
 msgid "Remove group"
@@ -11658,7 +11679,7 @@ msgstr "移除标识符"
 
 #: cps/spa_strings.py
 msgid "Remove key"
-msgstr ""
+msgstr "移除密钥"
 
 #: cps/spa_strings.py
 msgid "Remove link"
@@ -11698,7 +11719,7 @@ msgstr "移除此图片吗？下次同步后将恢复您之前的 KOReader 休�
 
 #: cps/spa_strings.py
 msgid "Remove your Hardcover key?"
-msgstr ""
+msgstr "要移除 Hardcover 密钥吗？"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -11708,7 +11729,7 @@ msgstr "移除 {name}？"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Remove {title} from this device"
-msgstr ""
+msgstr "从此设备移除 {title}"
 
 #: cps/spa_strings.py
 msgid "Removed devices"
@@ -11720,16 +11741,16 @@ msgstr "已从“正在阅读”中移除。"
 
 #: cps/spa_strings.py
 msgid "Removed from this device."
-msgstr ""
+msgstr "已从此设备移除。"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Removed from {name}."
-msgstr ""
+msgstr "已从 {name} 移除。"
 
 #: cps/spa_strings.py
 msgid "Removed when you save"
-msgstr ""
+msgstr "保存时移除"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -11769,31 +11790,31 @@ msgstr "重新排序"
 
 #: cps/spa_strings.py
 msgid "Repair"
-msgstr ""
+msgstr "修复"
 
 #: cps/spa_strings.py
 msgid "Repair EPUB files"
-msgstr ""
+msgstr "修复 EPUB 文件"
 
 #: cps/spa_strings.py
 msgid "Repair selected books"
-msgstr ""
+msgstr "修复选中的书籍"
 
 #: cps/spa_strings.py
 msgid ""
 "Repair the EPUB files of every book? Files with a fault are rewritten, and "
 "no copy is kept: backups of repaired files are off."
-msgstr ""
+msgstr "要修复所有书籍的 EPUB 文件吗？有问题的文件将被重写。由于未启用修复文件备份，系统不会保留副本。"
 
 #: cps/spa_strings.py
 msgid ""
 "Repair the EPUB files of every book? Files with a fault are rewritten. A "
 "copy of each one is kept first."
-msgstr ""
+msgstr "要修复所有书籍的 EPUB 文件吗？有问题的文件将被重写，重写前会保留副本。"
 
 #: cps/spa_strings.py
 msgid "Repairing…"
-msgstr ""
+msgstr "正在修复…"
 
 #: cps/spa_strings.py
 msgid "Replace cover with this one?"
@@ -11821,7 +11842,7 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Replace the saved key"
-msgstr ""
+msgstr "替换已保存的密钥"
 
 #: cps/spa_strings.py
 msgid "Report Issue on Discord"
@@ -11833,7 +11854,7 @@ msgstr "在 GitHub 回报问题"
 
 #: cps/spa_strings.py
 msgid "Report a problem"
-msgstr ""
+msgstr "报告问题"
 
 #: cps/spa_strings.py
 msgid "Report this problem"
@@ -11841,16 +11862,16 @@ msgstr "回报此问题"
 
 #: cps/spa_strings.py
 msgid "Reproduce mode"
-msgstr ""
+msgstr "问题重现模式"
 
 #: cps/spa_strings.py cps/templates/layout.html
 msgid "Reproduce mode enabled"
-msgstr ""
+msgstr "已启用问题重现模式"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Reproduce mode is on: logging at DEBUG until {time}."
-msgstr ""
+msgstr "问题重现模式已开启，将以 DEBUG 级别记录日志，直到 {time}。"
 
 #: cps/spa_strings.py
 msgid "Request approved."
@@ -11950,7 +11971,7 @@ msgstr "重启"
 
 #: cps/spa_strings.py
 msgid "Restart the server? Everyone has to wait for about a minute."
-msgstr ""
+msgstr "要重启服务器吗？所有用户都需要等待约一分钟。"
 
 #: cps/spa_strings.py cps/templates/cover_flag_repair.html
 msgid "Restore"
@@ -12045,7 +12066,7 @@ msgstr ""
 msgid ""
 "Revoke the token “{label}”? The service using it loses access immediately, "
 "and the token can’t be recovered."
-msgstr ""
+msgstr "要撤销令牌“{label}”吗？使用该令牌的服务将立即失去访问权限，令牌也无法恢复。"
 
 #: cps/spa_strings.py
 msgid "Right"
@@ -12057,12 +12078,12 @@ msgstr "每次加载行数"
 
 #: cps/spa_strings.py
 msgid "Rule for My Library"
-msgstr ""
+msgstr "我的书库规则"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Rule for {name}'s library"
-msgstr ""
+msgstr "{name} 的书库规则"
 
 #: cps/spa_strings.py
 msgid "Rule group"
@@ -12082,7 +12103,7 @@ msgstr "运行时间"
 
 #: cps/spa_strings.py
 msgid "Running…"
-msgstr ""
+msgstr "正在运行…"
 
 #: cps/spa_strings.py
 msgid "SABnzbd download client"
@@ -12093,6 +12114,8 @@ msgid ""
 "SABnzbd refused the request. Check the API key. If it is right, add the host "
 "name from the address to host_whitelist, in SABnzbd under Config → Special."
 msgstr ""
+"SABnzbd 拒绝了请求。请检查 API 密钥。如果密钥正确，"
+"请在 SABnzbd 的“配置 → 特殊”中将该地址的主机名添加到 host_whitelist。"
 
 #: cps/spa_strings.py
 msgid "SMTP server"
@@ -12125,7 +12148,7 @@ msgstr "保存发现页来源"
 
 #: cps/spa_strings.py
 msgid "Save and continue"
-msgstr ""
+msgstr "保存并继续"
 
 #: cps/spa_strings.py
 msgid "Save and send test email"
@@ -12133,7 +12156,7 @@ msgstr "保存并发送测试邮件"
 
 #: cps/spa_strings.py
 msgid "Save as a spreadsheet"
-msgstr ""
+msgstr "保存为电子表格"
 
 #: cps/spa_strings.py
 msgid "Save as preset"
@@ -12157,7 +12180,7 @@ msgstr "保存导入文件夹设置"
 
 #: cps/spa_strings.py
 msgid "Save key"
-msgstr ""
+msgstr "保存密钥"
 
 #: cps/spa_strings.py
 msgid "Save name"
@@ -12181,7 +12204,7 @@ msgstr "保存书评"
 
 #: cps/spa_strings.py
 msgid "Save rule"
-msgstr ""
+msgstr "保存规则"
 
 #: cps/spa_strings.py
 msgid "Save rules"
@@ -12201,7 +12224,7 @@ msgstr "保存文件，安全弹出 Kobo，然后重启设备。"
 
 #: cps/spa_strings.py
 msgid "Save the picture"
-msgstr ""
+msgstr "保存图片"
 
 #: cps/spa_strings.py
 msgid "Save the rules to update the preview."
@@ -12218,16 +12241,16 @@ msgstr "保存于 {time}"
 
 #: cps/spa_strings.py
 msgid "Saved, but Hardcover could not be reached to check the key."
-msgstr ""
+msgstr "已保存，但无法连接 Hardcover 验证密钥。"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Saved, but the cover could not be changed: {reason}"
-msgstr ""
+msgstr "已保存，但无法更改封面：{reason}"
 
 #: cps/spa_strings.py
 msgid "Saved. Hardcover accepted the key."
-msgstr ""
+msgstr "已保存。Hardcover 已接受此密钥。"
 
 #: cps/spa_strings.py
 msgid "Saved. Restart the server for the login changes to take effect."
@@ -12235,28 +12258,28 @@ msgstr "已保存。请重新启动服务器使登录变更生效。"
 
 #: cps/spa_strings.py
 msgid "Saved. The library now follows this rule."
-msgstr ""
+msgstr "已保存。书库现已应用此规则。"
 
 #: cps/spa_strings.py
 msgid "Saved. The server is restarting…"
-msgstr ""
+msgstr "已保存。服务器正在重启…"
 
 #: cps/spa_strings.py
 msgid "Saved. Type a new one to replace it."
-msgstr ""
+msgstr "已保存。输入新值即可替换。"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Saving adds {adds} and takes out {out}."
-msgstr ""
+msgstr "保存后将添加 {adds} 本并移除 {out} 本。"
 
 #: cps/spa_strings.py
 msgid "Saving changes nothing in the library now."
-msgstr ""
+msgstr "保存后暂不更改书库。"
 
 #: cps/spa_strings.py
 msgid "Saving restarts the server."
-msgstr ""
+msgstr "保存后将重启服务器。"
 
 #: cps/spa_strings.py cps/templates/book_edit.html
 msgid ""
@@ -12295,7 +12318,7 @@ msgstr "权限范围"
 
 #: cps/spa_strings.py
 msgid "Scroll"
-msgstr ""
+msgstr "滚动"
 
 #: cps/spa_strings.py
 msgid "Search all catalogs"
@@ -12303,30 +12326,30 @@ msgstr "搜索所有目录"
 
 #: cps/spa_strings.py
 msgid "Search for a book and add it to this library."
-msgstr ""
+msgstr "搜索书籍并将其添加到此书库。"
 
 #: cps/spa_strings.py
 msgid "Search for a title or author. This source has no list to browse."
-msgstr ""
+msgstr "搜索书名或作者。此来源没有可供浏览的列表。"
 
 #: cps/spa_strings.py
 msgid "Search for the book"
-msgstr ""
+msgstr "搜索此书"
 
 #: cps/spa_strings.py
 msgid ""
 "Search free catalogs or your own indexers from here, and add what you find "
 "to the library. Your account has no access yet. You turn it on under Book "
 "sources."
-msgstr ""
+msgstr "在此搜索免费目录或您自己的索引器，并将找到的书籍添加到书库。您的账户尚无访问权限，可在“书源”中启用。"
 
 #: cps/spa_strings.py
 msgid "Search highlights, notes and books"
-msgstr ""
+msgstr "搜索高亮、笔记和书籍"
 
 #: cps/spa_strings.py
 msgid "Search in"
-msgstr ""
+msgstr "搜索范围"
 
 #: cps/spa_strings.py
 msgid "Search inside book"
@@ -12358,7 +12381,7 @@ msgstr "搜索关键词"
 
 #: cps/spa_strings.py
 msgid "Search the log"
-msgstr ""
+msgstr "搜索日志"
 
 #: cps/spa_strings.py
 msgid "Search this book"
@@ -12408,7 +12431,7 @@ msgstr "正在搜索…"
 
 #: cps/spa_strings.py
 msgid "Sections"
-msgstr ""
+msgstr "分区"
 
 #: cps/spa_strings.py cps/templates/cwa_user_activity.html
 msgid "Security"
@@ -12420,7 +12443,7 @@ msgstr "安全设置已保存。"
 
 #: cps/spa_strings.py
 msgid "See 1 book in the global library"
-msgstr ""
+msgstr "在全局书库中查看 1 本书"
 
 #: cps/spa_strings.py
 msgid "See how each cover looks padded for your device"
@@ -12428,24 +12451,24 @@ msgstr "查看各封面为您的设备填充边缘后的效果"
 
 #: cps/spa_strings.py
 msgid "See it on Hardcover"
-msgstr ""
+msgstr "在 Hardcover 上查看"
 
 #: cps/spa_strings.py
 msgid "See the tasks"
-msgstr ""
+msgstr "查看任务"
 
 #: cps/spa_strings.py
 msgid "See what happened to each file"
-msgstr ""
+msgstr "查看每个文件的处理结果"
 
 #: cps/spa_strings.py
 msgid "See your devices"
-msgstr ""
+msgstr "查看您的设备"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "See {n} books in the global library"
-msgstr ""
+msgstr "在全局书库中查看 {n} 本书"
 
 #: cps/spa_strings.py
 msgid "Seeded books"
@@ -12526,7 +12549,7 @@ msgstr "发送"
 
 #: cps/spa_strings.py
 msgid "Send a test to me"
-msgstr ""
+msgstr "给我发送测试邮件"
 
 #: cps/spa_strings.py
 msgid ""
@@ -12540,12 +12563,12 @@ msgstr "发送失败。"
 
 #: cps/spa_strings.py
 msgid "Send this email to one person?"
-msgstr ""
+msgstr "要将此邮件发送给 1 人吗？"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Send this email to {count} people?"
-msgstr ""
+msgstr "要将此邮件发送给 {count} 人吗？"
 
 #: cps/spa_strings.py
 msgid "Send to e-reader"
@@ -12554,7 +12577,7 @@ msgstr "发送到电子阅读器"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Send to {name}"
-msgstr ""
+msgstr "发送给 {name}"
 
 #: cps/spa_strings.py
 msgid "Send-to-eReader email"
@@ -12566,21 +12589,21 @@ msgstr "发送中..."
 
 #: cps/spa_strings.py
 msgid "Sent"
-msgstr ""
+msgstr "已发送"
 
 #: cps/spa_strings.py
 msgid "Sent to e-readers"
-msgstr ""
+msgstr "已发送到电子阅读器"
 
 #: cps/spa_strings.py
 msgid "Sent to you. Look at how it arrived before you send it to everyone."
-msgstr ""
+msgstr "已发送给您。请先查看接收效果，再发送给所有人。"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid ""
 "Sent to {name} as {format}. Eject it here, then unplug it to see the book."
-msgstr ""
+msgstr "已以 {format} 格式发送到 {name}。请在此弹出设备，然后拔线查看书籍。"
 
 #: cps/spa_strings.py
 msgid "Series index"
@@ -12588,7 +12611,7 @@ msgstr "丛书序号"
 
 #: cps/spa_strings.py
 msgid "Series — exclude"
-msgstr ""
+msgstr "丛书 — 排除"
 
 #: cps/spa_strings.py
 msgid "Series — include"
@@ -12624,7 +12647,7 @@ msgstr "服务密码（留空以保留）"
 
 #: cps/spa_strings.py
 msgid "Service tokens"
-msgstr ""
+msgstr "服务令牌"
 
 #: cps/spa_strings.py
 msgid ""
@@ -12638,6 +12661,9 @@ msgid ""
 "header as before. A wrong AUD tag refuses every header login, so keep an "
 "admin account with a local password."
 msgstr ""
+"同时填写这两项，即可在每次通过请求头登录时验证 Cloudflare Access 签名令牌；"
+"请求头中的邮箱须与令牌一致。两项留空则继续信任请求头。"
+"AUD 标记错误会导致所有此类登录被拒绝，因此请保留一个具有本地密码的管理员账户。"
 
 #: cps/spa_strings.py
 msgid "Set sleep screen"
@@ -12645,7 +12671,7 @@ msgstr "设置休眠画面"
 
 #: cps/spa_strings.py
 msgid "Set up Book sources"
-msgstr ""
+msgstr "配置书源"
 
 #: cps/spa_strings.py
 msgid "Set up Kobo sync first — then this preference becomes available."
@@ -12657,12 +12683,12 @@ msgstr "手动设置"
 
 #: cps/spa_strings.py
 msgid "Set up the mail server"
-msgstr ""
+msgstr "配置邮件服务器"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Set “{value}” in {column} when a book is added by hand"
-msgstr ""
+msgstr "手动添加书籍时，将 {column} 设为“{value}”"
 
 #: cps/spa_strings.py
 msgid "Setting up…"
@@ -12684,7 +12710,7 @@ msgstr "设置已保存。"
 
 #: cps/spa_strings.py
 msgid "Share"
-msgstr ""
+msgstr "分享"
 
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "Share my ratings in the household average"
@@ -12729,13 +12755,13 @@ msgstr "书架：{name}"
 
 #: cps/spa_strings.py
 msgid "Shelfmark address"
-msgstr ""
+msgstr "Shelfmark 地址"
 
 #: cps/spa_strings.py
 msgid ""
 "Shelfmark finds and downloads the book, and CWNG fetches the finished file "
 "from it. Needs Shelfmark 1.5 or newer."
-msgstr ""
+msgstr "Shelfmark 负责查找并下载书籍，CWNG 再从中获取下载完成的文件。需要 Shelfmark 1.5 或更高版本。"
 
 #: cps/spa_strings.py
 msgid ""
@@ -12743,10 +12769,13 @@ msgid ""
 "fetch it. If Shelfmark saves into CWNG’s ingest folder, look in the library: "
 "the book is probably there already."
 msgstr ""
+"Shelfmark 已完成下载，但 CWNG 获取文件前，文件已不在原处。"
+"如果 Shelfmark 将文件保存到 CWNG 的导入文件夹，请到书库中查看，书籍可能已导入。"
+
 
 #: cps/spa_strings.py
 msgid "Shelves sorted A–Z."
-msgstr ""
+msgstr "书架已按 A–Z 排序。"
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 #: cps/templates/duplicates.html cps/templates/readcbr.html
@@ -12782,7 +12811,7 @@ msgstr "显示所有 {items}"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Show all {n}"
-msgstr ""
+msgstr "显示全部 {n} 项"
 
 #: cps/spa_strings.py
 msgid "Show annotations assigned to this device"
@@ -12790,11 +12819,11 @@ msgstr "显示指派至此设备的批注"
 
 #: cps/spa_strings.py
 msgid "Show as a table"
-msgstr ""
+msgstr "以表格显示"
 
 #: cps/spa_strings.py
 msgid "Show books as"
-msgstr ""
+msgstr "图书显示方式"
 
 #: cps/spa_strings.py
 msgid "Show books in language"
@@ -12814,7 +12843,7 @@ msgstr "重新显示所有值"
 
 #: cps/spa_strings.py
 msgid "Show fewer"
-msgstr ""
+msgstr "收起"
 
 #: cps/spa_strings.py
 msgid "Show fewer tags"
@@ -12842,15 +12871,15 @@ msgstr "展开更多"
 
 #: cps/spa_strings.py
 msgid "Show more books"
-msgstr ""
+msgstr "显示更多书籍"
 
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "Show my rating and review on book pages"
-msgstr ""
+msgstr "在图书页面显示我的评分和评论"
 
 #: cps/spa_strings.py
 msgid "Show names"
-msgstr ""
+msgstr "显示姓名"
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 #, python-brace-format
@@ -12863,7 +12892,7 @@ msgstr "显示密码"
 
 #: cps/spa_strings.py
 msgid "Show permissions"
-msgstr ""
+msgstr "显示权限"
 
 #: cps/spa_strings.py
 msgid "Show shelf drag handles"
@@ -12884,7 +12913,7 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Show the score stored in Calibre."
-msgstr ""
+msgstr "显示 Calibre 中保存的评分。"
 
 #: cps/spa_strings.py
 msgid "Show the whole image"
@@ -12907,7 +12936,7 @@ msgstr ""
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Show {n} more"
-msgstr ""
+msgstr "再显示 {n} 项"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -12939,18 +12968,18 @@ msgstr "换一批推荐"
 
 #: cps/spa_strings.py
 msgid "Shut down"
-msgstr ""
+msgstr "关闭服务器"
 
 #: cps/spa_strings.py
 msgid ""
 "Shut the server down? Nobody can use it until you start it again where it is "
 "installed."
-msgstr ""
+msgstr "要关闭服务器吗？在安装位置重新启动之前，任何人都无法使用它。"
 
 #: cps/api/admin_display.py cps/spa_strings.py
 #: cps/templates/config_view_edit.html
 msgid "Sidebar links"
-msgstr ""
+msgstr "侧边栏链接"
 
 #: cps/spa_strings.py
 msgid "Sidebar pinned."
@@ -12962,15 +12991,15 @@ msgstr "侧边栏已取消固定。"
 
 #: cps/spa_strings.py
 msgid "Sign in with a magic link"
-msgstr "使用免密链接登录"
+msgstr "使用魔法链接登录"
 
 #: cps/spa_strings.py cps/templates/layout.html
 msgid "Sign in with a password"
-msgstr ""
+msgstr "使用密码登录"
 
 #: cps/spa_strings.py
 msgid "Sign it out"
-msgstr ""
+msgstr "将其退出登录"
 
 #: cps/spa_strings.py
 msgid "Sign out"
@@ -12978,12 +13007,12 @@ msgstr "退出登录"
 
 #: cps/spa_strings.py
 msgid "Sign out all other browsers"
-msgstr ""
+msgstr "退出其他所有浏览器的登录"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Sign out {name}"
-msgstr ""
+msgstr "退出 {name} 的登录"
 
 #: cps/spa_strings.py
 msgid "Sign-in"
@@ -12991,22 +13020,22 @@ msgstr "登录"
 
 #: cps/spa_strings.py
 msgid "Sign-in methods, HTTPS and proxies are under"
-msgstr ""
+msgstr "登录方式、HTTPS 和代理设置位于"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Signed in with a magic link on {date}"
-msgstr ""
+msgstr "于 {date} 通过魔法链接登录"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Signed in with a password on {date}"
-msgstr ""
+msgstr "于 {date} 通过密码登录"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Signed in with single sign-on on {date}"
-msgstr ""
+msgstr "于 {date} 通过单点登录方式登录"
 
 #: cps/spa_strings.py
 msgid "Signing in…"
@@ -13022,7 +13051,7 @@ msgstr "字号（磅）"
 
 #: cps/spa_strings.py
 msgid "Skip"
-msgstr ""
+msgstr "跳过"
 
 #: cps/spa_strings.py
 msgid "Sleep screen"
@@ -13060,7 +13089,7 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Software"
-msgstr ""
+msgstr "软件"
 
 #: cps/spa_strings.py
 msgid "Solid: average colour of the cover"
@@ -13078,18 +13107,18 @@ msgstr "纯色：封面中最常见的颜色"
 msgid ""
 "Some of the chosen books aren’t loaded yet. Scroll down to load them, or "
 "choose fewer."
-msgstr ""
+msgstr "部分选中的书籍尚未加载。请向下滚动以加载，或减少选择数量。"
 
 #: cps/spa_strings.py
 msgid ""
 "Some of your settings are still on the classic profile page, such as sending "
 "new books to your e-reader automatically, linked sign-ins and the order of "
 "the OPDS menu."
-msgstr ""
+msgstr "部分设置仍位于经典个人资料页面，例如自动将新书发送到电子阅读器、关联登录方式以及 OPDS 菜单顺序。"
 
 #: cps/spa_strings.py
 msgid "Some sources need a key"
-msgstr ""
+msgstr "部分来源需要密钥"
 
 #: cps/spa_strings.py
 msgid "Some sources need a key for better covers"
@@ -13097,7 +13126,7 @@ msgstr "某些来源需要密钥以获得更好的封面"
 
 #: cps/spa_strings.py
 msgid "Someone here has already asked for this book."
-msgstr ""
+msgstr "已有用户申请过这本书。"
 
 #: cps/spa_strings.py
 msgid "Something is already there. Move it first."
@@ -13113,7 +13142,7 @@ msgstr "发生错误，请再试一次。"
 
 #: cps/spa_strings.py
 msgid "Sort A–Z"
-msgstr ""
+msgstr "按 A–Z 排序"
 
 #: cps/spa_strings.py cps/templates/config_view_edit.html
 #: cps/templates/shelf_reorder.html
@@ -13161,7 +13190,7 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Start at"
-msgstr ""
+msgstr "起始位置"
 
 #: cps/spa_strings.py
 msgid "Start the only OAuth provider automatically"
@@ -13171,7 +13200,7 @@ msgstr "自动启动唯一的 OAuth 提供商"
 msgid ""
 "Start with free books: more than 70,000 from Project Gutenberg, no account "
 "needed."
-msgstr ""
+msgstr "从免费书籍开始：Project Gutenberg 提供超过 70,000 本书，无需账户。"
 
 #: cps/spa_strings.py cps/templates/detail.html
 msgid "Started reading"
@@ -13192,7 +13221,7 @@ msgstr "任务状态"
 
 #: cps/spa_strings.py
 msgid "Step"
-msgstr ""
+msgstr "步骤"
 
 #: cps/spa_strings.py
 msgid "Stock Kobo"
@@ -13204,15 +13233,15 @@ msgstr "原厂 Kobo 同步 URL"
 
 #: cps/spa_strings.py
 msgid "Stop"
-msgstr ""
+msgstr "停止"
 
 #: cps/spa_strings.py
 msgid "Stopping…"
-msgstr ""
+msgstr "正在停止…"
 
 #: cps/spa_strings.py
 msgid "Storage"
-msgstr ""
+msgstr "存储空间"
 
 #: cps/spa_strings.py
 msgid "Storyteller is configured but could not be reached."
@@ -13241,7 +13270,7 @@ msgstr "副标题"
 
 #: cps/spa_strings.py
 msgid "Support pack"
-msgstr ""
+msgstr "支持资料包"
 
 #: cps/spa_strings.py
 msgid ""
@@ -13268,7 +13297,7 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Sync address and full sync"
-msgstr ""
+msgstr "同步地址与全量同步"
 
 #: cps/spa_strings.py
 msgid "Sync only my selected shelves"
@@ -13319,11 +13348,11 @@ msgstr "书库中定义的标签类自定义列会显示在这里。"
 
 #: cps/spa_strings.py
 msgid "Tags in your library"
-msgstr ""
+msgstr "书库中的标签"
 
 #: cps/spa_strings.py
 msgid "Tags no rule covers are kept."
-msgstr ""
+msgstr "未被任何规则涵盖的标签将保留。"
 
 #: cps/spa_strings.py
 msgid "Tags — exclude"
@@ -13339,7 +13368,7 @@ msgstr "点击 Kobo 上的同步。您的 NextGen 书籍应该会出现。"
 
 #: cps/spa_strings.py
 msgid "Tap a cover to leave that book out of the picture."
-msgstr ""
+msgstr "点击封面可将该书从此图中排除。"
 
 #: cps/api/admin_server.py cps/spa_strings.py cps/templates/config_edit.html
 #: cps/templates/cover_picker.html
@@ -13370,19 +13399,19 @@ msgstr "已将测试邮件加入发送队列：{email}。请在“任务”中�
 
 #: cps/spa_strings.py
 msgid "Testing the connection…"
-msgstr ""
+msgstr "正在测试连接…"
 
 #: cps/spa_strings.py
 msgid "Text alignment"
-msgstr ""
+msgstr "文本对齐方式"
 
 #: cps/spa_strings.py
 msgid "Text for a bug report"
-msgstr ""
+msgstr "问题报告文本"
 
 #: cps/spa_strings.py
 msgid "Text of the email"
-msgstr ""
+msgstr "邮件正文"
 
 #: cps/spa_strings.py
 msgid "Text templates"
@@ -13401,13 +13430,13 @@ msgstr "该账户已无权请求书籍。"
 msgid ""
 "That address answered, but not the way this connection type should. The "
 "address usually looks like {example}"
-msgstr ""
+msgstr "该地址有响应，但响应与所选连接类型不符。地址通常类似 {example}。"
 
 #: cps/spa_strings.py
 msgid ""
 "That address answered, but not with an OPDS catalog. Many servers keep "
 "theirs at an address ending in /opds."
-msgstr ""
+msgstr "该地址有响应，但未返回 OPDS 目录。许多服务器的 OPDS 地址以 /opds 结尾。"
 
 #: cps/spa_strings.py
 msgid ""
@@ -13438,11 +13467,11 @@ msgstr "该选择已过期。请刷新页面并重新选择文件。"
 
 #: cps/api/admin_logs.py cps/spa_strings.py
 msgid "That did not work. Check the log."
-msgstr ""
+msgstr "操作失败。请查看日志。"
 
 #: cps/spa_strings.py
 msgid "That did not work. Try again."
-msgstr ""
+msgstr "操作失败。请重试。"
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "That name cannot be used"
@@ -13484,7 +13513,7 @@ msgstr "此值已位于其所在层级的最顶部。"
 
 #: cps/spa_strings.py
 msgid "That was the last book"
-msgstr ""
+msgstr "这是最后一本书。"
 
 #: cps/spa_strings.py
 msgid "The Calibre library folder could not be found."
@@ -13492,12 +13521,12 @@ msgstr "找不到 Calibre 书库文件夹。"
 
 #: cps/spa_strings.py
 msgid "The EPUB could not be repaired. Admin ▸ Tools shows why."
-msgstr ""
+msgstr "无法修复 EPUB。请在“管理 ▸ 工具”中查看原因。"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "The EPUB is repaired. Problems fixed: {n}."
-msgstr ""
+msgstr "EPUB 已修复。已解决 {n} 个问题。"
 
 #: cps/spa_strings.py
 msgid "The KOReader plugin is not part of this installation."
@@ -13507,7 +13536,7 @@ msgstr "此安装中不包含 KOReader 插件。"
 msgid ""
 "The SHELFMARK_API_KEY set on Shelfmark’s container. Leave it empty if your "
 "Shelfmark has no sign-in."
-msgstr ""
+msgstr "填写 Shelfmark 容器中设置的 SHELFMARK_API_KEY。如果 Shelfmark 无需登录，请留空。"
 
 #: cps/spa_strings.py
 msgid "The acquisition database could not be opened."
@@ -13550,7 +13579,7 @@ msgstr "后台调度器未运行。"
 
 #: cps/spa_strings.py
 msgid "The book could not be kept on this device."
-msgstr ""
+msgstr "无法将此书保留在此设备上。"
 
 #: cps/spa_strings.py
 msgid "The book files are being updated too."
@@ -13577,17 +13606,17 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "The books"
-msgstr ""
+msgstr "书籍"
 
 #: cps/spa_strings.py
 msgid "The books are in another folder than metadata.db"
-msgstr ""
+msgstr "书籍与 metadata.db 位于不同文件夹"
 
 #: cps/spa_strings.py
 msgid ""
 "The books folder can't be read right now. Check that its drive is connected, "
 "then scan again."
-msgstr ""
+msgstr "当前无法读取书籍文件夹。请检查驱动器是否已连接，然后重新扫描。"
 
 #: cps/spa_strings.py
 msgid "The catalog could not be changed."
@@ -13665,6 +13694,8 @@ msgid ""
 "starts. To use another one, change which folder of your computer is mounted "
 "there in docker-compose.yml, on the left of the colon."
 msgstr ""
+"容器启动时会自动在 /calibre-library 中查找书库。如需使用其他书库，"
+"请在 docker-compose.yml 中更改挂载到该位置的电脑文件夹，即冒号左侧的路径。"
 
 #: cps/spa_strings.py
 msgid ""
@@ -13688,7 +13719,7 @@ msgstr "此书源的下载客户端不可用。请让管理员检查。"
 msgid ""
 "The download client has no category with that name. Create it there, or edit "
 "the connection and enter one that exists."
-msgstr ""
+msgstr "下载客户端中没有此名称的分类。请在客户端中创建该分类，或编辑连接并填写现有分类。"
 
 #: cps/spa_strings.py
 msgid ""
@@ -13704,15 +13735,15 @@ msgstr "下载客户端报告此下载失败。"
 msgid ""
 "The download client saves this category to a different folder. Edit the "
 "connection and check “Completed folder as the download client sees it”."
-msgstr ""
+msgstr "下载客户端将此分类保存到其他文件夹。请编辑连接并检查“下载客户端中的已完成文件夹”。"
 
 #: cps/spa_strings.py
 msgid "The email is on its way."
-msgstr ""
+msgstr "邮件正在发送。"
 
 #: cps/spa_strings.py
 msgid "The fields below are filled in. Save to keep them."
-msgstr ""
+msgstr "下方字段已填写。请保存以保留设置。"
 
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "The global library"
@@ -13720,17 +13751,17 @@ msgstr "全局书库"
 
 #: cps/spa_strings.py
 msgid "The import and the service that updates book files are running."
-msgstr ""
+msgstr "导入功能和更新书籍文件的服务均在运行。"
 
 #: cps/spa_strings.py
 msgid "The import is not running: new files in the import folder stay there."
-msgstr ""
+msgstr "导入功能未运行，导入文件夹中的新文件将留在原处。"
 
 #: cps/spa_strings.py cps/templates/annotations_import.html
 msgid ""
 "The import stopped before it was done. Start it again to continue; nothing "
 "is imported twice."
-msgstr ""
+msgstr "导入尚未完成便已停止。重新启动即可继续，不会重复导入。"
 
 #: cps/spa_strings.py
 msgid "The indexer did not return a valid NZB descriptor."
@@ -13748,7 +13779,7 @@ msgstr "索引器未声明支持此书籍分类。"
 msgid ""
 "The indexer works, but its download client did not pass its test. Test the "
 "download client to see why."
-msgstr ""
+msgstr "索引器运行正常，但其下载客户端未通过测试。请测试下载客户端以查看原因。"
 
 #: cps/spa_strings.py
 msgid "The ingest folder could not be found."
@@ -13764,16 +13795,16 @@ msgstr "导入服务未运行。"
 
 #: cps/spa_strings.py
 msgid "The key could not be saved."
-msgstr ""
+msgstr "无法保存密钥。"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "The latest {count}:"
-msgstr ""
+msgstr "最近 {count} 项："
 
 #: cps/spa_strings.py
 msgid "The library"
-msgstr ""
+msgstr "书库"
 
 #: cps/spa_strings.py
 msgid "The library cover is back for you."
@@ -13785,7 +13816,7 @@ msgstr "无法加载用户列表。"
 
 #: cps/spa_strings.py
 msgid "The log is empty."
-msgstr ""
+msgstr "日志为空。"
 
 #: cps/spa_strings.py
 msgid "The native Kindle lock screen is unchanged."
@@ -13793,23 +13824,23 @@ msgstr "Kindle 原生锁屏画面保持不变。"
 
 #: cps/spa_strings.py
 msgid "The newest entries come first."
-msgstr ""
+msgstr "最新记录显示在前。"
 
 #: cps/spa_strings.py
 msgid ""
 "The other server asks for a sign-in, or did not accept this one. Edit the "
 "connection and check the username and password or the token."
-msgstr ""
+msgstr "另一台服务器要求登录，或未接受当前登录信息。请编辑连接并检查用户名和密码或令牌。"
 
 #: cps/spa_strings.py
 msgid ""
 "The other server did not accept the API key or password. Edit the connection "
 "and enter it again."
-msgstr ""
+msgstr "另一台服务器未接受 API 密钥或密码。请编辑连接并重新输入。"
 
 #: cps/spa_strings.py
 msgid "The picture could not be made."
-msgstr ""
+msgstr "无法生成图片。"
 
 #: cps/spa_strings.py
 msgid "The preset change failed. Try again."
@@ -13837,7 +13868,7 @@ msgstr "无法停止请求。"
 
 #: cps/spa_strings.py
 msgid "The rule is off. The books it added stay in the library."
-msgstr ""
+msgstr "规则已关闭。通过该规则添加的书籍仍保留在书库中。"
 
 #: cps/spa_strings.py cps/templates/book_edit.html
 msgid "The scan reached its limit. More ISBNs may be present in the file."
@@ -13845,13 +13876,13 @@ msgstr "扫描已达到上限。文件中可能还有更多 ISBN。"
 
 #: cps/spa_strings.py
 msgid "The search has started. Look under Tasks for how far it is."
-msgstr ""
+msgstr "搜索已开始。请在“任务”中查看进度。"
 
 #: cps/spa_strings.py
 msgid ""
 "The search was not sure about these. Choose the right one, so that your "
 "progress and highlights reach it."
-msgstr ""
+msgstr "搜索无法确定这些匹配项。请选择正确的一项，以便同步阅读进度和高亮。"
 
 #: cps/spa_strings.py
 msgid ""
@@ -13870,7 +13901,7 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "The server"
-msgstr ""
+msgstr "服务器"
 
 #: cps/spa_strings.py
 msgid "The server draws this cover; nothing is saved until you apply it."
@@ -13878,33 +13909,33 @@ msgstr "此封面由服务器绘制；应用之前不会保存。"
 
 #: cps/spa_strings.py
 msgid "The server has not come back yet. Check its log."
-msgstr ""
+msgstr "服务器尚未恢复。请查看其日志。"
 
 #: cps/spa_strings.py
 msgid "The server is back."
-msgstr ""
+msgstr "服务器已恢复。"
 
 #: cps/spa_strings.py
 msgid "The server is restarting…"
-msgstr ""
+msgstr "服务器正在重启…"
 
 #: cps/spa_strings.py
 msgid "The server isn't allowed to read this book's folder."
-msgstr ""
+msgstr "服务器没有权限读取此书的文件夹。"
 
 #: cps/spa_strings.py
 msgid "The server reads the file once and does not keep it."
-msgstr ""
+msgstr "服务器仅会读取文件一次，不会保留该文件。"
 
 #: cps/spa_strings.py
 msgid ""
 "The server writes its log to the console instead of a file. Read it there, "
 "for example with “docker logs”, or change it under Basic settings."
-msgstr ""
+msgstr "服务器将日志写入控制台，未写入文件。可在控制台查看，例如使用“docker logs”，或在基本设置中更改。"
 
 #: cps/spa_strings.py
 msgid "The service sends it as: Authorization: Bearer <token>"
-msgstr ""
+msgstr "服务发送时使用以下格式：Authorization: Bearer <token>"
 
 #: cps/spa_strings.py
 msgid "The setting could not be changed."
@@ -13966,7 +13997,7 @@ msgstr "传输未完成。"
 
 #: cps/spa_strings.py
 msgid "There are no books on this device yet. Send one from any book page."
-msgstr ""
+msgstr "此设备上还没有书籍。请从任意图书页面发送一本。"
 
 #: cps/spa_strings.py
 msgid "There are no other accounts on this server yet."
@@ -13976,7 +14007,7 @@ msgstr "此服务器上还没有其他账户。"
 msgid ""
 "There is a metadata.db here, but it can’t be opened. It may be damaged, or "
 "this server may not read it."
-msgstr ""
+msgstr "此处有 metadata.db，但无法打开。文件可能已损坏，或服务器没有读取权限。"
 
 #: cps/spa_strings.py
 msgid "There is already a rule for this value."
@@ -13984,22 +14015,22 @@ msgstr "此值已存在对应规则。"
 
 #: cps/spa_strings.py
 msgid "There is no Calibre library here: metadata.db is missing."
-msgstr ""
+msgstr "此处没有 Calibre 书库：缺少 metadata.db。"
 
 #: cps/spa_strings.py
 msgid "There is nothing to check right now."
-msgstr ""
+msgstr "当前没有需要检查的内容。"
 
 #: cps/spa_strings.py
 msgid "These are in books outside your library."
-msgstr ""
+msgstr "这些内容位于您书库之外的书籍中。"
 
 #: cps/spa_strings.py
 msgid ""
 "These are the entries below without the names of your accounts, email and "
 "network addresses, and sign-in tokens. Book titles stay. Have a look before "
 "you post it."
-msgstr ""
+msgstr "以下记录已去除账户姓名、电子邮箱、网络地址和登录令牌，书名仍会保留。发布前请先检查。"
 
 #: cps/spa_strings.py
 msgid "These results could not be refreshed and may be out of date."
@@ -14031,10 +14062,12 @@ msgid ""
 "Highlights, notes and reading progress are kept. Books that never matched "
 "stay."
 msgstr ""
+"这些书也会从该账户的书架中移除，并在下次同步时从其 Kobo 中移除。"
+"高亮、笔记和阅读进度将保留。从未匹配的书籍不受影响。"
 
 #: cps/spa_strings.py
 msgid "They are added to your own account, in the books this library has."
-msgstr ""
+msgstr "这些内容会添加到您自己的账户中，关联到此书库已有的书籍。"
 
 #: cps/spa_strings.py cps/templates/index.html cps/web.py
 msgid "This Discover source is unavailable. Choose another source."
@@ -14059,16 +14092,16 @@ msgstr "此账户已不再是管理员。"
 
 #: cps/spa_strings.py
 msgid "This applies to everyone who reads the book on this server."
-msgstr ""
+msgstr "此设置适用于此服务器上阅读该书的所有用户。"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "This book is already on {name}."
-msgstr ""
+msgstr "此书已在 {name} 上。"
 
 #: cps/spa_strings.py
 msgid "This book is on this device. You can read it here without a connection."
-msgstr ""
+msgstr "此书已保存在此设备上。您可以在此离线阅读。"
 
 #: cps/spa_strings.py
 msgid "This book was already imported."
@@ -14076,19 +14109,21 @@ msgstr "此书已导入。"
 
 #: cps/spa_strings.py
 msgid "This browser"
-msgstr ""
+msgstr "此浏览器"
 
 #: cps/spa_strings.py
 msgid ""
 "This browser cannot talk to USB devices. Use Chrome or Edge on an https:// "
 "or localhost address, signed in with download permission."
 msgstr ""
+"此浏览器无法与 USB 设备通信。请通过 HTTPS 或 localhost 地址"
+"使用 Chrome 或 Edge，并以具有下载权限的账户登录。"
 
 #: cps/spa_strings.py
 msgid ""
 "This can’t be undone. Highlights made on an e-reader can stay on that e-"
 "reader until you delete them there too."
-msgstr ""
+msgstr "此操作无法撤销。在电子阅读器上创建的高亮可能仍保留在该设备上，直到您也在设备上删除它们。"
 
 #: cps/spa_strings.py
 msgid ""
@@ -14128,6 +14163,8 @@ msgid ""
 "network, edit the connection and turn on “This connection is on my home or "
 "local network”."
 msgstr ""
+"此连接无权访问该地址。如果地址位于您自己的网络中，"
+"请编辑连接并启用“此连接位于我的家庭或本地网络中”。"
 
 #: cps/spa_strings.py
 msgid "This connection is on my home or local network"
@@ -14135,7 +14172,7 @@ msgstr "此连接位于我的家庭网络或局域网中"
 
 #: cps/spa_strings.py
 msgid "This cover is set when you save."
-msgstr ""
+msgstr "保存时将使用此封面。"
 
 #: cps/spa_strings.py
 msgid ""
@@ -14188,20 +14225,20 @@ msgstr ""
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "This is another library, with {books}."
-msgstr ""
+msgstr "这是另一个书库，包含 {books}。"
 
 #: cps/spa_strings.py
 msgid ""
 "This is still off for the whole server. An administrator can allow it in the "
 "classic server settings."
-msgstr ""
+msgstr "整个服务器目前仍未启用此功能。管理员可在经典服务器设置中允许使用。"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid ""
 "This is the library you use now, in a new place: {books}. Everything your "
 "readers stored stays."
-msgstr ""
+msgstr "这是您当前使用的书库，位于新位置：{books}。读者保存的所有内容都会保留。"
 
 #: cps/spa_strings.py
 msgid ""
@@ -14224,14 +14261,16 @@ msgid ""
 "them to see them here and on your devices. They go into your account only, "
 "and nothing in the library changes."
 msgstr ""
+"此书库包含在 Calibre 自带电子书阅读器中创建的高亮。"
+"导入后即可在此处和您的设备上查看。高亮仅会加入您的账户，书库内容不会改变。"
 
 #: cps/spa_strings.py
 msgid "This magic link can’t be checked. Generate a new one to try again."
-msgstr "无法验证此免密链接。请产生新的链接再试一次。"
+msgstr "无法验证此魔法链接。请产生新的链接再试一次。"
 
 #: cps/spa_strings.py
 msgid "This magic link expired. Generate a new one to try again."
-msgstr "此免密链接已过期。请产生新的链接再试一次。"
+msgstr "此魔法链接已过期。请产生新的链接再试一次。"
 
 #: cps/spa_strings.py
 msgid "This node has fewer pages than the one you were reading."
@@ -14239,12 +14278,12 @@ msgstr "此节点的页数少于您之前阅读的节点。"
 
 #: cps/spa_strings.py
 msgid "This one"
-msgstr ""
+msgstr "这一项"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "This one: {title}"
-msgstr ""
+msgstr "这一项：{title}"
 
 #: cps/spa_strings.py
 msgid "This page could not be refreshed, so what is shown may be out of date."
@@ -14294,7 +14333,7 @@ msgstr "此请求需要管理员重新批准。"
 msgid ""
 "This rule can't be used any more. Its column may have been deleted. The "
 "library stays as it is until you change the rule."
-msgstr ""
+msgstr "此规则已无法使用，可能是其对应的列已被删除。更改规则前，书库将保持现状。"
 
 #: cps/spa_strings.py
 msgid "This rule cannot be edited here. It will be kept unless you remove it."
@@ -14302,7 +14341,7 @@ msgstr "无法在此编辑这条规则。除非您将其移除，否则会继续
 
 #: cps/spa_strings.py
 msgid "This server cannot send email yet."
-msgstr ""
+msgstr "此服务器尚无法发送邮件。"
 
 #: cps/spa_strings.py
 msgid "This shelf is empty. Add books from any book's page."
@@ -14312,7 +14351,7 @@ msgstr "此书架是空的。请从任何书籍的页面加入书籍。"
 msgid ""
 "This source was still searching after 50 seconds. Try again: it may have the "
 "results ready by then."
-msgstr ""
+msgstr "此来源搜索超过 50 秒仍未完成。请重试，届时可能已有结果。"
 
 #: cps/spa_strings.py
 msgid ""
@@ -14397,19 +14436,19 @@ msgstr "令牌网址"
 
 #: cps/spa_strings.py
 msgid "Token created. Copy it now: it won’t be shown again."
-msgstr ""
+msgstr "令牌已创建。请立即复制，之后将不再显示。"
 
 #: cps/spa_strings.py
 msgid "Token label"
-msgstr ""
+msgstr "令牌标签"
 
 #: cps/spa_strings.py
 msgid "Token revoked."
-msgstr ""
+msgstr "令牌已撤销。"
 
 #: cps/spa_strings.py
 msgid "Token updated."
-msgstr ""
+msgstr "令牌已更新。"
 
 #: cps/spa_strings.py cps/templates/_book_list_export.html
 msgid "Too many books to export. Narrow the filters and try again."
@@ -14427,11 +14466,11 @@ msgstr "尚未完成的选择过多。请稍等片刻后重试。"
 
 #: cps/spa_strings.py
 msgid "Too many requests"
-msgstr ""
+msgstr "请求过多"
 
 #: cps/spa_strings.py
 msgid "Tools"
-msgstr ""
+msgstr "工具"
 
 #: cps/spa_strings.py
 msgid "Top Rated"
@@ -14451,7 +14490,7 @@ msgstr "树状结构"
 
 #: cps/spa_strings.py
 msgid "Tries"
-msgstr ""
+msgstr "尝试次数"
 
 #: cps/spa_strings.py
 msgid "Trust authentication header"
@@ -14468,19 +14507,19 @@ msgstr "再试一次"
 
 #: cps/spa_strings.py cps/templates/config_edit.html
 msgid "Turn off password sign-in"
-msgstr ""
+msgstr "关闭密码登录"
 
 #: cps/spa_strings.py
 msgid "Turn off the rule"
-msgstr ""
+msgstr "关闭规则"
 
 #: cps/spa_strings.py
 msgid "Turn off the rule? The books it added stay in the library."
-msgstr ""
+msgstr "要关闭此规则吗？通过规则添加的书籍将保留在书库中。"
 
 #: cps/spa_strings.py
 msgid "Turn pages"
-msgstr ""
+msgstr "翻页"
 
 #: cps/spa_strings.py
 msgid "Turn the feature on to grant access."
@@ -14555,7 +14594,7 @@ msgstr "取消隐藏"
 
 #: cps/spa_strings.py
 msgid "Unknown browser"
-msgstr ""
+msgstr "未知浏览器"
 
 #: cps/spa_strings.py
 msgid "Unknown color"
@@ -14587,7 +14626,7 @@ msgstr "取消固定侧边栏"
 
 #: cps/spa_strings.py
 msgid "Unplug your Kindle, plug it back in, and try again."
-msgstr ""
+msgstr "请拔下 Kindle，重新连接后重试。"
 
 #: cps/api/browse.py cps/spa_strings.py cps/templates/personal_rating.html
 #: cps/web.py
@@ -14662,13 +14701,13 @@ msgstr "上传一次字体，即可供所有 EPUB 阅读器用户使用。原有
 
 #: cps/spa_strings.py
 msgid "Upload your first books to get started."
-msgstr ""
+msgstr "上传首批书籍以开始使用。"
 
 #: cps/spa_strings.py
 msgid ""
 "Upload your first books, or copy them into the ingest folder and they are "
 "added for you."
-msgstr ""
+msgstr "上传首批书籍，或将其复制到导入文件夹，系统会自动添加。"
 
 #: cps/spa_strings.py
 msgid "Uploaded reader fonts"
@@ -14730,7 +14769,7 @@ msgstr "使用 {series:|(|) }{title} 可在未设置丛书时省略丛书前缀�
 
 #: cps/spa_strings.py
 msgid "Used on every page where you have not picked one yourself."
-msgstr ""
+msgstr "在您未单独选择的所有页面上使用。"
 
 #: cps/spa_strings.py cps/templates/tasks.html
 msgid "User"
@@ -14811,11 +14850,11 @@ msgstr "允许在线阅读"
 
 #: cps/spa_strings.py
 msgid "Visitors who are not signed in"
-msgstr ""
+msgstr "未登录的访客"
 
 #: cps/spa_strings.py
 msgid "Visits from OPDS apps"
-msgstr ""
+msgstr "OPDS 应用访问次数"
 
 #: cps/spa_strings.py
 msgid "Waiting for a Kobo or KOReader to sync with this account."
@@ -14849,7 +14888,7 @@ msgstr "警告：无法在当前书籍中定位已保存的高亮，其文本已
 
 #: cps/spa_strings.py
 msgid "Warnings and errors"
-msgstr ""
+msgstr "警告和错误"
 
 #: cps/spa_strings.py
 msgid ""
@@ -14883,7 +14922,7 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Web address"
-msgstr ""
+msgstr "网址"
 
 #: cps/spa_strings.py
 msgid "Web reader"
@@ -14891,24 +14930,24 @@ msgstr "网页阅读器"
 
 #: cps/spa_strings.py
 msgid "What happens to new books, and what the server does by itself."
-msgstr ""
+msgstr "新书的处理方式以及服务器自动执行的操作。"
 
 #: cps/spa_strings.py
 msgid "What it is doing"
-msgstr ""
+msgstr "当前正在执行的操作"
 
 #: cps/spa_strings.py
 msgid "What the server did"
-msgstr ""
+msgstr "服务器执行的操作"
 
 #: cps/spa_strings.py
 msgid "What visitors who are not signed in can see."
-msgstr ""
+msgstr "未登录访客可以查看的内容。"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "When did you finish {title}?"
-msgstr ""
+msgstr "您何时读完 {title}？"
 
 #: cps/spa_strings.py
 msgid "When it asks for your CWNG address, type the address above."
@@ -14924,7 +14963,7 @@ msgstr "阅读进度首次同步的时间"
 
 #: cps/spa_strings.py
 msgid "Where you're signed in"
-msgstr ""
+msgstr "已登录的位置"
 
 #: cps/spa_strings.py
 msgid "Which books sync?"
@@ -14938,7 +14977,7 @@ msgstr "谁可以使用"
 msgid ""
 "Whoever holds this token can sign in as any account it manages. With “Delete "
 "books” ticked, a leaked token can delete books."
-msgstr ""
+msgstr "持有此令牌的人可以登录其可管理的任何账户。勾选“删除书籍”后，泄露的令牌可用于删除书籍。"
 
 #: cps/spa_strings.py
 msgid "Width (px)"
@@ -14959,18 +14998,20 @@ msgid ""
 "and apps can still use their passwords. If the proxy ever stops working, "
 "start the server with CWNG_ALLOW_PASSWORD_SIGN_IN=1 to get back in."
 msgstr ""
+"关闭密码登录后，所有用户都通过代理登录。电子阅读器和应用仍可使用密码。"
+"如果代理停止工作，请使用 CWNG_ALLOW_PASSWORD_SIGN_IN=1 启动服务器以恢复登录。"
 
 #: cps/spa_strings.py
 msgid ""
 "With your own API key, you can look up books on Hardcover. Sending reading "
 "progress is turned off on this server."
-msgstr ""
+msgstr "使用您自己的 API 密钥可以在 Hardcover 上查询书籍。此服务器已关闭阅读进度发送功能。"
 
 #: cps/spa_strings.py
 msgid ""
 "With your own API key, your reading progress goes to your Hardcover account, "
 "and you can look up books there."
-msgstr ""
+msgstr "使用您自己的 API 密钥可将阅读进度发送到 Hardcover 账户，并在 Hardcover 上查询书籍。"
 
 #: cps/spa_strings.py
 msgid "Write a note"
@@ -14984,16 +15025,16 @@ msgstr "撰写笔记…"
 msgid ""
 "Write covers and details into every EPUB, KEPUB and AZW3 file? The files are "
 "rewritten, and no copy is kept."
-msgstr ""
+msgstr "要将封面和详细信息写入所有 EPUB、KEPUB 和 AZW3 文件吗？文件将被重写，且不会保留副本。"
 
 #: cps/spa_strings.py
 msgid "Write covers and details into the files"
-msgstr ""
+msgstr "将封面和详细信息写入文件"
 
 #: cps/spa_strings.py
 msgid ""
 "Write it as you would any email. HTML works too, for links and bold text."
-msgstr ""
+msgstr "像撰写普通邮件一样编辑内容。也可使用 HTML 添加链接和粗体文字。"
 
 #: cps/spa_strings.py cps/templates/cwa_settings.html
 msgid "Write subfolder names to"
@@ -15001,11 +15042,11 @@ msgstr "将子文件夹名称写入"
 
 #: cps/spa_strings.py
 msgid "Writes a metadata.opf next to each book, as Calibre does."
-msgstr ""
+msgstr "与 Calibre 一样，在每本书旁写入 metadata.opf。"
 
 #: cps/spa_strings.py
 msgid "Year"
-msgstr ""
+msgstr "年份"
 
 #: cps/spa_strings.py
 msgid "You are not allowed to edit this shelf"
@@ -15013,22 +15054,22 @@ msgstr "您无权编辑此书架"
 
 #: cps/spa_strings.py
 msgid "You can now read this book here without a connection."
-msgstr ""
+msgstr "现在可以在此离线阅读这本书。"
 
 #: cps/spa_strings.py
 msgid ""
 "You can read these in this browser without a connection. Signing out removes "
 "them."
-msgstr ""
+msgstr "您可以在此浏览器中离线阅读这些书籍。退出登录会将它们移除。"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "You finished {count} books. See them all."
-msgstr ""
+msgstr "您读完了 {count} 本书。查看全部。"
 
 #: cps/spa_strings.py
 msgid "You now see the global library."
-msgstr ""
+msgstr "您现在看到的是全局书库。"
 
 #: cps/spa_strings.py
 msgid ""
@@ -15061,7 +15102,7 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Your account cannot use this yet. Ask your administrator for access."
-msgstr ""
+msgstr "您的账户暂时无法使用此功能。请联系管理员开通权限。"
 
 #: cps/spa_strings.py
 msgid ""
@@ -15075,7 +15116,7 @@ msgstr ""
 msgid ""
 "Your account has no password yet. Set one to sign in from e-reader apps and "
 "OPDS clients."
-msgstr ""
+msgstr "您的账户尚未设置密码。请先设置密码，以便从电子阅读器应用和 OPDS 客户端登录。"
 
 #: cps/spa_strings.py
 msgid "Your administrator has disabled sharing your own shelves."
@@ -15089,7 +15130,7 @@ msgstr "您的浏览器无法播放此音频格式。"
 msgid ""
 "Your browser did not allow copying. The text is selected, so you can copy it "
 "yourself."
-msgstr ""
+msgstr "浏览器不允许自动复制。文本已选中，您可以手动复制。"
 
 #: cps/spa_strings.py
 msgid "Your cover was updated."
@@ -15112,11 +15153,11 @@ msgstr ""
 msgid ""
 "Your library can't be reached right now. You can read these, and your place "
 "is saved to your account once it can."
-msgstr ""
+msgstr "暂时无法连接书库。您仍可阅读这些书籍，连接恢复后阅读位置会保存到您的账户。"
 
 #: cps/spa_strings.py
 msgid "Your library now shows your selection."
-msgstr ""
+msgstr "您的书库现已显示所选内容。"
 
 #: cps/spa_strings.py
 msgid ""
@@ -15136,6 +15177,7 @@ msgid ""
 "Your proxy signs you in as “{name}”, who is not an admin, so this browser "
 "keeps its current sign-in. Sign out to switch."
 msgstr ""
+"代理将您登录为“{name}”，该用户没有管理员权限，因此浏览器保留当前登录状态。请先退出登录以切换用户。"
 
 #: cps/spa_strings.py cps/templates/personal_rating.html
 msgid "Your rating"
@@ -15175,20 +15217,20 @@ msgstr ""
 #: cps/spa_strings.py
 msgid ""
 "Your settings are saved, but the server has not come back yet. Check its log."
-msgstr ""
+msgstr "设置已保存，但服务器尚未恢复。请查看其日志。"
 
 #: cps/spa_strings.py
 msgid "Your year could not be loaded."
-msgstr ""
+msgstr "无法加载您的年度回顾。"
 
 #: cps/spa_strings.py
 msgid "Your year in books"
-msgstr ""
+msgstr "您的年度阅读回顾"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Your {year} in books"
-msgstr ""
+msgstr "您的 {year} 年阅读回顾"
 
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "a letter"
@@ -15246,7 +15288,7 @@ msgstr "匹配书籍"
 
 #: cps/spa_strings.py cps/templates/annotations_import.html
 msgid "changed here since the import (kept as they are)"
-msgstr ""
+msgstr "自导入后已在此更改（保留现状）"
 
 #: cps/spa_strings.py
 msgid "copies"
@@ -15254,15 +15296,15 @@ msgstr "份"
 
 #: cps/spa_strings.py cps/templates/annotations_import.html
 msgid "could not be saved. Importing again retries them"
-msgstr ""
+msgstr "无法保存。再次导入可重试。"
 
 #: cps/spa_strings.py cps/templates/annotations_import.html
 msgid "deleted here since the import (not brought back)"
-msgstr ""
+msgstr "自导入后已在此删除（不再恢复）"
 
 #: cps/spa_strings.py
 msgid "deleted on the Kobo (skipped)"
-msgstr ""
+msgstr "已在 Kobo 上删除（已跳过）"
 
 #: cps/spa_strings.py
 msgid "e-reader"
@@ -15278,7 +15320,7 @@ msgstr "例如：未读科幻小说"
 
 #: cps/spa_strings.py
 msgid "e.g. Wizarr"
-msgstr ""
+msgstr "例如 Wizarr"
 
 #: cps/spa_strings.py cps/templates/email_edit.html
 msgid "eReader attachment filename template"
@@ -15290,7 +15332,7 @@ msgstr "电子阅读器电子邮件主题"
 
 #: cps/spa_strings.py cps/templates/annotations_import.html
 msgid "for books you can't open (skipped)"
-msgstr ""
+msgstr "属于您无法打开的书籍（已跳过）"
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "has sub-values"
@@ -15298,7 +15340,7 @@ msgstr "包含子值"
 
 #: cps/spa_strings.py cps/templates/annotations_import.html
 msgid "imported earlier (skipped)"
-msgstr ""
+msgstr "此前已导入（已跳过）"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -15311,12 +15353,12 @@ msgstr "刚刚"
 
 #: cps/spa_strings.py cps/templates/annotations_import.html
 msgid "new highlights imported"
-msgstr ""
+msgstr "已导入的新高亮"
 
 #: cps/spa_strings.py cps/templates/annotations_import.html
 msgid ""
 "of these not found in the book's EPUB, so listed without a place in the text"
-msgstr ""
+msgstr "其中部分内容未在此书的 EPUB 中找到，因此将不附带文本位置列出"
 
 #: cps/spa_strings.py
 msgid "qBittorrent download client"
@@ -15341,19 +15383,19 @@ msgstr "未知"
 
 #: cps/spa_strings.py
 msgid "unreadable in the file (skipped)"
-msgstr ""
+msgstr "文件中无法读取（已跳过）"
 
 #: cps/spa_strings.py cps/templates/annotations_import.html
 msgid "updated from a newer Calibre copy"
-msgstr ""
+msgstr "已从较新的 Calibre 副本更新"
 
 #: cps/spa_strings.py
 msgid "updated from a newer copy on the Kobo"
-msgstr ""
+msgstr "已从 Kobo 上较新的副本更新"
 
 #: cps/spa_strings.py
 msgid "updated from a newer note"
-msgstr ""
+msgstr "已根据较新的笔记更新"
 
 #: cps/spa_strings.py cps/templates/magic_shelf_edit.html
 msgid "value"
@@ -15361,11 +15403,11 @@ msgstr "值"
 
 #: cps/spa_strings.py cps/templates/annotations_import.html
 msgid "without any text (skipped)"
-msgstr ""
+msgstr "没有文本（已跳过）"
 
 #: cps/spa_strings.py
 msgid "without their words: the publisher's limit on copying was reached"
-msgstr ""
+msgstr "未包含原文：已达到出版商规定的复制上限"
 
 #: cps/spa_strings.py
 msgid "you"
@@ -15376,12 +15418,12 @@ msgstr "您"
 msgid ""
 "{books}, but this server may not change the library. Check the owner and the "
 "permissions of the folder."
-msgstr ""
+msgstr "{books}，但此服务器可能无权更改书库。请检查文件夹的所有者和权限。"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{browser} on {system}"
-msgstr ""
+msgstr "{system} 上的 {browser}"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -15391,12 +15433,12 @@ msgstr "{count} 本书"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{count} book(s) can be opened again."
-msgstr ""
+msgstr "{count} 本书可以重新打开。"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{count} book(s) checked so far."
-msgstr ""
+msgstr "已检查 {count} 本书。"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -15406,7 +15448,7 @@ msgstr "{count} 本书存在封面文件，但被标记为没有封面。"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{count} book(s) have files that are not where the library expects them."
-msgstr ""
+msgstr "{count} 本书的文件不在书库预期的位置。"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -15422,22 +15464,22 @@ msgstr "{count} 本书"
 #, python-brace-format
 msgid ""
 "{count} books have the date {date}. Did you mark them as read in one go?"
-msgstr ""
+msgstr "{count} 本书的日期为 {date}。您是否一次性将它们标记为已读？"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{count} books match."
-msgstr ""
+msgstr "匹配到 {count} 本书。"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{count} books no longer count for {year}."
-msgstr ""
+msgstr "{count} 本书不再计入 {year} 年。"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{count} books on the device"
-msgstr ""
+msgstr "设备上有 {count} 本书"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -15447,7 +15489,7 @@ msgstr "还有 {count} 个目录尚未搜索。"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{count} changes"
-msgstr ""
+msgstr "{count} 项更改"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -15494,7 +15536,7 @@ msgstr "{count} 个文件被拒绝"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{count} imported into {title}."
-msgstr ""
+msgstr "已将 {count} 项导入 {title}。"
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 #, python-brace-format
@@ -15509,17 +15551,17 @@ msgstr "{count} 个符合项目"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{count} more after these."
-msgstr ""
+msgstr "此后还有 {count} 项。"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{count} of {total} accounts have it."
-msgstr ""
+msgstr "共 {total} 个账户，其中 {count} 个拥有此项。"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{count} pages left in chapter"
-msgstr ""
+msgstr "本章还剩 {count} 页"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -15574,22 +15616,22 @@ msgstr "{free} 可用，共 {total}"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{highlights} highlights in {books} books"
-msgstr ""
+msgstr "{books} 本书中有 {highlights} 条高亮"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{name} (opens in a new tab)"
-msgstr ""
+msgstr "{name}（在新标签页中打开）"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{name} ejected"
-msgstr ""
+msgstr "已弹出 {name}"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{name} ejected. It is safe to unplug."
-msgstr ""
+msgstr "已弹出 {name}，现在可以安全拔出。"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -15599,12 +15641,12 @@ msgstr "{name} 的十六进制值"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{name} in Calibre's content server"
-msgstr ""
+msgstr "Calibre 内容服务器中的 {name}"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{name} is being added to the library."
-msgstr ""
+msgstr "正在将 {name} 添加到书库。"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -15614,7 +15656,7 @@ msgstr "{name} 已准备好粘贴。请选择其放置位置。"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{name} is signed out."
-msgstr ""
+msgstr "{name} 已退出登录。"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -15629,7 +15671,7 @@ msgstr "已将 {name} 上移一位。"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{name} not connected"
-msgstr ""
+msgstr "未连接 {name}"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -15676,7 +15718,7 @@ msgstr "已将 {n} 本书添加到 {shelf}。"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{n} book(s) removed from the shelf."
-msgstr ""
+msgstr "已从书架移除 {n} 本书。"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -15696,12 +15738,12 @@ msgstr "最新清单中有 {n} 本书"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{n} could not be deleted. Try again."
-msgstr ""
+msgstr "无法删除 {n} 项。请重试。"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{n} deleted."
-msgstr ""
+msgstr "已删除 {n} 项。"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -15726,12 +15768,12 @@ msgstr "{n} 条高亮和笔记"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{n} more are in books outside your library."
-msgstr ""
+msgstr "另有 {n} 条位于您书库之外的书中。"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{n} more in the global library"
-msgstr ""
+msgstr "全局书库中还有 {n} 本"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -15741,7 +15783,7 @@ msgstr "{n} / {max} 个字符"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{n} of {total} books"
-msgstr ""
+msgstr "{n} 本，共 {total} 本"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -15771,7 +15813,7 @@ msgstr "{rating} / 5"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{saved} saved, {skipped} left as they were."
-msgstr ""
+msgstr "已保存 {saved} 项，{skipped} 项保持原样。"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -15791,7 +15833,7 @@ msgstr "{size} 字节"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{size} in all"
-msgstr ""
+msgstr "共 {size}"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -15805,22 +15847,22 @@ msgstr ""
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{succeeded} removed from the shelf; {failed} failed."
-msgstr ""
+msgstr "已从书架移除 {succeeded} 本；{failed} 本失败。"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{title} is linked to Hardcover."
-msgstr ""
+msgstr "{title} 已关联 Hardcover。"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{title} takes part in the next search."
-msgstr ""
+msgstr "{title} 将参与下次搜索。"
 
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{title} will not be looked up again."
-msgstr ""
+msgstr "不会再次查询 {title}。"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -15830,11 +15872,11 @@ msgstr "{title} — {protocol}{search}"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{title}, finished {date}. Change the date"
-msgstr ""
+msgstr "{title}，读完于 {date}。修改日期"
 
 #: cps/spa_strings.py
 msgid "“Books per page” in the server settings decides how many."
-msgstr ""
+msgstr "数量由服务器设置中的“每页图书数”决定。"
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 #, python-brace-format
@@ -15920,7 +15962,7 @@ msgstr "无可用发布信息"
 msgid ""
 "Password sign-in can only be off when your proxy signs this browser in as an "
 "admin. Nothing was saved."
-msgstr ""
+msgstr "仅当代理将此浏览器登录为管理员时，才能关闭密码登录。未保存任何更改。"
 
 #: cps/web.py
 msgid "Hot Books (Most Downloaded)"
@@ -16255,7 +16297,7 @@ msgstr "您现在已以“%(nickname)s”身份登录"
 #, python-format
 msgid ""
 "We sent a code to %(email)s. Enter it here to change your email address."
-msgstr ""
+msgstr "我们已向 %(email)s 发送验证码。请在此输入验证码以更改邮箱。"
 
 #: cps/web.py
 msgid "Success! Profile Updated"
@@ -16365,11 +16407,11 @@ msgstr "(服务器时区: %(tz)s)"
 
 #: cps/api/admin_automation.py
 msgid "New books"
-msgstr ""
+msgstr "新书"
 
 #: cps/api/admin_automation.py
 msgid "When a new book is already in the library"
-msgstr ""
+msgstr "当新书已在书库中时"
 
 #: cps/api/admin_automation.py cps/templates/cwa_settings.html
 msgid "Discards duplicate import, keeps library copy"
@@ -16398,7 +16440,7 @@ msgstr ""
 
 #: cps/api/admin_automation.py cps/templates/cwa_settings.html
 msgid "Extra file extensions"
-msgstr ""
+msgstr "额外文件扩展名"
 
 #: cps/api/admin_automation.py cps/templates/cwa_settings.html
 msgid ""
@@ -16408,10 +16450,13 @@ msgid ""
 "title comes from the file name. To upload these files in the browser too, "
 "add the extensions to Allowed Upload Fileformats in the Basic Configuration."
 msgstr ""
+"具有这些扩展名的文件将原样从导入文件夹导入，不会转换。请用逗号分隔，"
+"例如 physical, print。如果没有能读取该格式的 Calibre 插件，书名将取自文件名。"
+"如需在浏览器中上传这些文件，请在“基本配置”的“允许上传的文件格式”中添加扩展名。"
 
 #: cps/api/admin_automation.py cps/templates/cwa_settings.html
 msgid "Import the books inside ZIP, RAR and 7Z files"
-msgstr ""
+msgstr "导入 ZIP、RAR 和 7Z 文件中的书籍"
 
 #: cps/api/admin_automation.py cps/templates/cwa_settings.html
 msgid ""
@@ -16419,11 +16464,11 @@ msgid ""
 "you had put it there unpacked. The archive is then removed. One that holds "
 "no book, has a password or is split over several files goes to the failed "
 "folder."
-msgstr ""
+msgstr "导入文件夹中压缩包内的每本书都会单独导入，效果与直接放入解压后的文件相同。随后压缩包会被移除。没有书籍、带密码或分卷的压缩包会移至失败文件夹。"
 
 #: cps/api/admin_automation.py cps/templates/cwa_settings.html
 msgid "Take the title and author from the file name"
-msgstr ""
+msgstr "从文件名提取书名和作者"
 
 #: cps/api/admin_automation.py cps/templates/cwa_settings.html
 msgid ""
@@ -16431,18 +16476,20 @@ msgid ""
 "author stored in the file. PDFs often carry a wrong title. An ISBN in the "
 "name is kept too. What the name doesn't say is still read from the file."
 msgstr ""
+"对于这些格式的文件，将使用文件名中的书名和作者，替代文件内的信息。"
+"PDF 中的书名经常不正确。文件名中的 ISBN 也会保留。文件名未提供的信息仍从文件中读取。"
 
 #: cps/api/admin_automation.py cps/templates/cwa_settings.html
 msgid "How those files are named"
-msgstr ""
+msgstr "这些文件的命名方式"
 
 #: cps/api/admin_automation.py cps/templates/cwa_settings.html
 msgid "Title - Author"
-msgstr ""
+msgstr "书名 - 作者"
 
 #: cps/api/admin_automation.py cps/templates/cwa_settings.html
 msgid "Author - Title"
-msgstr ""
+msgstr "作者 - 书名"
 
 #: cps/api/admin_automation.py cps/templates/cwa_settings.html
 msgid "Move a misplaced ComicInfo.xml to the archive root on ingest"
@@ -16514,7 +16561,7 @@ msgstr "清理过时临时文件的时间间隔（秒）："
 
 #: cps/api/admin_automation.py
 msgid "Conversion"
-msgstr ""
+msgstr "转换"
 
 #: cps/api/admin_automation.py cps/templates/cwa_settings.html
 msgid "Enable NextGen Auto-Convert"
@@ -16559,7 +16606,7 @@ msgstr ""
 
 #: cps/api/admin_automation.py
 msgid "Book files"
-msgstr ""
+msgstr "图书文件"
 
 #: cps/api/admin_automation.py cps/templates/cwa_settings.html
 msgid "Enable NextGen Automatic Cover & Metadata Enforcement Service"
@@ -16642,7 +16689,7 @@ msgstr "封面图片"
 
 #: cps/api/admin_automation.py
 msgid "Book information"
-msgstr ""
+msgstr "图书信息"
 
 #: cps/api/admin_automation.py cps/templates/cwa_settings.html
 msgid "Enable Automatic Metadata Fetching for New Books"
@@ -16689,7 +16736,7 @@ msgstr ""
 
 #: cps/api/admin_automation.py cps/templates/cwa_settings.html
 msgid "Metadata Providers"
-msgstr ""
+msgstr "元数据提供方"
 
 #: cps/api/admin_automation.py cps/templates/cwa_settings.html
 msgid ""
@@ -16697,6 +16744,8 @@ msgid ""
 "provider to move it. Untick one to stop using it, also when you fetch "
 "metadata for a book yourself. It keeps its place in the list."
 msgstr ""
+"系统按从上到下的顺序向这些提供方查询新书。拖动提供方可调整顺序。"
+"取消勾选可停止使用该提供方，您手动获取元数据时也不会使用它。其列表位置会保留。"
 
 #: cps/api/admin_automation.py cps/templates/cwa_settings.html
 msgid "Cover File Max Size (MB):"
@@ -16728,7 +16777,7 @@ msgstr ""
 
 #: cps/api/admin_automation.py
 msgid "Add a Hardcover API key in Basic settings first."
-msgstr ""
+msgstr "请先在基本设置中添加 Hardcover API 密钥。"
 
 #: cps/api/admin_automation.py cps/templates/cwa_settings.html
 msgid ""
@@ -17109,7 +17158,7 @@ msgstr "清理计划："
 
 #: cps/api/admin_automation.py
 msgid "Notices"
-msgstr ""
+msgstr "通知"
 
 #: cps/api/admin_automation.py cps/templates/cwa_settings.html
 msgid "Enable NextGen Update Notifications"
@@ -17135,7 +17184,7 @@ msgstr "当禁用时，如果您选择的语言的翻译不完整，您将不再
 #: cps/api/admin_automation.py cps/api/settings_fields.py
 #, python-format
 msgid "Check the value of “%(name)s”"
-msgstr ""
+msgstr "检查“%(name)s”的值"
 
 #: cps/api/admin_display.py cps/templates/config_view_edit.html
 #: cps/templates/user_edit.html
@@ -17192,17 +17241,17 @@ msgstr "将已读/未读状态与 Calibre 布尔类型自定义列同步。"
 
 #: cps/api/admin_display.py cps/templates/config_view_edit.html
 msgid "Save fetched page counts in"
-msgstr ""
+msgstr "将获取的页数保存到"
 
 #: cps/api/admin_display.py cps/templates/config_view_edit.html
 msgid ""
 "Fetching metadata then fills this column. Only custom columns for whole "
 "numbers are listed."
-msgstr ""
+msgstr "获取元数据后会填充此列。仅列出整数类型的自定义列。"
 
 #: cps/api/admin_display.py
 msgid "Lists can be sorted by"
-msgstr ""
+msgstr "列表可按以下字段排序"
 
 #: cps/api/admin_display.py cps/templates/config_view_edit.html
 msgid "Regular Expression for Ignoring Columns"
@@ -17236,7 +17285,7 @@ msgstr ""
 #: cps/api/admin_display.py
 #, python-format
 msgid "Hierarchy of “%(name)s”"
-msgstr ""
+msgstr "“%(name)s”的层级结构"
 
 #: cps/api/admin_display.py cps/templates/config_view_edit.html
 msgid "Always a hierarchy"
@@ -17248,27 +17297,27 @@ msgstr "从不使用层级"
 
 #: cps/api/admin_display.py
 msgid "Only books with these tags"
-msgstr ""
+msgstr "仅显示具有这些标签的书籍"
 
 #: cps/api/admin_display.py
 msgid "Separate several with commas. Leave empty to show books with any tag."
-msgstr ""
+msgstr "多项用逗号分隔。留空则显示具有任意标签的书籍。"
 
 #: cps/api/admin_display.py
 msgid "Never books with these tags"
-msgstr ""
+msgstr "不显示具有这些标签的书籍"
 
 #: cps/api/admin_display.py
 msgid "Separate several with commas."
-msgstr ""
+msgstr "多项用逗号分隔。"
 
 #: cps/api/admin_display.py
 msgid "Only books with these values in the restriction column"
-msgstr ""
+msgstr "仅显示限制列中具有这些值的书籍"
 
 #: cps/api/admin_display.py
 msgid "Never books with these values in the restriction column"
-msgstr ""
+msgstr "不显示限制列中具有这些值的书籍"
 
 #: cps/api/admin_display.py cps/templates/config_view_edit.html
 msgid "Permissions"
@@ -17312,7 +17361,7 @@ msgstr "适用于此后创建的账户。每位用户都可以在账户设置中
 
 #: cps/api/admin_display.py cps/api/admin_user.py
 msgid "Shown in the sidebar"
-msgstr ""
+msgstr "显示在侧边栏"
 
 #: cps/api/admin_display.py cps/templates/config_view_edit.html
 msgid "Default Settings for New Users"
@@ -17388,7 +17437,7 @@ msgstr ""
 
 #: cps/api/admin_display.py
 msgid "Lists and book pages"
-msgstr ""
+msgstr "列表和图书页面"
 
 #: cps/api/admin_display.py
 msgid "Books per page"
@@ -17414,37 +17463,37 @@ msgstr "书籍详细信息中显示的最大作者数，超过将截断。设置
 
 #: cps/api/admin_display.py cps/templates/config_view_edit.html
 msgid "Hide personal ratings and reviews on book pages"
-msgstr ""
+msgstr "隐藏图书页面上的个人评分和评论"
 
 #: cps/api/admin_display.py cps/templates/config_view_edit.html
 msgid ""
 "Applies to accounts that have not chosen for themselves. Each reader can "
 "turn them back on in their account."
-msgstr ""
+msgstr "适用于尚未自行设置的账户。每位读者都可在自己的账户中重新显示它们。"
 
 #: cps/api/admin_display.py
 msgid "Sorting"
-msgstr ""
+msgstr "排序"
 
 #: cps/api/admin_display.py cps/templates/config_view_edit.html
 msgid "Sort authors by name as written"
-msgstr ""
+msgstr "按作者姓名原样排序"
 
 #: cps/api/admin_display.py cps/templates/config_view_edit.html
 msgid ""
 "Files Jane Austen under J instead of A. Applies when a book is added or "
 "edited, and moves that author's other books too."
-msgstr ""
+msgstr "将 Jane Austen 排在 J 而非 A 下。添加或编辑书籍时生效，该作者的其他书籍也会随之调整。"
 
 #: cps/api/admin_display.py cps/templates/config_view_edit.html
 msgid "Ignore sort names in imported files"
-msgstr ""
+msgstr "忽略导入文件中的排序名称"
 
 #: cps/api/admin_display.py cps/templates/config_view_edit.html
 msgid ""
 "New books always use this library's sorting, even if the file has its own "
 "sort title or author."
-msgstr ""
+msgstr "新书始终使用此书库的排序方式，即使文件中已有书名或作者排序值。"
 
 #: cps/api/admin_display.py cps/templates/config_view_edit.html
 msgid "Regular Expression for Title Sorting"
@@ -17458,7 +17507,7 @@ msgstr "用于去除书名前缀以正确排序的正则表达式（例如“The
 
 #: cps/api/admin_display.py cps/templates/config_view_edit.html
 msgid "Leave empty to sort titles as written."
-msgstr ""
+msgstr "留空则按书名原样排序。"
 
 #: cps/api/admin_display.py cps/templates/admin.html
 #: cps/templates/cwa_stats_i18n.html
@@ -17467,26 +17516,26 @@ msgstr "上传"
 
 #: cps/api/admin_display.py cps/templates/config_edit.html
 msgid "Tags for uploaded books"
-msgstr ""
+msgstr "上传书籍的标签"
 
 #: cps/api/admin_display.py cps/templates/config_edit.html
 msgid ""
 "Added to new books uploaded in the browser. Separate several with commas."
-msgstr ""
+msgstr "添加到通过浏览器上传的新书。多项用逗号分隔。"
 
 #: cps/api/admin_display.py cps/templates/config_edit.html
 msgid "Tag uploaded books with the uploader's name"
-msgstr ""
+msgstr "使用上传者姓名标记书籍"
 
 #: cps/api/admin_display.py cps/templates/config_edit.html
 msgid ""
 "Books uploaded in the browser get the tag user/NAME. Books from the ingest "
 "folder do not."
-msgstr ""
+msgstr "通过浏览器上传的书籍将获得 user/NAME 标签。从导入文件夹导入的书籍不会添加此标签。"
 
 #: cps/api/admin_display.py
 msgid "Reading apps and devices"
-msgstr ""
+msgstr "阅读应用和设备"
 
 #: cps/api/admin_display.py cps/templates/config_view_edit.html
 msgid "OPDS download filename template"
@@ -17545,7 +17594,7 @@ msgstr ""
 
 #: cps/api/admin_display.py cps/templates/config_view_edit.html
 msgid "Shrink pictures for CrossPoint readers"
-msgstr ""
+msgstr "缩小供 CrossPoint 阅读器使用的图片"
 
 #: cps/api/admin_display.py cps/templates/config_view_edit.html
 msgid ""
@@ -17554,43 +17603,47 @@ msgid ""
 "sized for its screen. The text and the files in your library stay as they "
 "are."
 msgstr ""
+"Xteink 或运行 CrossPoint 及其衍生版本（如 CrossInk）的类似阅读器从 OPDS 目录下载 EPUB 时，"
+"图片会转换为适合屏幕大小的灰度图。正文和书库中的文件保持不变。"
 
 #: cps/api/admin_display.py
 msgid "Enable Kindle USB (experimental)"
-msgstr ""
+msgstr "启用 Kindle USB（实验性功能）"
 
 #: cps/api/admin_display.py
 msgid ""
 "Use Chrome or Edge over HTTPS or on localhost. This lets signed-in readers "
 "with download permission manage files on a connected Kindle."
 msgstr ""
+"请通过 HTTPS 或 localhost 在 Chrome 或 Edge 中使用。"
+"启用后，具有下载权限的已登录读者可以管理连接的 Kindle 上的文件。"
 
 #: cps/api/admin_display.py
 msgid "Each link needs an address that starts with http://, https:// or /."
-msgstr ""
+msgstr "每个链接的地址都须以 http://、https:// 或 / 开头。"
 
 #: cps/api/admin_hardcover.py
 msgid "Hardcover match not found"
-msgstr ""
+msgstr "未找到 Hardcover 匹配项"
 
 #: cps/api/admin_logs.py
 #, python-format
 msgid "The log could not be read: %(error)s"
-msgstr ""
+msgstr "无法读取日志：%(error)s"
 
 #: cps/api/admin_logs.py
 msgid ""
 "The names of your accounts could not be removed from the log. Try again."
-msgstr ""
+msgstr "无法从日志中移除您的账户姓名。请重试。"
 
 #: cps/api/admin_server.py
 #, python-format
 msgid "Set by %(name)s when the server starts"
-msgstr ""
+msgstr "服务器启动时由 %(name)s 设置"
 
 #: cps/api/admin_server.py cps/templates/config_edit.html
 msgid "Allow Kobo highlight restore"
-msgstr ""
+msgstr "允许恢复 Kobo 高亮"
 
 #: cps/api/admin_server.py cps/templates/config_edit.html
 msgid ""
@@ -17599,6 +17652,8 @@ msgid ""
 "highlights made on it. Off by default, and each user also has to turn it on "
 "for their own account."
 msgstr ""
+"当 Kobo 丢失某本书的高亮时（例如重新下载书籍后），允许从此服务器恢复。"
+"每台 Kobo 仅恢复在该设备上创建的高亮。默认关闭，每位用户还需在自己的账户中启用。"
 
 #: cps/api/admin_server.py cps/templates/config_edit.html
 msgid "Proxy unknown requests to Kobo Store"
@@ -17696,7 +17751,7 @@ msgstr "仅在填充样式为「纯色：自定义颜色」时使用。格式：
 
 #: cps/api/admin_server.py
 msgid "Calibre Content Server"
-msgstr ""
+msgstr "Calibre 内容服务器"
 
 #: cps/api/admin_server.py cps/templates/config_edit.html
 msgid "Enable Calibre Content Server"
@@ -17778,11 +17833,11 @@ msgstr "Google Books API 密钥"
 
 #: cps/api/admin_server.py
 msgid "Book information services"
-msgstr ""
+msgstr "图书信息服务"
 
 #: cps/api/admin_server.py
 msgid "Accounts"
-msgstr ""
+msgstr "账户"
 
 #: cps/api/admin_server.py cps/templates/config_edit.html
 msgid "Enable Anonymous Browsing"
@@ -17813,7 +17868,7 @@ msgstr ""
 
 #: cps/api/admin_server.py
 msgid "Uploads and downloads"
-msgstr ""
+msgstr "上传和下载"
 
 #: cps/api/admin_server.py cps/templates/config_edit.html
 msgid "Enable Uploads"
@@ -17841,7 +17896,7 @@ msgstr ""
 
 #: cps/api/admin_server.py
 msgid "Covers"
-msgstr ""
+msgstr "封面"
 
 #: cps/api/admin_server.py cps/templates/config_edit.html
 msgid "Default cover design"
@@ -17874,7 +17929,7 @@ msgstr "此安装中没有可用的封面渲染器，因此无法生成封面。
 
 #: cps/api/admin_server.py cps/templates/config_edit.html
 msgid "Leave a new book without a cover if its file has none"
-msgstr ""
+msgstr "如果新书文件没有封面，则保持无封面"
 
 #: cps/api/admin_server.py cps/templates/config_edit.html
 msgid ""
@@ -17883,10 +17938,12 @@ msgid ""
 "books in a smart shelf and add covers yourself. A PDF still uses its first "
 "page."
 msgstr ""
+"否则，没有封面的 EPUB 将使用首页图片，转换后的书籍将使用简单的标题卡。"
+"启用此选项后，您可在智能书架中列出此类书籍并自行添加封面。PDF 仍使用首页。"
 
 #: cps/api/admin_server.py
 msgid "Passwords and sessions"
-msgstr ""
+msgstr "密码和会话"
 
 #: cps/api/admin_server.py cps/templates/config_edit.html
 msgid "User Password policy"
@@ -17942,7 +17999,7 @@ msgstr "限流器后端选项"
 
 #: cps/api/admin_server.py
 msgid "Server"
-msgstr ""
+msgstr "服务器"
 
 #: cps/api/admin_server.py cps/templates/config_edit.html
 msgid "Trusted Hosts (Comma Separated)"
@@ -17999,7 +18056,7 @@ msgstr "访问日志路径和名称 (默认为 access.log)"
 
 #: cps/api/admin_tools.py
 msgid "There is no such job."
-msgstr ""
+msgstr "没有此任务。"
 
 #: cps/api/admin_user.py cps/templates/user_edit.html
 msgid "Language of Books"
@@ -18007,7 +18064,7 @@ msgstr "按语言显示书籍"
 
 #: cps/api/admin_user.py
 msgid "Books this account can see"
-msgstr ""
+msgstr "此账户可见的书籍"
 
 #: cps/api/admin_user.py cps/templates/user_edit.html
 msgid "Sidebar Display Settings"
@@ -18035,6 +18092,8 @@ msgid ""
 "book is downloaded again, gets them back. Each Kobo only gets the highlights "
 "made on it. An administrator also has to allow this for the server."
 msgstr ""
+"默认关闭。Kobo 丢失某本书的高亮时（例如重新下载后），可恢复这些高亮。"
+"每台 Kobo 只恢复在该设备上创建的高亮。管理员还须在服务器上允许此功能。"
 
 #: cps/api/admin_user.py cps/templates/user_edit.html
 msgid "Account Information"
@@ -18251,19 +18310,19 @@ msgstr "无法创建该值"
 
 #: cps/api/library_rules.py
 msgid "This account sees the global library, so there is nothing to fill."
-msgstr ""
+msgstr "此账户可见全局书库，无需填充。"
 
 #: cps/api/library_rules.py
 msgid "Add at least one condition."
-msgstr ""
+msgstr "请至少添加一个条件。"
 
 #: cps/api/library_rules.py
 msgid "Fill in every condition first."
-msgstr ""
+msgstr "请先填写所有条件。"
 
 #: cps/api/library_rules.py
 msgid "One of the conditions can't be used. Its column may have been deleted."
-msgstr ""
+msgstr "其中一个条件无法使用，可能是对应的列已被删除。"
 
 #: cps/api/magicshelves.py
 msgid "You are not allowed to view this shelf"
@@ -18275,21 +18334,21 @@ msgstr "visible 必须为布尔值"
 
 #: cps/api/search.py
 msgid "Choose a shelf count comparison and a non-negative whole number."
-msgstr ""
+msgstr "请选择书架数量的比较方式并输入非负整数。"
 
 #: cps/api/search.py
 #, python-format
 msgid "Regular shelves %(symbol)s %(count)s"
-msgstr ""
+msgstr "普通书架 %(symbol)s %(count)s"
 
 #: cps/api/settings_fields.py
 msgid "Nothing to save"
-msgstr ""
+msgstr "没有需要保存的内容"
 
 #: cps/api/settings_fields.py
 #, python-format
 msgid "This setting can't be changed here: %(name)s"
-msgstr ""
+msgstr "无法在此更改此设置：%(name)s"
 
 #: cps/progress_syncing/protocols/kosync.py
 msgid "KOReader Sync Plugin"
@@ -18323,63 +18382,63 @@ msgstr "找不到包含 OAuth 信息的有效 gmail.json 文件"
 
 #: cps/services/ingest_results.py
 msgid "Added to the library."
-msgstr ""
+msgstr "已添加到书库。"
 
 #: cps/services/ingest_results.py
 msgid "Added in its original format, because converting it did not work."
-msgstr ""
+msgstr "转换失败，已按原格式添加。"
 
 #: cps/services/ingest_results.py
 msgid ""
 "Added as a PDF. It was not converted, because its scanned pages are too "
 "large."
-msgstr ""
+msgstr "已作为 PDF 添加。由于扫描页面过大，未进行转换。"
 
 #: cps/services/ingest_results.py
 msgid "Added to a book as another format."
-msgstr ""
+msgstr "已作为另一种格式添加到书籍中。"
 
 #: cps/services/ingest_results.py
 msgid ""
 "Not added: the library already has this book, and the duplicate setting "
 "keeps the existing copy."
-msgstr ""
+msgstr "未添加：书库中已有此书，重复处理设置要求保留现有副本。"
 
 #: cps/services/ingest_results.py
 msgid "Not added: this exact file was imported before."
-msgstr ""
+msgstr "未添加：此文件此前已导入。"
 
 #: cps/services/ingest_results.py
 msgid "A copy of your file was kept."
-msgstr ""
+msgstr "已保留文件副本。"
 
 #: cps/services/ingest_results.py
 msgid "No copy of your file was kept."
-msgstr ""
+msgstr "未保留文件副本。"
 
 #: cps/services/ingest_results.py
 msgid "Unpacked. Its books are imported one by one."
-msgstr ""
+msgstr "已解包。包内书籍将逐一导入。"
 
 #: cps/services/ingest_results.py
 msgid ""
 "Not added yet. The file is still in the ingest folder and will be tried "
 "again."
-msgstr ""
+msgstr "尚未添加。文件仍在导入文件夹中，稍后会重试。"
 
 #: cps/services/ingest_results.py
 msgid "Not added. The file is still in the ingest folder."
-msgstr ""
+msgstr "未添加。文件仍在导入文件夹中。"
 
 #: cps/services/ingest_results.py
 msgid ""
 "Not added: it took longer than the ingest timeout. A copy of your file was "
 "kept."
-msgstr ""
+msgstr "未添加：处理时间超过导入超时限制。已保留文件副本。"
 
 #: cps/services/ingest_results.py
 msgid "Not added. A copy of your file was kept."
-msgstr ""
+msgstr "未添加。已保留文件副本。"
 
 #: cps/services/mail_filename.py
 msgid ""
@@ -18492,7 +18551,7 @@ msgstr "找不到转换后的文件或文件夹 %(folder)s 中有多个文件"
 msgid ""
 "This PDF is a scan without text, and its page images are too large to "
 "convert."
-msgstr ""
+msgstr "此 PDF 为不含文本的扫描件，页面图片过大，无法转换。"
 
 #: cps/tasks/convert.py
 #, python-format
@@ -18764,11 +18823,11 @@ msgstr "作者 Z → A"
 
 #: cps/templates/_book_organizer.html
 msgid "Series A → Z"
-msgstr ""
+msgstr "丛书 A → Z"
 
 #: cps/templates/_book_organizer.html
 msgid "Series Z → A"
-msgstr ""
+msgstr "丛书 Z → A"
 
 #: cps/templates/_book_organizer.html
 msgid "Published, newest first"
@@ -18973,22 +19032,22 @@ msgstr "查看日志文件"
 #: cps/templates/admin.html
 #, python-format
 msgid "Reproduce mode is on: logging at DEBUG until %(time)s."
-msgstr ""
+msgstr "问题重现模式已开启，将以 DEBUG 级别记录日志，直到 %(time)s。"
 
 #: cps/templates/admin.html
 msgid "Stop reproduce mode"
-msgstr ""
+msgstr "停止问题重现模式"
 
 #: cps/templates/admin.html
 msgid "Start reproduce mode"
-msgstr ""
+msgstr "启动问题重现模式"
 
 #: cps/templates/admin.html
 #, python-format
 msgid ""
 "Logs at DEBUG for %(minutes)s minutes, then goes back to your log level. "
 "Repeat the problem, then get the support pack."
-msgstr ""
+msgstr "将日志级别设为 DEBUG，持续 %(minutes)s 分钟后恢复原级别。请重现问题，然后获取支持资料包。"
 
 #: cps/templates/admin.html
 msgid "Download Debug Package"
@@ -19059,12 +19118,12 @@ msgstr "正在更新，请不要刷新页面"
 #: cps/templates/annotations_import.html
 #, python-format
 msgid "%(name)s in Calibre's content server"
-msgstr ""
+msgstr "Calibre 内容服务器中的 %(name)s"
 
 #: cps/templates/annotations_import.html
 #, python-format
 msgid "%(highlights)s highlights in %(books)s books"
-msgstr ""
+msgstr "%(books)s 本书中有 %(highlights)s 条高亮"
 
 #: cps/templates/annotations_import.html
 msgid "Import summary"
@@ -19072,7 +19131,7 @@ msgstr "导入摘要"
 
 #: cps/templates/annotations_import.html
 msgid "This library holds no highlights made in Calibre's own e-book viewer."
-msgstr ""
+msgstr "此书库中没有使用 Calibre 自带电子书阅读器创建的高亮。"
 
 #: cps/templates/annotations_import.html
 #, python-format
@@ -19149,12 +19208,12 @@ msgstr "网络错误。"
 
 #: cps/templates/annotations_import.html
 msgid "Importing..."
-msgstr ""
+msgstr "正在导入…"
 
 #: cps/templates/annotations_import.html
 #, python-format
 msgid "Importing... %(count)s books left"
-msgstr ""
+msgstr "正在导入…还剩 %(count)s 本书"
 
 #: cps/templates/annotations_view.html
 msgid "Export Markdown"
@@ -20040,7 +20099,7 @@ msgstr ""
 
 #: cps/templates/config_edit.html
 msgid "Accept the header for OPDS and KOReader too"
-msgstr ""
+msgstr "同时接受 OPDS 和 KOReader 的请求头"
 
 #: cps/templates/config_edit.html
 msgid ""
@@ -20050,14 +20109,18 @@ msgid ""
 "on only if your proxy also checks who is calling there. With Cloudflare "
 "Access set up below, the header is checked and accepted without it."
 msgstr ""
+"电子阅读器无法使用登录页面，因此许多代理会放行 /opds 和 /kosync 而不进行验证。"
+"这样任何人都可发送请求头并以任意用户身份登录。因此，这些地址会要求输入密码或应用密码。"
+"仅当代理也会验证访问这些地址的用户身份时才启用此选项。若已在下方配置 Cloudflare Access，"
+"则请求头会经过验证，无需此选项即可接受。"
 
 #: cps/templates/config_edit.html
 msgid "Cloudflare Access Team Domain"
-msgstr ""
+msgstr "Cloudflare Access 团队域名"
 
 #: cps/templates/config_edit.html
 msgid "Cloudflare Access Application AUD Tag"
-msgstr ""
+msgstr "Cloudflare Access 应用 AUD 标记"
 
 #: cps/templates/config_edit.html
 msgid ""
@@ -20070,6 +20133,11 @@ msgid ""
 "refuses every header login, so keep an admin account with a local password "
 "to fix it."
 msgstr ""
+"如果使用 Cloudflare Access，请填写这两项，以便在每次通过请求头登录时验证"
+" Cf-Access-Jwt-Assertion 签名令牌。请求头必须与令牌中的邮箱一致。"
+"否则，任何能绕过 Cloudflare 访问此服务器的人都可发送请求头，以任意用户身份登录。"
+"两项留空则继续信任请求头。保存时会检查团队域名，AUD 标记只能通过实际登录验证。"
+"标记错误会拒绝所有此类登录，因此请保留一个具有本地密码的管理员账户以便修复。"
 
 #: cps/templates/config_edit.html
 msgid "Login type"
@@ -20470,7 +20538,7 @@ msgstr "留空可隐藏横幅。横幅显示在每页顶部，直到各用户自
 msgid ""
 "One per line: a name, a | and the address. Everyone who is signed in sees "
 "them in the sidebar. They open in a new tab."
-msgstr ""
+msgstr "每行一项，格式为名称|地址。所有已登录用户都可在侧边栏看到这些链接，点击后将在新标签页打开。"
 
 #: cps/templates/config_view_edit.html
 #, python-brace-format
@@ -20720,7 +20788,7 @@ msgstr "显示真实数据"
 #: cps/templates/cwa_convert_library.html
 #, python-format
 msgid "Target format: %(format)s"
-msgstr ""
+msgstr "目标格式：%(format)s"
 
 #: cps/templates/cwa_convert_library.html cps/templates/cwa_cover_enforcer.html
 #: cps/templates/cwa_epub_fixer.html
@@ -20736,7 +20804,7 @@ msgstr "下载日志"
 msgid ""
 "Below is the log of the run in progress, or of the last one. You can leave "
 "this page while a run goes on."
-msgstr ""
+msgstr "下方显示正在运行或上次运行的日志。运行期间可以离开此页面。"
 
 #: cps/templates/cwa_convert_library.html cps/templates/cwa_epub_fixer.html
 msgid "Schedule 5m"
@@ -20748,7 +20816,7 @@ msgstr "安排 15 分钟"
 
 #: cps/templates/cwa_convert_library.html cps/templates/cwa_epub_fixer.html
 msgid "Nothing has run yet."
-msgstr ""
+msgstr "尚未运行。"
 
 #: cps/templates/cwa_convert_library.html cps/templates/cwa_cover_enforcer.html
 #: cps/templates/cwa_epub_fixer.html
@@ -20815,7 +20883,7 @@ msgstr "正在取消..."
 
 #: cps/templates/cwa_epub_fixer.html
 msgid "Based on:"
-msgstr ""
+msgstr "基于："
 
 #: cps/templates/cwa_epub_fixer.html
 msgid "Run on a single book"
@@ -21127,17 +21195,17 @@ msgstr "范围：1-60 分钟（默认：5）"
 
 #: cps/templates/cwa_settings.html
 msgid "Most Preferred"
-msgstr ""
+msgstr "最优先"
 
 #: cps/templates/cwa_settings.html
 msgid "Least Preferred"
-msgstr ""
+msgstr "最低优先级"
 
 #: cps/templates/cwa_settings.html
 msgid ""
 "With a keyboard, go to a provider's handle and press the up or down arrow "
 "key."
-msgstr ""
+msgstr "使用键盘时，请移至提供方的拖动控件，再按向上或向下方向键。"
 
 #: cps/templates/cwa_settings.html
 msgid "Hardcover Auto-Fetch Settings"
@@ -21305,7 +21373,7 @@ msgstr "设置删除重复书籍的任一实例或保留两者（默认）。"
 
 #: cps/templates/cwa_settings.html
 msgid "NextGen Auto-Ingest - Extra File Extensions"
-msgstr ""
+msgstr "NextGen 自动导入 - 额外文件扩展名"
 
 #: cps/templates/cwa_settings.html
 msgid "NextGen Duplicate Detection System"
@@ -21407,12 +21475,12 @@ msgstr "重置所有 CWA 设置"
 msgid ""
 "The metadata providers could not be loaded. Saving this page keeps their "
 "current settings."
-msgstr ""
+msgstr "无法加载元数据提供方。保存此页面会保留其当前设置。"
 
 #: cps/templates/cwa_settings.html
 #, python-format
 msgid "Move %(name)s"
-msgstr ""
+msgstr "移动 %(name)s"
 
 #: cps/templates/cwa_stats.html cps/templates/cwa_stats_system.html
 #, python-format
@@ -22148,13 +22216,13 @@ msgstr "这将永久删除书籍。原始文件将备份到"
 #: cps/templates/duplicates.html
 #, python-format
 msgid "by %(author)s"
-msgstr ""
+msgstr "作者：%(author)s"
 
 #: cps/templates/duplicates.html
 #, python-format
 msgid "%(num)d duplicate found"
 msgid_plural "%(num)d duplicates found"
-msgstr[0] ""
+msgstr[0] "找到 %(num)d 个重复项"
 
 #: cps/templates/duplicates.html
 msgid "Merge Selected"
@@ -22171,7 +22239,7 @@ msgstr "显示书籍详情"
 #: cps/templates/duplicates.html
 #, python-format
 msgid "Cover for %(title)s"
-msgstr ""
+msgstr "%(title)s 的封面"
 
 #: cps/templates/duplicates.html
 msgid "Edit book metadata"
@@ -22256,134 +22324,134 @@ msgstr "选中 %(count)s"
 
 #: cps/templates/duplicates.html
 msgid "Please select at least 2 books to merge."
-msgstr ""
+msgstr "请至少选择两本书进行合并。"
 
 #: cps/templates/duplicates.html
 msgid "No books selected! Please select books to delete."
-msgstr ""
+msgstr "未选择书籍！请选择要删除的书籍。"
 
 #: cps/templates/duplicates.html
 #, python-format
 msgid ""
 "Error loading the book list. Status: %(status)s. Check browser console for "
 "details."
-msgstr ""
+msgstr "加载图书列表时出错。状态：%(status)s。详情请查看浏览器控制台。"
 
 #: cps/templates/duplicates.html
 msgid "Selected books have been merged successfully!"
-msgstr ""
+msgstr "所选书籍已成功合并！"
 
 #: cps/templates/duplicates.html
 msgid ""
 "An error occurred while merging books. Check browser console for details."
-msgstr ""
+msgstr "合并书籍时出错。详情请查看浏览器控制台。"
 
 #: cps/templates/duplicates.html
 msgid ""
 "An error occurred while deleting books. Check browser console for details."
-msgstr ""
+msgstr "删除书籍时出错。详情请查看浏览器控制台。"
 
 #: cps/templates/duplicates.html
 msgid "Unknown error occurred"
-msgstr ""
+msgstr "发生未知错误"
 
 #: cps/templates/duplicates.html
 msgid "Show this duplicate group"
-msgstr ""
+msgstr "显示此重复书籍组"
 
 #: cps/templates/duplicates.html
 msgid "Failed to update duplicate group"
-msgstr ""
+msgstr "更新重复书籍组失败"
 
 #: cps/templates/duplicates.html
 msgid "Scanning..."
-msgstr ""
+msgstr "正在扫描…"
 
 #: cps/templates/duplicates.html
 msgid "Duplicate scan is queued."
-msgstr ""
+msgstr "重复书籍扫描已加入队列。"
 
 #: cps/templates/duplicates.html
 msgid "Duplicate scan finished. Updating results..."
-msgstr ""
+msgstr "重复书籍扫描已完成。正在更新结果…"
 
 #: cps/templates/duplicates.html
 msgid "Scan completed."
-msgstr ""
+msgstr "扫描已完成。"
 
 #: cps/templates/duplicates.html
 #, python-format
 msgid "Scan completed. Duplicate groups found: %(count)s."
-msgstr ""
+msgstr "扫描已完成。找到重复组：%(count)s。"
 
 #: cps/templates/duplicates.html
 msgid "Duplicate Scan Blocked"
-msgstr ""
+msgstr "重复书籍扫描已阻止"
 
 #: cps/templates/duplicates.html
 msgid "Import is in progress. Run a full duplicate scan after ingest finishes."
-msgstr ""
+msgstr "正在导入。请在导入完成后运行全量重复扫描。"
 
 #: cps/templates/duplicates.html
 msgid "Duplicate Books Found"
-msgstr ""
+msgstr "找到重复书籍"
 
 #: cps/templates/duplicates.html
 #, python-format
 msgid "Duplicate groups found: %(count)s. Refresh the page to review them."
-msgstr ""
+msgstr "找到重复组：%(count)s。请刷新页面查看。"
 
 #: cps/templates/duplicates.html
 msgid "Refresh Page"
-msgstr ""
+msgstr "刷新页面"
 
 #: cps/templates/duplicates.html
 msgid "Summary"
-msgstr ""
+msgstr "摘要"
 
 #: cps/templates/duplicates.html
 msgid "Groups to resolve:"
-msgstr ""
+msgstr "待处理的组："
 
 #: cps/templates/duplicates.html
 msgid "Books to keep:"
-msgstr ""
+msgstr "要保留的书籍："
 
 #: cps/templates/duplicates.html
 msgid "Books to delete:"
-msgstr ""
+msgstr "要删除的书籍："
 
 #: cps/templates/duplicates.html
 msgid "Executing..."
-msgstr ""
+msgstr "正在执行…"
 
 #: cps/templates/duplicates.html
 msgid "Failed to execute resolution. Check browser console for details."
-msgstr ""
+msgstr "无法执行处理。详情请查看浏览器控制台。"
 
 #: cps/templates/duplicates.html
 msgid "Errors occurred:"
-msgstr ""
+msgstr "发生错误："
 
 #: cps/templates/duplicates.html
 msgid "Resolution Failed"
-msgstr ""
+msgstr "处理失败"
 
 #: cps/templates/duplicates.html
 msgid "Resolution Complete"
-msgstr ""
+msgstr "处理完成"
 
 #: cps/templates/duplicates.html
 msgid "Groups Resolved"
-msgstr ""
+msgstr "已处理的组"
 
 #: cps/templates/duplicates.html
 msgid "Books Kept"
-msgstr ""
+msgstr "已保留的书籍"
 
 #: cps/templates/duplicates.html
 msgid "Books Deleted"
-msgstr ""
+msgstr "已删除的书籍"
 
 #: cps/templates/email_edit.html
 msgid "Email Account Type"
@@ -22911,37 +22979,37 @@ msgstr "打开 NextGen 设置"
 
 #: cps/templates/kosync_plugin.html
 msgid "Eject the e-reader and restart KOReader with Wi-Fi on."
-msgstr ""
+msgstr "请弹出电子阅读器，开启 Wi-Fi 后重启 KOReader。"
 
 #: cps/templates/kosync_plugin.html
 msgid ""
 "Is CWNG library missing from the menu? Switch the plugin on under Tools ▸ "
 "More tools ▸ Plugin management, then restart KOReader."
-msgstr ""
+msgstr "菜单中没有 CWNG 书库？请在“工具 ▸ 更多工具 ▸ 插件管理”中启用插件，然后重启 KOReader。"
 
 #: cps/templates/kosync_plugin.html
 msgid "Your CWNG library then appears by itself."
-msgstr ""
+msgstr "随后 CWNG 书库会自动显示。"
 
 #: cps/templates/kosync_plugin.html
 msgid "Keep the plugin up to date"
-msgstr ""
+msgstr "保持插件为最新版本"
 
 #: cps/templates/kosync_plugin.html
 msgid ""
 "Updates Manager, AppStore and Storefront, three other KOReader plugins, can "
 "update this one. Give them this address:"
-msgstr ""
+msgstr "Updates Manager、AppStore 和 Storefront 这三个 KOReader 插件可以更新此插件。请向它们提供以下地址："
 
 #: cps/templates/kosync_plugin.html
 msgid ""
 "The plugin gets a new version only when it changes, so its number can be "
 "lower than the one of your server."
-msgstr ""
+msgstr "插件仅在自身有更改时才更新版本号，因此其版本号可能低于服务器版本号。"
 
 #: cps/templates/kosync_plugin.html
 msgid "Sync without the plugin"
-msgstr ""
+msgstr "无需插件的同步方式"
 
 #: cps/templates/kosync_plugin.html
 msgid ""
@@ -22949,6 +23017,8 @@ msgid ""
 "as CrossPoint, can share your reading place through CWNG too. On one e-"
 "reader, use either this or the plugin."
 msgstr ""
+"KOReader 自带的进度同步功能，以及 CrossPoint 等内置 KOReader 同步的电子阅读器，"
+"也可通过 CWNG 共享阅读位置。在同一台阅读器上，请在此方式和插件之间选用一种。"
 
 #: cps/templates/kosync_plugin.html
 msgid ""
@@ -22956,18 +23026,20 @@ msgid ""
 "sync. In CrossPoint, choose Settings ▸ Connectivity ▸ CrossPoint Sync, with "
 "KoSync as the server type."
 msgstr ""
+"打开同步设置。在 KOReader 中打开一本书，选择“工具 ▸ 进度同步”。"
+"在 CrossPoint 中选择“设置 ▸ 连接 ▸ CrossPoint Sync”，服务器类型选择 KoSync。"
 
 #: cps/templates/kosync_plugin.html
 msgid "Enter this as the sync server:"
-msgstr ""
+msgstr "将以下地址填入同步服务器："
 
 #: cps/templates/kosync_plugin.html
 msgid "Sign in with your CWNG username and an app password."
-msgstr ""
+msgstr "使用 CWNG 用户名和应用密码登录。"
 
 #: cps/templates/kosync_plugin.html
 msgid "Make one on your account page."
-msgstr ""
+msgstr "在账户页面创建应用密码。"
 
 #: cps/templates/layout.html cps/templates/login.html
 msgid "Home"
@@ -23162,7 +23234,7 @@ msgstr "通过 SSO 连接登录"
 #: cps/templates/login.html
 #, python-format
 msgid "Continue as %(name)s"
-msgstr ""
+msgstr "以 %(name)s 的身份继续"
 
 #: cps/templates/login.html
 msgid ""
@@ -23215,7 +23287,7 @@ msgstr "这是一个预配置的模板书架。您可以自由编辑它。"
 
 #: cps/templates/magic_shelf_edit.html
 msgid "As last used"
-msgstr ""
+msgstr "与上次使用时相同"
 
 #: cps/templates/magic_shelf_edit.html
 #, python-format
@@ -23536,73 +23608,74 @@ msgstr "此验证链接将在10分钟后失效"
 
 #: cps/templates/remote_login_confirm.html
 msgid "Let a new device in"
-msgstr ""
+msgstr "允许新设备登录"
 
 #: cps/templates/remote_login_confirm.html
 msgid "Let this device in?"
-msgstr ""
+msgstr "允许此设备登录吗？"
 
 #: cps/templates/remote_login_confirm.html
 #, python-format
 msgid "%(browser)s on %(system)s wants to sign in as %(account)s."
-msgstr ""
+msgstr "%(system)s 上的 %(browser)s 想以 %(account)s 的身份登录。"
 
 #: cps/templates/remote_login_confirm.html
 #, python-format
 msgid "A device using %(name)s wants to sign in as %(account)s."
-msgstr ""
+msgstr "使用 %(name)s 的设备想以 %(account)s 的身份登录。"
 
 #: cps/templates/remote_login_confirm.html
 #, python-format
 msgid "A device of an unknown kind wants to sign in as %(account)s."
-msgstr ""
+msgstr "一台未知类型的设备想以 %(account)s 的身份登录。"
 
 #: cps/templates/remote_login_confirm.html
 msgid "Only go on if the device in front of you shows this code:"
-msgstr ""
+msgstr "只有眼前的设备显示此验证码时才继续："
 
 #: cps/templates/remote_login_confirm.html
 msgid ""
 "This request came from a different network than the one you are using. If "
 "you did not just ask to sign in on another device, choose No."
 msgstr ""
+"此请求来自与您当前使用的网络不同的网络。如果您刚才没有请求在另一台设备上登录，请选择“否”。"
 
 #: cps/templates/remote_login_confirm.html
 msgid "It will be able to do everything you can do here."
-msgstr ""
+msgstr "它将能够执行您在此处可以执行的所有操作。"
 
 #: cps/templates/remote_login_confirm.html
 #, python-format
 msgid "Asked from %(address)s."
-msgstr ""
+msgstr "请求来自 %(address)s。"
 
 #: cps/templates/remote_login_confirm.html
 msgid "Yes, let it in"
-msgstr ""
+msgstr "是，允许登录"
 
 #: cps/templates/remote_login_confirm.html
 msgid "Code on the new device"
-msgstr ""
+msgstr "新设备上的验证码"
 
 #: cps/templates/remote_login_confirm.html
 msgid "The device is let in"
-msgstr ""
+msgstr "已允许设备登录"
 
 #: cps/templates/remote_login_confirm.html
 msgid "It signs in by itself in a few seconds. You can close this page."
-msgstr ""
+msgstr "设备将在几秒内自动登录。您可以关闭此页面。"
 
 #: cps/templates/remote_login_confirm.html
 msgid "The device was turned away"
-msgstr ""
+msgstr "已拒绝设备登录"
 
 #: cps/templates/remote_login_confirm.html
 msgid "It was not signed in. You can close this page."
-msgstr ""
+msgstr "设备未登录。您可以关闭此页面。"
 
 #: cps/templates/remote_login_confirm.html
 msgid "Back to the library"
-msgstr ""
+msgstr "返回书库"
 
 #: cps/templates/schedule_edit.html
 msgid "Generate Series Cover Thumbnails"
@@ -23821,11 +23894,11 @@ msgstr "运行时间"
 
 #: cps/templates/tasks.html
 msgid "File"
-msgstr ""
+msgstr "文件"
 
 #: cps/templates/tasks.html
 msgid "Time"
-msgstr ""
+msgstr "时间"
 
 #: cps/templates/tasks.html
 msgid "Upcoming scheduled sends"
@@ -24004,11 +24077,11 @@ msgstr "如果您需要更改您的电子邮件地址或密码，可以在此处
 #: cps/templates/user_edit.html
 #, python-format
 msgid "Code sent to %(email)s"
-msgstr ""
+msgstr "验证码已发送至 %(email)s"
 
 #: cps/templates/user_edit.html
 msgid "Enter the code and save to change your email address."
-msgstr ""
+msgstr "输入验证码并保存，即可更改邮箱。"
 
 #: cps/templates/user_edit.html
 msgid "Reset user Password"
@@ -24124,12 +24197,13 @@ msgid ""
 "With My Library on, each book added to the server from now on joins it too. "
 "Books removed from My Library stay removed."
 msgstr ""
+"启用“我的书库”后，此后添加到服务器的每本书也会加入其中。已从“我的书库”移除的书籍不会重新加入。"
 
 #: cps/templates/user_edit.html
 msgid ""
 "A rule fills this library now. Ticking this ends the rule. You can change "
 "the rule in the new interface."
-msgstr ""
+msgstr "当前由规则填充此书库。勾选此项会结束规则。您可以在新界面中更改规则。"
 
 #: cps/templates/user_edit.html
 msgid "OPDS Shelf Exposure"

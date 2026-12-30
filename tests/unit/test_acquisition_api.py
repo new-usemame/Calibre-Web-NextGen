@@ -161,6 +161,10 @@ def test_missing_existing_key_is_not_reported_as_empty_connections(api):
     client,repo,actor,module,connection,offer,database=api;actor.id=1
     database.with_name('acquisition.key').unlink()
     assert client.get('/api/v1/admin/acquisition/connections').status_code==503
+    assert client.get('/api/v1/admin/acquisition/jobs').status_code==503
+    actor.id=2
+    assert client.get('/api/v1/acquisition').status_code==503
+    assert client.get('/api/v1/acquisition/jobs').status_code==503
     assert not database.with_name('acquisition.key').exists()
 
 
@@ -256,13 +260,22 @@ def test_switching_on_grants_only_the_first_admin(api,monkeypatch,nobody_has_acc
     else:assert module.admission.account_grants(database)==before
 
 
-def test_admin_reads_do_not_create_initial_acquisition_key(api):
+def test_reads_do_not_create_initial_acquisition_key(api):
     client,repo,actor,module,connection,offer,database=api;actor.id=1
     with repo.engine.begin() as con:
         con.execute(repo.tables.offers.delete());con.execute(repo.tables.connections.delete())
     database.with_name('acquisition.key').unlink()
     assert client.get('/api/v1/admin/acquisition').status_code==200
     assert client.get('/api/v1/admin/acquisition/connections').get_json()=={'connections':[]}
+    response=client.get('/api/v1/admin/acquisition/jobs')
+    assert response.status_code==200
+    assert response.get_json()=={'jobs':[]}
+    actor.id=2
+    bootstrap=client.get('/api/v1/acquisition')
+    jobs=client.get('/api/v1/acquisition/jobs')
+    assert (bootstrap.status_code,jobs.status_code)==(200,200)
+    assert bootstrap.get_json()=={'connections':[],'can_acquire':False,'runtime':module.worker_available()}
+    assert jobs.get_json()=={'jobs':[]}
     assert not database.with_name('acquisition.key').exists()
 
 

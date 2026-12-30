@@ -261,7 +261,7 @@ def test_a_copy_that_breaks_off_leaves_the_file_and_no_half_copy(world, monkeypa
     def disk_full(_source, target, **_kwargs):
         Path(target).write_bytes(b"the ne")
         raise OSError(28, "No space left on device")
-    monkeypatch.setattr(world.module.shutil, "copy", disk_full)
+    monkeypatch.setattr(world.module, "_copy_file", disk_full)
 
     assert world.run() == 3
 

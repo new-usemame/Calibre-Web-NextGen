@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiGet, apiPut } from '../lib/api';
 import { useT } from '../lib/i18n';
 import { useAnnouncer } from '../lib/a11y/announcer';
-import { refreshLibraryViews } from '../lib/queries';
+import { refreshReaderState } from '../lib/queries';
 import { Button } from './Button';
 import { StarRating } from './StarRating';
 import styles from './PersonalRating.module.css';
@@ -25,10 +25,10 @@ export function PersonalRating({ bookId, accountId }: { bookId: number; accountI
   }, [query.data]);
   const save = useMutation({
     mutationFn: (rating: number) => apiPut<Scores>(url, { rating }),
-    onSuccess: () => {
+    onSuccess: (_scores, rating) => {
       dirty.current = false;
       void qc.invalidateQueries({ queryKey: key });
-      void refreshLibraryViews(qc);
+      void refreshReaderState(qc, bookId, { personal_rating: rating || null });
       announce(t('Your rating saved.'));
     },
     onError: () => announce(t('Could not save your rating.'), { assertive: true }),

@@ -24,7 +24,7 @@ import { refreshLibraryViews, useGlobalLibrary, useUpdateCatalogCustomFields, us
 import type { TagConflict } from '../lib/queries';
 import type { EntityKind, ReadFilter, DiscoveryView } from '../lib/queries';
 import { apiPost, apiGet, ApiError, type Book, type AdvancedSearchParams } from '../lib/api';
-import { saveCatalog, loadCatalog, useCatalogCoverSnapshot } from '../lib/scrollCache';
+import { saveCatalog, loadCatalog, useCatalogCoverSnapshot, booksAfterState, onReaderStateChange, type StateFilter } from '../lib/scrollCache';
 import { completeImportFromCatalog } from '../lib/uploadImportStore';
 import { advanceLibraryRevision, useLibraryRevision } from '../lib/libraryRevision';
 import { useNamedPreference } from '../lib/useNamedPreference';
@@ -670,8 +670,19 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
   // or has to let the view rebuild (#1169). Computed here because this is where
   // the knowledge lives.
   const membershipFiltered = !!search || !!entityKind || tagPath !== undefined || !!view || filterActive;
-  const persistRef = useRef({ page, books: allBooks, resetKey: accKeyRef.current, search, searchInput, sort, readFilter, membershipFiltered, perPage, layoutChoice, paged });
-  persistRef.current = { page, books: allBooks, resetKey: accKeyRef.current, search, searchInput, sort, readFilter, membershipFiltered, perPage, layoutChoice, paged };
+  // What this listing asks of the reader's own state, so a click on one card can be settled in place.
+  const stateFilter: StateFilter = {
+    read: readFilter !== 'all' ? readFilter : filterActive ? defaultFilter?.read_status : undefined,
+    favorites: view === 'favorites',
+    rating: view === 'rated' || entityKind === 'rating' || sort.startsWith('rating'),
+  };
+  const persistRef = useRef({ page, books: allBooks, resetKey: accKeyRef.current, search, searchInput, sort, readFilter, membershipFiltered, stateFilter, perPage, layoutChoice, paged });
+  persistRef.current = { page, books: allBooks, resetKey: accKeyRef.current, search, searchInput, sort, readFilter, membershipFiltered, stateFilter, perPage, layoutChoice, paged };
+  useEffect(() => onReaderStateChange((id, state) => {
+    const { books, stateFilter: filter } = persistRef.current;
+    if (!booksAfterState(books, id, state, filter)) advanceLibraryRevision();
+    else setAllBooks((current) => booksAfterState(current, id, state, filter) ?? current);
+  }), []);
 
   // Track the live scroll offset in a ref. Reading window.scrollY in the unmount
   // cleanup is too late: by then the catalog has been swapped for the (shorter)

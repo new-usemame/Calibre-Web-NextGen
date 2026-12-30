@@ -16,7 +16,7 @@ def scheduler(api,monkeypatch):
     underlying=APS();underlying.start()
     wrapper=object.__new__(BackgroundScheduler);wrapper.scheduler=underlying
     monkeypatch.setattr(BackgroundScheduler,'_instance',wrapper)
-    monkeypatch.setattr(schedule,'config',SimpleNamespace(schedule_start_time=0,schedule_duration=1))
+    monkeypatch.setattr(schedule,'config',SimpleNamespace(schedule_start_time=0,schedule_duration=1,config_new_from_authors=False))
     monkeypatch.setattr(schedule,'reconcile_hardcover_configuration',lambda:(False,None))
     monkeypatch.setattr(schedule,'get_scheduled_tasks',lambda *args:[])
     monkeypatch.setattr(schedule,'_schedule_duplicate_scan',lambda *args:None)

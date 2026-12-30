@@ -68,6 +68,7 @@ def test_profiles_startup_keeps_existing_file_byte_identical(tmp_path, monkeypat
 def test_create_app_survives_absent_profiles_directory(tmp_path, monkeypatch):
     """Exercise the real factory so any unguarded profile write fails startup."""
     from cps import calibre_init, cw_babel, schedule, services
+    from cps.services import event_hooks
 
     profiles_path = tmp_path / "absent-config" / "user_profiles.json"
     monkeypatch.setattr(constants, "USER_PROFILES_JSON", str(profiles_path))
@@ -114,6 +115,7 @@ def test_create_app_survives_absent_profiles_directory(tmp_path, monkeypatch):
     monkeypatch.setattr(cps.limiter, "init_app", lambda _app: None)
     monkeypatch.setattr(schedule, "register_scheduled_tasks", lambda _enabled: None)
     monkeypatch.setattr(schedule, "register_startup_tasks", lambda: None)
+    monkeypatch.setattr(event_hooks, "refresh", lambda: None)
 
     with patch.object(cps.log, "warning") as warning:
         result = cps.create_app()

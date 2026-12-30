@@ -6780,6 +6780,10 @@ msgstr "Kniha {number}"
 msgid "Book {position} of {total}"
 msgstr ""
 
+#: cps/spa_strings.py
+msgid "Bookmark"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/cwa_library_stats.html
 #: cps/templates/cwa_user_activity.html
 msgid "Books"

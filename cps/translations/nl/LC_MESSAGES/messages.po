@@ -6932,6 +6932,10 @@ msgstr "Boek {number}"
 msgid "Book {position} of {total}"
 msgstr "Boek {position} van {total}"
 
+#: cps/spa_strings.py
+msgid "Bookmark"
+msgstr "Bladwijzer"
+
 #: cps/spa_strings.py cps/templates/cwa_library_stats.html
 #: cps/templates/cwa_user_activity.html
 msgid "Books"
@@ -25900,9 +25904,6 @@ msgstr "Geselecteerde boekenplanken via OPDS tonen"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Sectie Gelezen/Ongelezen tonen"
-
-msgid "Bookmark"
-msgstr "Bladwijzer"
 
 #~ msgid ""
 #~ "You are not allowed to access localhost or the local network for cover "

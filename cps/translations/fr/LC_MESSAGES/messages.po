@@ -7062,6 +7062,10 @@ msgstr "Livre {number}"
 msgid "Book {position} of {total}"
 msgstr "Livre {position} sur {total}"
 
+#: cps/spa_strings.py
+msgid "Bookmark"
+msgstr "Signet"
+
 #: cps/spa_strings.py cps/templates/cwa_library_stats.html
 #: cps/templates/cwa_user_activity.html
 msgid "Books"
@@ -26325,9 +26329,6 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
-
-msgid "Bookmark"
-msgstr "Signet"
 
 #~ msgid ""
 #~ "You are not allowed to access localhost or the local network for cover "

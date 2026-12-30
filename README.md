@@ -858,11 +858,11 @@ Completion refreshes automatically on every push to `main`, via [`scripts/genera
 | Language | Completion | Strings | Fuzzy |
 |---|---|---:|---:|
 | English (source) | 100% | source | n/a |
+| Chinese (Simplified, China) (`zh_Hans_CN`) | `████████████████████` 100% | 5343/5343 | 0 |
 | Dutch (`nl`) | `████████████████████` 100% | 5343/5343 | 0 |
 | French (`fr`) | `████████████████████` 100% | 5343/5343 | 0 |
 | Portuguese (`pt`) | `████████████████████` 98% | 5207/5343 | 0 |
 | Hungarian (`hu`) | `████████████████░░░░` 82% | 4381/5343 | 0 |
-| Chinese (Simplified, China) (`zh_Hans_CN`) | `████████████████░░░░` 82% | 4363/5343 | 0 |
 | German (`de`) | `████████████████░░░░` 82% | 4365/5343 | 0 |
 | Slovak (`sk`) | `████████████████░░░░` 82% | 4364/5343 | 0 |
 | Russian (`ru`) | `███████████████░░░░░` 75% | 4020/5343 | 0 |

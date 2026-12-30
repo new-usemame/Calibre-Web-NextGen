@@ -56,6 +56,24 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.124',
+    date: '2026-12-30',
+    items: [
+      {
+        title: 'Bookmarks from KOReader look like bookmarks too',
+        body: 'A page you bookmarked in KOReader showed up as a highlight that said "in Chapter 6". It now has the bookmark icon, with the chapter under it. The ones you already have change too.',
+        category: 'Reading',
+        link: { to: '/highlights', label: 'Open Highlights' },
+      },
+      {
+        title: 'New books show their own cover',
+        body: 'Under "New by authors in your library", a book could show the cover of a translation. It now shows the cover that goes with the title.',
+        category: 'Library',
+        link: { to: '/find-books', label: 'Find books' },
+      },
+    ],
+  },
+  {
     version: 'v4.1.123',
     date: '2026-12-30',
     items: [

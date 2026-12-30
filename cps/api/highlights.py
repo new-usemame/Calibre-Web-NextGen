@@ -12,7 +12,8 @@ from . import api_v1
 from .annotations import _iso, _visible_books
 from .serializers import cover_url_for
 from .. import calibre_db, db, logger, ub
-from ..annotations import _observe_webreader_request_device, _resolve_epub_path, delete_annotation_everywhere
+from ..annotations import (_observe_webreader_request_device, _resolve_epub_path,
+                           delete_annotation_everywhere, is_page_bookmark)
 from ..cw_login import current_user
 from ..services.annotation_colors import to_display_name
 from ..services.annotation_order import ReadingOrder
@@ -46,7 +47,7 @@ def _matching(query, books):
 def _row(row, order):
     return {"annotation_id": row.annotation_id, "highlighted_text": row.highlighted_text,
             "note_text": row.note_text, "highlight_color": to_display_name(row.highlight_color),
-            "position_type": row.position_type, "book_percent": order.percent(row),
+            "position_type": row.position_type, "bookmark": is_page_bookmark(row), "book_percent": order.percent(row),
             "pdf_page": row.pdf_page, "comic_page": row.comic_page, "source": row.source,
             "created_at": _iso(row.created_at)}
 

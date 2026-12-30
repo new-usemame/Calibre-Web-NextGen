@@ -40,3 +40,18 @@ def test_books_outside_the_personal_library_are_counted_apart(world, monkeypatch
     assert ([book["id"] for book in page["items"]], page["highlights"], page["outside"]) == ([1], 1, 2)
     page = browser.get("/api/v1/annotations/books?outside=1").get_json()
     assert [(book["id"], book["in_library"]) for book in page["items"]] == [(2, False)]
+
+
+def test_a_kobo_page_bookmark_is_not_an_empty_highlight(world, monkeypatch):  # noqa: F811
+    monkeypatch.setattr("cps.api.highlights.calibre_db", world.cdb)
+    highlight(world, world.alice, 1, "words")
+    for name, kind in (("dogear", "dogear"), ("before types", None)):
+        row = highlight(world, world.alice, 1, name, annotation_type=kind)
+        row.source, row.highlighted_text = "kobo", ""
+    world.session.commit()
+    browser = world.browser("alice")
+    rows = browser.get("/api/v1/annotations/books").get_json()["items"][0]["highlights"]
+    assert {row["annotation_id"]: row["bookmark"] for row in rows} == {
+        "words": False, "dogear": True, "before types": True}
+    text = browser.get("/api/v1/annotations?format=markdown").get_data(as_text=True)
+    assert text.count("> Bookmark") == 2

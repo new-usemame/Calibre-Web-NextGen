@@ -23,7 +23,7 @@ import styles from './Highlights.module.css';
 
 interface Highlight {
   annotation_id: string; highlighted_text: string | null; note_text: string | null;
-  highlight_color: string | null; position_type: string | null; book_percent: number | null;
+  highlight_color: string | null; position_type: string | null; bookmark?: boolean; book_percent: number | null;
   pdf_page: number | null; comic_page: number | null; source: string | null; created_at: string | null;
 }
 interface HighlightedBook {
@@ -267,7 +267,7 @@ function BookHighlights({ book, query, picked, busy, onPick, onDelete }: {
             <li key={row.annotation_id} className={styles.highlight}>
               <label className={picked ? styles.pickable : undefined}>
                 <HighlightText text={row.highlighted_text} note={row.note_text} color={row.highlight_color}
-                  positionType={row.position_type} clamp={!open} />
+                  positionType={row.position_type} bookmark={row.bookmark} clamp={!open} />
                 {picked && (
                   <input type="checkbox" className={styles.check} checked={picked.has(row.annotation_id)} disabled={busy}
                     onChange={(event) => onPick([row.annotation_id], book.id, event.target.checked)} />
@@ -282,7 +282,7 @@ function BookHighlights({ book, query, picked, busy, onPick, onDelete }: {
                       <Link className={styles.link} href={highlightHref(book.id, row.annotation_id)}>{t('Open in book')}</Link>
                     )}
                     <button type="button" className={styles.trash} disabled={busy} title={t('Delete')}
-                      aria-label={t('Delete: {text}', { text: (row.highlighted_text || row.note_text || '').slice(0, 60) })}
+                      aria-label={t('Delete: {text}', { text: (row.highlighted_text || row.note_text || (row.bookmark ? t('Bookmark') : '')).slice(0, 60) })}
                       onClick={() => onDelete(row.annotation_id)}>
                       <Trash2 size={16} aria-hidden="true" focusable={false} />
                     </button>

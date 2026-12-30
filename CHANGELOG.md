@@ -16,6 +16,24 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.122] - 2026-12-30
+
+### Added
+
+- **Smart shelf rules suggest names as you type.** Author, series, publisher and tag fields offer what is in your library. Words match in any order, so "brandon sanderson" also finds "Sanderson, Brandon". Suggested by @budget-coder (#3465).
+
+### Fixed
+
+- **Smart shelf rules match authors written with a comma.** A rule such as Author is "Sanderson, Brandon" found nothing.
+
+- **Waiting for approval shows an empty queue before the first book source is added.** Enabling Book sources no longer triggers a warning that requests may be waiting unseen.
+
+- **Marking a book keeps your place in the library.** After you marked a book as read, rated it or made it a favorite, the library jumped back to the top, from the menu on a cover and when you came back from the book's page. Now only that card changes. Reported by @jonizzle (#3463).
+
+- **Page bookmarks from an e-reader are shown as bookmarks.** On the Highlights page and a book's own highlights page, a page bookmarked on a Kobo looked like a highlight without text. It now has a bookmark icon and says Bookmark, also in the Markdown download. Reported by @iroQuai (#3438).
+
+- **Edits reach the book files on network shares.** On a share where some files belong to another user, a changed title or cover was saved in the library but never written into the book files. Found and tested by @blahblah57 (#3460).
+
 ## [v4.1.121] - 2026-12-30
 
 ### Changed

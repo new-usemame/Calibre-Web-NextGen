@@ -25897,6 +25897,10 @@ msgstr "Geselecteerde boekenplanken via OPDS tonen"
 msgid "Show Read/Unread Section"
 msgstr "Sectie Gelezen/Ongelezen tonen"
 
+#, python-format
+msgid "The cover was not saved: this server finds %(host)s at an address it may not fetch from, such as one on your local network. A DNS filter can cause this. The log has the address."
+msgstr "De omslag is niet opgeslagen: deze server vindt %(host)s op een adres waar hij niets mag ophalen, bijvoorbeeld in je lokale netwerk. Een DNS-filter kan dit veroorzaken. Het adres staat in het logboek."
+
 #~ msgid ""
 #~ "Browse the catalogs your administrator has added. A book you pick is "
 #~ "imported into the library here — it is not just downloaded to your device."

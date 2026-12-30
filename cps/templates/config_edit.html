@@ -238,6 +238,11 @@
       <label for="config_user_hide_enabled">{{_('Allow users to hide books from their personal library')}}</label>
       <p class="help-block">{{_('On by default for new installations; an existing saved choice is preserved during upgrades. When enabled, each user gets a hide button on the book detail page that drops the book out of their own index/search/OPDS without affecting other users. Recovery is via the profile page (Hidden Books link).')}}</p>
     </div>
+    <div class="form-group">
+      <input type="checkbox" id="config_reader_notifications" name="config_reader_notifications" {% if config.config_reader_notifications %}checked{% endif %}>
+      <label for="config_reader_notifications">{{_('Let readers set up notifications')}}</label>
+      <p class="help-block">{{_('Readers can then enter an address that this server calls when they start, finish or rate a book, including addresses inside your network. Admins can always do this.')}}</p>
+    </div>
     {% if feature_support['kobo'] %}
     <div class="form-group">
       <input type="checkbox" id="config_kobo_sync" name="config_kobo_sync" data-control="kobo-settings" {% if config.config_kobo_sync %}checked{% endif %}>

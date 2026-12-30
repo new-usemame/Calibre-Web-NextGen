@@ -76,6 +76,8 @@ export interface ServerFeatures {
    *  preference endpoint that would 404. */
   kobo_two_way_annotations?: boolean;
   kindle_usb?: boolean;
+  /** Readers may set up notifications too; admins always can. */
+  reader_notifications?: boolean;
   /** #1288 — the admin's "Enable Uploads" switch. Classic gates its navbar
    *  upload button on this; the SPA offered Upload regardless. Absent on older
    *  servers → treat as ON, matching the server's column default (the other

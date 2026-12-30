@@ -468,6 +468,7 @@ from . import annotations  # noqa: E402,F401
 from . import highlights  # noqa: E402,F401
 from . import page_bookmarks  # noqa: E402,F401
 from . import reading_year  # noqa: E402,F401
+from . import notifications  # noqa: E402,F401
 from . import dictionary  # noqa: E402,F401
 
 # #2842 part 2: convert_format lets a reader app ask for a format the book lacks

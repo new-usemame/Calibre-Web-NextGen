@@ -947,6 +947,11 @@ def create_app(config=None, services=None):
         from .schedule import register_scheduled_tasks, register_startup_tasks
         register_scheduled_tasks(runtime_config.schedule_reconnect)
         register_startup_tasks()
+        try:
+            from .services import event_hooks
+            event_hooks.refresh()
+        except Exception as ex:
+            log.warning("Notifications not started: %s", ex)
         state.initialized = True
 
     # cps.web historically binds two app-wide response hooks when the module is

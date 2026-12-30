@@ -3670,6 +3670,7 @@ def _configuration_update_helper(changes=None):
         # Per-user hide-books feature flag (fork #319 SethMilliken). Off
         # by default — the hide button is hidden until admin opts in.
         _config_checkbox_int(to_save, "config_user_hide_enabled")
+        _config_checkbox_int(to_save, "config_reader_notifications")
 
         # "Design a cover" defaults (cps/services/cover_generator.py). An
         # unknown preset id is not stored: the value reaches the renderer for

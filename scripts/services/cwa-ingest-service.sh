@@ -562,10 +562,12 @@ run_processor_with_timeout() {
         # rather than root:root. The CWA_INGEST_PROCESSOR_CMD override
         # is for test environments where the harness already manages
         # the uid context (and the binary may not exist in /app/...).
+        # ingest_warm.py runs ingest_processor.py without loading the app again
+        # for every book.
         if [ -n "${CWA_INGEST_PROCESSOR_CMD:-}" ]; then
                 CWA_INGEST_READINESS_TIMEOUT_SECONDS="$readiness_timeout" timeout "$safety_timeout" "$CWA_INGEST_PROCESSOR_CMD" "$filepath"
         else
-                CWA_INGEST_READINESS_TIMEOUT_SECONDS="$readiness_timeout" timeout "$safety_timeout" "${CWA_RUN_AS_ARGV[@]}" "$CWA_PYTHON" "$CWA_SCRIPTS/ingest_processor.py" "$filepath"
+                CWA_INGEST_READINESS_TIMEOUT_SECONDS="$readiness_timeout" timeout "$safety_timeout" "${CWA_RUN_AS_ARGV[@]}" "$CWA_PYTHON" "$CWA_SCRIPTS/ingest_warm.py" "$filepath"
         fi
 }
 

@@ -12,7 +12,7 @@ import {
 } from './api';
 import { forgetBooks, savePlace, sendPlaces } from './keptBooks';
 import type { PickerBook } from './shelfPicker';
-import { removeBookFromCache, applyBookEditToCache } from './scrollCache';
+import { removeBookFromCache, applyBookEditToCache, applyReaderState, type ReaderState } from './scrollCache';
 import { replaceCachedIdentity } from './identityCache';
 import { captureNamedPreferencesOwner, namedPreferencesMutationOptions } from './namedPreferencesMutation';
 import { advanceLibraryRevision, useLibraryRevision } from './libraryRevision';
@@ -773,25 +773,32 @@ export function useBook(id: string | number) {
   });
 }
 
-function invalidateBookCardViews(qc: QueryClient) {
-  // Read/favorite changes can remove a row from a filtered result and shift
-  // every subsequent page. Rebuild the accumulated catalog from page 1 instead
-  // of appending a refreshed single page onto stale membership. This also
-  // refreshes advanced-search/default-filter cards through the shared seam.
-  return refreshLibraryViews(qc);
+/** One book was marked, starred or rated. Restarting the lists from page 1 cost readers their place (#3463), so
+ *  the card changes where it stands, here and in the lists Back returns to. A list it left has shifted by one:
+ *  its cached pages go, and the page on screen is read again to fill the gap. */
+export async function refreshReaderState(qc: QueryClient, id: string | number, state: ReaderState): Promise<void> {
+  const catalogQuery = (query: { queryKey: readonly unknown[] }) =>
+    query.queryKey[0] === 'books' || query.queryKey[0] === 'adv-search';
+  // Discover is a random draw: reading it again would deal other books.
+  const discover = (query: { queryKey: readonly unknown[] }) =>
+    query.queryKey[0] === 'books' && query.queryKey[8] === 'discover';
+  // An older answer must not put the old state back.
+  await qc.cancelQueries({ predicate: (query) => catalogQuery(query) && !discover(query) });
+  applyReaderState(Number(id), state);
+  qc.removeQueries({ predicate: catalogQuery, type: 'inactive' });
+  await qc.invalidateQueries({ predicate: (query) =>
+    LIBRARY_VIEW_QUERIES.has(String(query.queryKey[0])) && !discover(query) });
 }
+
+const readState = (status: ReadingStatus): ReaderState =>
+  ({ read_status: status, read: status === 'finished', in_progress: status === 'in_progress' });
 
 export function useSetReadingStatus(id: string | number) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (status: ReadingStatus) =>
       apiPost<{ status: ReadingStatus }>(`/api/v1/books/${id}/read-status`, { status }),
-    onSuccess: () => {
-      return Promise.all([
-        qc.invalidateQueries({ queryKey: ['book', String(id)] }),
-        invalidateBookCardViews(qc),
-      ]);
-    },
+    onSuccess: ({ status }) => refreshReaderState(qc, id, readState(status)),
   });
 }
 
@@ -800,12 +807,7 @@ export function useToggleRead(id: string | number) {
   return useMutation({
     mutationFn: (read: boolean) =>
       apiPost<{ read: boolean }>(`/api/v1/books/${id}/read`, { read }),
-    onSuccess: () => {
-      return Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['book', String(id)] }),
-        invalidateBookCardViews(queryClient),
-      ]);
-    },
+    onSuccess: ({ read }) => refreshReaderState(queryClient, id, readState(read ? 'finished' : 'unread')),
   });
 }
 
@@ -857,12 +859,7 @@ export function useToggleFavorite(id: string | number) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => apiPost<{ favorited: boolean }>(`/api/v1/books/${id}/favorite`),
-    onSuccess: () => {
-      return Promise.all([
-        qc.invalidateQueries({ queryKey: ['book', String(id)] }),
-        invalidateBookCardViews(qc),
-      ]);
-    },
+    onSuccess: ({ favorited }) => refreshReaderState(qc, id, { favorited }),
   });
 }
 

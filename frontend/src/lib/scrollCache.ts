@@ -14,7 +14,7 @@
  * (where a top-of-page start is expected). Bounded so a long session can't grow
  * it without limit.
  */
-import type { Book } from './api';
+import type { Book, ReadingStatus } from './api';
 import { useSyncExternalStore } from 'react';
 
 export interface CatalogSnapshot {
@@ -32,6 +32,8 @@ export interface CatalogSnapshot {
    *  An edit can change membership there, so the snapshot is dropped rather
    *  than patched (see applyBookEditToCache). */
   membershipFiltered: boolean;
+  /** What this listing asks of a reader's own state (see booksAfterState). */
+  stateFilter?: StateFilter;
   /** The page size the pages were loaded at, and the density|rows choice it came
    *  from. Restoring at this size keeps resetKey matching even when the restored
    *  grid measures a column fewer or more (#2903). */
@@ -158,6 +160,53 @@ export function applyBookEditToCache(id: number, patch: Partial<Book>): void {
     }
     snap.books = snap.books.map((b) => (b.id === id ? { ...b, ...patch } : b));
   }
+}
+
+/** The part of a card that is this reader's own: a click changes it, and nothing else about the book. */
+export type ReaderState = Partial<Pick<Book, 'read' | 'read_status' | 'in_progress' | 'favorited' | 'personal_rating'>>;
+
+export interface StateFilter {
+  /** The read/unread control, or the saved default view's own read status. */
+  read?: string;
+  favorites?: boolean;
+  /** Filtered or sorted by the reader's rating, where a new score moves the book. */
+  rating?: boolean;
+}
+
+function readFits(filter: string | undefined, status: ReadingStatus | undefined): boolean {
+  if (!filter || filter === 'all' || !status) return true;
+  if (filter === 'read' || filter === 'finished') return status === 'finished';
+  // As the server counts it: a book being read is still unread.
+  if (filter === 'unread') return status === 'unread' || status === 'in_progress';
+  return status === filter;
+}
+
+/** The loaded list after one book was marked, starred or rated: patched where it stands, or taken out when
+ *  it no longer fits. Null when the book may now belong somewhere in this list that only the server knows. */
+export function booksAfterState(books: Book[], id: number, state: ReaderState, filter: StateFilter = {}): Book[] | null {
+  if (filter.rating && 'personal_rating' in state) return null;
+  const fits = readFits(filter.read, state.read_status) && !(filter.favorites && state.favorited === false);
+  if (books.some((book) => book.id === id)) {
+    return fits ? books.map((book) => (book.id === id ? { ...book, ...state } : book)) : books.filter((book) => book.id !== id);
+  }
+  const asked = (filter.read && filter.read !== 'all' && state.read_status) || (filter.favorites && state.favorited);
+  return asked && fits ? null : books;
+}
+
+const stateListeners = new Set<(id: number, state: ReaderState) => void>();
+
+/** The catalog on screen; the ones left behind are patched in their snapshots. */
+export function onReaderStateChange(listener: (id: number, state: ReaderState) => void): () => void {
+  stateListeners.add(listener);
+  return () => { stateListeners.delete(listener); };
+}
+
+export function applyReaderState(id: number, state: ReaderState): void {
+  for (const [key, snap] of [..._cache]) {
+    const books = booksAfterState(snap.books, id, state, snap.stateFilter);
+    if (books) snap.books = books; else _cache.delete(key);
+  }
+  stateListeners.forEach((listener) => listener(id, state));
 }
 
 /** Which list-item field each sort is keyed on. Sorts that are absent here —

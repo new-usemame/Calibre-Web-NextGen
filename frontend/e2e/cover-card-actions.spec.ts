@@ -210,12 +210,41 @@ for (const filter of ['favorites', 'unread', 'default-unread'] as const) {
     } else {
       await expect.poll(async () => Number((await page.getByTestId('catalog-count').textContent())!.match(/\d+/)![0])).toBe(beforeCount - 1);
     }
-    await expect(page.getByTestId('catalog-heading')).toBeFocused();
+    // Focus goes on from where the card was; only an emptied list hands it to the heading.
+    if (beforeCount === 1) await expect(page.getByTestId('catalog-heading')).toBeFocused();
+    else await expect(page.locator(':focus')).toHaveAttribute('aria-label', /^Actions for /);
     const persisted = await (await page.request.get(`/api/v1/books/${id}`)).json();
     expect(filter === 'favorites' ? persisted.favorited : !persisted.read).toBe(false);
     await expect(page.locator('[aria-live="polite"]').filter({ hasText: 'Saved.' })).toBeAttached();
   });
 }
+
+
+test('marking a book from the library keeps the reader where they are (#3463)', async ({ secondaryUser }) => {
+  const { page } = secondaryUser;
+  await page.setViewportSize({ width: 390, height: 600 });
+  await page.goto('/app');
+  const top = () => page.evaluate(() => Math.round(window.scrollY));
+  // The page grows as rows load, and Discover's own cards sit among them on a phone.
+  const href = await (await page.waitForFunction((own) => {
+    window.scrollBy(0, 200);
+    return window.scrollY > 400 && [...document.querySelectorAll(own)].find((link) => {
+      const { top: y } = link.getBoundingClientRect();
+      return y > 120 && y < window.innerHeight - 80;
+    })?.getAttribute('href');
+  }, `[data-testid="catalog-grid"] ${cards}${NOT_IN_DISCOVER}`, { polling: 200 })).jsonValue() as string;
+  const trigger = page.getByTestId('catalog-grid').locator(`a[href="${href}"]${NOT_IN_DISCOVER}`).locator('..')
+    .getByRole('button', { name: /^Actions for / });
+  await trigger.focus();
+  const before = await top();
+  await page.keyboard.press('Enter');
+  const refreshed = page.waitForResponse((response) => response.url().includes('/api/v1/books?'));
+  await page.getByRole('dialog').getByRole('button', { name: /^Mark as (un)?read$/ }).click();
+  await refreshed;
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  expect(Math.abs(await top() - before)).toBeLessThan(5);
+});
 
 
 test('unavailable favorite state keeps read controls without guessing a favorite action', async ({ secondaryUser }) => {

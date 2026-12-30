@@ -50,18 +50,22 @@ function ActionDialog({ book, readTarget, quickEdit, onRemove, removeLabel, shel
     if (label) panel.current?.querySelector<HTMLElement>('a[download]')?.focus();
   }, [label]);
   useEffect(() => () => {
-    // A successful filtered-list mutation can remove its own card. Restore to
-    // the stable catalog heading when the original trigger no longer exists;
-    // ordinary dismissal still uses the focus trap's trigger restoration.
+    // A successful filtered-list mutation can remove its own card. Go on from
+    // the card that took its place, or the heading when none did; ordinary
+    // dismissal still uses the focus trap's trigger restoration.
     queueMicrotask(() => {
       // Native touch may restore the route's main landmark because tapping
       // the opener never focused it. Treat that neutral route focus like body.
       const active = document.activeElement;
       if (!opener?.isConnected && (active === document.body || active === document.querySelector('main'))) {
-        document.querySelector<HTMLElement>('[data-testid="catalog-heading"], [data-testid="shelf-heading"]')?.focus();
+        // The next book has moved up to where this card was. Focusing the heading must not scroll back to it.
+        const next = document.elementFromPoint(anchor.left + anchor.width / 2, anchor.top + anchor.height / 2)
+          ?.closest<HTMLElement>('button[aria-haspopup="dialog"]');
+        (next ?? document.querySelector<HTMLElement>('[data-testid="catalog-heading"], [data-testid="shelf-heading"]'))
+          ?.focus({ preventScroll: true });
       }
     });
-  }, [opener]);
+  }, [opener, anchor]);
   useLayoutEffect(() => {
     const element = panel.current!;
     const place = () => {

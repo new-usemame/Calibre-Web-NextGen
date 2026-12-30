@@ -16,6 +16,16 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.121] - 2026-12-30
+
+### Changed
+
+- **Simplified Chinese is complete.** 980 texts that still showed in English are translated. Contributed by @systemannounce (#3457).
+
+### Fixed
+
+- **A refused cover says which site was the problem.** When the server won't fetch a cover because the site leads to a local address there, the message now names the site and the log shows the address it found. A DNS filter such as Pi-hole can cause this. Reported by @nioc (#3455).
+
 ## [v4.1.120] - 2026-12-29
 
 ### Added

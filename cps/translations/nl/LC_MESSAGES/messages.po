@@ -26123,6 +26123,9 @@ msgstr "Zoek {title} van {author}"
 msgid "Back to new books"
 msgstr "Terug naar nieuwe boeken"
 
+msgid "See your requests"
+msgstr "Bekijk je aanvragen"
+
 #~ msgid ""
 #~ "You are not allowed to access localhost or the local network for cover "
 #~ "uploads"

@@ -199,4 +199,8 @@
 .searchFailure > p { color: var(--text); }
 
 /* Queries and configured catalog labels can contain long unbroken words. */
+.back { margin-bottom: var(--sp-3); }
+.asked { flex-basis: 100%; display: flex; align-items: center; gap: var(--sp-1); margin: 0; color: var(--text-muted); font-size: var(--fs-sm); }
+.asked svg { flex: none; color: var(--success, var(--accent-text)); }
+.asked button { min-height: 44px; padding: 0 var(--sp-1); border: 0; background: none; color: var(--accent-text); font: inherit; text-decoration: underline; cursor: pointer; }
 .searchStatus { overflow-wrap: anywhere; }

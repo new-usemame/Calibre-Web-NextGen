@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { searchCatalogBatch, SEARCH_BATCH_SIZE } from '../src/lib/acquisitionSearch.ts';
+import { bookQuery, searchCatalogBatch, SEARCH_BATCH_SIZE } from '../src/lib/acquisitionSearch.ts';
 import type { AcquisitionCatalog, AcquisitionConnection } from '../src/lib/acquisition';
 const source = (id: string): AcquisitionConnection => ({ id, label: id, adapter: 'opds', enabled: true, revision: 1 });
 const page = (search?: string): AcquisitionCatalog => ({ title: '', protocol: 'opds2', publications: [], navigation: [], pagination: [], searches: search ? [{ title: '', selection: search }] : [], groups: [], facets: [] });
@@ -44,4 +44,9 @@ test('completed sources are delivered while a sibling is waiting; cancellation p
     await work;
     assert.deepEqual(results, ['fast']);
     assert.ok(!calls.includes('slow:search'));
+});
+test('a wanted book is looked for by title alone in an OPDS catalog, which finds nothing with the author added', () => {
+    const book = { title: 'Platform Decay', author: 'Martha Wells' };
+    assert.equal(bookQuery(source('a'), book), 'Platform Decay');
+    assert.equal(bookQuery({ ...source('b'), adapter: 'newznab' }, book), 'Platform Decay Martha Wells');
 });

@@ -631,8 +631,10 @@ class NewBook(Base):
     title = Column(String, nullable=False)
     year = Column(Integer, nullable=False)
     work_key = Column(String, unique=True, nullable=False)
+    # Open Library's number for the picture; emptied when there turns out to be none.
     cover_id = Column(Integer)
-    found_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+    cover = deferred(Column(LargeBinary))
+    cover_type = Column(String)
 
 
 class NewBookLookup(Base):

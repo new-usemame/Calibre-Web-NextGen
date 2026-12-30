@@ -14,11 +14,18 @@ export function isTooSlow(error: unknown): boolean {
   return (error as { detail?: { code?: unknown } } | null)?.detail?.code === 'transfer_timeout';
 }
 
+/** What to look for when someone wants this book. Many OPDS catalogs, ours too, look
+ *  for the whole phrase in the title, so an author's name in it finds nothing. */
+export function bookQuery(source: AcquisitionConnection, book: { title: string; author: string }): string {
+  return source.adapter === 'opds' ? book.title : `${book.title} ${book.author}`;
+}
+
 export async function searchCatalogBatch(
-  connections: AcquisitionConnection[], query: string, read: CatalogReader,
+  connections: AcquisitionConnection[], query: string | ((source: AcquisitionConnection) => string), read: CatalogReader,
   signal: AbortSignal, finished: (result: CatalogSearchResult) => void,
 ): Promise<void> {
-  if (!query.trim() || query.length > 500 || connections.length > SEARCH_BATCH_SIZE
+  const term = typeof query === 'string' ? () => query : query;
+  if (connections.some((c) => !term(c).trim() || term(c).length > 500) || connections.length > SEARCH_BATCH_SIZE
       || new Set(connections.map((c) => c.id)).size !== connections.length) {
     throw new Error('Invalid catalog search batch');
   }
@@ -31,7 +38,7 @@ export async function searchCatalogBatch(
       const selection = root.searches[0]?.selection;
       result = selection
         ? { connection, state: 'ready', catalog: await read(connection.id, {
-            selection, query: query.trim(), signal,
+            selection, query: term(connection).trim(), signal,
           }) }
         : { connection, state: 'browse-only' };
     } catch (error) {

@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 import requests
 
 HEADERS = {"User-Agent": "Calibre-Web-NextGen (library software)"}
-FIELDS = "key,title,author_name,first_publish_year,language,edition_count,cover_i"
+FIELDS = "key,title,author_name,first_publish_year,language,edition_count,cover_i,editions,editions.title"
 NOBODY = ("unknown", "various", "various authors", "anonymous", "unbekannt", "inconnu", "desconocido", "anonym", "anonyme", "anónimo")
 JUNK = re.compile(
     r"\b(untitled|large print|box(ed)? set|omnibus|collection|collector|deluxe|anniversary|edition|"
@@ -96,6 +96,19 @@ class Search:
         return any(normal(doc["title"]) == normal(title) for doc in self.pages(query, "title,first_publish_year"))
 
 
+    def cover(self, doc):
+        """Open Library's pick for a book can be a translation's cover. Its edition then has another title,
+        and asking for the book by its own title names the edition that has it."""
+        edition = next(iter(doc.get("editions", {}).get("docs", [])), None)
+        if doc.get("cover_i") and edition and not normal(edition["title"]).startswith(normal(doc["title"])):
+            found = self.request({"q": f'key:"{doc["key"]}" title:"{quote(doc["title"])}"', "limit": 1,
+                                  "fields": "key,editions,editions.title,editions.cover_i"})["docs"]
+            for other in found[0].get("editions", {}).get("docs", []) if found else []:
+                if other.get("cover_i") and normal(other["title"]).startswith(normal(doc["title"])):
+                    return other["cover_i"]
+        return doc.get("cover_i")
+
+
 def quote(value):
     return value.replace('"', '').replace("\\", "")
 
@@ -136,7 +149,7 @@ def lookup(authors, languages, titles):
                     continue
                 seen[author_id].add(normal(title))
                 works[doc["key"]] = dict(work_key=doc["key"], author_id=author_id, author=name,
-                                         title=title, year=doc["first_publish_year"], cover_id=doc.get("cover_i"))
+                                         title=title, year=doc["first_publish_year"], cover_id=search.cover(doc))
                 break
     return sorted(works.values(), key=lambda row: -row["year"])
 

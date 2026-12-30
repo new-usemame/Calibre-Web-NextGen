@@ -165,7 +165,7 @@ export function MagicShelf({ editId }: { editId?: string }) {
       <div className={previewData ? styles.preview : undefined} role="status">
         {previewData && (
           <>
-            <strong>{previewData.count}</strong> {t('books match')}
+            <strong>{previewData.count}</strong> {previewData.count === 1 ? t('book matches') : t('books match')}
             {previewData.sample.length > 0 && (
               <span className={styles.sample}> — {previewData.sample.slice(0, 5).join(', ')}…</span>
             )}

@@ -25872,8 +25872,11 @@ msgstr "Iemand hier heeft al om dit boek gevraagd."
 msgid "Shelfmark finished this download, but its file was gone before CWNG could fetch it. If Shelfmark saves into CWNG’s ingest folder, the book was added to the library without this request. Give Shelfmark a folder of its own."
 msgstr "Shelfmark heeft deze download afgerond, maar het bestand was al weg voordat CWNG het kon ophalen. Als Shelfmark in de importmap van CWNG opslaat, is het boek zonder deze aanvraag aan de bibliotheek toegevoegd. Geef Shelfmark een eigen map."
 
-msgid "Shelfmark searches its own sources and downloads the book; CWNG fetches the finished file from it. Needs Shelfmark 1.5 or newer. The key is the SHELFMARK_API_KEY you set on Shelfmark’s container; it gives full control of Shelfmark. Let Shelfmark save into a folder of its own, not into CWNG’s ingest folder."
-msgstr "Shelfmark zoekt in zijn eigen bronnen en downloadt het boek; CWNG haalt het voltooide bestand daar op. Vereist Shelfmark 1.5 of nieuwer. De sleutel is de SHELFMARK_API_KEY die je op de container van Shelfmark instelt; die geeft volledige controle over Shelfmark. Laat Shelfmark in een eigen map opslaan, niet in de importmap van CWNG."
+msgid "Shelfmark finds and downloads the book, and CWNG fetches the finished file from it. Needs Shelfmark 1.5 or newer. Give Shelfmark a download folder of its own, not CWNG’s ingest folder."
+msgstr "Shelfmark zoekt en downloadt het boek, en CWNG haalt het voltooide bestand daar op. Vereist Shelfmark 1.5 of nieuwer. Geef Shelfmark een eigen downloadmap, niet de importmap van CWNG."
+
+msgid "The SHELFMARK_API_KEY set on Shelfmark’s container. Leave it empty if your Shelfmark has no sign-in."
+msgstr "De SHELFMARK_API_KEY die op de container van Shelfmark is ingesteld. Laat leeg als je Shelfmark geen aanmelding heeft."
 
 #~ msgid ""
 #~ "Browse the catalogs your administrator has added. A book you pick is "

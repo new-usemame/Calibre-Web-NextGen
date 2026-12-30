@@ -144,6 +144,20 @@ def register_acquisition_task(scheduler=None):
             max_instances=1, coalesce=True)
 
 
+def register_new_from_authors(scheduler=None):
+    from .services import new_from_authors
+    scheduler = scheduler or BackgroundScheduler._instance
+    if not use_APScheduler or not scheduler:
+        return
+    job_id = 'cwng-new-from-authors'
+    scheduler.remove_job(job_id)
+    if config.config_new_from_authors:
+        first = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(minutes=1)
+        scheduler.schedule(func=new_from_authors.refresh, trigger=IntervalTrigger(hours=1, start_date=first),
+                           name='New books by authors in the library', job_id=job_id,
+                           max_instances=1, coalesce=True)
+
+
 def register_scheduled_tasks(reconnect=True):
     # Reconcile even when APScheduler is unavailable, then reuse the result so
     # normal startup performs one CWA DB read/mirror write rather than two.
@@ -175,6 +189,7 @@ def register_scheduled_tasks(reconnect=True):
         )
         _schedule_archived_book_cleanup(scheduler, timezone_info)
         register_acquisition_task(scheduler)
+        register_new_from_authors(scheduler)
 
         # Kick-off tasks, if they should currently be running
         if should_task_be_running(start, duration):

@@ -1,0 +1,20 @@
+.section { min-width: 0; margin: var(--sp-5) 0; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.title { display: flex; align-items: center; gap: var(--sp-2); margin: 0; font-family: var(--font-display); font-size: var(--fs-md); }
+.title svg { flex: none; color: var(--accent); }
+.off { min-height: 44px; padding: 0 var(--sp-2); border: 0; background: none; color: var(--text-muted); font-size: var(--fs-sm); cursor: pointer; }
+.off:hover { color: var(--text); text-decoration: underline; }
+.hint { margin: var(--sp-1) 0 var(--sp-3); color: var(--text-muted); font-size: var(--fs-sm); }
+/* The sides are padded so a focus ring isn't cut off by the scrolling. */
+.strip { display: flex; gap: var(--sp-3); margin: 0 calc(-1 * var(--sp-2)); padding: var(--sp-2); overflow-x: auto; list-style: none; scroll-snap-type: x proximity; }
+.strip > li { flex: 0 0 116px; scroll-snap-align: start; scroll-margin-left: var(--sp-2); }
+.book { display: flex; flex-direction: column; align-items: stretch; gap: 2px; width: 100%; padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--text); font: inherit; text-align: start; cursor: pointer; }
+.book:focus-visible, .off:focus-visible, .close:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: 2px; }
+.book:hover .name { color: var(--accent-text); }
+.cover { display: grid; place-items: center; overflow: hidden; aspect-ratio: 2 / 3; margin-bottom: var(--sp-1); border-radius: var(--r-sm); background: var(--surface-2); color: var(--text-faint); box-shadow: var(--elev-1); }
+.cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.name { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: var(--fs-sm); font-weight: 600; line-height: 1.3; }
+.meta { overflow: hidden; color: var(--text-muted); font-size: var(--fs-xs); text-overflow: ellipsis; white-space: nowrap; }
+.offer { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-3); margin: var(--sp-5) 0; padding: var(--sp-4); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface-1); }
+.offer button { min-height: 44px; }
+.close { flex: none; display: grid; place-items: center; width: 44px; margin: calc(-1 * var(--sp-2)); border: 0; border-radius: var(--r-sm); background: none; color: var(--text-muted); cursor: pointer; }

@@ -620,6 +620,29 @@ class ServiceToken(Base):
     revoked = Column(Boolean, nullable=False, default=False)
 
 
+class NewBook(Base):
+    __tablename__ = 'new_book'
+    # A cached cover URL must never point at another book after replacement.
+    __table_args__ = {'sqlite_autoincrement': True}
+
+    id = Column(Integer, primary_key=True)
+    author = Column(String, nullable=False)
+    author_id = Column(Integer, nullable=False)
+    title = Column(String, nullable=False)
+    year = Column(Integer, nullable=False)
+    work_key = Column(String, unique=True, nullable=False)
+    cover_id = Column(Integer)
+    found_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+
+
+class NewBookLookup(Base):
+    __tablename__ = 'new_book_lookup'
+
+    id = Column(Integer, primary_key=True)
+    last_run = Column(DateTime, nullable=False)
+    last_error = Column(String)
+
+
 class EventHook(Base):
     """An address to call when something happens (#2857, services/event_hooks.py)."""
     __tablename__ = 'event_hook'
@@ -3074,6 +3097,8 @@ def add_missing_tables(engine, _session):
         ("device_book_deletion", DeviceBookDeletion.__table__),
         ("device_collection_sync", DeviceCollectionSync.__table__),
         ("event_hook", EventHook.__table__),
+        ("new_book", NewBook.__table__),
+        ("new_book_lookup", NewBookLookup.__table__),
     )
     kobo_entitlement_tables = (
         ("kobo_device_book_entitlement", KoboDeviceBookEntitlement.__table__),

@@ -112,6 +112,7 @@ class _Settings(_Base):
     # so users with already-hidden books (from a prior enabled
     # window) can still recover them.
     config_user_hide_enabled = Column(Boolean, default=True)
+    config_new_from_authors = Column(Boolean, default=False)
     config_reader_notifications = Column(Boolean, default=False)
     config_remote_login = Column(Boolean, default=False)
     config_use_https = Column(Boolean, default=False)

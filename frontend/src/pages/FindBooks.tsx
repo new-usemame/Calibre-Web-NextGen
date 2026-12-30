@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link } from 'wouter';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, BookOpen, ChevronRight, Download, FolderOpen, RefreshCw, Search, Send, X } from 'lucide-react';
+import { AlertTriangle, BookOpen, ChevronLeft, ChevronRight, Download, FolderOpen, RefreshCw, Search, Send, X } from 'lucide-react';
 import {
   ACQUISITION_CANCELLABLE_STATES,
   cancelAcquisitionJob,
@@ -33,6 +33,7 @@ import { useMe } from '../lib/queries';
 import { useI18n, useT } from '../lib/i18n';
 import { languageName } from '../lib/locale';
 import { useAnnouncer } from '../lib/a11y/announcer';
+import { NewFromAuthors, type NewBook } from '../components/NewFromAuthors';
 import { EmptyState } from '../components/EmptyState';
 import { SectionError } from '../components/SectionError';
 import { SpinnerCentered } from '../components/Spinner';
@@ -101,6 +102,8 @@ export function FindBooks() {
   const focusCatalogAfterNavigation = useRef(false);
 
   const [searchAll, setSearchAll] = useState(false);
+  // A new book picked from the strip, and whether all catalogs were shown before.
+  const [picked, setPicked] = useState<{ term: string; cameFromAll: boolean } | null>(null);
   const [connectionId, setConnectionId] = useState<string | null>(null);
   const [trail, setTrail] = useState<Step[]>([]);
   const [draftQuery, setDraftQuery] = useState('');
@@ -293,6 +296,19 @@ export function FindBooks() {
     }]);
   };
 
+  const pickNewBook = (book: NewBook) => {
+    const term = `${book.title} ${book.author}`;
+    window.scrollTo(0, 0);
+    if (connections.length === 1 && searchCapability) {
+      focusCatalogAfterNavigation.current = true;
+      setDraftQuery(term);
+      setTrail([{ title: t('Search: {query}', { query: term }), selection: searchCapability.selection, query: term }]);
+    } else {
+      setPicked({ term, cameFromAll: searchAll });
+      setSearchAll(true);
+    }
+  };
+
   const layout = {
     title: t('Find books'), icon: PAGE_ICONS.findBooks,
     hint: trail.length ? undefined : t('Search for a book and add it to this library.'),
@@ -392,6 +408,7 @@ export function FindBooks() {
                   value={searchAll ? 'all' : connectionId ?? ''}
                   onChange={(event) => {
                     const all = event.target.value === 'all';
+                    setPicked(null);
                     setSearchAll(all);
                     if (!all) { setConnectionId(event.target.value); setTrail([]); }
                   }}
@@ -460,8 +477,13 @@ export function FindBooks() {
           )}
 
           {requestError && <p className={styles.error} role="alert">{requestError}</p>}
-          {searchAll && <AcquisitionSearch key={me?.id} connections={connections}
-            onBrowse={(id) => { setConnectionId(id); setTrail([]); setSearchAll(false); }}
+          {picked && (
+            <button type="button" className={styles.secondary} onClick={() => { setSearchAll(picked.cameFromAll); setPicked(null); }}>
+              <ChevronLeft size={14} aria-hidden="true" focusable={false} /> <span>{t('Back to new books')}</span>
+            </button>
+          )}
+          {searchAll && <AcquisitionSearch key={`${me?.id}-${picked ? 'picked' : ''}`} connections={connections} ask={picked}
+            onBrowse={(id) => { setPicked(null); setConnectionId(id); setTrail([]); setSearchAll(false); }}
             renderCatalog={(result, query) => <CatalogView connectionId={result.connection.id} catalog={result.catalog!} query={query}
               canAcquire={canAcquire} requestsPaused={!runtime?.available}
               pendingOffer={request.isPending ? request.variables?.offerId : undefined}
@@ -469,11 +491,12 @@ export function FindBooks() {
                 focusCatalogAfterNavigation.current = true;
                 setConnectionId(result.connection.id);
                 setTrail([{ title: t('Search: {query}', { query }), selection: nav.selection }]);
-                setSearchAll(false);
+                setSearchAll(false); setPicked(null);
               }}
               onRequest={(offerId, format) => request.mutate({ offerId, format, connectionId: result.connection.id })} />}
           />}
 
+          {!picked && !trail.length && <NewFromAuthors onPick={pickNewBook} />}
 
           {!searchAll && <div ref={catalogResultsRef} tabIndex={-1}
             role="region" aria-label={catalog.data?.title || t('Catalog')}>

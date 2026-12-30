@@ -3,6 +3,10 @@ import test from 'node:test';
 
 import { formatPublishedDate } from '../src/lib/customColumnDisplay.ts';
 
+// The date locale follows the browser's languages (#3462); pin them so the expectations below
+// do not depend on the machine running the suite.
+Object.defineProperty(globalThis, 'navigator', { value: { languages: ['en-US'], language: 'en-US' }, configurable: true });
+
 // #2634: a publication date is a calendar day. Read as UTC midnight and shown
 // in a timezone west of UTC, it rendered as the day before. The suite runs the
 // same expectations in a western, an eastern and the UTC zone.

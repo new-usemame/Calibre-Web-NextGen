@@ -145,9 +145,9 @@ test('changing the chosen region changes how dates are shown straight away', () 
 test('each region example shows that region, and Automatic ignores the saved choice', () => {
   browser('en', ['en-AU']);
   setDateRegion('US');
-  assert.equal(tidy(formatRegionExample('', moment)), '5 Dec 2026, 4:28 pm');
-  assert.equal(tidy(formatRegionExample('GB', moment)), '5 Dec 2026, 16:28');
-  assert.equal(tidy(formatRegionExample('US', moment)), 'Dec 5, 2026, 4:28 PM');
+  assert.equal(tidy(formatRegionExample('', moment)), '5 Dec, 4:28 pm');
+  assert.equal(tidy(formatRegionExample('GB', moment)), '5 Dec, 16:28');
+  assert.equal(tidy(formatRegionExample('US', moment)), 'Dec 5, 4:28 PM');
   setDateRegion('');
 });
 

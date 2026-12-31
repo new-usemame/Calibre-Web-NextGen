@@ -134,11 +134,13 @@ export function formatTime(value: DateInput, options?: DateFormatOptions): strin
 
 /**
  * What a region choice looks like, for the Account picker. "" is Automatic, whatever is saved now.
+ * Without the year, so that the longest one fits the field on a phone.
  */
 export function formatRegionExample(region: string, value: Date = new Date()): string {
   const ui = typeof document === 'undefined' ? undefined : document.documentElement.lang || undefined;
   const locale = resolveDateLocale(ui, browserLanguages(), region);
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(value);
+  return [{ day: 'numeric', month: 'short' }, { timeStyle: 'short' }]
+    .map((part) => new Intl.DateTimeFormat(locale, part as Intl.DateTimeFormatOptions).format(value)).join(', ');
 }
 
 /** The browser's time zone name, e.g. "Australia/Brisbane". */

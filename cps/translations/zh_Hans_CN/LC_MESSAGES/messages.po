@@ -6138,6 +6138,10 @@ msgstr "其他浏览器均已退出登录。"
 msgid "All shelves"
 msgstr "全部书架"
 
+#: cps/spa_strings.py
+msgid "All sources have answered."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/tag_tree.html
 msgid "All tags"
 msgstr "所有标签"
@@ -6602,6 +6606,16 @@ msgid ""
 "Book sources could not be reached just now. This is not a change to your "
 "access."
 msgstr "暂时无法连接书源。您的访问权限未发生变化。"
+
+#: cps/api/admin_display.py cps/spa_strings.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html
+msgid "Book sources: can browse and request"
+msgstr ""
+
+#: cps/api/admin_display.py cps/spa_strings.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html
+msgid "Book sources: no approval needed"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -10645,6 +10659,11 @@ msgid "No account has this name or address."
 msgstr "没有账户使用此姓名或地址。"
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "No answer from {names}."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "No approval needed"
 msgstr "无需批准"
 
@@ -13455,6 +13474,11 @@ msgstr "任务状态"
 #: cps/spa_strings.py
 msgid "Step"
 msgstr "步骤"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Still searching: {names}"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Stock Kobo"
@@ -17930,6 +17954,10 @@ msgstr ""
 #: cps/api/admin_display.py
 msgid "Each link needs an address that starts with http://, https:// or /."
 msgstr "每个链接的地址都须以 http://、https:// 或 / 开头。"
+
+#: cps/api/admin_display.py
+msgid "“No approval needed” only works together with “can browse and request”."
+msgstr ""
 
 #: cps/api/admin_hardcover.py
 msgid "Hardcover match not found"

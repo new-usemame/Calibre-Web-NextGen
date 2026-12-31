@@ -15,6 +15,8 @@
 # no API key, generous rate limits (~100 req/min/IP). Returns ISBN, OLID,
 # work key, edition keys, language, publisher, year, subjects.
 
+import time
+from collections import OrderedDict
 from typing import Dict, List, Optional
 from urllib.parse import quote
 
@@ -22,7 +24,16 @@ import requests
 
 from cps import constants
 from cps.isoLanguages import get_language_name
+from cps.services.isbn import isbn13
 from cps.services.Metadata import MetaRecord, MetaSourceInfo, Metadata, ProviderRefused, parse_page_count
+
+
+# An ISBN names one edition, so the answer to it is used again for a day (#3274):
+# {ISBN-13: (kept until, docs)}. Only an answer whose own edition carries the ISBN is
+# kept; a failed or empty one is asked again.
+_KEPT: "OrderedDict[str, tuple]" = OrderedDict()
+_KEEP_SECONDS = 24 * 60 * 60
+_KEEP_AT_MOST = 256
 
 
 class OpenLibrary(Metadata):
@@ -64,6 +75,28 @@ class OpenLibrary(Metadata):
         criterion = (f"isbn={quote(isbn)}" if isbn
                      else "q=" + "+".join(quote(t.encode("utf-8")) for t in title_tokens))
 
+        key = isbn13(isbn) if isbn else None
+        until, docs = _KEPT.get(key, (0, None))
+        if time.monotonic() >= until:
+            docs = self._ask(criterion)
+            if key and any(key == isbn13(own) for doc in docs
+                           for edition in (doc.get("editions") or {}).get("docs") or []
+                           for own in edition.get("isbn") or []):
+                _KEPT[key] = (time.monotonic() + _KEEP_SECONDS, docs)
+                while len(_KEPT) > _KEEP_AT_MOST:
+                    _KEPT.popitem(last=False)
+
+        results: List[MetaRecord] = []
+        for doc in docs:
+            record = self._parse_doc(
+                self._with_matching_edition(doc, isbn), generic_cover=generic_cover, locale=locale
+            )
+            if record is not None:
+                results.append(record)
+        return results
+
+    @staticmethod
+    def _ask(criterion: str) -> List[Dict]:
         url = (
             f"{OpenLibrary.SEARCH_URL}?{criterion}"
             f"&fields={OpenLibrary.SEARCH_FIELDS}"
@@ -79,14 +112,7 @@ class OpenLibrary(Metadata):
         except ValueError:
             raise ProviderRefused("error", "Open Library returned an invalid response.") from None
 
-        results: List[MetaRecord] = []
-        for doc in payload.get("docs", []) or []:
-            record = self._parse_doc(
-                self._with_matching_edition(doc, isbn), generic_cover=generic_cover, locale=locale
-            )
-            if record is not None:
-                results.append(record)
-        return results
+        return payload.get("docs") or []
 
     @staticmethod
     def _with_matching_edition(doc: Dict, isbn: Optional[str] = None) -> Dict:

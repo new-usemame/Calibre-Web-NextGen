@@ -16,6 +16,22 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.130] - 2026-12-31
+
+### Added
+
+- **The new UI shows library ratings on book cards, in list rows and in the table.** You can hide the stars in your account settings (#1627).
+
+- **Find books shows Shelfmark's books first, with covers, and then the files of the one you choose.** You can still search the files directly, and that happens by itself when Shelfmark finds no books (#1785).
+
+- **Admins can change “Share my place” for one device or all of a person’s devices from Admin → Devices.** Existing choices stay the same until someone changes them. Devices that always share are marked and skipped (#2745).
+
+- **You can now list newly added books first on OPDS shelves.** Turn this on in your account settings so KOReader finds new books when it syncs. Shelves keep their usual order by default (#2986).
+
+- **Admins can stretch new covers to 2:3 and set a minimum width for covers fetched with metadata.** Import tries the next provider if a cover is too small. The width limit never applies to uploads or covers chosen in the picker (#3464).
+
+- **1,043 more texts are in Hungarian.** That covers nearly the whole app. Translated by @droM4X (#3476).
+
 ## [v4.1.129] - 2026-12-31
 
 ### Fixed

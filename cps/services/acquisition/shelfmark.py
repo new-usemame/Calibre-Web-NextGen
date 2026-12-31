@@ -116,7 +116,8 @@ class ShelfmarkClient:
             raise ClientError('invalid_client_response')
         return [row for row in releases if isinstance(row, dict)
             and all(isinstance(row.get(key), str) and row[key] for key in ('source', 'source_id'))
-            and row.get('content_type') in (None, '', 'ebook')
+            # Only ebooks were asked for, and each source has its own word for them: 'book' from Prowlarr.
+            and 'audio' not in str(row.get('content_type') or '').lower()
             and len(json.dumps(row)) <= MAX_RELEASE_BYTES][:MAX_RESULTS]
 
     def state(self, release, *, checkpoint=lambda: None):

@@ -230,6 +230,20 @@ def parse_epub_cover(ns, tree, epub_zip, cover_path, tmp_file_path):
 
 
 def parse_epub_series(ns, tree, epub_metadata):
+    # EPUB 3 names a series as a collection, and Calibre writes only that into an
+    # EPUB 3 book. Like Calibre, take the first collection that is a series.
+    metas = tree.xpath("/pkg:package/pkg:metadata/pkg:meta", namespaces=ns)
+    for meta in metas:
+        name = ' '.join((meta.text or '').split())
+        if meta.get('property') != 'belongs-to-collection' or not meta.get('id') or not name:
+            continue
+        details = {detail.get('property'): strip_whitespaces(detail.text or '')
+                   for detail in metas if detail.get('refines') == '#' + meta.get('id')}
+        if details.get('collection-type') == 'series':
+            epub_metadata['series'] = name
+            epub_metadata['series_id'] = details.get('group-position', '')
+            return epub_metadata
+
     series = tree.xpath("/pkg:package/pkg:metadata/pkg:meta[@name='calibre:series']/@content", namespaces=ns)
     if len(series) > 0:
         epub_metadata['series'] = series[0]

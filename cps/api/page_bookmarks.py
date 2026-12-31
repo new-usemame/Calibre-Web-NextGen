@@ -50,7 +50,10 @@ def list_page_bookmarks(book_id):
     guard = _guard(book_id)
     if guard:
         return guard
-    return jsonify({"items": [_json(row) for row in _rows(book_id).order_by(ub.PageBookmark.id)]})
+    from ..progress_syncing.protocols.crosspoint_bookmarks import web_bookmarks
+    items = [_json(row) for row in _rows(book_id).order_by(ub.PageBookmark.id)]
+    items.extend(web_bookmarks(current_user, book_id))
+    return jsonify({"items": items})
 
 
 @api_v1.route("/books/<int:book_id>/page-bookmarks", methods=["POST"])
@@ -79,13 +82,17 @@ def add_page_bookmark(book_id):
     return jsonify(_json(row)), 201
 
 
-@api_v1.route("/books/<int:book_id>/page-bookmarks/<int:bookmark_id>", methods=["DELETE"])
+@api_v1.route("/books/<int:book_id>/page-bookmarks/<int(signed=True):bookmark_id>", methods=["DELETE"])
 @login_required_if_no_ano
 def delete_page_bookmark(book_id, bookmark_id):
     guard = _guard(book_id)
     if guard:
         return guard
-    _rows(book_id).filter(ub.PageBookmark.id == bookmark_id).delete()
+    if bookmark_id < 0:
+        from ..progress_syncing.protocols.crosspoint_bookmarks import delete_web_bookmark
+        delete_web_bookmark(int(current_user.id), book_id, -bookmark_id)
+    else:
+        _rows(book_id).filter(ub.PageBookmark.id == bookmark_id).delete()
     if not ub.session_commit("Page bookmark removed from book {}".format(book_id)):
         return _err("server_error", "The bookmark could not be removed", 500)
     return "", 204

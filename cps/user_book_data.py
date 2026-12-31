@@ -109,6 +109,7 @@ PER_USER_BOOK_MODELS = (
     "Annotation",            # + sync-target, device-state, retired-assignment,
                              #   content-id journal, materialization and
                              #   CrossPoint clipping children
+    "CrossPointStat",
     "Bookmark",
     "ReadBook",
     "KoboReadingState",      # + KoboBookmark/KoboStatistics children
@@ -153,6 +154,8 @@ def migrate_user_book_data(from_book_id, to_book_id, session=None):
 
 
 def _migrate_user_book_data(from_book_id, to_book_id, session):
+    session.query(ub.CrossPointStat).filter_by(book_id=from_book_id).update(
+        {ub.CrossPointStat.book_id: to_book_id}, synchronize_session=False)
     # An inexact-delivery guard names a Location in one book's file. Merging
     # reading graphs cannot preserve that proof; the next delivery re-arms it.
     session.query(ub.KoboPlaceEchoGuard).filter(
@@ -312,9 +315,9 @@ def _migrate_user_book_data(from_book_id, to_book_id, session):
             session.delete(bm)
         else:
             bm.book_id = to_book_id
-    session.query(ub.PageBookmark).filter(
-        ub.PageBookmark.book_id == from_book_id).update(
-        {ub.PageBookmark.book_id: to_book_id}, synchronize_session=False)
+    for model in (ub.PageBookmark, ub.CrossPointBookmark):
+        session.query(model).filter(model.book_id == from_book_id).update(
+            {model.book_id: to_book_id}, synchronize_session=False)
 
     # Shelf membership: re-point unless the kept book is already on that
     # shelf (keeps the existing position there).
@@ -457,6 +460,8 @@ def purge_user_book_data(book_id=None, user_id=None, session=None,
             query = query.filter(model.user_id == user_id)
         return query
 
+    _scoped(session.query(ub.CrossPointStat), ub.CrossPointStat).delete(synchronize_session=False)
+
     # Annotations: delete all children first (bulk deletes bypass ORM cascade,
     # and SQLite FK enforcement can't be relied on). Raw materializations can
     # contain verbatim annotation text and must leave before ids can recycle.
@@ -528,7 +533,7 @@ def purge_user_book_data(book_id=None, user_id=None, session=None,
     _scoped(session.query(ub.KoboReadingState), ub.KoboReadingState).delete(
         synchronize_session=False)
 
-    for model in (ub.Bookmark, ub.PageBookmark, ub.ReadBook, ub.ArchivedBook, ub.Downloads,
+    for model in (ub.Bookmark, ub.PageBookmark, ub.CrossPointBookmark, ub.ReadBook, ub.ArchivedBook, ub.Downloads,
                   ub.KoboSyncedBooks, ub.UserHiddenBook, ub.BookCoverPreview,
                   ub.UserLibraryBook, ub.UserLibraryRuleMatch, ub.BookReview, ub.BookRating):
         _scoped(session.query(model), model).delete(synchronize_session=False)

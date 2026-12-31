@@ -440,6 +440,10 @@ when this table and the served routes disagree.
 | `PUT` | `/kosync/syncs/annotations` | Highlights and notes the device made, changed or deleted. |
 | `GET` | `/kosync/api/v1/clippings/<document>` | CrossPoint clippings for a book, paged by revision. Uses the device header to select its own and shared clippings. |
 | `PUT` | `/kosync/api/v1/clippings/<document>` | Uploads CrossPoint clippings and deletion tombstones. A supplied device header must register successfully. |
+| `GET` | `/kosync/api/v1/bookmarks/<document>` | CrossPoint bookmarks for a book, including removed ones, paged by revision (`cursor`) or by time (`since`). |
+| `PUT` | `/kosync/api/v1/bookmarks/<document>` | Uploads up to 50 CrossPoint bookmarks and removals. A bookmark sent again after its removal is back. |
+| `GET` | `/kosync/api/v1/stats/<kind>` | Reading time of all the account's CrossPoint readers. `kind` is `summary` or `streak`. |
+| `PUT` | `/kosync/api/v1/stats/<kind>` | Uploads reading time from a CrossPoint reader. `kind` is `sessions`, `counters/global` or `counters/books`, or the older `global` and `books`. |
 | `GET` | `/kosync/syncs/library` | The books this account's e-readers should hold, one page at a time. |
 | `GET` | `/kosync/syncs/library/books/<book_id>/description` | The book's description from the library, or null. |
 | `GET` | `/kosync/syncs/library/books/<book_id>/placeholder` | Small EPUB that stands in for a book not downloaded yet. |

@@ -685,9 +685,9 @@ If Repository Settings says "No custom configuration file found", the file is mi
 
 **Storefront.** [storefront.koplugin](https://github.com/ultimatejimmy/storefront.koplugin) can install and update it too. Look for `cwngsync.koplugin` in its plugin list, or enter `new-usemame` as the owner and `cwngsync.koplugin` as the repository.
 
-A CrossPoint reader (for example an Xteink) can also back up its clippings to CWNG. **It needs CrossPoint 2.1.0 or newer.** With 2.0.0, turning on Sync Clippings gets a 401 and also stops Sync Progress.
+Readers with CrossPoint-based firmware can sync progress, clippings, bookmarks and reading time with CWNG. Dated reading time appears in **Your year in books**. **Clippings on CrossPoint require 2.1.0 or newer.** With 2.0.0, turning on Sync Clippings gets a 401 and also stops Sync Progress.
 
-Enter `http://your-host:8083/kosync`, your user name and password in its KOSync settings. Set Custom Header 1 to `X-CWNG-Device-ID: <a name for this reader>` and Custom Header 2 to `X-CWNG-Device-Name: <its display name>`, so CWNG can tell your readers apart. Then turn on Sync Clippings. Each clipping shows as a highlight in the web reader with the reader's name, and only that reader gets it back.
+Enter `http://your-host:8083/kosync`, your user name and an **app password** from your account page in the reader’s KOSync settings. Set Custom Header 1 to `X-CWNG-Device-ID: <a name for this reader>` and Custom Header 2 to `X-CWNG-Device-Name: <its display name>`, so CWNG can tell your readers apart. Then turn on Sync Clippings. Each clipping shows as a highlight in the web reader with the reader's name, and only that reader gets it back.
 
 **Other apps that sync with a KOReader server.** Reading trackers and readers that ask for a KOReader (KOSync) server, such as [Floppy](https://github.com/dannyvfilms/Floppy), can use CWNG. Enter `http://your-host:8083/kosync` as the server, your user name, and an **app password** made on your account page. Your normal password doesn't work in apps that send it hashed, as KOReader's own sync does. Apps that can list books get every library book you have a reading place in, with its title and authors.
 
@@ -858,35 +858,35 @@ Completion refreshes automatically on every push to `main`, via [`scripts/genera
 | Language | Completion | Strings | Fuzzy |
 |---|---|---:|---:|
 | English (source) | 100% | source | n/a |
-| Dutch (`nl`) | `████████████████████` 100% | 5436/5436 | 0 |
-| French (`fr`) | `████████████████████` 100% | 5436/5436 | 0 |
-| Hungarian (`hu`) | `████████████████████` 100% | 5422/5436 | 0 |
-| Chinese (Simplified, China) (`zh_Hans_CN`) | `████████████████████` 98% | 5341/5436 | 0 |
-| Portuguese (`pt`) | `███████████████████░` 96% | 5205/5436 | 0 |
-| German (`de`) | `████████████████░░░░` 80% | 4363/5436 | 0 |
-| Slovak (`sk`) | `████████████████░░░░` 80% | 4362/5436 | 0 |
-| Russian (`ru`) | `███████████████░░░░░` 74% | 4019/5436 | 0 |
-| ca (`ca`) | `███████████████░░░░░` 74% | 4019/5436 | 0 |
-| Swedish (`sv`) | `████████████░░░░░░░░` 60% | 3239/5436 | 0 |
-| Italian (`it`) | `███████████░░░░░░░░░` 56% | 3059/5436 | 0 |
-| Spanish (`es`) | `███████████░░░░░░░░░` 56% | 3044/5436 | 0 |
-| Chinese (Traditional, Taiwan) (`zh_Hant_TW`) | `██████████░░░░░░░░░░` 48% | 2628/5436 | 170 |
-| Polish (`pl`) | `█████████░░░░░░░░░░░` 47% | 2549/5436 | 0 |
-| Arabic (`ar`) | `█████░░░░░░░░░░░░░░░` 27% | 1449/5436 | 0 |
-| Portuguese (Brazil) (`pt_BR`) | `█████░░░░░░░░░░░░░░░` 26% | 1411/5436 | 293 |
-| Japanese (`ja`) | `█████░░░░░░░░░░░░░░░` 24% | 1316/5436 | 231 |
-| Slovenian (`sl`) | `████░░░░░░░░░░░░░░░░` 22% | 1213/5436 | 298 |
-| Korean (`ko`) | `████░░░░░░░░░░░░░░░░` 18% | 963/5436 | 252 |
-| Galician (`gl`) | `███░░░░░░░░░░░░░░░░░` 13% | 700/5436 | 338 |
-| Indonesian (`id`) | `███░░░░░░░░░░░░░░░░░` 13% | 701/5436 | 339 |
-| Greek (`el`) | `██░░░░░░░░░░░░░░░░░░` 10% | 534/5436 | 376 |
-| Czech (`cs`) | `██░░░░░░░░░░░░░░░░░░` 9% | 506/5436 | 385 |
-| Ukrainian (`uk`) | `██░░░░░░░░░░░░░░░░░░` 9% | 476/5436 | 354 |
-| Norwegian (`no`) | `██░░░░░░░░░░░░░░░░░░` 8% | 461/5436 | 412 |
-| Vietnamese (`vi`) | `██░░░░░░░░░░░░░░░░░░` 8% | 454/5436 | 334 |
-| Finnish (`fi`) | `█░░░░░░░░░░░░░░░░░░░` 7% | 386/5436 | 367 |
-| Turkish (`tr`) | `█░░░░░░░░░░░░░░░░░░░` 6% | 321/5436 | 364 |
-| Khmer (`km`) | `█░░░░░░░░░░░░░░░░░░░` 4% | 239/5436 | 325 |
+| Dutch (`nl`) | `████████████████████` 100% | 5438/5438 | 0 |
+| French (`fr`) | `████████████████████` 100% | 5438/5438 | 0 |
+| Hungarian (`hu`) | `████████████████████` 100% | 5422/5438 | 0 |
+| Chinese (Simplified, China) (`zh_Hans_CN`) | `████████████████████` 98% | 5341/5438 | 0 |
+| Portuguese (`pt`) | `███████████████████░` 96% | 5205/5438 | 0 |
+| German (`de`) | `████████████████░░░░` 80% | 4363/5438 | 0 |
+| Slovak (`sk`) | `████████████████░░░░` 80% | 4362/5438 | 0 |
+| Russian (`ru`) | `███████████████░░░░░` 74% | 4019/5438 | 0 |
+| ca (`ca`) | `███████████████░░░░░` 74% | 4019/5438 | 0 |
+| Swedish (`sv`) | `████████████░░░░░░░░` 60% | 3239/5438 | 0 |
+| Italian (`it`) | `███████████░░░░░░░░░` 56% | 3059/5438 | 0 |
+| Spanish (`es`) | `███████████░░░░░░░░░` 56% | 3044/5438 | 0 |
+| Chinese (Traditional, Taiwan) (`zh_Hant_TW`) | `██████████░░░░░░░░░░` 48% | 2628/5438 | 170 |
+| Polish (`pl`) | `█████████░░░░░░░░░░░` 47% | 2549/5438 | 0 |
+| Arabic (`ar`) | `█████░░░░░░░░░░░░░░░` 27% | 1449/5438 | 0 |
+| Portuguese (Brazil) (`pt_BR`) | `█████░░░░░░░░░░░░░░░` 26% | 1411/5438 | 293 |
+| Japanese (`ja`) | `█████░░░░░░░░░░░░░░░` 24% | 1316/5438 | 231 |
+| Slovenian (`sl`) | `████░░░░░░░░░░░░░░░░` 22% | 1213/5438 | 298 |
+| Korean (`ko`) | `████░░░░░░░░░░░░░░░░` 18% | 963/5438 | 252 |
+| Galician (`gl`) | `███░░░░░░░░░░░░░░░░░` 13% | 700/5438 | 338 |
+| Indonesian (`id`) | `███░░░░░░░░░░░░░░░░░` 13% | 701/5438 | 339 |
+| Greek (`el`) | `██░░░░░░░░░░░░░░░░░░` 10% | 534/5438 | 376 |
+| Czech (`cs`) | `██░░░░░░░░░░░░░░░░░░` 9% | 506/5438 | 385 |
+| Ukrainian (`uk`) | `██░░░░░░░░░░░░░░░░░░` 9% | 476/5438 | 354 |
+| Norwegian (`no`) | `██░░░░░░░░░░░░░░░░░░` 8% | 461/5438 | 412 |
+| Vietnamese (`vi`) | `██░░░░░░░░░░░░░░░░░░` 8% | 454/5438 | 334 |
+| Finnish (`fi`) | `█░░░░░░░░░░░░░░░░░░░` 7% | 386/5438 | 367 |
+| Turkish (`tr`) | `█░░░░░░░░░░░░░░░░░░░` 6% | 321/5438 | 364 |
+| Khmer (`km`) | `█░░░░░░░░░░░░░░░░░░░` 4% | 239/5438 | 325 |
 <!-- TRANSLATION_STATUS_END -->
 
 </details>

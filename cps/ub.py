@@ -1001,6 +1001,25 @@ class PageBookmark(Base):
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
 
+class CrossPointBookmark(Base):
+    """A reader bookmark survives both an unmatched document and a deletion."""
+    __tablename__ = 'crosspoint_bookmark'
+    __table_args__ = (
+        UniqueConstraint('user_id', 'document', 'item_id'),
+        Index('ix_crosspoint_bookmark_user_book', 'user_id', 'book_id'),
+    )
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey('user.id', ondelete='CASCADE'), nullable=False)
+    document = Column(String, nullable=False)
+    book_id = Column(Integer)
+    item_id = Column(String, nullable=False)
+    layout = Column(JSON, nullable=False)
+    deleted = Column(Boolean, nullable=False, default=False)
+    revision = Column(BigInteger, nullable=False)
+    updated_at = Column(BigInteger, nullable=False)
+
+
 class BookCoverLock(Base):
     """Per-book flag that prevents the cover from being overwritten by the
     metadata-fetch path on the edit page. Set/cleared from the cover-picker
@@ -2353,6 +2372,18 @@ class KoboAnnotationMaterialization(Base):
         ),
         Index('ix_kam_serveable', 'annotation_id', 'serveable'),
     )
+
+
+class CrossPointStat(Base):
+    """A checkpoint or cumulative snapshot, including unmatched documents."""
+    __tablename__ = 'crosspoint_stat'
+    user_id = Column(Integer, ForeignKey('user.id'), primary_key=True)
+    device_id = Column(String, primary_key=True)
+    record_key = Column(String, primary_key=True)
+    document = Column(String, nullable=False)
+    book_id = Column(Integer, index=True)
+    payload = Column(JSON, nullable=False)
+    updated_at = Column(Integer, nullable=False)
 
 
 class CrossPointClipping(Base):
@@ -4581,7 +4612,7 @@ def migrate_metadata_value_rule_table(engine, _session):
 
 def migrate_page_bookmark_table(engine, _session):
     """Create the web reader's page bookmarks on upgraded app.db files."""
-    Base.metadata.create_all(engine, tables=[PageBookmark.__table__], checkfirst=True)
+    Base.metadata.create_all(engine, tables=[PageBookmark.__table__, CrossPointBookmark.__table__], checkfirst=True)
 
 
 def migrate_user_book_cover_table(engine, _session):
@@ -6417,6 +6448,7 @@ def migrate_Database(_session):
     migrate_kobo_two_way_annotation_sync(engine, _session)
     migrate_annotation_text_quote(engine, _session)
     migrate_crosspoint_clippings(engine, _session)
+    CrossPointStat.__table__.create(engine, checkfirst=True)
     from .services.browser_source import migrate_account_browser_source
     migrate_account_browser_source(engine)
     migrate_book_cover_preview_table(engine, _session)

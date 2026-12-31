@@ -8,6 +8,7 @@ import { SectionError } from '../components/SectionError';
 import { SpinnerCentered } from '../components/Spinner';
 import { useAnnouncer } from '../lib/a11y/announcer';
 import { ApiError, apiDelete, apiGet, apiPost, BASE_PREFIX } from '../lib/api';
+import { formatDateTime, NUMERIC_DATE_TIME } from '../lib/dateFormat';
 import { useT } from '../lib/i18n';
 import { PAGE_ICONS } from '../lib/pageIcons';
 import { useMe } from '../lib/queries';
@@ -196,7 +197,7 @@ export function Notifications() {
                 <span className={styles.meta}>{row.events.map((name) => eventLabel(t, name)).join(' · ')}</span>
                 {message?.id === row.id ? result(row.id) : row.last_error
                   ? <p className={styles.bad}>{problem(t, row.last_error)}</p>
-                  : row.last_at && <span className={styles.meta}>{t('Last sent {when}', { when: new Date(row.last_at).toLocaleString() })}</span>}
+                  : row.last_at && <span className={styles.meta}>{t('Last sent {when}', { when: formatDateTime(row.last_at, NUMERIC_DATE_TIME) })}</span>}
               </div>
               <div className={styles.actions}>
                 <label className={styles.switch}>

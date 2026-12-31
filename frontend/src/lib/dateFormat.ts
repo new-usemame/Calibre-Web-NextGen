@@ -10,7 +10,10 @@ import { browserLocale } from './locale.ts';
  *   1. The interface language when it already names a region ("pt-BR", "zh-Hans-CN").
  *   2. Otherwise the first language the browser lists that matches the interface language, so UI
  *      "en" with a browser set to "en-AU" gives "en-AU".
- *   3. Otherwise the interface language.
+ *   3. Otherwise the interface language as it is read in the region of the browser's first language:
+ *      UI "en" in a German browser gives "en-DE", "5 Dec 2026, 16:28". Browsers put "en-US" behind the
+ *      reader's own language by themselves, so there it doesn't count as a match for rule 2.
+ *   4. Otherwise the interface language.
  *
  * Calendar dates that carry no time of day (a publication date, a reading-year day) must pass
  * `utc: true`, or they shift by a day in time zones behind UTC.
@@ -35,14 +38,28 @@ export function resolveDateLocale(ui: string | undefined, browser: readonly stri
   if (!tag) return undefined;
   const wanted = new Intl.Locale(tag);
   if (wanted.region) return tag;
-  const script = wanted.maximize().script;
+  const own = wanted.maximize();
+  let first: Intl.Locale | undefined;
+  let fallback = tag;
   for (const candidate of browser) {
     const canonical = browserLocale(candidate);
     if (!canonical) continue;
-    const other = new Intl.Locale(canonical);
-    if (other.language === wanted.language && other.maximize().script === script) return canonical;
+    const other = new Intl.Locale(canonical).maximize();
+    if (other.language === own.language && other.script === own.script) {
+      if (!first || other.region !== own.region) return canonical;
+      if (fallback === tag) fallback = canonical;
+    }
+    first ??= other;
   }
-  return tag;
+  return (first?.region && inRegion(wanted, first.region)) || fallback;
+}
+
+/** `language` as it is read in `region`, if the browser knows how; English has an international form for the rest. */
+function inRegion(language: Intl.Locale, region: string): string | undefined {
+  const there = new Intl.Locale(language, { region });
+  const known = new Intl.DateTimeFormat(there.toString()).resolvedOptions().locale === there.toString();
+  if (known && there.maximize().script === language.maximize().script) return there.toString();
+  return language.language === 'en' ? 'en-001' : undefined;
 }
 
 function browserLanguages(): readonly string[] {

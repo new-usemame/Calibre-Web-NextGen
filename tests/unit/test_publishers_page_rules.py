@@ -2,6 +2,7 @@
 """Publishers page edits and the clean-up map: the Tags page behaviour for
 publishers (rename and merge, no delete: a book has one publisher)."""
 import pytest
+from sqlalchemy import event
 
 import cps.api.browse as browse
 import cps.api.value_maps as routes
@@ -64,3 +65,29 @@ def test_undo_brings_back_a_publisher_with_a_comma_as_one_name(page, publishers,
     publishers.expire_all()
     assert [p.name for p in publishers.get(db.Books, 1).publishers] == ["Little, Brown"]
     assert _rules(app_db) == {}
+
+
+def test_the_merge_question_counts_without_loading_the_books(page, publishers):  # noqa: F811
+    loaded = []
+    event.listen(publishers.get_bind(), "before_cursor_execute",
+                 lambda c, cur, statement, *a: loaded.append(statement) if "books.title" in statement else None)
+    status, body = page(browse.rename_publisher, 1, json={"name": "Penguin"})
+    assert status == 409 and body["error"]["conflict"] == {"id": 2, "name": "Penguin", "count": 1}
+    assert loaded == []
+
+
+def test_a_merge_is_offered_for_a_name_with_accents(page, publishers):  # noqa: F811
+    """The app's lower() drops accents, so the typed name must go through it too."""
+    publishers.connection().connection.create_function("lower", 1, db.lcase)
+    seuil = "\u00c9ditions du Seuil"
+    publishers.execute(db.Publishers.__table__.update().where(db.Publishers.id == 2).values(name=seuil))
+    publishers.commit()
+    for typed in (seuil, "\u00c9DITIONS du seuil", "editions du seuil"):
+        status, body = page(browse.rename_publisher, 1, json={"name": typed})
+        assert status == 409 and body["error"]["conflict"]["name"] == seuil
+    # Both spellings in the library: the one that was typed is the one offered.
+    publishers.execute(db.Publishers.__table__.insert(), [{"id": 3, "name": "Editions du Seuil", "sort": "E"}])
+    publishers.commit()
+    for typed in (seuil, "Editions du Seuil"):
+        assert page(browse.rename_publisher, 1, json={"name": typed})[1]["error"]["conflict"]["name"] == typed
+    assert page(browse.rename_publisher, 1, json={"name": seuil, "merge": True})[1]["id"] == 2

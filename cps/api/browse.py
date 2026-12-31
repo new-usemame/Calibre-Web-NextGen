@@ -184,17 +184,25 @@ def _rename_or_merge(model, link_attr, obj_id, name, merge, messages):
 
         # Recheck under the process-shared writer lock so two Flask workers
         # cannot both pass the uniqueness check before either commits.
+        # SQL lowers both sides: the app's lower() also drops accents (db.lcase),
+        # so against Python's lower() an existing "Éditions" was never found.
+        # An exact match comes first, since "Editions" may exist beside it.
         duplicate = (calibre_db.session.query(model)
-                     .filter(func.lower(model.name) == name.lower(), model.id != obj_id)
+                     .filter(func.lower(model.name) == func.lower(name), model.id != obj_id)
+                     .order_by((model.name == name).desc())
                      .first())
         if duplicate is not None and not merge:
             # The count is the raw link count, i.e. the true blast radius of the
             # merge this 409 is offering — deliberately not narrowed by
             # common_filters(), which would under-report what actually moves.
+            # Counted in the database: len(duplicate.books) would load every
+            # book of a large publisher or tag only to count them.
+            holding = (calibre_db.session.query(func.count(db.Books.id))
+                       .join(getattr(db.Books, link_attr)).filter(model.id == duplicate.id).scalar())
             return jsonify({"error": {
                 "code": "conflict",
                 "message": messages["exists"],
-                "conflict": {"id": duplicate.id, "name": duplicate.name, "count": len(duplicate.books)},
+                "conflict": {"id": duplicate.id, "name": duplicate.name, "count": holding},
             }}), 409
 
         # Materialize the exact linked-book set while association writers are

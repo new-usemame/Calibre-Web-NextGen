@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { browserLocale } from '../lib/locale';
-import { DATE_REGIONS, formatRegionExample } from '../lib/dateFormat';
+import { dateRegions, formatRegionExample } from '../lib/dateFormat';
 import { Mail, Globe, KeyRound, Check, CheckCheck, ChevronRight, Smartphone, Trash2, Copy, PenLine, Settings, Highlighter } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'wouter';
@@ -136,6 +136,7 @@ export function Account() {
   }, [loaded]);
 
   // Intl names the countries in the interface language, so they need no translation strings.
+  const regions = dateRegions(document.documentElement.lang);
   const regionNames = new Intl.DisplayNames([browserLocale(document.documentElement.lang) ?? 'en'], { type: 'region' });
 
   const layout = { width: 'text', title: t('Account'), icon: PAGE_ICONS.account } as const;
@@ -407,14 +408,14 @@ export function Account() {
           </div>
         </div>
 
-        <div className={styles.field}>
+        {regions.length > 0 && <div className={styles.field}>
           <label className={styles.label} htmlFor="acc-date-region">{t('Date and time region')}</label>
           <select id="acc-date-region" className={styles.input}
             value={dateRegion} onChange={(e) => setDateRegion(e.target.value)}>
             <option value="">{`${t('Automatic')} (${formatRegionExample('')})`}</option>
-            {DATE_REGIONS.map((code) => <option key={code} value={code}>{`${regionNames.of(code)} (${formatRegionExample(code)})`}</option>)}
+            {regions.map((code) => <option key={code} value={code}>{`${regionNames.of(code)} (${formatRegionExample(code)})`}</option>)}
           </select>
-        </div>
+        </div>}
 
         <div className={styles.field}>
           <label className={styles.label} htmlFor="acc-theme">{t('Theme')}</label>

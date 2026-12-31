@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test, { afterEach } from 'node:test';
 
 import {
-  dateLocale, formatDate, formatDateTime, formatRegionExample, formatTime, NUMERIC_DATE, resolveDateLocale, setDateRegion,
+  dateLocale, dateRegions, formatDate, formatDateTime, formatRegionExample, formatTime, NUMERIC_DATE, resolveDateLocale, setDateRegion,
 } from '../src/lib/dateFormat.ts';
 
 // #3462: which locale dates are formatted with. English is stored as plain "en", which Intl reads as US
@@ -149,4 +149,10 @@ test('each region example shows that region, and Automatic ignores the saved cho
   assert.equal(tidy(formatRegionExample('GB', moment)), '5 Dec 2026, 16:28');
   assert.equal(tidy(formatRegionExample('US', moment)), 'Dec 5, 2026, 4:28 PM');
   setDateRegion('');
+});
+
+test('only regions that change something are offered in a language', () => {
+  assert.equal(dateRegions('en').length, 6);
+  assert.deepEqual(dateRegions('fr'), ['CA']);
+  assert.deepEqual(dateRegions('de'), []);
 });

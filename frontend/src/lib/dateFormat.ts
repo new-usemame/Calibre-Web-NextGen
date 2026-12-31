@@ -38,6 +38,12 @@ export const NUMERIC_DATE_TIME: Intl.DateTimeFormatOptions = { ...NUMERIC_DATE, 
 /** The regions Account offers besides Automatic. Keep in step with ALLOWED_DATE_REGIONS in cps/api/account.py. */
 export const DATE_REGIONS = ['AU', 'CA', 'IE', 'NZ', 'GB', 'US'] as const;
 
+/** The regions whose dates Intl knows in the interface language: all of them in English, Canada in French, none in German. */
+export function dateRegions(ui: string | undefined): readonly string[] {
+  const tag = browserLocale(ui);
+  return tag ? DATE_REGIONS.filter((region) => inRegion(new Intl.Locale(tag), region)) : [];
+}
+
 /** The locale to format with, given the interface language and the browser's preferred languages. */
 export function resolveDateLocale(ui: string | undefined, browser: readonly string[], region?: string): string | undefined {
   const automatic = automaticLocale(ui, browser);

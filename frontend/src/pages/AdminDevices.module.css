@@ -11,6 +11,7 @@
    answered without scanning cards; cards drop their own Account line while a
    header is present. */
 .groupHeader {
+  flex-wrap: wrap;
   grid-column: 1 / -1;
   display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3);
   margin-top: var(--sp-3); padding-bottom: var(--sp-2);
@@ -38,8 +39,6 @@
 .card header { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--sp-3); margin-bottom: var(--sp-2); }
 .card header > div { min-width: 0; }
 .card h2, .card h3 { font-size: var(--fs-md); line-height: var(--lh-snug); overflow-wrap: anywhere; }
-.card .account { display: inline-flex; align-items: center; gap: var(--sp-1); margin-top: 2px; color: var(--text-muted); font-size: var(--fs-sm); }
-.account svg { flex: none; }
 
 /* Active / inactive as state pills (the Account-page idiom: the tint carries
    the tone, the label text keeps full AA contrast). */
@@ -109,10 +108,11 @@
 .card [data-seg='warn'] { background: var(--danger); }
 .card [data-seg='off'] { background: var(--text-faint); }
 
+.actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); font-size: var(--fs-sm); }
 .pagination { display: flex; align-items: center; justify-content: center; gap: var(--sp-3); margin-top: var(--sp-4); }
-.pagination button { min-height: 44px; padding: 0 var(--sp-4); border: 1px solid var(--border); border-radius: var(--r-md); color: var(--text); transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease); }
-.pagination button:not(:disabled):hover { background: var(--surface-2); border-color: var(--border-strong); }
-.pagination button:disabled { opacity: .55; cursor: default; }
+:is(.pagination, .actions) button { min-height: 44px; padding: 0 var(--sp-4); border: 1px solid var(--border); border-radius: var(--r-md); color: var(--text); transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease); }
+:is(.pagination, .actions) button:not(:disabled):hover { background: var(--surface-2); border-color: var(--border-strong); }
+:is(.pagination, .actions) button:disabled { opacity: .55; cursor: default; }
 .pagination span { color: var(--text-muted); font-size: var(--fs-sm); }
 
 @media (max-width: 600px) {

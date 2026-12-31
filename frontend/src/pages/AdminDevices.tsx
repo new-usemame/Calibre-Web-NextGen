@@ -1,11 +1,12 @@
 import { Fragment, useEffect, useId, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, Users } from 'lucide-react';
-import { apiGet } from '../lib/api';
+import { apiGet, apiPatch, apiPost } from '../lib/api';
 import { clampOffset } from '../lib/pagination';
 import { relativeWhen } from '../lib/relativeTime';
 import { useT } from '../lib/i18n';
 import { type Device } from '../components/DeviceInventory';
+import { DeviceSettings } from '../components/DeviceSettings';
 import { DeviceSummary } from '../components/DeviceSummary';
 import { EmptyState } from '../components/EmptyState';
 import { SpinnerCentered } from '../components/Spinner';
@@ -26,17 +27,12 @@ interface AdminDevicePage {
 
 const ADMIN_DEVICE_PAGE_SIZE = 50;
 
-function AdminDeviceCard({ device, showAccount, titleLevel }: {
-  device: AdminDevice;
-  showAccount: boolean;
-  titleLevel: 'h2' | 'h3';
-}) {
+function AdminDeviceCard({ device, children }: { device: AdminDevice; children: React.ReactNode }) {
   const t = useT();
   const [expanded, setExpanded] = useState(false);
   const disclosureId = useId();
   const detailsId = `${disclosureId}-details`;
   const progressLabelId = `${disclosureId}-seed-progress`;
-  const DeviceTitle = titleLevel;
   const kind = device.kind_label || device.kind || device.type;
   const identity = [kind, device.model].filter(Boolean).join(' · ');
   const highlightAndNoteCount = (device.highlights ?? 0) + (device.notes ?? 0);
@@ -57,13 +53,7 @@ function AdminDeviceCard({ device, showAccount, titleLevel }: {
     >
       <header>
         <div>
-          <DeviceTitle>{device.type === 'webreader' && device.label === 'Browser' ? t('Browser') : device.label}</DeviceTitle>
-          {showAccount && (
-            <p className={styles.account}>
-              <Users size={13} aria-hidden="true" focusable={false} />
-              {t('Account: {name}', { name: device.user.name })}
-            </p>
-          )}
+          <h3>{device.type === 'webreader' && device.label === 'Browser' ? t('Browser') : device.label}</h3>
         </div>
         <span className={device.active ? styles.stateOk : styles.stateMuted}>
           {device.active ? t('Active') : t('Inactive')}
@@ -108,6 +98,7 @@ function AdminDeviceCard({ device, showAccount, titleLevel }: {
         )}
       </div>
 
+      {children}
       <button
         id={disclosureId}
         type="button"
@@ -130,6 +121,18 @@ function AdminDeviceCard({ device, showAccount, titleLevel }: {
 
 export function AdminDevices() {
   const t = useT();
+  const queryClient = useQueryClient();
+  const sharing = useMutation({
+    mutationFn: ({ target, share_place }: { target: string | number; share_place: boolean }) =>
+      typeof target === 'number'
+        ? apiPost('/api/admin/devices/share-place', { user_id: target, share_place })
+        : apiPatch(`/api/admin/devices/${target}`, { share_place }),
+    onSuccess: async () => {
+      await Promise.all(['admin-devices', 'annotation-devices'].map(key =>
+        queryClient.invalidateQueries({ queryKey: [key] })));
+    },
+  });
+  const failed = sharing.isError && sharing.variables.target;
   const [offset, setOffset] = useState(0);
   const { data, isLoading, error } = useQuery<AdminDevicePage>({
     queryKey: ['admin-devices', offset],
@@ -157,9 +160,6 @@ export function AdminDevices() {
     if (last && last.user.id === device.user.id) last.devices.push(device);
     else groups.push({ user: device.user, devices: [device] });
   }
-  // Card titles sit one heading level under the group header when accounts are
-  // grouped, and directly under the page h1 when a single account fills the page.
-  const DeviceTitle = groups.length > 1 ? 'h3' : 'h2';
   return (
     <PageLayout {...layout}>
       {error ? (
@@ -175,25 +175,38 @@ export function AdminDevices() {
           <ul className={styles.list} role="list" data-testid="admin-device-list">
             {groups.map((group) => (
               <Fragment key={group.user.id}>
-                {groups.length > 1 && (
-                  <li className={styles.groupHeader}>
-                    <h2>
-                      <Users size={15} aria-hidden="true" focusable="false" />
-                      {group.user.name}
-                    </h2>
-                    <p className={styles.groupMeta}>{t('{n} devices · {m} active', {
-                      n: group.devices.length,
-                      m: group.devices.filter((device) => device.active).length,
-                    })}</p>
-                  </li>
-                )}
+                <li className={styles.groupHeader}>
+                  <h2>
+                    <Users size={15} aria-hidden="true" focusable="false" />
+                    {group.user.name}
+                  </h2>
+                  <p className={styles.groupMeta}>{t('{n} devices · {m} active', {
+                    n: group.devices.length,
+                    m: group.devices.filter((device) => device.active).length,
+                  })}</p>
+                  {group.devices.some(device => device.place_control === 'per_device') && (
+                    <div className={styles.actions}>
+                      <span>{t('Share my place')}</span>
+                      <button type="button" disabled={sharing.isPending}
+                        onClick={() => sharing.mutate({ target: group.user.id, share_place: true })}>
+                        {t('Turn on for all')}
+                      </button>
+                      <button type="button" disabled={sharing.isPending}
+                        onClick={() => sharing.mutate({ target: group.user.id, share_place: false })}>
+                        {t('Turn off for all')}
+                      </button>
+                      {failed === group.user.id && <span role="alert">{t('Could not save Share my place. Try again.')}</span>}
+                    </div>
+                  )}
+                </li>
                 {group.devices.map((device) => (
-                  <AdminDeviceCard
-                    key={device.public_id}
-                    device={device}
-                    showAccount={groups.length === 1}
-                    titleLevel={DeviceTitle}
-                  />
+                  <AdminDeviceCard key={device.public_id} device={device}>
+                    <DeviceSettings device={device} sharePlaceGates admin={{
+                      pending: sharing.isPending,
+                      failed: failed === device.public_id,
+                      onChange: share_place => sharing.mutate({ target: device.public_id, share_place }),
+                    }} />
+                  </AdminDeviceCard>
                 ))}
               </Fragment>
             ))}

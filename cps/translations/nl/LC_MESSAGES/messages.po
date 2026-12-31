@@ -5909,13 +5909,16 @@ msgid "Share my place"
 msgstr "Mijn plek delen"
 
 #: cps/spa_strings.py
-msgid ""
-"Devices with this on open each book where you last stopped on any of them. "
-"Turn it off for a device someone else reads on."
-msgstr ""
-"Apparaten met deze optie aan openen elk boek waar je op een van hen het "
-"laatst gebleven was. Zet het uit voor een apparaat waarop iemand anders "
-"leest."
+msgid "With sharing on, this device opens books where you stopped on another device or in the web reader. It also shows which books you’ve finished. With sharing off, it keeps its own place. After a reset, a Kobo with sharing off shows books as unread."
+msgstr "Als delen aanstaat, opent dit apparaat boeken waar je op een ander apparaat of in de webreader bent gestopt. Je ziet ook welke boeken je uit hebt. Als delen uitstaat, onthoudt dit apparaat zijn eigen plek. Na een reset toont een Kobo waarop delen uitstaat alle boeken als ongelezen."
+
+#: cps/spa_strings.py
+msgid "Turn on for all"
+msgstr "Voor alle apparaten aanzetten"
+
+#: cps/spa_strings.py
+msgid "Turn off for all"
+msgstr "Voor alle apparaten uitzetten"
 
 #: cps/spa_strings.py
 msgid "Could not save Share my place. Try again."

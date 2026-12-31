@@ -17,7 +17,11 @@ export function hasSettings(device: Device, sharePlaceGates: boolean): boolean {
 }
 
 /** What a device shares and which books it keeps. */
-export function DeviceSettings({ device, sharePlaceGates }: { device: Device; sharePlaceGates: boolean }) {
+export function DeviceSettings({ device, sharePlaceGates, admin }: {
+  device: Device;
+  sharePlaceGates: boolean;
+  admin?: { pending: boolean; failed: boolean; onChange: (next: boolean) => void };
+}) {
   const t = useT();
   const queryClient = useQueryClient();
   const [pending, setPending] = useState<ReadonlySet<DeviceFlag>>(() => new Set());
@@ -49,24 +53,29 @@ export function DeviceSettings({ device, sharePlaceGates }: { device: Device; sh
   const box = (flag: DeviceFlag, label: string, help: string, problem: string) => (
     <div className={styles.setting}>
       <label className={styles.sharePlaceLabel}>
-        <input type="checkbox" checked={device[flag] === true} disabled={pending.has(flag)}
-          aria-describedby={failed === flag ? `${flag}-error ${flag}-help` : `${flag}-help`}
-          onChange={event => void toggle(flag, event.currentTarget.checked)} />
+        <input type="checkbox" checked={device[flag] === true} disabled={admin?.pending ?? pending.has(flag)}
+          aria-describedby={admin?.failed || failed === flag ? `${id}-${flag}-error ${id}-${flag}-help` : `${id}-${flag}-help`}
+          onChange={event => admin ? admin.onChange(event.currentTarget.checked) : void toggle(flag, event.currentTarget.checked)} />
         <span>{label}</span>
       </label>
-      <p id={`${flag}-error`} role="alert" className={styles.sharePlaceError}>{failed === flag ? problem : ''}</p>
-      <p id={`${flag}-help`} className={styles.settingHelp}>{help}</p>
+      <p id={`${id}-${flag}-error`} role="alert" className={styles.sharePlaceError}>{admin?.failed || failed === flag ? problem : ''}</p>
+      <p id={`${id}-${flag}-help`} className={styles.settingHelp}>{help}</p>
     </div>
   );
 
+  const place = sharePlaceGates && (
+    device.place_control === 'per_device' ? box('share_place', t('Share my place'),
+      t('With sharing on, this device opens books where you stopped on another device or in the web reader. It also shows which books you’ve finished. With sharing off, it keeps its own place. After a reset, a Kobo with sharing off shows books as unread.'),
+      t('Could not save Share my place. Try again.')) :
+    device.place_control === 'always_shared' && (
+      <p className={styles.settingHelp}>{t('Always shares its place. Install or update the NextGen Sync plugin on this device to choose.')}</p>
+    )
+  );
+  if (admin) return <>{place}</>;
+
   return (
     <div className={styles.settings}>
-      {sharePlaceGates && device.place_control === 'per_device' && box('share_place', t('Share my place'),
-        t('Devices with this on open each book where you last stopped on any of them. Turn it off for a device someone else reads on.'),
-        t('Could not save Share my place. Try again.'))}
-      {sharePlaceGates && device.place_control === 'always_shared' && (
-        <p className={styles.settingHelp}>{t('Always shares its place. Install or update the NextGen Sync plugin on this device to choose.')}</p>
-      )}
+      {place}
       {device.can_share_highlights && box('share_highlights', t('Share my highlights'),
         [t('Devices sharing highlights show the ones made on each other. Changing or deleting one changes it on all of them. The web reader always shows every highlight; its box shares the ones you make there.'),
           device.kind === 'kobo' && t('A Kobo shows them when you open a book or sync, once you have made a highlight on that Kobo. If a book stays without them, remove its download on the Kobo and download it again.')]

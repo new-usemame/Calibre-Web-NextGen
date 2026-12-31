@@ -388,7 +388,7 @@ def acquisition_catalog():
     database,owner,connection_id=ub.app_DB_path,_owner(),request.args.get('connection')
     selection,query=request.args.get('selection'),request.args.get('q')
     # A search still going on in some of a Shelfmark's sources is asked for the rest.
-    seen={'seen':request.args['seen'][:2000].split(',')} if request.args.get('seen') else {}
+    seen={'seen':request.args['seen'][:2000].split(',')} if 'seen' in request.args else {}
     # Capture account presentation state before leaving the request context.
     language = getattr(current_user, 'locale', None) or 'en'
     def browse():

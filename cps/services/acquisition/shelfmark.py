@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Shelfmark (#1785): one connection that finds books and downloads them.
 
-A search asks each of its sources separately and goes on in the background: one
+A file search asks each of its sources separately and goes on in the background: one
 behind a browser check can take minutes, and must not hold back the others.
 
 Shelfmark files a download under its release's own id, lists it in /api/status
@@ -19,7 +19,7 @@ from urllib.parse import urlencode, urljoin, urlsplit
 
 from .catalog import connection_config as transport_config, policy
 from .contracts import DIRECT_FORMATS
-from .http import TransportError, run_transfer
+from .http import TransportError, normalized_url, run_transfer
 from .sabnzbd import ClientError
 from .storage import NotFound
 
@@ -104,11 +104,20 @@ class ShelfmarkClient:
             and 'ebook' in (row.get('supported_content_types') or ['ebook'])}
         return found or {ALL_SOURCES: ''}
 
+    def books(self, term):
+        """Book lookup is optional. Older servers and restricted keys can still search files."""
+        try:
+            status, value = self.call('metadata/search', limits={'deadline': 15}, query=term, limit=20, content_type='ebook')
+        except TransportError:
+            return []
+        rows = value.get('books') if status == 200 and isinstance(value, dict) else None
+        return rows[:20] if isinstance(rows, list) else []
+
     def search(self, query, source=ALL_SOURCES):
         """What one source has, or None when this key's account may not see it."""
         only = {} if source == ALL_SOURCES else {'source': source}
-        status, value = self.call('releases', limits=SOURCE_LIMITS, accepted=(200, 403), provider='manual',
-            book_id='cwng', title=query, manual_query=query, content_type='ebook', **only)
+        params = query if isinstance(query, dict) else dict(provider='manual', book_id='cwng', title=query, manual_query=query)
+        status, value = self.call('releases', limits=SOURCE_LIMITS, accepted=(200, 403), content_type='ebook', **params, **only)
         if status == 403:
             return None
         releases = value.get('releases') if isinstance(value, dict) else None
@@ -228,9 +237,13 @@ class ShelfmarkService:
     def browse(self, owner_id, connection_id, *, selection=None, query=None, seen=()):
         """``seen`` names the sources whose results the page already has."""
         snapshot = self.repository.connection_config(connection_id)
+        files = None
         if selection is not None:
             payload = self.repository.offer_payload(owner_id, selection, connection_id).offer
-            if payload.get('kind') != 'shelfmark_search':
+            if payload.get('kind') == 'shelfmark_files' and query is None:
+                files = payload
+                query = files['term']
+            elif payload.get('kind') != 'shelfmark_search':
                 raise NotFound('Search selection is unavailable')
         if query is not None and (not isinstance(query, str) or not query.strip() or len(query) > 500):
             raise TransportError('invalid_search')
@@ -240,9 +253,24 @@ class ShelfmarkService:
             'searches': [{'title': '', 'selection': page.add({'kind': 'shelfmark_search'})}]}
         if query is not None:
             term = ' '.join(query.split())
-            key = (connection_id, snapshot.revision, term.casefold())
             client = ShelfmarkClient(snapshot.config, transfer=self.transfer)
-            search = running_search(client, key, term)
+            book = files and files.get('book')
+            if not files and not seen:
+                for row in client.books(term):
+                    publication = self._book(client, page, term, row)
+                    if publication:
+                        result['publications'].append(publication)
+            if book or result['publications']:
+                result['manual'] = {'title': term, 'relations': [],
+                    'selection': page.add({'kind': 'shelfmark_files', 'term': term})}
+            if result['publications']:
+                page.save()
+                return result
+            if book:
+                result.update(title=book['title'], authors=files['authors'])
+            identity = (book['provider'], book['book_id']) if book else term.casefold()
+            key = (connection_id, snapshot.revision, identity)
+            search = running_search(client, key, book or term)
             if not seen or not search.labels:
                 try:
                     search.start()
@@ -260,19 +288,46 @@ class ShelfmarkService:
         page.save()
         return result
 
+    def _book(self, client, page, term, row):
+        if not isinstance(row, dict):
+            return None
+        title = _text(row.get('title'))
+        provider, identifier = row.get('provider'), row.get('provider_id')
+        if not title or not all(isinstance(value, str) and 0 < len(value) <= limit and value == _text(value)
+                for value, limit in ((provider, 64), (identifier, 256))):
+            return None
+        names = row.get('authors')
+        authors = list(filter(None, (_text(name, 128) for name in names[:10]))) if isinstance(names, list) else []
+        book = dict(provider=provider, book_id=identifier, title=title, author=', '.join(authors))
+        selection = page.add({'kind': 'shelfmark_files', 'term': term, 'book': book, 'authors': authors})
+        year, position = row.get('publish_year'), row.get('series_position')
+        year = str(year) if type(year) is int and 0 < year <= 9999 else ''
+        series = _text(row.get('series_name'), 200)
+        if series and type(position) in (int, float) and 0 <= position < 100000:
+            series += f' #{position:g}'
+        return {'title': title, 'identity': selection, 'authors': authors, 'languages': [], 'offers': [],
+            'description': ' · '.join(filter(None, (year, series))),
+            'cover': self._cover(client, page, row.get('cover_url')),
+            'navigation': [{'title': title, 'relations': ['releases'], 'selection': selection}]}
+
+    def _cover(self, client, page, cover):
+        if isinstance(cover, str) and cover and len(cover) < 2048:
+            try:
+                return page.add({'kind': 'cover', 'href': normalized_url(urljoin(client.url(''), cover))})
+            except (ValueError, TransportError):
+                pass
+
     def _publication(self, client, page, connection_id, revision, release, label):
         extra = release.get('extra') if isinstance(release.get('extra'), dict) else {}
         title = _text(release.get('title')) or 'Untitled release'
         key = self.repository.box.display_identity(json.dumps([connection_id, revision, release_identity(release)]))
         author, language = _text(extra.get('author')), _text(release.get('language'), 16)
         origin = _text(release.get('indexer') or label or release['source'].replace('_', ' '), 80)
-        cover = extra.get('preview')
         row = {'title': title, 'identity': key, 'authors': [author] if author else [],
             'languages': [language] if re.fullmatch(r'[a-z]{2,3}(-[A-Za-z]+)?', language) else [],
             'description': ' · '.join(filter(None, (_text(release.get('format'), 16).upper(), _text(release.get('size'), 32), origin))),
             'offers': [], 'navigation': [],
-            'cover': page.add({'kind': 'cover', 'href': urljoin(client.url(''), cover)})
-                if isinstance(cover, str) and cover and len(cover) < 2048 else None}
+            'cover': self._cover(client, page, extra.get('preview'))}
         kind = _text(release.get('format'), 16).upper()
         if not kind:
             # Torrent and Usenet names often don't tell; the file is checked once it's here.

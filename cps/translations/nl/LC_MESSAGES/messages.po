@@ -19705,28 +19705,28 @@ msgstr "visible moet een booleaanse waarde zijn"
 
 #: cps/api/notifications.py
 msgid "An admin has to allow notifications for readers first."
-msgstr ""
+msgstr "Een beheerder moet eerst meldingen voor lezers toestaan."
 
 #: cps/api/notifications.py
 msgid "Enter a web address, such as https://ntfy.sh/my-books."
-msgstr ""
+msgstr "Voer een webadres in, bijvoorbeeld https://ntfy.sh/my-books."
 
 #: cps/api/notifications.py
 msgid "An ntfy address ends in its topic, such as https://ntfy.sh/my-books."
-msgstr ""
+msgstr "Een ntfy-adres eindigt op de naam van het onderwerp, bijvoorbeeld https://ntfy.sh/my-books."
 
 #: cps/api/notifications.py
 msgid "The access token has a character that can't be sent."
-msgstr ""
+msgstr "Het toegangstoken bevat een teken dat niet kan worden verzonden."
 
 #: cps/api/notifications.py
 msgid "Choose at least one thing to be told about."
-msgstr ""
+msgstr "Kies minstens één onderwerp waarover je meldingen wilt ontvangen."
 
 #: cps/api/notifications.py
 #, python-format
 msgid "You have %(num)d addresses already. Remove one first."
-msgstr ""
+msgstr "Je hebt al %(num)d adressen. Verwijder er eerst een."
 
 #: cps/api/search.py
 msgid "Choose a shelf count comparison and a non-negative whole number."
@@ -26285,6 +26285,14 @@ msgstr "Geselecteerde boekenplanken via OPDS tonen"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Sectie Gelezen/Ongelezen tonen"
+
+#: cps/spa_strings.py
+msgid "Show files"
+msgstr "Bestanden tonen"
+
+#: cps/spa_strings.py
+msgid "Search files for these words instead"
+msgstr "In plaats daarvan bestanden zoeken met deze woorden"
 
 #~ msgid ""
 #~ "You are not allowed to access localhost or the local network for cover "

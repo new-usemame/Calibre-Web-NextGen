@@ -89,6 +89,9 @@ export interface AcquisitionSection {
 }
 
 export interface AcquisitionCatalog {
+  /** Original word search alongside Shelfmark books or a selected book's files. */
+  manual?: AcquisitionNavigation;
+  authors?: string[];
   title: string;
   protocol: string;
   publications: AcquisitionPublication[];
@@ -203,11 +206,14 @@ export async function getAcquisitionCatalog(
   connection: string,
   options?: { selection?: string; query?: string; signal?: AbortSignal; onPartial?: (catalog: AcquisitionCatalog) => void },
 ): Promise<AcquisitionCatalog> {
+  let first = true;
   const read = (seen: string[]) => {
     const params = new URLSearchParams({ connection });
     if (options?.selection) params.set('selection', options.selection);
     if (options?.query) params.set('q', options.query);
-    if (seen.length) params.set('seen', seen.join(','));
+    // Even with no answers yet, a poll continues the file search.
+    if (!first) params.set('seen', seen.join(','));
+    first = false;
     return apiGet<AcquisitionCatalog>(`${BASE}/acquisition/catalog?${params.toString()}`, { signal: options?.signal });
   };
   return collectSearch(read, options?.onPartial, options?.signal);

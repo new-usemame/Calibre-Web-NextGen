@@ -24,10 +24,15 @@ RELEASE = {'source': 'prowlarr', 'source_id': 'guid/1?x', 'title': 'A Book', 'fo
     'language': 'en', 'content_type': 'book', 'extra': {'author': 'An Author', 'preview': '/api/covers/1'}}
 
 
+BOOK = dict(provider='library', provider_id='id/1', title='A Book', authors=['An Author', 'B Writer'],
+    publish_year=2024, series_name='Stories', series_position=1.5, cover_url='/covers/b.jpg')
+
+
 class Shelfmark:
     """The parts of its API that CWNG uses, with a queue keyed like the real one."""
     def __init__(self):
         self.queue, self.orders, self.file, self.lose_answer = {}, 0, None, False
+        self.books, self.searches, self.files = None, [], []
         self.sources, self.asked = {'prowlarr': lambda: [dict(RELEASE, source_id='3', content_type='audiobook'), RELEASE,
             dict(RELEASE, source_id='2', format='azw3')]}, []
 
@@ -40,12 +45,19 @@ class Shelfmark:
             for key, state in self.queue.items():
                 tasks.setdefault(state, {})[key] = {'source': 'prowlarr'}
             return answer(tasks)
+        if call == 'metadata/search':
+            self.searches.append(parse_qs(urlsplit(url).query))
+            if self.books is None:
+                return answer({'error': 'No metadata provider configured'}, 503)
+            return answer({'books': self.books})
         if call == 'release-sources':
             return answer([{'name': name, 'display_name': name.title(), 'enabled': True} for name in self.sources]
                 + [{'name': 'off', 'display_name': 'Off', 'enabled': False},
                    {'name': 'audio', 'display_name': 'Audio', 'enabled': True, 'supported_content_types': ['audiobook']}])
         if call == 'releases':
-            name = parse_qs(urlsplit(url).query)['source'][0]
+            params = parse_qs(urlsplit(url).query)
+            self.files.append(params)
+            name = params['source'][0]
             self.asked.append(name)
             found = self.sources[name]()
             return answer({'releases': found}) if found is not None else answer({'error': 'Not for you'}, 403)
@@ -85,8 +97,46 @@ def shop(tmp_path, monkeypatch):
     def step():
         now[0] += 31
         return worker.run_once()
-    yield SimpleNamespace(repo=repo, connection=connection, server=server, request=request, step=step)
+    def browse(**options):
+        return m.ShelfmarkService(repo, transfer=server).browse(1, connection.id, **options)
+    yield SimpleNamespace(browse=browse, repo=repo, connection=connection, server=server, request=request, step=step)
     engine.dispose()
+
+
+def test_book_selection_opens_only_its_files_for_its_reader(shop):
+    shop.server.books = [BOOK]
+    result = shop.browse(query='An Author')
+    book, = result['publications']
+    assert shop.server.searches == [dict(query=['An Author'], limit=['20'], content_type=['ebook'])]
+    assert not shop.server.files and not book['offers'] and book['cover']
+    assert book['description'] == '2024 · Stories #1.5'
+    selection = book['navigation'][0]['selection']
+    with pytest.raises(s.NotFound):
+        m.ShelfmarkService(shop.repo, transfer=shop.server).browse(2, shop.connection.id, selection=selection)
+    files = shop.browse(selection=selection)
+    assert (files['title'], files['authors']) == ('A Book', BOOK['authors'])
+    assert files['publications'][0]['offers'][0]['format'] == 'EPUB'
+    assert shop.server.files == [dict(provider=['library'], book_id=['id/1'], title=['A Book'],
+        author=['An Author, B Writer'], content_type=['ebook'], source=['prowlarr'])]
+    assert not shop.browse(selection=selection, seen=files['searched'])['publications']
+    shop.browse(selection=files['manual']['selection'])
+    assert shop.server.files[-1]['manual_query'] == ['An Author'] and len(shop.server.searches) == 1
+
+
+def test_no_provider_searches_files_by_the_original_words(shop):
+    files = shop.browse(query='A Book')
+    assert files['searched'] == ['prowlarr'] and files['publications'][0]['offers']
+    assert shop.server.files == [dict(provider=['manual'], book_id=['cwng'], title=['A Book'],
+        manual_query=['A Book'], content_type=['ebook'], source=['prowlarr'])]
+
+
+def test_same_title_does_not_share_files(shop):
+    shop.server.books = [BOOK, dict(BOOK, provider_id='id/2')]
+    for index, book in enumerate(shop.browse(query='A Book')['publications'], 1):
+        shop.server.sources['prowlarr'] = lambda: [dict(RELEASE, title=f'Edition {index}')]
+        files = shop.browse(selection=book['navigation'][0]['selection'])
+        assert files['publications'][0]['title'] == f'Edition {index}'
+        assert shop.server.files[-1]['book_id'] == [f'id/{index}']
 
 
 def test_a_slow_source_does_not_hold_back_the_others(shop):

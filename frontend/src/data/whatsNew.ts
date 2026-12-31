@@ -56,6 +56,17 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.125',
+    date: '2026-12-30',
+    items: [
+      {
+        title: 'Dates the way you write them',
+        body: 'In English, dates were often shown the American way: Dec 5, 2026. They now follow the region your browser is set to, so most of the world sees 5 Dec 2026, and every page writes them the same way. There is nothing to set.',
+        category: 'Library',
+      },
+    ],
+  },
+  {
     version: 'v4.1.124',
     date: '2026-12-30',
     items: [

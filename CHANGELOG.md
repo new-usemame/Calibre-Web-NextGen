@@ -16,6 +16,12 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.129] - 2026-12-31
+
+### Fixed
+
+- **Books that Shelfmark finds through Prowlarr now show in Find books.** Until now CWNG threw these results away, so the page stayed empty. Reported by @manpreetsnehra (#1785).
+
 ## [v4.1.128] - 2026-12-31
 
 ### Added

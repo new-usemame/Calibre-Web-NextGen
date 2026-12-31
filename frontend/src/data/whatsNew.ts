@@ -56,6 +56,18 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.129',
+    date: '2026-12-31',
+    items: [
+      {
+        title: 'Books that Shelfmark finds through Prowlarr now show in Find books',
+        body: 'Until now CWNG threw these results away, so the page stayed empty. Reported by @manpreetsnehra.',
+        category: 'Library',
+        link: { to: '/find-books', label: 'Open Find books' },
+      },
+    ],
+  },
+  {
     version: 'v4.1.128',
     date: '2026-12-31',
     items: [

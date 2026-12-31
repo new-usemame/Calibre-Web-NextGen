@@ -28,7 +28,12 @@ from .updater import Updater
 from . import config_sql
 from . import cache_buster
 from . import ub, db, magic_shelf
-from .sqlite_utils import log_sqlite_modes
+from .sqlite_utils import (
+    ensure_delete_journal_mode_once,
+    environment_flag_enabled,
+    log_sqlite_modes,
+    network_share_mode_enabled,
+)
 
 try:
     from flask_limiter import Limiter
@@ -572,6 +577,8 @@ def create_app(config=None, services=None):
     if first_process_initialization:
         cli_param.init()
 
+        if network_share_mode_enabled() and environment_flag_enabled("DESKTOP_COMPAT_MODE"):
+            ensure_delete_journal_mode_once(cli_param.settings_path, log)
         ub.init_db(cli_param.settings_path)
         # pylint: disable=no-member
         encrypt_key, error = config_sql.get_encryption_key(os.path.dirname(cli_param.settings_path))

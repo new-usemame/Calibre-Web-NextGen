@@ -404,16 +404,24 @@ def place_control(device):
             or device.cwng_header_seen_at is not None else "always_shared")
 
 
+def _resolve_secret_key(secret_key):
+    if secret_key is not None:
+        return secret_key
+    from flask import current_app, has_app_context
+    return current_app.secret_key if has_app_context() else None
+
+
 def find_koreader_device(*, user_id, device_id, secret_key=None, session=None):
     """Read-only, account-scoped resolution, including owned legacy identities.
 
     Unlike registration this never migrates an identity or creates a device;
     progress GETs must be harmless even when the header names a new reader.
     """
-    from flask import current_app
     from cps import ub
     s = session if session is not None else ub.session
-    key = secret_key if secret_key is not None else current_app.secret_key
+    key = _resolve_secret_key(secret_key)
+    if not key:
+        return None
     for version, owner in ((KEY_VERSION_PER_ACCOUNT, user_id),
                            (KEY_VERSION_SERVER_WIDE, None)):
         fingerprint = _koreader_fingerprint(device_id, key, user_id=owner)
@@ -428,6 +436,17 @@ def find_koreader_device(*, user_id, device_id, secret_key=None, session=None):
         if identity is not None:
             return identity.device
     return None
+
+
+def reactivate_koreader_device(*, user_id, device_id, session):
+    """Turn a removed KOReader device back on: its owner has paired it again (#2351).
+
+    It keeps the name its owner gave it. The caller commits.
+    """
+    device = (find_koreader_device(user_id=user_id, device_id=device_id, session=session)
+              if device_id else None)
+    if device is not None and not device.active:
+        device.active = True
 
 
 def register_koreader_device_best_effort(*, user_id, device_id, device_name=None,

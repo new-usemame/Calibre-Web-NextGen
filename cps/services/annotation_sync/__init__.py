@@ -94,14 +94,16 @@ def _background_enqueue():
 def _enqueue(user, jobs, book=None) -> None:
     """Hand queued jobs to the background worker.
 
-    A failure to enqueue must not lose the sync, so we fall back to running the
-    fan-out inline — slow, but the annotation still reaches the remote. The
-    local rows are already committed by the time we get here either way.
+    When background dispatch is disabled (``_background_enqueue()`` is
+    ``None``) or enqueueing fails, fall back to running the fan-out inline —
+    slow, but the annotation still reaches the remote. The local rows are
+    already committed by the time we get here either way.
     """
     if not jobs:
         return
     fn = _background_enqueue()
     if fn is None:
+        run_jobs_inline(user, jobs, book=book)
         return
     try:
         fn(user, jobs)
@@ -110,16 +112,20 @@ def _enqueue(user, jobs, book=None) -> None:
         run_jobs_inline(user, jobs, book=book)
 
 
-def run_jobs_inline(user, jobs, book=None) -> None:
+def run_jobs_inline(user, jobs, book=None) -> bool:
     """Execute queued jobs against the request-thread session (fallback path).
 
     The caller is still holding the book it just dispatched for, so pass it
-    through rather than re-reading it out of the Calibre DB.
+    through rather than re-reading it out of the Calibre DB. Commits after each
+    job via ``ub.session_commit()`` so a mid-batch commit failure cannot roll
+    back earlier jobs' recorded ``target_record_id`` values.
     """
     from cps import ub
     loader = None if book is None else (lambda _book_id: book)
-    execute_jobs(ub.session, user, jobs, book_loader=loader)
-    ub.session_commit()
+    return execute_jobs(
+        ub.session, user, jobs, book_loader=loader,
+        commit_fn=ub.session_commit,
+    )
 
 
 def register_handler(handler: AnnotationSyncTargetHandler) -> None:
@@ -613,20 +619,32 @@ def _default_book_loader(book_id):
     )
 
 
-def execute_jobs(session, user, jobs, book_loader=None) -> None:
+def execute_jobs(session, user, jobs, book_loader=None, *,
+                 commit_each=False, commit_fn=None) -> bool:
     """Run queued push/delete jobs against ``session``.
 
     Shared by the background task and the inline fallback so both paths go
     through identical handler semantics. One failing job never strands the
     rest of the batch — the annotation is already persisted locally, and its
     target row keeps the error.
+
+    When ``commit_each`` is True or ``commit_fn`` is provided, each completed
+    job is committed immediately before the next remote call so a commit
+    failure on job N cannot roll back earlier jobs' ``target_record_id`` rows.
+    If ``commit_fn`` returns ``False`` (``ub.session_commit()`` contract), the
+    failed job is rolled back, the batch stops to avoid further unrecorded
+    remote writes, and ``False`` is returned.
     """
     from cps import ub
     if book_loader is None:
         book_loader = _default_book_loader
+    if commit_fn is None and commit_each:
+        commit_fn = session.commit
     books = {}
+    all_committed = True
     for job in jobs or []:
         op = job.get("op")
+        executed = False
         try:
             if op == "push":
                 ann = (
@@ -646,6 +664,7 @@ def execute_jobs(session, user, jobs, book_loader=None) -> None:
                 push_annotation_to_handlers(
                     session, ann, book, user, payload=job.get("payload"),
                 )
+                executed = True
             elif op == "delete":
                 st = (
                     session.query(ub.AnnotationSyncTarget)
@@ -655,10 +674,25 @@ def execute_jobs(session, user, jobs, book_loader=None) -> None:
                 if st is None:
                     continue
                 delete_sync_target(session, st, user)
+                executed = True
             else:
                 log.warning("annotation_sync: unknown job op %r", op)
         except Exception:
             log.exception("annotation_sync: job %r failed", job)
+            if commit_fn is not None:
+                session.rollback()
+            continue
+        if executed and commit_fn is not None:
+            if commit_fn() is False:
+                all_committed = False
+                session.rollback()
+                log.error(
+                    "annotation_sync: commit failed after job %r; stopping batch "
+                    "to avoid unrecorded remote writes",
+                    job,
+                )
+                break
+    return all_committed
 
 
 def send_left_behind(session, user, book_loader=None, limit=100) -> int:
@@ -809,12 +843,9 @@ def dispatch_annotation_sync(payload_annotations, book, user, *, origin_device_i
             raw_capture_staged = _store_raw_materialization(
                 ub.session, ann, raw_record, trace_id=trace_id,
             )
-            if _background_enqueue() is not None:
-                if _mark_pending(ub.session, ann, user):
-                    pending_job = {"op": "push", "annotation": ann.id,
-                                   "book": book.id, "payload": payload}
-            else:
-                push_annotation_to_handlers(ub.session, ann, book, user, payload=payload)
+            if _mark_pending(ub.session, ann, user):
+                pending_job = {"op": "push", "annotation": ann.id,
+                               "book": book.id, "payload": payload}
             if commit:
                 committed = ub.session_commit()
                 if committed is False:
@@ -881,11 +912,8 @@ def dispatch_existing_annotation_sync(annotation, book, user) -> bool:
         return True
     annotation_id = annotation.annotation_id
     jobs = []
-    if _background_enqueue() is not None:
-        if _mark_pending(ub.session, annotation, user):
-            jobs.append({"op": "push", "annotation": annotation.id, "book": book.id})
-    else:
-        push_annotation_to_handlers(ub.session, annotation, book, user)
+    if _mark_pending(ub.session, annotation, user):
+        jobs.append({"op": "push", "annotation": annotation.id, "book": book.id})
     if ub.session_commit() is False:
         log.error(
             "Annotation sync commit failed: user=%s annotation_id=%s job_count=%d; "
@@ -964,10 +992,7 @@ def dispatch_annotation_deletes(
             handler = _HANDLERS.get(st.target)
             if handler is None or not handler.is_enabled(user):
                 continue
-            if _background_enqueue() is not None:
-                jobs.append({"op": "delete", "sync_target": st.id})
-                continue
-            delete_sync_target(ub.session, st, user)
+            jobs.append({"op": "delete", "sync_target": st.id})
         # Soft-delete the local row regardless of sync target outcome.
         ann.hidden = True
         ann.content_revision = (ann.content_revision or 1) + 1

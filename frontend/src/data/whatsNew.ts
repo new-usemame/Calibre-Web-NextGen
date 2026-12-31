@@ -56,6 +56,24 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.127',
+    date: '2026-12-31',
+    items: [
+      {
+        title: 'Let every new reader request books',
+        body: 'The book source permissions can be part of the defaults for new accounts, also for those made at their first OAuth sign-in. Both stay off until you tick them, or list acquisition and acquisition_auto_approve in GENERIC_OAUTH_DEFAULT_ROLE.',
+        category: 'Admin',
+        link: { to: '/admin/library', label: 'Open Admin' },
+      },
+      {
+        title: 'A slow Shelfmark source no longer holds up the others',
+        body: 'Each source is searched on its own, and its books appear as soon as it answers. Find books names the ones that are still searching, for up to five minutes instead of 50 seconds, and the ones that gave no answer.',
+        category: 'Library',
+        link: { to: '/find-books', label: 'Open Find books' },
+      },
+    ],
+  },
+  {
     version: 'v4.1.126',
     date: '2026-12-30',
     items: [

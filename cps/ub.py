@@ -329,6 +329,7 @@ class User(UserBase, Base):
     view_settings = Column(JSON, default={})
     kobo_only_shelves_sync = Column(Integer, default=1)
     opds_only_shelves_sync = Column(Integer, default=0)
+    opds_shelves_newest_first = Column(Integer, default=0)
     # Named library-mode selector. False is monolibrary mode: this account's
     # library continuously mirrors the global archive. True is personal mode:
     # CalibreDB.common_filters limits it to UserLibraryBook rows.
@@ -450,6 +451,7 @@ class Anonymous(AnonymousUserMixin, UserBase):
         self.hardcover_token = None
         self.kobo_only_shelves_sync = None
         self.opds_only_shelves_sync = None
+        self.opds_shelves_newest_first = None
         self.has_own_library = False
         self.user_library_seeded = False
         self.my_library_intro_dismissed = False
@@ -492,6 +494,7 @@ class Anonymous(AnonymousUserMixin, UserBase):
         self.view_settings = data.view_settings
         self.kobo_only_shelves_sync = data.kobo_only_shelves_sync
         self.opds_only_shelves_sync = data.opds_only_shelves_sync
+        self.opds_shelves_newest_first = data.opds_shelves_newest_first
         self.has_own_library = data.has_own_library
         self.user_library_seeded = data.user_library_seeded
         self.my_library_intro_dismissed = data.my_library_intro_dismissed
@@ -3376,6 +3379,14 @@ def migrate_user_table(engine, _session):
     except exc.OperationalError:
         _safe_session_rollback(_session, "user.opds_only_shelves_sync")
         _run_ddl_with_retry(engine, "ALTER TABLE user ADD column 'opds_only_shelves_sync' Integer DEFAULT 0")
+
+    try:
+        _session.query(exists().where(User.opds_shelves_newest_first)).scalar()
+        _session.commit()
+    except exc.OperationalError:
+        _safe_session_rollback(_session, "user.opds_shelves_newest_first")
+        _run_ddl_with_retry(engine, "ALTER TABLE user ADD column 'opds_shelves_newest_first' Integer DEFAULT 0")
+
     # Migration for per-user theme column
     try:
         _session.query(exists().where(User.theme)).scalar()

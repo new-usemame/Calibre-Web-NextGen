@@ -1193,7 +1193,8 @@ def feed_shelf(book_id):
     # user is allowed to access shelf
     authorize_opds_entity(shelf, entity_type='shelf')
     sort_order = [ub.BookShelf.order.asc()]
-    if request.args.get("sort") == "new":
+    default_sort = "new" if getattr(auth.current_user(), "opds_shelves_newest_first", False) else "order"
+    if request.args.get("sort", default_sort) == "new":
         sort_order = [ub.BookShelf.date_added.desc(), ub.BookShelf.id.desc()]
     result, __, pagination = fill_opds_indexpage((int(off) / (int(config.config_books_per_page)) + 1),
                                                  config.config_books_per_page,

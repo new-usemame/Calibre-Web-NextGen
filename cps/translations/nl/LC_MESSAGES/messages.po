@@ -27664,3 +27664,9 @@ msgstr "Sectie Gelezen/Ongelezen tonen"
 
 #~ msgid "Calibre library rating (1-10)"
 #~ msgstr "Calibre-bibliotheekbeoordeling (1–10)"
+
+msgid "List the newest books first in OPDS shelves"
+msgstr "Toon de nieuwste boeken eerst op OPDS-boekenplanken"
+
+msgid "This helps KOReader’s OPDS sync find new books."
+msgstr "Zo vindt KOReader nieuwe boeken bij het synchroniseren via OPDS."

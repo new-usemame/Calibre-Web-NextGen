@@ -98,6 +98,7 @@ def _serialize_account():
         "mail_body_text": (config.mail_body_text or "") if current_user.role_admin() else None,
         "kobo_only_shelves_sync": bool(current_user.kobo_only_shelves_sync),
         "opds_only_shelves_sync": bool(current_user.opds_only_shelves_sync),
+        "opds_shelves_newest_first": bool(getattr(current_user, "opds_shelves_newest_first", False)),
         # Report the locale the user will actually GET, not the raw row.
         # The React form seeds its <select> from this and posts it back on
         # every save, so returning an unshippable legacy value made the
@@ -234,6 +235,8 @@ def update_profile():
             current_user.kobo_only_shelves_sync = 1 if data.get("kobo_only_shelves_sync") else 0
         if "opds_only_shelves_sync" in data:
             current_user.opds_only_shelves_sync = 1 if data.get("opds_only_shelves_sync") else 0
+        if "opds_shelves_newest_first" in data:
+            current_user.opds_shelves_newest_first = 1 if data.get("opds_shelves_newest_first") else 0
         if "locale" in data and data["locale"]:
             # Hygiene only — get_locale() coerces on read, so a bad value here
             # cannot break resolution. Refusing it keeps the row clean (F-011141).

@@ -24,7 +24,8 @@ from .settings_fields import Fields, changed_values
 RESTRICTIONS = ("allowed_tags", "denied_tags", "allowed_column_value", "denied_column_value")
 # Stored as given: the page's own checks are enough.
 AS_GIVEN = ("default_language", "allow_additional_ereader_emails", "auto_send_enabled",
-            "kobo_only_shelves_sync", "kobo_two_way_annotation_sync", "opds_only_shelves_sync")
+            "kobo_only_shelves_sync", "kobo_two_way_annotation_sync", "opds_only_shelves_sync",
+            "opds_shelves_newest_first")
 
 
 def _sections(user):
@@ -43,7 +44,11 @@ def _sections(user):
     if guest:  # nobody signs in as the Guest or sends it a book
         return sections
 
-    syncing = [fields.switch("opds_only_shelves_sync", _("Expose only books in selected shelves to OPDS"))]
+    syncing = [
+        fields.switch("opds_only_shelves_sync", _("Expose only books in selected shelves to OPDS")),
+        fields.switch("opds_shelves_newest_first", _("List the newest books first in OPDS shelves"),
+                      _("This helps KOReader’s OPDS sync find new books.")),
+    ]
     if config.config_kobo_sync:
         syncing.insert(0, fields.switch(
             "kobo_only_shelves_sync", _("Sync only books in selected shelves with Kobo"),

@@ -616,6 +616,7 @@ export interface Account {
   mail_body_text: string | null;
   kobo_only_shelves_sync: boolean;
   opds_only_shelves_sync: boolean;
+  opds_shelves_newest_first: boolean;
   locale: string;
   default_language: string;
   theme: string;
@@ -674,6 +675,7 @@ export interface ProfileUpdate {
   mail_body_text?: string;
   kobo_only_shelves_sync?: boolean;
   opds_only_shelves_sync?: boolean;
+  opds_shelves_newest_first?: boolean;
   locale?: string;
   default_language?: string;
   theme?: string;

@@ -28361,3 +28361,9 @@ msgstr "Afficher la section Lu / Non lu"
 
 #~ msgid "Calibre library rating (1-10)"
 #~ msgstr "Note de la bibliothèque Calibre (1–10)"
+
+msgid "List the newest books first in OPDS shelves"
+msgstr "Afficher les livres les plus récents en premier dans les étagères OPDS"
+
+msgid "This helps KOReader’s OPDS sync find new books."
+msgstr "La synchronisation OPDS de KOReader peut ainsi repérer les nouveaux livres."

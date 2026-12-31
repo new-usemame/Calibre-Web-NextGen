@@ -87,6 +87,7 @@ export function Account() {
   const [mailBody, setMailBody] = useState('');
   const [koboSync, setKoboSync] = useState(false);
   const [opdsSync, setOpdsSync] = useState(false);
+  const [opdsNewestFirst, setOpdsNewestFirst] = useState(false);
   const [locale, setLocale] = useState('');
   const [defaultLanguage, setDefaultLanguage] = useState('');
   const [uiFontBody, setUiFontBody] = useState('');
@@ -116,6 +117,7 @@ export function Account() {
     setMailBody(account.mail_body_text ?? '');
     setKoboSync(account.kobo_only_shelves_sync);
     setOpdsSync(account.opds_only_shelves_sync);
+    setOpdsNewestFirst(account.opds_shelves_newest_first);
     setLocale(account.locale);
     setDefaultLanguage(account.default_language);
     setTheme(account.theme || 'dark');
@@ -157,6 +159,7 @@ export function Account() {
         email, kindle_mail: kindleMail, kindle_mail_subject: kindleSubject,
         ...(account.mail_body_text !== null ? { mail_body_text: mailBody } : {}),
         kobo_only_shelves_sync: koboSync, opds_only_shelves_sync: opdsSync,
+        opds_shelves_newest_first: opdsNewestFirst,
         locale, default_language: defaultLanguage,
         ui_font_body: uiFontBody, ui_font_display: uiFontDisplay,
         date_region: dateRegion,
@@ -389,6 +392,11 @@ export function Account() {
             <input type="checkbox" checked={opdsSync} onChange={(e) => setOpdsSync(e.target.checked)} />
             {t('Expose only selected shelves over OPDS')}
           </label>
+          <label className={styles.toggle}>
+            <input type="checkbox" aria-describedby="acc-opds-sort-help" checked={opdsNewestFirst} onChange={(e) => setOpdsNewestFirst(e.target.checked)} />
+            {t('List the newest books first in OPDS shelves')}
+          </label>
+          <p id="acc-opds-sort-help" className={styles.hint}>{t('This helps KOReader’s OPDS sync find new books.')}</p>
         </div>
 
         <div className={styles.row}>

@@ -400,6 +400,13 @@ local function testABookSentOntoItsCoverIsTheBookAtOnce()
         "a file that is not the book is not recorded as it")
     assertEqual(state.books["2"].kind, "placeholder", "the record is left for the sync to judge")
 
+    -- Unless the server says it sent this book: its details were written into
+    -- the copy, so the bytes are not the ones listed here (#3245).
+    assertEqual(Library.noteDelivered(state, other,
+        { size = 14, mtime = 600, checksum = "md5:book 2, retitled" }, "2026-09-23T23:30:00Z", nil, 2), 2,
+        "a sent copy with the library's details is the book")
+    assertEqual(state.books["2"].checksum, "md5:book 2, retitled", "and is known by its own bytes")
+
     assertEqual(Library.noteDelivered(state, ROOT .. "/Not in the library [99].epub",
         { size = 3, mtime = 700, checksum = "md5:x" }, "2026-09-23T23:31:00Z"), nil,
         "a book outside the library is listed from the folder instead")

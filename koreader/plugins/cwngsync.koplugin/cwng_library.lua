@@ -451,9 +451,11 @@ end
 -- `arrived` (ISO-8601 UTC) goes on the record, so Recent can show it first.
 -- `cover` is where the library keeps the book's cover when downloaded books
 -- have a folder of their own.
+-- `sent_id` is the book the server says it sent: its copy may carry details
+-- that the list kept here does not know yet, and so another checksum.
 -- Returns the book id, or nil when no book of the library is at `path` or the
 -- file is not that book, which is left to the sync's conflict rule.
-function Library.noteDelivered(state, path, info, arrived, cover)
+function Library.noteDelivered(state, path, info, arrived, cover, sent_id)
     for id, known in pairs(state.books or {}) do
         if known.path == path or cover and known.path == cover and known.kind == "placeholder" then
             if known.kind == "placeholder" then
@@ -461,7 +463,7 @@ function Library.noteDelivered(state, path, info, arrived, cover)
                 for _, entry in ipairs(state.manifest or {}) do
                     if tostring(entry.book_id) == id then book = entry break end
                 end
-                if not book or (book.checksum and book.checksum ~= info.checksum) then return nil end
+                if not book or tostring(sent_id) ~= id and book.checksum and book.checksum ~= info.checksum then return nil end
                 Library.record(state, { op = "adopt_download", book_id = tonumber(id), path = path, book = book },
                     true, info)
             end

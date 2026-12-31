@@ -55,7 +55,7 @@ from ...services.place_arbiter import Report, effective_observation_time, report
 from ...services.share_place import gates_enforced
 from ...kobo import push_reading_state_to_hardcover
 
-from flask import Blueprint, g, has_request_context, request, jsonify, send_from_directory
+from flask import Blueprint, g, has_request_context, request, jsonify
 from flask_babel import gettext as _
 from werkzeug.security import check_password_hash
 from sqlalchemy import func, desc, cast, literal_column, select, String, text as sql_text
@@ -2322,26 +2322,23 @@ def download_device_delivery(delivery_id):
                 row, f"{row.format} file is no longer available",
             )
 
-        file_size = os.path.getsize(path)
-        row.expected_size = file_size
-        try:
-            from ..checksums.koreader import calculate_koreader_partial_md5
-            checksum = calculate_koreader_partial_md5(path)
-        except OSError:
-            checksum = None
-        if checksum:
-            row.expected_checksum = checksum
-        ub.session.commit()
-
-        response = send_from_directory(
-            directory,
-            library_filename,
-            as_attachment=True,
-            download_name=row.filename,
+        from ...services import koreader_copy
+        copy = koreader_copy.prepare(
+            calibre_db, book, row.format, path, user_id=user.id, device_id=internal_id,
+            library_root=library_root,
+            embed=bool(getattr(config, "config_embed_metadata", False)),
         )
-        if checksum:
-            response.headers["X-CWNG-Checksum"] = checksum
-        return response
+        row.expected_size = copy.size
+        if copy.checksum:
+            row.expected_checksum = copy.checksum
+        ub.session.commit()
+        if copy.temporary:
+            # Progress from this copy has to find its book, as from the library's file.
+            from ..checksums import calculate_and_store_checksum
+            calculate_and_store_checksum(book.id, row.format, copy.path,
+                                         filename_for_matching=row.filename)
+
+        return koreader_copy.send(copy, row.filename)
     except device_delivery.DeliveryValidationError as error:
         ub.session.rollback()
         return _delivery_error(str(error), 409, "invalid_delivery_claim")

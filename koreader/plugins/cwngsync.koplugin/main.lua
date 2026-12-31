@@ -1787,7 +1787,7 @@ function CWNGSync:collectDeliveries(
                 return
             end
 
-            local noted, note_error = pcall(self.noteDelivered, self, installed)
+            local noted, note_error = pcall(self.noteDelivered, self, installed, delivery.book_id)
             if not noted then logger.warn("CWNGSync: could not note the sent book", note_error) end
             self:startCopyAtSavedPlace(installed.path)
             self:refreshLibraryViews({ installed.path })

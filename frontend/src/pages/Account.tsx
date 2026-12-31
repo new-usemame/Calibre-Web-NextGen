@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react';
+import { browserLocale } from '../lib/locale';
+import { dateRegions, formatRegionExample } from '../lib/dateFormat';
 import { Mail, Globe, KeyRound, Check, CheckCheck, ChevronRight, Smartphone, Trash2, Copy, PenLine, Settings, Highlighter } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'wouter';
@@ -89,6 +91,7 @@ export function Account() {
   const [defaultLanguage, setDefaultLanguage] = useState('');
   const [uiFontBody, setUiFontBody] = useState('');
   const [uiFontDisplay, setUiFontDisplay] = useState('');
+  const [dateRegion, setDateRegion] = useState('');
   const [theme, setTheme] = useState('dark');
   const [profileMsg, setProfileMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [themeMsg, setThemeMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -118,6 +121,7 @@ export function Account() {
     setTheme(account.theme || 'dark');
     setUiFontBody(account.ui_font_body || '');
     setUiFontDisplay(account.ui_font_display || '');
+    setDateRegion(account.date_region || '');
   }, [account]);
 
   // The browser's own jump to #password comes before the form is there.
@@ -130,6 +134,10 @@ export function Account() {
     });
     return () => cancelAnimationFrame(frame);
   }, [loaded]);
+
+  // Intl names the countries in the interface language, so they need no translation strings.
+  const regions = dateRegions(document.documentElement.lang);
+  const regionNames = new Intl.DisplayNames([browserLocale(document.documentElement.lang) ?? 'en'], { type: 'region' });
 
   const layout = { width: 'text', title: t('Account'), icon: PAGE_ICONS.account } as const;
   if (isLoading) return <PageLayout {...layout}><SpinnerCentered size={40} /></PageLayout>;
@@ -151,6 +159,7 @@ export function Account() {
         kobo_only_shelves_sync: koboSync, opds_only_shelves_sync: opdsSync,
         locale, default_language: defaultLanguage,
         ui_font_body: uiFontBody, ui_font_display: uiFontDisplay,
+        date_region: dateRegion,
       },
       {
         onSuccess: (saved) => {
@@ -398,6 +407,15 @@ export function Account() {
             </select>
           </div>
         </div>
+
+        {regions.length > 0 && <div className={styles.field}>
+          <label className={styles.label} htmlFor="acc-date-region">{t('Date and time region')}</label>
+          <select id="acc-date-region" className={styles.input}
+            value={dateRegion} onChange={(e) => setDateRegion(e.target.value)}>
+            <option value="">{`${t('Automatic')} (${formatRegionExample('')})`}</option>
+            {regions.map((code) => <option key={code} value={code}>{`${regionNames.of(code)} (${formatRegionExample(code)})`}</option>)}
+          </select>
+        </div>}
 
         <div className={styles.field}>
           <label className={styles.label} htmlFor="acc-theme">{t('Theme')}</label>

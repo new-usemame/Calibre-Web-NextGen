@@ -79,6 +79,10 @@ def _require_real_user():
     return None
 
 
+# #3462: "" is Automatic. Keep in step with DATE_REGIONS in frontend/src/lib/dateFormat.ts.
+ALLOWED_DATE_REGIONS = ("", "AU", "CA", "IE", "NZ", "GB", "US")
+
+
 def _serialize_account():
     # Shared with the admin form (#886) — same two selects, one builder.
     locales = locale_options()
@@ -105,6 +109,7 @@ def _serialize_account():
         "theme": theme_slug(current_user.theme),
         "ui_font_body": current_user.ui_font_body or "",
         "ui_font_display": current_user.ui_font_display or "",
+        "date_region": getattr(current_user, "date_region", "") or "",
         "role": {
             "admin": current_user.role_admin(),
             "upload": current_user.role_upload(),
@@ -252,6 +257,11 @@ def update_profile():
             if not isinstance(val, str) or val not in ALLOWED_UI_FONT_DISPLAY:
                 return _err("invalid_request", "Invalid display font option", 400)
             current_user.ui_font_display = val
+        if "date_region" in data:
+            val = "" if data["date_region"] is None else data["date_region"]
+            if not isinstance(val, str) or val not in ALLOWED_DATE_REGIONS:
+                return _err("invalid_request", "Invalid date and time region", 400)
+            current_user.date_region = val
     except Exception as ex:  # validators raise generic Exception with a message
         ub.session.rollback()
         return _err("invalid_request", str(ex), 400)

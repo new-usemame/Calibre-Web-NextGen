@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test, { afterEach } from 'node:test';
 
 import {
-  dateLocale, formatDate, formatDateTime, formatTime, NUMERIC_DATE, resolveDateLocale,
+  dateLocale, dateRegions, formatDate, formatDateTime, formatRegionExample, formatTime, NUMERIC_DATE, resolveDateLocale, setDateRegion,
 } from '../src/lib/dateFormat.ts';
 
 // #3462: which locale dates are formatted with. English is stored as plain "en", which Intl reads as US
@@ -122,4 +122,37 @@ test('strings and timestamps are accepted as well as dates', () => {
   browser('en', ['en-AU']);
   assert.equal(tidy(formatDate('2026-12-05T12:00:00Z', { utc: true })), '5 Dec 2026');
   assert.equal(tidy(formatDate(Date.UTC(2026, 11, 5, 12), { utc: true })), '5 Dec 2026');
+});
+
+test('a region chosen in Account replaces the one worked out from the browser', () => {
+  assert.equal(resolveDateLocale('en', ['en-US'], 'AU'), 'en-AU');
+  assert.equal(resolveDateLocale('en', ['en-AU'], 'US'), 'en-US');
+  assert.equal(resolveDateLocale('fr', ['en-US'], 'CA'), 'fr-CA');
+});
+
+test('a region Intl has no data for in the interface language leaves Automatic in charge', () => {
+  assert.equal(resolveDateLocale('fr', ['fr-FR'], 'NZ'), 'fr-FR');
+});
+
+test('changing the chosen region changes how dates are shown straight away', () => {
+  browser('en', ['en-US']);
+  setDateRegion('AU');
+  assert.equal(tidy(formatDateTime(moment)), '5 Dec 2026, 4:28 pm');
+  setDateRegion('');
+  assert.equal(tidy(formatDateTime(moment)), 'Dec 5, 2026, 4:28 PM');
+});
+
+test('each region example shows that region, and Automatic ignores the saved choice', () => {
+  browser('en', ['en-AU']);
+  setDateRegion('US');
+  assert.equal(tidy(formatRegionExample('', moment)), '5 Dec, 4:28 pm');
+  assert.equal(tidy(formatRegionExample('GB', moment)), '5 Dec, 16:28');
+  assert.equal(tidy(formatRegionExample('US', moment)), 'Dec 5, 4:28 PM');
+  setDateRegion('');
+});
+
+test('only regions that change something are offered in a language', () => {
+  assert.equal(dateRegions('en').length, 6);
+  assert.deepEqual(dateRegions('fr'), ['CA']);
+  assert.deepEqual(dateRegions('de'), []);
 });

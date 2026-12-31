@@ -15,6 +15,9 @@ import { browserLocale } from './locale.ts';
  *      reader's own language by themselves, so there it doesn't count as a match for rule 2.
  *   4. Otherwise the interface language.
  *
+ * A region chosen in Account replaces the one worked out above, where Intl has the interface
+ * language for that region.
+ *
  * Calendar dates that carry no time of day (a publication date, a reading-year day) must pass
  * `utc: true`, or they shift by a day in time zones behind UTC.
  */
@@ -32,8 +35,24 @@ export const NUMERIC_DATE: Intl.DateTimeFormatOptions = { year: 'numeric', month
 /** 5/12/2026, 4:28:12 pm: what toLocaleString() gives with no options, for audit timestamps. */
 export const NUMERIC_DATE_TIME: Intl.DateTimeFormatOptions = { ...NUMERIC_DATE, hour: 'numeric', minute: 'numeric', second: 'numeric' };
 
+/** The regions Account offers besides Automatic. Keep in step with ALLOWED_DATE_REGIONS in cps/api/account.py. */
+export const DATE_REGIONS = ['AU', 'CA', 'IE', 'NZ', 'GB', 'US'] as const;
+
+/** The regions whose dates Intl knows in the interface language: all of them in English, Canada in French, none in German. */
+export function dateRegions(ui: string | undefined): readonly string[] {
+  const tag = browserLocale(ui);
+  return tag ? DATE_REGIONS.filter((region) => inRegion(new Intl.Locale(tag), region)) : [];
+}
+
 /** The locale to format with, given the interface language and the browser's preferred languages. */
-export function resolveDateLocale(ui: string | undefined, browser: readonly string[]): string | undefined {
+export function resolveDateLocale(ui: string | undefined, browser: readonly string[], region?: string): string | undefined {
+  const automatic = automaticLocale(ui, browser);
+  const tag = browserLocale(ui);
+  if (!tag || !region) return automatic;
+  return inRegion(new Intl.Locale(tag), region) ?? automatic;
+}
+
+function automaticLocale(ui: string | undefined, browser: readonly string[]): string | undefined {
   const tag = browserLocale(ui);
   if (!tag) return undefined;
   const wanted = new Intl.Locale(tag);
@@ -69,12 +88,19 @@ function browserLanguages(): readonly string[] {
 
 let remembered: { key: string; locale: string | undefined } | null = null;
 
+let chosenRegion = '';
+
+/** The signed-in user's Account choice; empty means Automatic. */
+export function setDateRegion(region: string | undefined): void {
+  chosenRegion = region ?? '';
+}
+
 /** The locale every date is formatted with right now. */
 export function dateLocale(ui?: string): string | undefined {
   const language = ui ?? (typeof document === 'undefined' ? undefined : document.documentElement.lang || undefined);
   const browser = browserLanguages();
-  const key = `${language ?? ''}|${browser.join(',')}`;
-  if (remembered?.key !== key) remembered = { key, locale: resolveDateLocale(language, browser) };
+  const key = `${language ?? ''}|${browser.join(',')}|${chosenRegion}`;
+  if (remembered?.key !== key) remembered = { key, locale: resolveDateLocale(language, browser, chosenRegion) };
   return remembered.locale;
 }
 
@@ -104,6 +130,17 @@ export function formatDateTime(value: DateInput, options?: DateFormatOptions): s
 /** The time of day: "4:28 pm". */
 export function formatTime(value: DateInput, options?: DateFormatOptions): string {
   return render(value, options, { timeStyle: 'short' });
+}
+
+/**
+ * What a region choice looks like, for the Account picker. "" is Automatic, whatever is saved now.
+ * Without the year, so that the longest one fits the field on a phone.
+ */
+export function formatRegionExample(region: string, value: Date = new Date()): string {
+  const ui = typeof document === 'undefined' ? undefined : document.documentElement.lang || undefined;
+  const locale = resolveDateLocale(ui, browserLanguages(), region);
+  return [{ day: 'numeric', month: 'short' }, { timeStyle: 'short' }]
+    .map((part) => new Intl.DateTimeFormat(locale, part as Intl.DateTimeFormatOptions).format(value)).join(', ');
 }
 
 /** The browser's time zone name, e.g. "Australia/Brisbane". */

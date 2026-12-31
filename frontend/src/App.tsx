@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
+import { setDateRegion } from './lib/dateFormat';
 import { Router, Route as WouterRoute, Switch, useLocation, useSearch, type RouteProps } from 'wouter';
 import { Notice } from './lib/a11y/announcer';
 import { RouteA11y } from './lib/a11y/useRouteA11y';
@@ -138,6 +139,8 @@ export function App() {
   // Anonymous browsing (#1023): /me answers with the Guest identity rather than
   // 401ing, so `me != null` means "we know who you are", not "you signed in".
   const isGuest = !!me?.role?.anonymous;
+  // #3462: set while rendering, not in an effect, so the pages below format with it first time.
+  setDateRegion(me?.date_region);
   useKeptBooksUpkeep(me);
 
   // #701 — apply the user's UI font presets by overriding the design tokens

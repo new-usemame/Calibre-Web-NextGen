@@ -27,7 +27,7 @@ def _user(**kw):
         name="alice", email="m@example.com", kindle_mail="",
         locale="en", default_language="all", password="HASH",
         kindle_mail_subject="", kobo_only_shelves_sync=0, opds_only_shelves_sync=0,
-        ui_font_body="", ui_font_display="", theme=1,  # #736: real User always has a theme code
+        ui_font_body="", ui_font_display="", date_region="", theme=1,  # #736: real User always has a theme code
         role_admin=lambda: False, role_passwd=lambda: True,
         role_upload=lambda: False, role_edit=lambda: False,
         role_download=lambda: True, role_delete_books=lambda: False,
@@ -271,6 +271,28 @@ def test_profile_update_valid_font_keys_persist():
             resp = inspect.unwrap(mod.update_profile)()
     assert user.ui_font_body == "serif"
     assert user.ui_font_display == "mono"
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("sent, stored", [("AU", "AU"), ("", ""), (None, "")])
+def test_profile_update_stores_date_region(sent, stored):
+    user = _user(date_region="NZ")
+    mod, ctx, *patches = _profile_ctx(user, {"date_region": sent})
+    with ctx:
+        with patches[0], patches[1], patches[2], patches[3], patches[4]:
+            inspect.unwrap(mod.update_profile)()
+    assert user.date_region == stored
+
+
+@pytest.mark.unit
+def test_profile_update_rejects_unknown_date_region_400():
+    user = _user()
+    mod, ctx, *patches = _profile_ctx(user, {"date_region": "XX"})
+    with ctx:
+        with patches[0], patches[1], patches[2], patches[3], patches[4]:
+            resp = inspect.unwrap(mod.update_profile)()
+    assert resp[1] == 400
+    assert user.date_region == ""
 
 
 @pytest.mark.unit

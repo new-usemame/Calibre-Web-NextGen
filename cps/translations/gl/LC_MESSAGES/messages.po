@@ -7933,6 +7933,10 @@ msgid "Date added"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Date and time region"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Date read, newest first"
 msgstr ""
 

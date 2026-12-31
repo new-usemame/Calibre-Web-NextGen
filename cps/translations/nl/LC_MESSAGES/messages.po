@@ -8372,6 +8372,10 @@ msgid "Date added"
 msgstr "Datum toegevoegd"
 
 #: cps/spa_strings.py
+msgid "Date and time region"
+msgstr "Regio voor datum en tijd"
+
+#: cps/spa_strings.py
 msgid "Date read, newest first"
 msgstr "Leesdatum, nieuwste eerst"
 
@@ -26278,10 +26282,6 @@ msgstr "Geselecteerde boekenplanken via OPDS tonen"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Sectie Gelezen/Ongelezen tonen"
-
-#: cps/spa_strings.py
-msgid "Date and time region"
-msgstr "Regio voor datum en tijd"
 
 #~ msgid ""
 #~ "You are not allowed to access localhost or the local network for cover "

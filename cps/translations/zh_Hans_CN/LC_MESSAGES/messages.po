@@ -7974,6 +7974,10 @@ msgid "Date added"
 msgstr "添加日期"
 
 #: cps/spa_strings.py
+msgid "Date and time region"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Date read, newest first"
 msgstr "按阅读日期从新到旧"
 

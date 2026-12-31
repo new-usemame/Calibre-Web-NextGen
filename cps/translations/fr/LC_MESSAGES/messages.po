@@ -8507,6 +8507,10 @@ msgid "Date added"
 msgstr "Date d'ajout"
 
 #: cps/spa_strings.py
+msgid "Date and time region"
+msgstr "Région pour la date et l’heure"
+
+#: cps/spa_strings.py
 msgid "Date read, newest first"
 msgstr "Date de lecture, du plus récent au plus ancien"
 
@@ -26705,10 +26709,6 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
-
-#: cps/spa_strings.py
-msgid "Date and time region"
-msgstr "Région pour la date et l’heure"
 
 #~ msgid ""
 #~ "You are not allowed to access localhost or the local network for cover "

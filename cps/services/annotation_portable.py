@@ -321,6 +321,10 @@ def apply_portable(payload, *, user_id, book, session, commit,
         row.end_container_child_index = -99
         row.end_offset = int(payload.get("end_offset") or 0)
 
+    if payload.get("type") and row.annotation_type is None:
+        # Stored before its reader named the type (a PDF bookmark, #3438).
+        row.annotation_type = to_storage_type(payload.get("type"))
+
     if payload.get("device_origin_id") and not row.device_origin_id:
         # Where the highlight was made; another device editing it later does
         # not become its origin.

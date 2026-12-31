@@ -783,6 +783,18 @@ msgid ""
 "Browse files)."
 msgstr "Toon je boeken via Aan het lezen, Recent, Boekenplanken, Auteurs en Serie in plaats van de bestandsverkenner van KOReader. De bestandsverkenner is altijd één tik weg (menu, Bestanden bekijken)."
 
+#: main.lua
+msgid "Show every cover at the same size"
+msgstr "Alle omslagen even groot tonen"
+
+#: main.lua
+msgid "Stretches the covers on the library home to the shape of a book, so the rows line up. Only the picture on screen changes; your books and their covers stay as they are."
+msgstr "Rekt de omslagen op het bibliotheekscherm uit tot de vorm van een boek, zodat de rijen gelijk lopen. Alleen het beeld op het scherm verandert; je boeken en hun omslagen blijven zoals ze zijn."
+
+#: cwng_library_runtime.lua
+msgid "Updating changed books: %1 of %2"
+msgstr "Gewijzigde boeken bijwerken: %1 van %2"
+
 #: main.lua:569
 msgid "Show progress of automatic library syncs"
 msgstr "Voortgang van automatische bibliotheeksynchronisaties tonen"

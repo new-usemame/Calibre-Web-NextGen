@@ -783,6 +783,18 @@ msgid ""
 "Browse files)."
 msgstr "Zeigt deine Bücher unter Gerade am Lesen, Kürzlich, Regale, Autoren und Reihen statt im KOReader-Dateibrowser. Der Dateibrowser ist jederzeit nur einen Tipp entfernt (Menü, Dateien durchsuchen)."
 
+#: main.lua
+msgid "Show every cover at the same size"
+msgstr "Alle Cover gleich groß anzeigen"
+
+#: main.lua
+msgid "Stretches the covers on the library home to the shape of a book, so the rows line up. Only the picture on screen changes; your books and their covers stay as they are."
+msgstr "Streckt die Cover auf der Bibliotheks-Startseite auf das Format eines Buchs, damit die Reihen gleichmäßig sind. Nur das Bild auf dem Bildschirm ändert sich; deine Bücher und ihre Cover bleiben, wie sie sind."
+
+#: cwng_library_runtime.lua
+msgid "Updating changed books: %1 of %2"
+msgstr "Geänderte Bücher werden aktualisiert: %1 von %2"
+
 #: main.lua:569
 msgid "Show progress of automatic library syncs"
 msgstr "Fortschritt automatischer Bibliothekssynchronisierungen anzeigen"

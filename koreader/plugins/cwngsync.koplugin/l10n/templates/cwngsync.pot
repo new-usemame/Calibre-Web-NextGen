@@ -55,156 +55,156 @@ msgstr ""
 msgid "Synced with CWNG."
 msgstr ""
 
-#: cwng_home.lua:49
+#: cwng_home.lua:50
 msgid "Reading"
 msgstr ""
 
-#: cwng_home.lua:50
+#: cwng_home.lua:51
 msgid "Recent"
 msgstr ""
 
-#: cwng_home.lua:51
+#: cwng_home.lua:52
 msgid "Shelves"
 msgstr ""
 
-#: cwng_home.lua:52
+#: cwng_home.lua:53
 msgid "Authors"
 msgstr ""
 
-#: cwng_home.lua:53
+#: cwng_home.lua:54
 msgid "Series"
 msgstr ""
 
-#: cwng_home.lua:144 cwng_home.lua:514 cwng_home.lua:516 cwng_home.lua:518
+#: cwng_home.lua:158 cwng_home.lua:570 cwng_home.lua:572 cwng_home.lua:574
 msgid "Library"
 msgstr ""
 
-#: cwng_home.lua:479
+#: cwng_home.lua:535
 msgid "1 downloaded book"
 msgid_plural "%1 downloaded books"
 msgstr[0] ""
 msgstr[1] ""
 
-#: cwng_home.lua:481
+#: cwng_home.lua:537
 msgid "1 book"
 msgid_plural "%1 books"
 msgstr[0] ""
 msgstr[1] ""
 
-#: cwng_home.lua:485
+#: cwng_home.lua:541
 msgid "1 shelf"
 msgid_plural "%1 shelves"
 msgstr[0] ""
 msgstr[1] ""
 
-#: cwng_home.lua:486
+#: cwng_home.lua:542
 msgid "1 author"
 msgid_plural "%1 authors"
 msgstr[0] ""
 msgstr[1] ""
 
-#: cwng_home.lua:487
+#: cwng_home.lua:543
 msgid "1 series"
 msgid_plural "%1 series"
 msgstr[0] ""
 msgstr[1] ""
 
-#: cwng_home.lua:492
+#: cwng_home.lua:548
 msgid "No books match “%1”."
 msgstr ""
 
-#: cwng_home.lua:494
+#: cwng_home.lua:550
 msgid "No downloaded books here. Choose Show all books in the menu."
 msgstr ""
 
-#: cwng_home.lua:496
+#: cwng_home.lua:552
 msgid "Your books appear here after the first sync."
 msgstr ""
 
-#: cwng_home.lua:498
+#: cwng_home.lua:554
 msgid "Books you start reading appear here."
 msgstr ""
 
-#: cwng_home.lua:500
+#: cwng_home.lua:556
 msgid "Shelves you make in CWNG appear here."
 msgstr ""
 
-#: cwng_home.lua:502
+#: cwng_home.lua:558
 msgid "No books in a series."
 msgstr ""
 
-#: cwng_home.lua:504
+#: cwng_home.lua:560
 msgid "Nothing here yet."
 msgstr ""
 
-#: cwng_home.lua:510
+#: cwng_home.lua:566
 msgid "“%1”"
 msgstr ""
 
-#: cwng_home.lua:641
+#: cwng_home.lua:720
 msgid "This book cannot be opened: %1."
 msgstr ""
 
-#: cwng_home.lua:647
+#: cwng_home.lua:726
 msgid "This book is still being added to this device. Try again in a moment."
 msgstr ""
 
-#: cwng_home.lua:751
+#: cwng_home.lua:830
 msgid "Open"
 msgstr ""
 
-#: cwng_home.lua:751
+#: cwng_home.lua:830
 msgid "Download and open"
 msgstr ""
 
-#: cwng_home.lua:767
+#: cwng_home.lua:846
 msgid "Search your library"
 msgstr ""
 
-#: cwng_home.lua:769
+#: cwng_home.lua:848
 msgid "Title, author or series"
 msgstr ""
 
-#: cwng_home.lua:773 cwng_pairing_screen.lua:71 cwng_setup_flow.lua:299
-#: main.lua:873
+#: cwng_home.lua:852 cwng_pairing_screen.lua:71 cwng_setup_flow.lua:299
+#: main.lua:883
 msgid "Cancel"
 msgstr ""
 
-#: cwng_home.lua:778
+#: cwng_home.lua:857
 msgid "Search"
 msgstr ""
 
-#: cwng_home.lua:821 main.lua:324 main.lua:440
+#: cwng_home.lua:900 main.lua:324 main.lua:440
 msgid "Sync now"
 msgstr ""
 
-#: cwng_home.lua:825
+#: cwng_home.lua:904
 msgid "Show all books"
 msgstr ""
 
-#: cwng_home.lua:825
+#: cwng_home.lua:904
 msgid "Show only downloaded books"
 msgstr ""
 
-#: cwng_home.lua:830
+#: cwng_home.lua:909
 msgid "Browse files"
 msgstr ""
 
-#: cwng_home.lua:834
+#: cwng_home.lua:913
 msgid "KOReader menu"
 msgstr ""
 
-#: cwng_home.lua:842
+#: cwng_home.lua:921
 msgid "Download 1 book from this list"
 msgid_plural "Download %1 books from this list"
 msgstr[0] ""
 msgstr[1] ""
 
-#: cwng_home.lua:850
+#: cwng_home.lua:929
 msgid "CWNG library of %1"
 msgstr ""
 
-#: cwng_home.lua:910
+#: cwng_home.lua:989
 msgid "New on this device: %1"
 msgstr ""
 
@@ -488,11 +488,11 @@ msgstr ""
 msgid "Not available"
 msgstr ""
 
-#: main.lua:225 main.lua:684 main.lua:718
+#: main.lua:225 main.lua:694 main.lua:728
 msgid "Never"
 msgstr ""
 
-#: main.lua:231 main.lua:675 main.lua:709
+#: main.lua:231 main.lua:685 main.lua:719
 msgid "Prompt"
 msgstr ""
 
@@ -680,255 +680,263 @@ msgid "Show your books by Reading, Recent, Shelves, Authors and Series instead o
 msgstr ""
 
 #: main.lua:570
-msgid "Show progress of automatic library syncs"
+msgid "Show every cover at the same size"
 msgstr ""
 
 #: main.lua:571
+msgid "Stretches the covers on the library home to the shape of a book, so the rows line up. Only the picture on screen changes; your books and their covers stay as they are."
+msgstr ""
+
+#: main.lua:580
+msgid "Show progress of automatic library syncs"
+msgstr ""
+
+#: main.lua:581
 msgid "A short notice while new books are added in the background, such as \"Adding books to your library: 18 of 60\". Sync now always shows it."
 msgstr ""
 
-#: main.lua:577
+#: main.lua:587
 msgid "Set NextGen Server"
 msgstr ""
 
-#: main.lua:582
+#: main.lua:592
 msgid "NextGen Server Address"
 msgstr ""
 
-#: main.lua:593
+#: main.lua:603
 msgid "Logout"
 msgstr ""
 
-#: main.lua:594 main.lua:880
+#: main.lua:604 main.lua:890
 msgid "Login"
 msgstr ""
 
-#: main.lua:611
+#: main.lua:621
 msgid "Document matching method"
 msgstr ""
 
-#: main.lua:612
+#: main.lua:622
 msgid "Binary matches file contents. Filename matches the exact name, including its extension, without reading file contents. Use Filename for sideloaded copies whose bytes changed during conversion or metadata editing, keeping the same library or download name. Renamed files will not match; different books with identical names can match each other. Already queued updates keep the identity they were captured with."
 msgstr ""
 
-#: main.lua:615
+#: main.lua:625
 msgid "Binary: match file contents"
 msgstr ""
 
-#: main.lua:621
+#: main.lua:631
 msgid "Filename: match exact names"
 msgstr ""
 
-#: main.lua:630
+#: main.lua:640
 msgid "Periodically sync every # pages (%1)"
 msgstr ""
 
-#: main.lua:637
+#: main.lua:647
 msgid ""
 "This value determines how many page turns it takes to update book progress.\n"
 "If set to 0, updating progress based on page turns will be disabled."
 msgstr ""
 
-#: main.lua:644
+#: main.lua:654
 msgid "Set"
 msgstr ""
 
-#: main.lua:645
+#: main.lua:655
 msgid "Number of pages before update"
 msgstr ""
 
-#: main.lua:657
+#: main.lua:667
 msgid "Sync behavior"
 msgstr ""
 
-#: main.lua:662
+#: main.lua:672
 msgid "Sync to a newer state (%1)"
 msgstr ""
 
-#: main.lua:666 main.lua:700
+#: main.lua:676 main.lua:710
 msgid "Silently"
 msgstr ""
 
-#: main.lua:696
+#: main.lua:706
 msgid "Sync to an older state (%1)"
 msgstr ""
 
-#: main.lua:732
+#: main.lua:742
 msgid "Push progress from this device now"
 msgstr ""
 
-#: main.lua:741
+#: main.lua:751
 msgid "Pull progress from other devices now"
 msgstr ""
 
-#: main.lua:751
+#: main.lua:761
 msgid "Report books on this device now"
 msgstr ""
 
-#: main.lua:761
+#: main.lua:771
 msgid "Collect books queued for this device now"
 msgstr ""
 
-#: main.lua:772
+#: main.lua:782
 msgid "Sync highlights now"
 msgstr ""
 
-#: main.lua:788
+#: main.lua:798
 msgid " (Password Not Set)"
 msgstr ""
 
-#: main.lua:789
+#: main.lua:799
 msgid " (No Active Document)"
 msgstr ""
 
-#: main.lua:802
+#: main.lua:812
 msgid "%1 is not a server address. Type it like books.example.com or http://192.168.1.20:8083."
 msgstr ""
 
-#: main.lua:833
+#: main.lua:843
 msgid "Automatic Progress sync was turned off for this server. CWNG sync handles your place and respects Share my place; Progress sync cannot identify this device when pulling. Manual Progress sync still pulls the shared place."
 msgstr ""
 
-#: main.lua:887
+#: main.lua:897
 msgid "Cannot login: %1"
 msgstr ""
 
-#: main.lua:900
+#: main.lua:910
 msgid "Logging in. Please wait…"
 msgstr ""
 
-#: main.lua:933
+#: main.lua:943
 msgid "An error occurred while logging in:"
 msgstr ""
 
-#: main.lua:938
+#: main.lua:948
 msgid "An unknown error occurred while logging in."
 msgstr ""
 
-#: main.lua:964
+#: main.lua:974
 msgid "Logged in to NextGen server."
 msgstr ""
 
-#: main.lua:968
+#: main.lua:978
 msgid "Unknown server error"
 msgstr ""
 
-#: main.lua:1346
+#: main.lua:1356
 msgid "Please login before reporting this device's library."
 msgstr ""
 
-#: main.lua:1385
+#: main.lua:1395
 msgid "Device library reported: %1 books, %2 matched."
 msgstr ""
 
-#: main.lua:1395
+#: main.lua:1405
 msgid "Device library report failed: %1"
 msgstr ""
 
-#: main.lua:1395 main.lua:1678 main.lua:1745 main.lua:1803
+#: main.lua:1405 main.lua:1688 main.lua:1755 main.lua:1813
 msgid "unknown error"
 msgstr ""
 
-#: main.lua:1647
+#: main.lua:1657
 msgid "Choose a device library folder before collecting queued books."
 msgstr ""
 
-#: main.lua:1678
+#: main.lua:1688
 msgid "Queued-book check failed: %1"
 msgstr ""
 
-#: main.lua:1705 main.lua:1824
+#: main.lua:1715 main.lua:1834
 msgid "Collected %1 queued books."
 msgstr ""
 
-#: main.lua:1706
+#: main.lua:1716
 msgid "No books are queued for this device."
 msgstr ""
 
-#: main.lua:1744
+#: main.lua:1754
 msgid "Queued book could not be installed: %1"
 msgstr ""
 
-#: main.lua:1802
+#: main.lua:1812
 msgid "Book installed, but confirmation failed: %1"
 msgstr ""
 
-#: main.lua:1816
+#: main.lua:1826
 msgid "Collected %1 queued books so far."
 msgstr ""
 
-#: main.lua:1996
+#: main.lua:2006
 msgid "No supported books were found under %1."
 msgstr ""
 
-#: main.lua:1997
+#: main.lua:2007
 msgid "No books were found in the current library view."
 msgstr ""
 
-#: main.lua:2028
+#: main.lua:2038
 msgid "Library sync finished. Remote progress: %1, changed: %2, no remote progress: %3, failed: %4."
 msgstr ""
 
-#: main.lua:2196 main.lua:2316
+#: main.lua:2206 main.lua:2326
 msgid "Unable to compute document checksum for this book."
 msgstr ""
 
-#: main.lua:2227 main.lua:2590
+#: main.lua:2237 main.lua:2600
 msgid "Progress has been pushed."
 msgstr ""
 
-#: main.lua:2280
+#: main.lua:2290
 msgid "No book is currently open. Pull progress for all books under %1?"
 msgstr ""
 
-#: main.lua:2281
+#: main.lua:2291
 msgid "No book is currently open. Pull progress for all books in the current library view?"
 msgstr ""
 
-#: main.lua:2378
+#: main.lua:2388
 msgid "No progress found for this document."
 msgstr ""
 
-#: main.lua:2410
+#: main.lua:2420
 msgid "The progress has already been synchronized."
 msgstr ""
 
-#: main.lua:2425
+#: main.lua:2435
 msgid "The latest position on the server, %1%, was saved from this device. Go to it?"
 msgstr ""
 
-#: main.lua:2467
+#: main.lua:2477
 msgid "Sync to latest location %1% from device '%2'?"
 msgstr ""
 
-#: main.lua:2483
+#: main.lua:2493
 msgid "Sync to previous location %1% from device '%2'?"
 msgstr ""
 
-#: main.lua:2589
+#: main.lua:2599
 msgid "Your place was not pushed: another device has just sent a newer one."
 msgstr ""
 
-#: main.lua:2699
+#: main.lua:2709
 msgid "Highlight sync is off."
 msgstr ""
 
-#: main.lua:2721
+#: main.lua:2731
 msgid "Highlight sync is unavailable for this document."
 msgstr ""
 
-#: main.lua:2831
+#: main.lua:2841
 msgid "Highlights synced: %1 to device, %2 to server."
 msgstr ""
 
-#: main.lua:2843
+#: main.lua:2853
 msgid "Highlights synced: %1 to device. Server push failed: %2"
 msgstr ""
 
-#: main.lua:2844
+#: main.lua:2854
 msgid "Highlights synced: %1 to device. Server push failed."
 msgstr ""
 
-#: main.lua:2852
+#: main.lua:2862
 msgid "Highlights synced: %1 to device."
 msgstr ""

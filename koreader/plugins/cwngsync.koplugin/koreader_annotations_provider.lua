@@ -145,6 +145,9 @@ local function toPortable(annotation)
         note_text = annotation.note,
         color = annotation.color,
         source = "koreader",
+        -- A page bookmark in a PDF: nothing drawn, and no position the server
+        -- could tell it by, as it does in an EPUB (#3438).
+        type = not rolling and not annotation.drawer and "dogear" or nil,
         position_type = rolling and "koreader_xpointer" or nil,
         start_xpointer = rolling and (annotation.pos0 or annotation.page) or nil,
         end_xpointer = rolling and annotation.pos1 or nil,

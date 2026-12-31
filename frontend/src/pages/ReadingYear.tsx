@@ -36,11 +36,14 @@ function Figures({ data }: { data: YearInBooks }) {
   const t = useT();
   const author = mostRead(data.books);
   const hours = Math.round(data.kobo_minutes / 60);
+  const crosspoint = data.crosspoint_minutes;
   return (
     <dl className={styles.figures}>
       <div><dd>{data.books.length}</dd><dt>{t('Books finished')}</dt></div>
       {data.highlights > 0 && <div><dd>{data.highlights}</dd><dt>{t('Highlights')}</dt></div>}
       {hours > 0 && <div><dd>{hours}</dd><dt>{t('Hours read on a Kobo')}</dt></div>}
+      {!!crosspoint && <div><dd>{crosspoint < 60 ? crosspoint : Math.round(crosspoint / 60)}</dd>
+        <dt>{crosspoint < 60 ? t('Minutes read on CrossPoint') : t('Hours read on CrossPoint')}</dt></div>}
       {author && <div><dd className={styles.author}>{author[0]}</dd><dt>{t('Most read author, {count} books', { count: author[1] })}</dt></div>}
     </dl>
   );
@@ -186,9 +189,10 @@ export function ReadingYear() {
       )}
       {setDate.isError && <p role="alert" className={styles.heap}>{t('Could not complete the action.')}</p>}
       {isError ? <SectionError message={t('Your year could not be loaded.')} onRetry={() => void refetch()} />
-        : data && !data.books.length ? (
+        : data && !data.books.length ? (<>
+          {!!data.crosspoint_minutes && <Figures data={data} />}
           <EmptyState message={t('No books finished in {year}. A book counts once you finish it on a connected e-reader or mark it as read.', { year })} />
-        ) : data && (<>
+        </>) : data && (<>
           <Figures data={data} />
           <Button variant="ghost" aria-expanded={drawing} onClick={() => setDrawing(!drawing)}>
             <ImageIcon size={16} aria-hidden="true" /> {t('Make a picture to share')}

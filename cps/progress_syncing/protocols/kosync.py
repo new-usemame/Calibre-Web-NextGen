@@ -3084,7 +3084,7 @@ from . import koreader_annotations  # noqa: E402,F401
 
 # CrossPoint's Sync Clippings routes. Imported here for the same reason; they
 # reuse helpers of koreader_annotations. See crosspoint_clippings.py.
-from . import crosspoint_clippings  # noqa: E402,F401
+from . import crosspoint_bookmarks, crosspoint_clippings, crosspoint_stats  # noqa: E402,F401
 
 # The KOReader library (manifest, placeholders, book files, read status).
 # Imported at the bottom for the same reason as the annotation routes above.

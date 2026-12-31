@@ -16,7 +16,7 @@ import styles from './Notifications.module.css';
 
 type Kind = 'ntfy' | 'json';
 interface Address {
-  id: number; kind: Kind; url: string; token_saved: boolean; events: string[]; enabled: boolean;
+  id: number; managed: boolean; kind: Kind; url: string; token_saved: boolean; events: string[]; enabled: boolean;
   last_at: string | null; last_error: string | null;
 }
 interface Listing { items: Address[]; events: string[]; server_events: string[] }
@@ -201,15 +201,16 @@ export function Notifications() {
               </div>
               <div className={styles.actions}>
                 <label className={styles.switch}>
-                  <input type="checkbox" checked={row.enabled} disabled={toggle.isPending} onChange={() => toggle.mutate(row)}
+                  <input type="checkbox" checked={row.enabled} disabled={row.managed || toggle.isPending} onChange={() => toggle.mutate(row)}
                     aria-label={t('Send to {address}', { address: row.url })} />
                   <span>{row.enabled ? t('On') : t('Off')}</span>
                 </label>
                 <Button type="button" variant="ghost" size="sm" disabled={test.isPending} onClick={() => test.mutate(row.id)}>
                   <Send size={14} aria-hidden="true" focusable={false} /> {t('Send a test')}</Button>
-                <Button type="button" variant="ghost" size="sm" onClick={() => open({
-                  id: row.id, kind: row.kind, url: row.url, token: '', tokenSaved: row.token_saved, events: row.events,
-                })}>{t('Change')}</Button>
+                {row.managed ? <span className={styles.meta}>{t('Set in the config file')}</span> :
+                  <Button type="button" variant="ghost" size="sm" onClick={() => open({
+                    id: row.id, kind: row.kind, url: row.url, token: '', tokenSaved: row.token_saved, events: row.events,
+                  })}>{t('Change')}</Button>}
               </div>
             </li>
           ))}

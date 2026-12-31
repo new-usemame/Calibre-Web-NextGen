@@ -46,26 +46,9 @@ def _stamp(value):
 
 
 def _serialize(row):
-    return {"id": row.id, "kind": row.kind, "url": row.url, "token_saved": bool(row.token),
+    return {"id": row.id, "managed": bool(row.config_id), "kind": row.kind, "url": row.url, "token_saved": bool(row.token),
             "events": row.events.split(), "enabled": bool(row.enabled),
             "last_at": _stamp(row.last_at), "last_error": row.last_error}
-
-
-def _web_address(text):
-    """The address as typed, with a scheme put in front if it has none, or None."""
-    text = str(text or "").strip()
-    if text and "://" not in text:
-        # At home, such as 192.168.1.5:8080/x or ntfy.lan/x, it is rarely https.
-        host = text.split("/")[0]
-        at_home = ":" in host or host.replace(".", "").isdigit() or "." not in host \
-            or host.endswith((".local", ".lan", ".home", ".internal", ".home.arpa"))
-        text = ("http://" if at_home else "https://") + text
-    try:
-        parts = urlsplit(text)
-        good = parts.scheme in ("http", "https") and parts.hostname and (parts.port or True)
-    except ValueError:
-        good = False
-    return text if good and len(text) <= 2000 and not any(c.isspace() for c in text) else None
 
 
 def _fill(row, data):
@@ -75,7 +58,7 @@ def _fill(row, data):
             return "Unknown kind"
         row.kind = data["kind"]
     if "url" in data:
-        row.url = _web_address(data["url"])
+        row.url = event_hooks.web_address(data["url"])
     if not row.url:
         return _("Enter a web address, such as https://ntfy.sh/my-books.")
     topic = urlsplit(row.url).path.strip("/")
@@ -95,8 +78,12 @@ def _fill(row, data):
     if "enabled" in data:
         row.enabled = bool(data["enabled"])
     if "link_base" in data:
-        row.link_base = (_web_address(data["link_base"]) or "").rstrip("/") or None
+        row.link_base = (event_hooks.web_address(data["link_base"]) or "").rstrip("/") or None
     return None
+
+
+def _managed():
+    return _err("managed", _("Set in the config file"), 409)
 
 
 def _save(row, data):
@@ -140,12 +127,16 @@ def add_notification():
 @api_v1.route("/notifications/<int:hook_id>", methods=["POST"])
 @_for_owner
 def change_notification(row):
+    if row.config_id:
+        return _managed()
     return _save(row, request.get_json(silent=True))
 
 
 @api_v1.route("/notifications/<int:hook_id>", methods=["DELETE"])
 @_for_owner
 def remove_notification(row):
+    if row.config_id:
+        return _managed()
     ub.session.delete(row)
     ub.session.commit()
     event_hooks.refresh()

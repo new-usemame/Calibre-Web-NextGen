@@ -656,6 +656,7 @@ class EventHook(Base):
     __tablename__ = 'event_hook'
 
     id = Column(Integer, primary_key=True)
+    config_id = Column(String)
     user_id = Column(Integer, ForeignKey('user.id'), nullable=False, index=True)
     kind = Column(String(16), nullable=False)
     url = Column(String, nullable=False)
@@ -2897,6 +2898,11 @@ def receive_before_flush(session, flush_context, instances):
     # pay for a timestamp they never use; reused across the flush once set.
     ts = None
     for change in itertools.chain(session.new, session.dirty):
+        if isinstance(change, User) and change in session.dirty:
+            names = inspect(change).attrs.name.history
+            if names.has_changes() and (not names.deleted or names.deleted[0].lower() != change.name.lower()):
+                session.query(EventHook).filter(EventHook.user_id == change.id,
+                                                EventHook.config_id.isnot(None)).delete()
         if isinstance(change, (ReadBook, KoboStatistics, KoboBookmark)):
             if ts is None:
                 ts = (g.kobo_reading_state_lm
@@ -3141,6 +3147,8 @@ def add_missing_tables(engine, _session):
             table_exists = engine.dialect.has_table(connection, table_name)
         if not table_exists:
             table.create(bind=engine, checkfirst=True)
+
+    _add_column_if_missing(engine, "event_hook", "config_id", "config_id TEXT")
 
 
 def migrate_kobo_entitlement_ledger_columns(engine, _session):

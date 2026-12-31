@@ -42,10 +42,22 @@ test('the browser is consulted in its order of preference and other languages ar
   assert.equal(resolveDateLocale('en', ['de-DE', 'fr', 'en-NZ']), 'en-NZ');
 });
 
-test('a browser with no matching language, or no languages, leaves the interface language alone', () => {
-  assert.equal(resolveDateLocale('en', ['de-DE']), 'en');
+test('a browser in another language still says which region the reader is in', () => {
+  assert.equal(resolveDateLocale('en', ['de-DE']), 'en-DE');
+  assert.equal(resolveDateLocale('en', ['nl']), 'en-NL');
+  // Chrome and Firefox add en-US behind the reader's own language by themselves.
+  assert.equal(resolveDateLocale('en', ['de-DE', 'de', 'en-US', 'en']), 'en-DE');
+  assert.equal(resolveDateLocale('en', ['pt-BR', 'pt', 'en-US', 'en']), 'en-001', 'no English for Brazil: the international form');
+  assert.equal(resolveDateLocale('en', ['es-US', 'en-US']), 'en-US');
+  browser('en', ['de-DE', 'de', 'en-US', 'en']);
+  assert.equal(tidy(formatDateTime(moment)), '5 Dec 2026, 16:28');
+  assert.equal(tidy(formatDate(moment, NUMERIC_DATE)), '05/12/2026');
+});
+
+test('a browser with no region of its own, or no languages, leaves the interface language alone', () => {
   assert.equal(resolveDateLocale('en', []), 'en');
   assert.equal(resolveDateLocale('en', ['en']), 'en');
+  assert.equal(resolveDateLocale('de', ['en-US', 'en']), 'de');
 });
 
 test('a French interface does not pick up an English browser region', () => {

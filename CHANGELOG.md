@@ -16,36 +16,6 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
-## [v4.1.128] - 2026-12-31
-
-### Added
-
-- **Choose your date and time region.** Account in the new UI has a "Date and time region" setting, for browsers left on US English or anyone who wants another region's order and clock. It starts on Automatic, which keeps following your browser (#3462, by @sgreadly).
-
-- **Move or hide Highlights and Find books in the sidebar.** Under Customize navigation they can be dragged and hidden like the rest. Table view, Duplicates, Tasks and About now stand apart below a line (#628).
-
-- **Delete a single highlight on a book's own page.** Every highlight has the same two icons there as on the Highlights page: open it in the book, or delete it (#628).
-
-### Changed
-
-- **Books downloaded in KOReader say what your library says.** Title, authors, series, tags and cover you changed in CWNG are now in the file the KOReader plugin downloads and in books you send to it, as they already were over OPDS. Reading places and highlights stay where they are (#3245).
-
-- **Open Library is asked once for the same ISBN.** The answer is used again for a day, so fetching metadata for several copies of a book is faster (#3274).
-
-- **The device of a highlight is a small pill.** Tap it to pick another device, instead of a wide list under every highlight (#628).
-
-- **No scrollbar over the status filter on a phone.** You still swipe it sideways (#628).
-
-### Fixed
-
-- **An e-reader you removed works again after you pair it again.** It stayed switched off, so every KOReader sync was refused although pairing said it worked. It also keeps the name you gave it (#2351).
-
-- **No highlight is sent to Hardcover twice.** When saving failed in the middle of a batch, the ones already sent were forgotten and sent again (#1871).
-
-- **Imports no longer wait with DESKTOP_COMPAT_MODE.** Each import tried for up to 20 seconds to switch a database that was in use, and wrote a warning to the log every time (#2082).
-
-- **"Sync now" in KOReader works with a slow server.** When you tap Sync now, Push or Pull, the plugin waits up to 30 seconds for an answer, not 5. Syncs that happen by themselves stay short, so page turns and sleep are never held up (#2795).
-
 ## [v4.1.127] - 2026-12-31
 
 ### Added

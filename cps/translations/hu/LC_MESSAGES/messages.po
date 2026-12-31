@@ -9848,6 +9848,10 @@ msgid "Hot — Most Downloaded"
 msgstr "Népszerű — Legtöbbször letöltött"
 
 #: cps/spa_strings.py
+msgid "Hours read on CrossPoint"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Hours read on a Kobo"
 msgstr "Kobón olvasott órák"
 
@@ -10857,6 +10861,10 @@ msgstr "Minimális könyvszám"
 #: cps/spa_strings.py
 msgid "Minimum rating"
 msgstr "Minimális értékelés"
+
+#: cps/spa_strings.py
+msgid "Minutes read on CrossPoint"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Mixed lettering — set per line in Advanced."

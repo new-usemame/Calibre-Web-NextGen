@@ -10025,10 +10025,6 @@ msgid "Hot — Most Downloaded"
 msgstr "Populaires — Les plus téléchargés"
 
 #: cps/spa_strings.py
-msgid "Minutes read on CrossPoint"
-msgstr "Minutes de lecture sur CrossPoint"
-
-#: cps/spa_strings.py
 msgid "Hours read on CrossPoint"
 msgstr "Heures de lecture sur CrossPoint"
 
@@ -11049,6 +11045,10 @@ msgstr "Nombre minimum de livres"
 #: cps/spa_strings.py
 msgid "Minimum rating"
 msgstr "Note minimale"
+
+#: cps/spa_strings.py
+msgid "Minutes read on CrossPoint"
+msgstr "Minutes de lecture sur CrossPoint"
 
 #: cps/spa_strings.py
 msgid "Mixed lettering — set per line in Advanced."

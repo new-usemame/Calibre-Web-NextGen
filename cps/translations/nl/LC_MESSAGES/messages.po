@@ -26291,8 +26291,8 @@ msgid "Show files"
 msgstr "Bestanden tonen"
 
 #: cps/spa_strings.py
-msgid "Search files for these words instead"
-msgstr "In plaats daarvan bestanden zoeken met deze woorden"
+msgid "Not listed? Search all files for these words"
+msgstr "Staat het er niet bij? Zoek deze woorden in alle bestanden"
 
 #~ msgid ""
 #~ "You are not allowed to access localhost or the local network for cover "

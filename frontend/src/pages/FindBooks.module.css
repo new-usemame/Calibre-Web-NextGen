@@ -108,6 +108,7 @@
 .head { display: flex; gap: var(--sp-3); align-items: flex-start; }
 .head > div { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; }
 .head .cover { width: 104px; box-shadow: var(--elev-1); }
+.head .navList { margin: var(--sp-1) 0 0; }
 .navDetail { color: var(--text-muted); font-size: var(--fs-xs); }
 
 .offerLabel { display: block; font-size: var(--fs-xs); font-weight: var(--fw-normal); }
@@ -200,6 +201,8 @@
 
 /* Queries and configured catalog labels can contain long unbroken words. */
 .back { margin-bottom: var(--sp-3); }
+/* Below "Browse this catalog" when all catalogs are searched. */
+.navChip.back { margin-top: var(--sp-2); }
 .asked { flex-basis: 100%; display: flex; align-items: center; gap: var(--sp-1); margin: 0; color: var(--text-muted); font-size: var(--fs-sm); }
 .asked svg { flex: none; color: var(--success, var(--accent-text)); }
 .asked button { min-height: 44px; padding: 0 var(--sp-1); border: 0; background: none; color: var(--accent-text); font: inherit; text-decoration: underline; cursor: pointer; }

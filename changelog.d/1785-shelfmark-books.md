@@ -1,3 +1,3 @@
 ### Added
 
-- **Search Shelfmark by title or author and choose a book before looking through its files.** You can still search files directly, and that happens automatically when Shelfmark cannot find any books (#1785).
+- **Find books shows Shelfmark's books first, with covers, and then the files of the one you choose.** You can still search the files directly, and that happens by itself when Shelfmark finds no books (#1785). <!-- new: Find books | /find-books | Open Find books -->

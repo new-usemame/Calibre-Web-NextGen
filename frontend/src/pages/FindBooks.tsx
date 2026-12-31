@@ -50,6 +50,8 @@ interface Step {
   selection?: string;
   query?: string;
   filesFrom?: 'catalog' | 'all';
+  /** The book in the list whose files these are: Back returns to it. */
+  opened?: string;
 }
 
 function useJobStateText(): (job: AcquisitionJob) => { label: string; tone: 'active' | 'ok' | 'bad' | 'muted' } {
@@ -101,6 +103,7 @@ export function FindBooks() {
   const searchInputId = useId();
   const catalogResultsRef = useRef<HTMLDivElement>(null);
   const focusCatalogAfterNavigation = useRef(false);
+  const returnTo = useRef<string | undefined>(undefined);
 
   const [searchAll, setSearchAll] = useState(false);
   // A new book picked from the strip, and whether all catalogs were shown before.
@@ -284,12 +287,23 @@ export function FindBooks() {
       : undefined,
   });
 
+  const focusOpenedBook = () => {
+    const opened = returnTo.current
+      && document.querySelector<HTMLElement>(`[data-selection="${CSS.escape(returnTo.current)}"]`);
+    returnTo.current = undefined;
+    if (!opened) return false;
+    opened.scrollIntoView({ block: 'center' });
+    opened.focus({ preventScroll: true });
+    return true;
+  };
+  useEffect(() => { if (searchAll) focusOpenedBook(); }, [searchAll]);
+
   useEffect(() => {
     // Explicit navigation can remove its focused button. Restore focus only
     // when that selected page settles; background refreshes never take it.
     if (focusCatalogAfterNavigation.current && (!catalog.isFetching || catalog.data?.searching?.length)
       && ['ready', 'empty', 'error'].includes(catalogView.body)) {
-      catalogResultsRef.current?.focus();
+      if (!focusOpenedBook()) catalogResultsRef.current?.focus();
       focusCatalogAfterNavigation.current = false;
     }
   }, [catalog.isFetching, catalogView.body, catalog.dataUpdatedAt]);
@@ -298,7 +312,7 @@ export function FindBooks() {
     focusCatalogAfterNavigation.current = true;
     const filesFrom = current?.filesFrom ?? (catalog.data?.manual ? 'catalog' : undefined);
     setTrail((steps) => [...(current?.filesFrom ? steps.slice(0, -1) : steps),
-      { title: nav.title || t('Catalog'), selection: nav.selection, filesFrom }]);
+      { title: nav.title || t('Catalog'), selection: nav.selection, filesFrom, opened: current?.opened ?? nav.selection }]);
   };
 
   const runSearch = (event: React.FormEvent) => {
@@ -466,6 +480,7 @@ export function FindBooks() {
 
           {!searchAll && current?.filesFrom && (
             <button type="button" className={`${styles.secondary} ${styles.back}`} onClick={() => {
+              returnTo.current = current.opened;
               focusCatalogAfterNavigation.current = current.filesFrom === 'catalog';
               setSearchAll(current.filesFrom === 'all');
               setTrail((steps) => steps.slice(0, -1));
@@ -521,7 +536,7 @@ export function FindBooks() {
                   setConnectionId(result.connection.id);
                   if (result.catalog?.manual) {
                     setDraftQuery(query);
-                    setTrail([{ title: nav.title, selection: nav.selection, filesFrom: 'all' }]);
+                    setTrail([{ title: nav.title, selection: nav.selection, filesFrom: 'all', opened: nav.selection }]);
                   } else {
                     setPicked(null);
                     setTrail([{ title: t('Search: {query}', { query }), selection: nav.selection }]);
@@ -734,7 +749,7 @@ function CatalogView({ connectionId, catalog, query, onAgain, again, canAcquire,
   const manual = catalog.manual;
   const manualSearch = manual && (
     <button type="button" className={`${styles.navChip} ${styles.back}`} onClick={() => onOpen(manual)}>
-      {t('Search files for these words instead')}
+      {t('Not listed? Search all files for these words')}
     </button>
   );
   const sections = [
@@ -766,7 +781,7 @@ function CatalogView({ connectionId, catalog, query, onAgain, again, canAcquire,
           <p className={styles.authors}>{formatAuthors(catalog.authors)}</p>
         </header>
       )}
-      {catalog.authors && manualSearch}
+      {manualSearch}
       {catalog.searched && <SearchProgress catalog={catalog} onAgain={onAgain} again={again} />}
 
       {/* An empty listing is a fact about the rows, not about the page. The
@@ -831,7 +846,6 @@ function CatalogView({ connectionId, catalog, query, onAgain, again, canAcquire,
         </section>
       ))}
 
-      {!catalog.authors && manualSearch}
       {catalog.pagination.length > 0 && (
         <nav className={styles.pagination} aria-label={t('Catalog pages')}>
           {catalog.pagination.map((nav) => (
@@ -885,6 +899,9 @@ function PublicationCard({ connectionId, publication, canAcquire, asked, request
   // Languages below are a plain comma list on purpose: those values have no
   // commas in them.
   const authors = formatAuthors(publication.authors);
+  // A book whose files are one step away: everything fits beside its cover.
+  const isBook = publication.navigation.some((nav) => nav.relations.includes('releases'));
+  const description = publication.description && <p className={styles.description}>{publication.description}</p>;
   const fileOffers = publication.offers.filter((offer) => !['NZB', 'Torrent'].includes(offer.format));
   const related = (
     <ul className={styles.navList} role="list">
@@ -892,7 +909,7 @@ function PublicationCard({ connectionId, publication, canAcquire, asked, request
         const files = nav.relations.includes('releases');
         return (
           <li key={nav.selection}>
-            <button type="button" className={files ? styles.primary : styles.navChip} onClick={() => onOpen(nav)}>
+            <button type="button" className={files ? styles.primary : styles.navChip} data-selection={nav.selection} onClick={() => onOpen(nav)}>
               {files ? t('Show files') : nav.title || t('More')}
             </button>
           </li>
@@ -910,9 +927,10 @@ function PublicationCard({ connectionId, publication, canAcquire, asked, request
           {publication.languages.length > 0 && (
             <p className={styles.muted}>{publication.languages.map((code) => languageName(code, locale)).join(', ')}</p>
           )}
+          {isBook && <>{description}{related}</>}
         </div>
       </div>
-      {publication.description && <p className={styles.description}>{publication.description}</p>}
+      {!isBook && description}
 
       {publication.already_requested && (
         <p className={styles.muted}>{t('Someone here has already asked for this book.')}</p>
@@ -970,7 +988,7 @@ function PublicationCard({ connectionId, publication, canAcquire, asked, request
           <summary>{t('More like this')}</summary>
           {related}
         </details>
-      ) : publication.navigation.length > 0 && related}
+      ) : publication.navigation.length > 0 && !isBook && related}
     </li>
   );
 }

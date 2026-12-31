@@ -21,14 +21,15 @@ spec.loader.exec_module(package)
 s, k, m, w, h = (importlib.import_module(f'{spec.name}.{name}') for name in ('storage', 'secrets', 'shelfmark', 'worker', 'http'))
 
 RELEASE = {'source': 'prowlarr', 'source_id': 'guid/1?x', 'title': 'A Book', 'format': 'epub', 'size': '1 MB',
-    'language': 'en', 'extra': {'author': 'An Author', 'preview': '/api/covers/1'}}
+    'language': 'en', 'content_type': 'book', 'extra': {'author': 'An Author', 'preview': '/api/covers/1'}}
 
 
 class Shelfmark:
     """The parts of its API that CWNG uses, with a queue keyed like the real one."""
     def __init__(self):
         self.queue, self.orders, self.file, self.lose_answer = {}, 0, None, False
-        self.sources, self.asked = {'prowlarr': lambda: [RELEASE, dict(RELEASE, source_id='2', format='azw3')]}, []
+        self.sources, self.asked = {'prowlarr': lambda: [dict(RELEASE, source_id='3', content_type='audiobook'), RELEASE,
+            dict(RELEASE, source_id='2', format='azw3')]}, []
 
     def __call__(self, url, policy, *, destination=None, body=None, **_):
         assert policy.authorization == 'Bearer KEY'

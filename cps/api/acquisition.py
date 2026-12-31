@@ -15,18 +15,19 @@ from ..cw_login import current_user
 from ..services.acquisition import admission, runtime
 from ..services.acquisition.availability import run_private_blocking as _run_private_blocking, worker_available
 from ..services.acquisition.catalog import CatalogService, CatalogError, connection_config
+from ..services.acquisition.file_config import CONFIGURATORS
 from ..services.acquisition.contracts import DIRECT_FORMATS, MOBI_MEDIA_TYPE
 from ..services.acquisition.http import TransportError, origin
 from ..services.acquisition.opds import CatalogParseError
-from ..services.acquisition.shelfmark import ShelfmarkClient, ShelfmarkService, connection_config as shelfmark_config
+from ..services.acquisition.shelfmark import ShelfmarkClient, ShelfmarkService
 from ..services.acquisition.newznab import IndexerError, IndexerService, connection_config as indexer_config
-from ..services.acquisition.sabnzbd import ClientError, SABClient, connection_config as client_config
-from ..services.acquisition.clients import CLIENTS, CLIENT_KINDS, connection_config as other_client_config
+from ..services.acquisition.sabnzbd import ClientError, SABClient
+from ..services.acquisition.clients import CLIENTS, CLIENT_KINDS
 from ..services.acquisition.storage import Conflict, ConnectionChanged, NotFound, StorageError
 
 
 def _error(code, status):
-    messages = {'unauthorized':'Sign in to continue', 'forbidden':'This action is not permitted',
+    messages = {'file_managed':'Set in the config file', 'unauthorized':'Sign in to continue', 'forbidden':'This action is not permitted',
         'not_found':'Acquisition is unavailable', 'invalid_request':'Check the supplied fields',
         'conflict':'This request cannot be changed in its current state',
         'acquisition_unavailable':'Acquisition is not ready; ask an administrator to check its status',
@@ -149,8 +150,6 @@ def _endpoint(*, admin=False, available=False, read=READ_RATE, write=WRITE_RATE)
 
 # Connections people search in; the others only download.
 SOURCE_KINDS = ('opds', 'newznab', 'shelfmark')
-CONFIGURATORS = {'opds': connection_config, 'shelfmark': shelfmark_config, 'newznab': indexer_config, 'sabnzbd': client_config,
-    **{kind: (lambda value, kind=kind: other_client_config(kind, value)) for kind in ('nzbget', 'qbittorrent', 'transmission')}}
 
 
 def _require_connection(repo, connection_id, *, include_disabled=False, catalog=False):
@@ -212,7 +211,10 @@ def _job(repo,job):
 @api_v1.route('/admin/acquisition',methods=['GET','PATCH'])
 @_endpoint(admin=True)
 def acquisition_admin_settings():
+    declaration = getattr(config, '_book_sources', {})
     if request.method=='PATCH':
+        if declaration.get('enabled_managed'):
+            return _error('file_managed', 409)
         body=_json({'enabled'})
         if not isinstance(body.get('enabled'),bool): raise admission.AdmissionError('invalid_request')
         state=admission.instance_state(ub.app_DB_path)
@@ -231,7 +233,7 @@ def acquisition_admin_settings():
             # Whoever sets this up can use it straight away, without approving
             # their own requests. The list of people on the page shows it.
             admission.update_account_grants(ub.app_DB_path,_owner(),_owner(),True,True)
-    return jsonify(dict(admission.instance_state(ub.app_DB_path),runtime=worker_available()))
+    return jsonify(dict(admission.instance_state(ub.app_DB_path),runtime=worker_available(), **declaration))
 
 
 def _awaiting_first_source():
@@ -269,6 +271,8 @@ def acquisition_admin_connections():
 def acquisition_admin_connection(connection_id):
     with runtime.open_repository(ub.app_DB_path) as repo:
         row = _require_connection(repo, connection_id, include_disabled=True)
+        if row.file_managed and request.method in ('PATCH', 'DELETE'):
+            return _error('file_managed', 409)
         if request.method == 'DELETE':
             repo.delete_connection(connection_id, expected_revision=row.revision)
             return jsonify({'ok': True})

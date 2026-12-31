@@ -585,6 +585,9 @@ def create_app(config=None, services=None):
 
         config_sql.load_configuration(ub.session, encrypt_key)
         runtime_config.init_config(ub.session, encrypt_key, cli_param)
+        if os.environ.get("BOOK_SOURCES_FILE"):
+            from .services.acquisition.file_config import apply_book_sources
+            apply_book_sources(ub.app_DB_path, runtime_config)
         state.config_fingerprint = _process_config_fingerprint(runtime_config)
         state.goodreads_support = getattr(runtime_services, "goodreads_support", None)
 

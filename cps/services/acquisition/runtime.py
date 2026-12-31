@@ -2,7 +2,7 @@
 """Explicit repository lifetime for web workers and the standalone ingest service.
 
 Opening a repository never migrates a database or changes its journal mode.
-Only initial administrator connection setup may request key creation; ingestion
+Initial setup and mounted sources can restore a missing key. Ingestion
 must recover with the original persisted key, even when acquisition is paused.
 """
 from contextlib import contextmanager
@@ -18,7 +18,7 @@ from .storage import Repository, StorageError, define_tables
 
 
 @contextmanager
-def open_repository(app_db_path, *, initialize_key=False):
+def open_repository(app_db_path, *, initialize_key=False, restore_from_file=False):
     path = Path(app_db_path).absolute()
     if not path.is_file():
         raise StorageError("Acquisition database is unavailable")
@@ -44,8 +44,9 @@ def open_repository(app_db_path, *, initialize_key=False):
                     raise StorageError("Acquisition database needs an application upgrade")
             encrypted_rows = any(conn.execute(select(table.c.id).limit(1)).first()
                                  for table in (tables.connections, tables.offers))
-        key = load_or_create_key(path.parent / "acquisition.key",
-                                 allow_create=initialize_key and not encrypted_rows)
+        key_path = path.parent / "acquisition.key"
+        create = (initialize_key and not encrypted_rows) or (restore_from_file and not key_path.exists())
+        key = load_or_create_key(key_path, allow_create=create)
         yield Repository(engine, tables, SecretBox(key))
     finally:
         engine.dispose()

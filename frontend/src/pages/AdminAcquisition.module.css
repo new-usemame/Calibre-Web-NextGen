@@ -120,3 +120,4 @@
   .primary, .secondary { width: 100%; }
   .connectionActions .secondary { width: auto; flex: 1 1 auto; }
 }
+.fileWarning { margin: 0 0 var(--sp-3); overflow-wrap: anywhere; }

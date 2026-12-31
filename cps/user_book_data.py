@@ -559,7 +559,8 @@ def purge_user_book_data(book_id=None, user_id=None, session=None,
         )
     pending_state.delete(synchronize_session=False)
 
-    for model in (ub.DeviceReadingPosition, ub.KoboDeviceBookRemoval, ub.KoboPlaceEchoGuard):
+    for model in (ub.DeviceReadingPosition, ub.KoboDeviceBookRemoval, ub.KoboPlaceEchoGuard,
+                  ub.KOReaderSentCopy):
         position_state = session.query(model)
         if book_id is not None:
             position_state = position_state.filter(model.book_id == book_id)

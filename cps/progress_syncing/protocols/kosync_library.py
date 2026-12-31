@@ -19,13 +19,14 @@ from dataclasses import replace
 from datetime import datetime, timezone
 from urllib.parse import quote
 
-from flask import g, jsonify, make_response, request, send_from_directory
+from flask import g, jsonify, make_response, request
 from flask_babel import gettext as _
 from sqlalchemy.exc import SQLAlchemyError
 
 from ... import config, csrf, logger, ub, user_library
 from ...clean_html import clean_string
-from ...services import device_registry, koreader_library, koreader_placeholder, kosync_place
+from ...services import (device_registry, koreader_copy, koreader_library,
+                         koreader_placeholder, kosync_place)
 from ...services.place_arbiter import Report
 from ...services.share_place import gates_enforced
 from .kosync import (
@@ -102,6 +103,10 @@ def _library_root():
     if bool(getattr(config, "config_use_google_drive", False)):
         return None
     return config.get_book_path()
+
+
+def _embeds():
+    return bool(getattr(config, "config_embed_metadata", False))
 
 
 def _visible_book(user, book_id):
@@ -197,6 +202,8 @@ def get_library():
                                               manifest.shelves, entries,
                                               device_scope=manifest.device_scope)
         manifest = replace(manifest, entries=entries, revision=revision)
+    if identified and not resumed:
+        manifest = replace(manifest, revision=koreader_copy.revision(target.id, manifest.revision))
     if_revision = request.args.get("if_revision")
     if cursor is None and if_revision and if_revision == manifest.revision:
         response = jsonify({"unchanged": True, "revision": manifest.revision})
@@ -211,6 +218,10 @@ def get_library():
     # File facts are read fresh for every page; the kept manifest stays as built.
     books = [dict(book) for book in books]
     koreader_library.fill_file_facts(books, manifest.paths, _library_root())
+    if identified and _library_root() is not None:
+        from ... import calibre_db
+        koreader_copy.describe(calibre_db, books, user_id=user.id, device_id=target.id,
+                               library_root=_library_root(), embed=_embeds())
     _register_filename_digests(books)
     response = jsonify({
         "revision": revision,
@@ -362,13 +373,14 @@ def get_library_file(book_id):
     if path is None or not os.path.isfile(path):
         return _error("The book file is missing from the library", 404,
                       "file_missing")
-    _size, checksum = koreader_library.file_facts(path)
-    _register_checksum(book_id, fmt_row.format, path, filename)
+    from ... import calibre_db
+    target, identified, _raw_id = kosync_place.request_device(user.id)
+    copy = koreader_copy.prepare(
+        calibre_db, book, fmt_row.format, path, user_id=user.id,
+        device_id=target.id if identified else None, library_root=root, embed=_embeds())
+    _register_checksum(book_id, fmt_row.format, copy.path, filename)
     _record_download(user, book_id)
-    response = send_from_directory(os.path.dirname(path), os.path.basename(path),
-                                   as_attachment=True, download_name=filename)
-    if checksum:
-        response.headers["X-CWNG-Checksum"] = checksum
+    response = koreader_copy.send(copy, filename)
     response.headers["X-CWNG-Filename"] = quote(filename)
     response.headers["Cache-Control"] = "private, no-store"
     return response

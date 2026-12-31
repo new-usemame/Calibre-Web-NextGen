@@ -2072,6 +2072,23 @@ class DeviceBookDelivery(Base):
     )
 
 
+class KOReaderSentCopy(Base):
+    """The copy of a book a KOReader device was last sent.
+
+    ``source`` is the checksum of the library's file it was made from,
+    ``version`` a digest of the details written into it, and ``checksum`` and
+    ``size`` describe the bytes that went out (services/koreader_copy.py).
+    """
+    __tablename__ = 'koreader_sent_copy'
+
+    device_id = Column(Integer, ForeignKey('device.id', ondelete='CASCADE'), primary_key=True)
+    book_id = Column(Integer, primary_key=True, autoincrement=False)
+    source = Column(String(32), nullable=False)
+    version = Column(String(32), nullable=False)
+    checksum = Column(String(32), nullable=False)
+    size = Column(Integer, nullable=False)
+
+
 class DeviceStorageSnapshot(Base):
     """A device-supplied point-in-time disk measurement."""
     __tablename__ = 'device_storage_snapshot'
@@ -3098,6 +3115,7 @@ def add_missing_tables(engine, _session):
         ("device_inventory_report", DeviceInventoryReport.__table__),
         ("device_inventory_item", DeviceInventoryItem.__table__),
         ("device_book_delivery", DeviceBookDelivery.__table__),
+        ("koreader_sent_copy", KOReaderSentCopy.__table__),
         ("device_storage_snapshot", DeviceStorageSnapshot.__table__),
         ("device_book_deletion", DeviceBookDeletion.__table__),
         ("device_collection_sync", DeviceCollectionSync.__table__),

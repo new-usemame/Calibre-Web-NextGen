@@ -1610,14 +1610,14 @@ function Runtime:downloadLibraryBook(book_id, cover, title, later)
     return true, path
 end
 
--- A book sent from the website was installed at `installed.path`. See
+-- Book `sent_id`, sent from the website, was installed at `installed.path`. See
 -- Library.noteDelivered.
-function Runtime:noteDelivered(installed)
+function Runtime:noteDelivered(installed, sent_id)
     local state = self:getLibraryState()
     local info = fileInfo(installed.path) or {}
     info.checksum = installed.checksum
     local cover = Library.join(self:getLibraryRoot(), installed.path:match("[^/]+$"))
-    local book_id = Library.noteDelivered(state, installed.path, info, os.date("!%Y-%m-%dT%H:%M:%SZ"), cover)
+    local book_id = Library.noteDelivered(state, installed.path, info, os.date("!%Y-%m-%dT%H:%M:%SZ"), cover, sent_id)
     if book_id then
         if cover ~= installed.path and Runtime.readPlaceholderId(cover) == book_id then
             retireCover(cover, installed.path)

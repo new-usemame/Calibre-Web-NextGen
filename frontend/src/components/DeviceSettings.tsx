@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'wouter';
 import { apiPatch } from '../lib/api';
@@ -14,6 +14,12 @@ type Devices = { devices: Device[] };
 export function hasSettings(device: Device, sharePlaceGates: boolean): boolean {
   return !!((sharePlaceGates && device.place_control) || device.can_share_highlights
     || device.kind === 'kobo' || device.book_scope);
+}
+
+/** Read by an admin once above all devices, by an owner beside each switch. */
+export function SharePlaceHelp() {
+  const t = useT();
+  return <>{t('With sharing on, this device opens books where you stopped on another device or in the web reader. It also shows which books you’ve finished. With sharing off, it keeps its own place. After a reset, a Kobo with sharing off shows books as unread.')}</>;
 }
 
 /** What a device shares and which books it keeps. */
@@ -50,22 +56,23 @@ export function DeviceSettings({ device, sharePlaceGates, admin }: {
       setPending((before) => { const rest = new Set(before); rest.delete(flag); return rest; });
     }
   };
-  const box = (flag: DeviceFlag, label: string, help: string, problem: string) => (
+  const helpId = (flag: DeviceFlag) => admin ? 'share-place-help' : `${id}-${flag}-help`;
+  const box = (flag: DeviceFlag, label: string, help: ReactNode, problem: string) => (
     <div className={styles.setting}>
       <label className={styles.sharePlaceLabel}>
         <input type="checkbox" checked={device[flag] === true} disabled={admin?.pending ?? pending.has(flag)}
-          aria-describedby={admin?.failed || failed === flag ? `${id}-${flag}-error ${id}-${flag}-help` : `${id}-${flag}-help`}
+          aria-describedby={admin?.failed || failed === flag ? `${id}-${flag}-error ${helpId(flag)}` : helpId(flag)}
           onChange={event => admin ? admin.onChange(event.currentTarget.checked) : void toggle(flag, event.currentTarget.checked)} />
         <span>{label}</span>
       </label>
       <p id={`${id}-${flag}-error`} role="alert" className={styles.sharePlaceError}>{admin?.failed || failed === flag ? problem : ''}</p>
-      <p id={`${id}-${flag}-help`} className={styles.settingHelp}>{help}</p>
+      {!admin && <p id={helpId(flag)} className={styles.settingHelp}>{help}</p>}
     </div>
   );
 
   const place = sharePlaceGates && (
     device.place_control === 'per_device' ? box('share_place', t('Share my place'),
-      t('With sharing on, this device opens books where you stopped on another device or in the web reader. It also shows which books you’ve finished. With sharing off, it keeps its own place. After a reset, a Kobo with sharing off shows books as unread.'),
+      <SharePlaceHelp />,
       t('Could not save Share my place. Try again.')) :
     device.place_control === 'always_shared' && (
       <p className={styles.settingHelp}>{t('Always shares its place. Install or update the NextGen Sync plugin on this device to choose.')}</p>

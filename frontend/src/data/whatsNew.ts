@@ -56,6 +56,43 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.128',
+    date: '2026-12-31',
+    items: [
+      {
+        title: 'An e-reader you removed works again after you pair it again',
+        body: 'It stayed switched off, so every KOReader sync was refused although pairing said it worked. It also keeps the name you gave it.',
+        category: 'Sync',
+      },
+      {
+        title: '"Sync now" in KOReader works with a slow server',
+        body: 'When you tap Sync now, Push or Pull, the plugin waits up to 30 seconds for an answer, not 5. Syncs that happen by themselves stay short, so page turns and sleep are never held up.',
+        category: 'Sync',
+      },
+      {
+        title: 'Books downloaded in KOReader say what your library says',
+        body: 'Title, authors, series, tags and cover you changed in CWNG are now in the file the KOReader plugin downloads and in books you send to it, as they already were over OPDS. Reading places and highlights stay where they are.',
+        category: 'Sync',
+      },
+      {
+        title: 'Choose your date and time region',
+        body: 'Account in the new UI has a "Date and time region" setting, for browsers left on US English or anyone who wants another region\'s order and clock. It starts on Automatic, which keeps following your browser (#3462, by @sgreadly).',
+        category: 'Account',
+        link: { to: '/account', label: 'Open Account' },
+      },
+      {
+        title: 'Move or hide Highlights and Find books in the sidebar',
+        body: 'Under Customize navigation they can be dragged and hidden like the rest. Table view, Duplicates, Tasks and About now stand apart below a line.',
+        category: 'Reading',
+      },
+      {
+        title: 'Delete a single highlight on a book\'s own page',
+        body: 'Every highlight has the same two icons there as on the Highlights page: open it in the book, or delete it.',
+        category: 'Reading',
+      },
+    ],
+  },
+  {
     version: 'v4.1.127',
     date: '2026-12-31',
     items: [

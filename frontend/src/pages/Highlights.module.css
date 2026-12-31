@@ -59,10 +59,6 @@
 .pickable { display: flex; gap: var(--sp-3); align-items: flex-start; justify-content: space-between; cursor: pointer; }
 .check { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--accent); cursor: pointer; }
 .head .check { margin-inline-start: auto; }
-.rowActions { display: inline-flex; align-items: center; gap: var(--sp-2); margin-inline-start: auto; }
-.trash { display: grid; place-items: center; min-width: 32px; min-height: 32px; border-radius: var(--r-sm); color: var(--text-muted); }
-.trash:hover:not(:disabled) { background: var(--danger-soft); color: var(--danger); }
-@media (pointer: coarse) { .trash { min-width: 44px; min-height: 44px; margin-inline-end: calc(var(--sp-2) * -1); } }
 .delete { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 40px; padding: 0 var(--sp-3); border-radius: var(--r-md); color: var(--text); font-weight: var(--fw-medium); }
 .delete svg { color: var(--danger); }
 .delete:hover:not(:disabled) { background: var(--danger-soft); }

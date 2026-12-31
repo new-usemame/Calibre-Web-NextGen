@@ -39,14 +39,19 @@ SIDEBAR_VISIBILITY_BITS = {
 # Fork #585 v2: the entries the SPA lets a user reorder in the Customize panel —
 # the browse-by + discovery nav items (each backed by a visibility bit) plus the
 # ``shelves`` block (always visible, only movable) and the ``smart_shelves``
-# block. Library / Upload / Admin / Table / Duplicates / Tasks / About keep fixed
+# block, Highlights and Find books. Library / Upload / Admin / Table / Duplicates / Tasks / About keep fixed
 # positions and are intentionally NOT reorderable. Order values POSTed to
 # ``/account/sidebar`` are validated against this set.
 ORDERABLE_SIDEBAR_KEYS = [
+    "highlights", "find_books",
     "author", "series", "category", "publisher", "language", "rating", "format",
     "favorites", "hot", "random", "best_rated", "archived",
     "shelves", "smart_shelves",
 ]
+
+# Classic has no such entries to switch off, so they have no bit either; hiding
+# one is kept in ``view_settings['sidebar']`` as ``hide_<key>``.
+NEW_UI_SIDEBAR_KEYS = ("highlights", "find_books", "smart_shelves")
 
 
 def serialize_sidebar_visibility(user):
@@ -59,8 +64,8 @@ def serialize_sidebar_visibility(user):
         visible = {key: True for key in SIDEBAR_VISIBILITY_BITS}
     else:
         visible = {key: bool(check(bit)) for key, bit in SIDEBAR_VISIBILITY_BITS.items()}
-    # Classic has no such section to switch off, so it has no bit either.
-    visible["smart_shelves"] = _sidebar_property(user, "hide_smart_shelves") is not True
+    for key in NEW_UI_SIDEBAR_KEYS:
+        visible[key] = _sidebar_property(user, "hide_" + key) is not True
     return visible
 
 

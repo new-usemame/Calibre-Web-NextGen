@@ -621,6 +621,8 @@
   .capsule, .capsuleDone, .editRow, .editRowHidden { transition: none; }
   .capsule:hover, .capsuleDone:hover { transform: none; }
 }
+.lower { display: flex; flex-direction: column; gap: 2px; margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--border); }
+
 .tableVisibility {
   display: flex;
   align-items: center;

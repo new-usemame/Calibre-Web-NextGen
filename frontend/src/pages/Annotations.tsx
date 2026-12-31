@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Link } from 'wouter';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Download, MoreHorizontal, Trash2, Upload as UploadIcon } from 'lucide-react';
+import { AlertTriangle, Download, MoreHorizontal, Pencil, Trash2, Upload as UploadIcon } from 'lucide-react';
 import { apiGet, apiPatch, apiPost, apiUrl } from '../lib/api';
 import { useBook, useMe, useKoboTwoWayAnnotations, selectKoboTwoWayBook } from '../lib/queries';
 import { useAnnouncer } from '../lib/a11y/announcer';
@@ -10,6 +10,7 @@ import { deleteHighlights } from '../lib/deleteHighlights';
 import { assignmentOverride, effectiveDevice, annotationDeviceLabel, annotationSourceLabel, assignmentToastReducer, type AssignmentToast } from '../lib/annotationDevices';
 import { SpinnerCentered } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
+import { HighlightActions } from '../components/HighlightActions';
 import { HighlightText } from '../components/HighlightText';
 import { BulkSelectionBar } from '../components/BulkBar';
 import { VirtualizedList } from '../components/VirtualizedList';
@@ -178,13 +179,13 @@ export function Annotations({ id }: { id: string }) {
     announce(failures.size ? t('{n} failed.', { n: failures.size }) : message);
   };
 
-  const removeSelected = async () => {
-    const left = await deleteHighlights(new Map([...selected].map((annotationId) => [annotationId, Number(id)])), t, client,
+  const remove = async (ids: string[]) => {
+    const left = await deleteHighlights(new Map(ids.map((annotationId) => [annotationId, Number(id)])), t, client,
       () => { setBusy(true); setToast(null); });
     if (!left) return;
-    setBusy(false); setSelected(new Set(left.keys()));
+    setBusy(false); if (selecting) setSelected(new Set(left.keys()));
     const message = left.size ? t('{n} could not be deleted. Try again.', { n: left.size })
-      : selected.size === 1 ? t('Deleted.') : t('{n} deleted.', { n: selected.size });
+      : ids.length === 1 ? t('Deleted.') : t('{n} deleted.', { n: ids.length });
     setToast({ text: message }); announce(message);
     if (!left.size) setSelecting(false);
   };
@@ -202,7 +203,7 @@ export function Annotations({ id }: { id: string }) {
   };
 
   const layout = {
-    width: 'text', title: `${t('Highlights and notes')}${book ? ` — ${book.title}` : ''}`,
+    width: 'text', title: t('Highlights and notes'), hint: book?.title,
     icon: PAGE_ICONS.annotations, back: { href: `/book/${id}`, label: t('Back to book') },
   } as const;
   if (isLoading) return <PageLayout {...layout}><SpinnerCentered size={40} /></PageLayout>;
@@ -285,7 +286,7 @@ export function Annotations({ id }: { id: string }) {
           <option value="" disabled>{t('Assign to device')}</option><option value="unknown">{t('Use original devices')}</option>
           {activeDevices.map((device) => <option key={device.public_id} value={device.public_id}>{device.type === 'webreader' && device.label === 'Browser' ? t('Browser') : device.label}</option>)}
         </select>
-        <button type="button" className={styles.delete} disabled={!selected.size || busy} onClick={() => void removeSelected()}>
+        <button type="button" className={styles.delete} disabled={!selected.size || busy} onClick={() => void remove([...selected])}>
           <Trash2 size={15} aria-hidden="true" focusable={false} /> {t('Delete')}
         </button>
         {progress && <span>{t('{done} of {total}', { done: progress.done, total: progress.total })}</span>}
@@ -326,18 +327,23 @@ export function Annotations({ id }: { id: string }) {
               <div className={styles.body}>
                 <HighlightText text={row.highlighted_text} note={row.note_text} color={row.highlight_color} positionType={row.position_type} bookmark={row.bookmark} />
                 <div className={styles.meta}><span>{sourceLabel(row.source)}</span><span aria-hidden="true">·</span>
-                  {group === 'device' ? <span>{deviceLabel(current)}</span> : <select className={!current ? styles.unknown : ''} value={overrideOf(row) ?? 'unknown'}
+                  {group === 'device' ? <span>{deviceLabel(current)}</span> : <span className={styles.device}>
+                    {/* The select lies unseen over the pill, so a tap opens the device's own list. */}
+                    <span className={`${styles.devicePill} ${!current ? styles.unknown : ''}`} aria-hidden="true">
+                      <span>{current ? deviceLabel(current) : t('Unknown device')}</span><Pencil size={12} focusable={false} /></span>
+                    <select value={overrideOf(row) ?? 'unknown'}
                     aria-label={t('Device: {name}', { name: current ? deviceLabel(current) : t('unknown') })}
                     onClick={(event) => event.stopPropagation()} onChange={(event) => void setOneAssignment(row, event.target.value === 'unknown' ? null : event.target.value)}>
                     <option value="unknown">{row.origin_device_id ? t('Use original device: {name}', { name: deviceLabel(row.origin_device_id) }) : t('Unknown device')}</option>
                     {current && !activeDevices.some((device) => device.public_id === current) && overrideOf(row) !== null && <option value={current} disabled>{deviceLabel(current)}</option>}
-                    {activeDevices.map((device) => <option key={device.public_id} value={device.public_id}>{device.type === 'webreader' && device.label === 'Browser' ? t('Browser') : device.label} — {device.model}</option>)}</select>}
+                    {activeDevices.map((device) => <option key={device.public_id} value={device.public_id}>{device.type === 'webreader' && device.label === 'Browser' ? t('Browser') : device.label} — {device.model}</option>)}</select></span>}
                   {row.book_percent != null && <><span aria-hidden="true">·</span><span>{row.book_percent}%</span></>}
                   {/* The reader looks for the words themselves, and says so when they aren't there. */}
                   {row.anchor_status === 'unresolved' && !!book && !(readable && row.highlighted_text) && <><span aria-hidden="true">·</span><span className={styles.anchorWarning}
                     title={t("Warning: the saved highlight could not be located in the current book. Its text is preserved.")} aria-label={t("Warning: the saved highlight could not be located in the current book. Its text is preserved.")}><AlertTriangle size={13} aria-hidden="true" focusable={false} />{t('Location unavailable')}</span></>}
                   {failed.has(row.annotation_id) && <span className={styles.failure}>{t('Not assigned')}</span>}
-                  {readable && !selecting && isInBook(row.position_type) && <Link className={styles.openInBook} href={highlightHref(id, row.annotation_id)}>{t('Open in book')}</Link>}
+                  {!selecting && <HighlightActions busy={busy} name={quoteName} onDelete={() => void remove([row.annotation_id])}
+                    href={readable && isInBook(row.position_type) ? highlightHref(id, row.annotation_id) : null} />}
                 </div>
               </div>
             </div>;

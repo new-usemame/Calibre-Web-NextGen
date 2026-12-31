@@ -25,7 +25,7 @@ const koreader = {
   ...kobo, public_id: 'koreader-1', type: 'koreader', kind: 'koreader', label: 'Clara KOReader',
   model: 'KOReader', place_control: 'always_shared',
 };
-const HELP = 'Devices with this on open each book where you last stopped on any of them. Turn it off for a device someone else reads on.';
+const HELP = 'With sharing on, this device opens books where you stopped on another device or in the web reader. It also shows which books you’ve finished. With sharing off, it keeps its own place. After a reset, a Kobo with sharing off shows books as unread.';
 const PLUGIN_NOTE = 'Always shares its place. Install or update the NextGen Sync plugin on this device to choose.';
 
 async function stubDevices(page: Page, patch: (body: unknown) => Promise<{ status: number; json: unknown }>,

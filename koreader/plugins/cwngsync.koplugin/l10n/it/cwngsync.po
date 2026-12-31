@@ -783,6 +783,18 @@ msgid ""
 "Browse files)."
 msgstr "Mostra i tuoi libri per In lettura, Recenti, Scaffali, Autori e Serie invece del gestore file di KOReader. Il gestore file resta sempre a un tocco (menu, Sfoglia file)."
 
+#: main.lua
+msgid "Show every cover at the same size"
+msgstr "Mostra tutte le copertine della stessa dimensione"
+
+#: main.lua
+msgid "Stretches the covers on the library home to the shape of a book, so the rows line up. Only the picture on screen changes; your books and their covers stay as they are."
+msgstr "Allunga le copertine nella home della biblioteca alla forma di un libro, così le righe sono allineate. Cambia solo l'immagine sullo schermo; i tuoi libri e le loro copertine restano come sono."
+
+#: cwng_library_runtime.lua
+msgid "Updating changed books: %1 of %2"
+msgstr "Aggiornamento dei libri modificati: %1 di %2"
+
 #: main.lua:569
 msgid "Show progress of automatic library syncs"
 msgstr "Mostra l'avanzamento delle sincronizzazioni automatiche"

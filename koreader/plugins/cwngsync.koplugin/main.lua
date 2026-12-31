@@ -50,7 +50,7 @@ local CWNGSync = WidgetContainer:extend{
     name = "cwngsync",
     settings_key = "cwngsync",
     title = _("Login to NextGen Server"),
-    version = "4.1.119",  -- Plugin version mirrors CWNG release tag; keep in lockstep with _meta.lua
+    version = "4.1.125",  -- Plugin version mirrors CWNG release tag; keep in lockstep with _meta.lua
 
     push_timestamp = nil,
     pull_timestamp = nil,
@@ -564,6 +564,16 @@ function CWNGSync:getAdvancedMenuItems()
                         self.settings.home_enabled = false
                         Home.closeFor(self.ui)
                     end
+                end,
+            },
+            {
+                text = _("Show every cover at the same size"),
+                help_text = _([[Stretches the covers on the library home to the shape of a book, so the rows line up. Only the picture on screen changes; your books and their covers stay as they are.]]),
+                enabled_func = function() return self:libraryEnabled() and self.settings.home_enabled ~= false end,
+                checked_func = function() return self.settings.even_covers == true end,
+                callback = function()
+                    self.settings.even_covers = not self.settings.even_covers
+                    Home.refreshShown()
                 end,
             },
             {

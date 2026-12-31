@@ -856,6 +856,14 @@ msgstr ""
 "místo prohlížeče souborů KOReaderu. Prohlížeč souborů je vždy na jedno "
 "klepnutí (nabídka, Procházet soubory)."
 
+#: main.lua
+msgid "Show every cover at the same size"
+msgstr "Zobrazit všechny obálky stejně velké"
+
+#: main.lua
+msgid "Stretches the covers on the library home to the shape of a book, so the rows line up. Only the picture on screen changes; your books and their covers stay as they are."
+msgstr "Roztáhne obálky na domovské obrazovce knihovny do tvaru knihy, aby řady lícovaly. Mění se jen obrázek na displeji; vaše knihy a jejich obálky zůstanou, jak jsou."
+
 #: main.lua:569
 msgid "Show progress of automatic library syncs"
 msgstr "Zobrazovat průběh automatické synchronizace knihovny"

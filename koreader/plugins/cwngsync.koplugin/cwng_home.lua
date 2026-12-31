@@ -30,6 +30,7 @@ local InputDialog = require("ui/widget/inputdialog")
 local LineWidget = require("ui/widget/linewidget")
 local Menu = require("ui/widget/menu")
 local ReadHistory = require("readhistory")
+local RenderImage = require("ui/renderimage")
 local Size = require("ui/size")
 local TextWidget = require("ui/widget/textwidget")
 local TitleBar = require("ui/widget/titlebar")
@@ -359,6 +360,47 @@ function Home:defaultTab()
     return "recent"
 end
 
+-- Covers come in all proportions. For a reader who wants the rows even, the grid
+-- is handed each one stretched to the shape of a book, 2 by 3 (#3464). Only the
+-- picture on screen changes. It may grow here, never shrink: KOReader reads a
+-- book again when the cover it kept is smaller than the grid needs.
+local function evenCover(info)
+    local cover = info and info.cover_bb
+    if not cover then return info end
+    local w, h = cover:getWidth(), cover:getHeight()
+    local half = math.ceil(math.max(w, h * 2 / 3) / 2)
+    info.cover_bb = RenderImage:scaleBlitBuffer(cover, half * 2, half * 3)
+    info.cover_w, info.cover_h = half * 2, half * 3
+    return info
+end
+
+local function withEvenCovers(manager, draw, ...)
+    local read = manager.getBookInfo
+    manager.getBookInfo = function(this, path, get_cover)
+        local info = read(this, path, get_cover)
+        return get_cover and evenCover(info) or info
+    end
+    local ok, result = pcall(draw, ...)
+    manager.getBookInfo = read
+    if not ok then error(result, 0) end
+    return result
+end
+
+function Home:buildGrid(modules)
+    if not self.plugin.settings.even_covers then return modules.MosaicMenu._updateItemsBuildUI(self) end
+    local selected = withEvenCovers(modules.BookInfoManager, modules.MosaicMenu._updateItemsBuildUI, self)
+    -- A cover KOReader still has to read is drawn later, on its own.
+    for _, line in ipairs(self.layout) do
+        for _, item in ipairs(line) do
+            local update = item.update
+            if update then
+                item.update = function(this) return withEvenCovers(modules.BookInfoManager, update, this) end
+            end
+        end
+    end
+    return selected
+end
+
 -- The book grid when the Cover browser is on, a plain list otherwise and for
 -- the lists of shelves, authors and series.
 function Home:useGrid(on)
@@ -379,7 +421,7 @@ function Home:useGrid(on)
         self.updateItems = modules.CoverMenu.updateItems
         self._recalculateDimen = modules.MosaicMenu._recalculateDimen
         self._updateItemsBuildUI = function(menu)
-            local selected = modules.MosaicMenu._updateItemsBuildUI(menu)
+            local selected = menu:buildGrid(modules)
             menu:labelCovers()
             return selected
         end

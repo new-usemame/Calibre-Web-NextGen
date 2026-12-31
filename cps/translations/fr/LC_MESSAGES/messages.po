@@ -6035,13 +6035,16 @@ msgid "Share my place"
 msgstr "Partager ma position"
 
 #: cps/spa_strings.py
-msgid ""
-"Devices with this on open each book where you last stopped on any of them. "
-"Turn it off for a device someone else reads on."
-msgstr ""
-"Les appareils où cette option est activée ouvrent chaque livre là où vous "
-"vous êtes arrêté sur l’un d’eux. Désactivez-la pour un appareil sur lequel "
-"lit quelqu’un d’autre."
+msgid "With sharing on, this device opens books where you stopped on another device or in the web reader. It also shows which books you’ve finished. With sharing off, it keeps its own place. After a reset, a Kobo with sharing off shows books as unread."
+msgstr "Quand le partage est activé, cet appareil ouvre les livres là où vous vous êtes arrêté sur un autre appareil ou dans le lecteur web. Il indique aussi les livres que vous avez terminés. Sinon, il garde sa propre position. Après une réinitialisation, un Kobo sans partage affiche les livres comme non lus."
+
+#: cps/spa_strings.py
+msgid "Turn on for all"
+msgstr "Activer pour tous"
+
+#: cps/spa_strings.py
+msgid "Turn off for all"
+msgstr "Désactiver pour tous"
 
 #: cps/spa_strings.py
 msgid "Could not save Share my place. Try again."

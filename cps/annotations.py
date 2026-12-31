@@ -1318,6 +1318,37 @@ def annotation_device_positions(public_id):
         return _database_error_response("device positions")
 
 
+@annotations_bp.route("/api/admin/devices/<public_id>", methods=["PATCH"])
+@annotations_bp.route("/api/admin/devices/share-place", methods=["POST"])
+@admin_required
+def annotation_admin_share_place(public_id=None):
+    """Apply one explicit choice to a device or one account, across pages."""
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not isinstance(data.get("share_place"), bool):
+        return jsonify({"error": "invalid_share_place"}), 400
+    try:
+        devices = ub.session.query(ub.Device).filter(ub.Device.created_by != "browser-alias")
+        if public_id is None:
+            if type(data.get("user_id")) is not int:
+                return jsonify({"error": "invalid_user_id"}), 400
+            devices = devices.filter_by(user_id=data["user_id"])
+        else:
+            devices = devices.filter_by(public_id=public_id)
+        eligible = [d for d in devices if device_registry.place_control(d) == "per_device"]
+        if public_id is not None and not eligible:
+            abort(404)
+        for device in eligible:
+            # Flush each owner's update, then commit the whole selection together.
+            rename_annotation_device(
+                device.public_id, user_id=device.user_id, share_place=data["share_place"],
+                session=ub.session, commit=ub.session.flush,
+            )
+        _commit_required(ub.session_commit)
+        return jsonify({"share_place": data["share_place"], "count": len(eligible)})
+    except (RuntimeError, SQLAlchemyError):
+        return _database_error_response("admin device settings update")
+
+
 @annotations_bp.route("/api/admin/devices", methods=["GET"])
 @admin_required
 def annotation_admin_devices():

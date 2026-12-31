@@ -150,7 +150,8 @@ test('admin device board reuses the device summaries', async ({ page }) => {
   const card = page.getByTestId('admin-device-list').getByRole('listitem')
     .filter({ hasText: 'Libra Colour' });
   await expect(card).toHaveCount(1);
-  await expect(card).toContainText('Account: e2e');
+  // The account stands once, above its devices.
+  await expect(page.getByTestId('admin-device-list').getByRole('heading', { name: 'e2e', exact: true })).toBeVisible();
   await expect(card).toContainText('Kobo · Kobo Libra Colour');
   await expect(card).not.toContainText('Partially seeded books');
   await card.getByRole('button', { name: 'Show device details' }).click();

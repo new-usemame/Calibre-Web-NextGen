@@ -12,7 +12,7 @@ export function AcquisitionSearch({ connections, ask, onBrowse, renderCatalog }:
   /** Searched as soon as it is given: a book picked elsewhere on the page. */
   ask?: { title: string; author: string } | null;
   onBrowse: (id: string) => void;
-  renderCatalog: (result: CatalogSearchResult, query: string) => React.ReactNode;
+  renderCatalog: (result: CatalogSearchResult, query: string, again: () => void) => React.ReactNode;
 }) {
   const t = useT();
   const inputId = useId();
@@ -61,7 +61,7 @@ export function AcquisitionSearch({ connections, ask, onBrowse, renderCatalog }:
       await searchCatalogBatch(batch, wanted ? (source) => bookQuery(source, wanted) : term, getAcquisitionCatalog, controller.signal, (result) => {
         if (active.current !== controller || !live(result.connection)) return;
         setResults((old) => ({ ...old, [result.connection.id]: result }));
-        setPending((old) => old.filter((id) => id !== result.connection.id));
+        if (!result.partial) setPending((old) => old.filter((id) => id !== result.connection.id));
       });
     } finally {
       if (active.current === controller) setPending([]);
@@ -103,7 +103,7 @@ export function AcquisitionSearch({ connections, ask, onBrowse, renderCatalog }:
       const result = results[source.id];
       return <section key={source.id} aria-label={source.label} className={styles.activity}>
         <h2>{source.label}</h2>
-        {pending.includes(source.id) && <p className={styles.muted}>{t('Searching this catalog…')}</p>}
+        {pending.includes(source.id) && !result && <p className={styles.muted}>{t('Searching this catalog…')}</p>}
         {result?.state === 'failed' && <div className={`${styles.sectionError} ${styles.searchFailure}`} role="alert">
           <p>{result.tooSlow
             ? t('This source was still searching after 50 seconds. Try again: it may have the results ready by then.')
@@ -113,7 +113,7 @@ export function AcquisitionSearch({ connections, ask, onBrowse, renderCatalog }:
         </div>}
         {result?.state === 'browse-only' && <p className={styles.muted}>{t('This catalog does not offer search.')}</p>}
         <button type="button" className={styles.secondary} onClick={() => onBrowse(source.id)}>{t('Browse this catalog')}</button>
-        {result?.state === 'ready' && renderCatalog(result, query)}
+        {result?.state === 'ready' && renderCatalog(result, query, () => void run([source], query, false))}
       </section>;
     })}
     {query && remaining.length > 0 && <div className={styles.notice}>

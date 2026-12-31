@@ -46,6 +46,8 @@ def _roles():
         ("upload_role", _("Allow Uploads")), ("edit_role", _("Allow Edit")),
         ("delete_role", _("Allow Delete Books")), ("passwd_role", _("Allow Changing Password")),
         ("edit_shelf_role", _("Allow Editing Public Shelves")),
+        ("acquisition_access_role", _("Book sources: can browse and request")),
+        ("acquisition_auto_approve_role", _("Book sources: no approval needed")),
     ]
 
 
@@ -290,6 +292,8 @@ def admin_save_display_settings():
     if error:
         return error
     now = {field["key"]: field["value"] for section in sections for field in section["fields"]} | changes
+    if "acquisition_auto_approve_role" in now["default_roles"] and "acquisition_access_role" not in now["default_roles"]:
+        return _err("not_saved", _("“No approval needed” only works together with “can browse and request”."), 400)
     own = {key: changes.pop(key) for key in (*NEW_UI_ONLY, *RESTRICTIONS) if key in changes}
     try:
         notes = save_view_configuration(_as_form(changes, now)) if changes else []

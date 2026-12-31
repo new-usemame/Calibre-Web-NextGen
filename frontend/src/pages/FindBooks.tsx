@@ -36,7 +36,7 @@ import { useAnnouncer } from '../lib/a11y/announcer';
 import { NewFromAuthors, type NewBook } from '../components/NewFromAuthors';
 import { EmptyState } from '../components/EmptyState';
 import { SectionError } from '../components/SectionError';
-import { SpinnerCentered } from '../components/Spinner';
+import { Spinner, SpinnerCentered } from '../components/Spinner';
 import { AcquisitionBundleChoices } from '../components/AcquisitionBundleChoices';
 import { PageLayout } from '../components/PageLayout';
 import { PAGE_ICONS } from '../lib/pageIcons';
@@ -157,10 +157,16 @@ export function FindBooks() {
 
   const catalog = useQuery<AcquisitionCatalog>({
     queryKey: ['acquisition', 'catalog', connectionId, current?.selection ?? null, current?.query ?? null],
-    queryFn: () => getAcquisitionCatalog(connectionId as string, {
-      selection: current?.selection,
-      query: current?.query,
-    }),
+    queryFn: ({ queryKey, signal }) => {
+      // A repeated search replaces the results at once, when it has them all.
+      const first = queryClient.getQueryData(queryKey) === undefined;
+      return getAcquisitionCatalog(connectionId as string, {
+        selection: current?.selection,
+        query: current?.query,
+        signal,
+        onPartial: first ? (found) => { queryClient.setQueryData(queryKey, found); } : undefined,
+      });
+    },
     enabled: !!connectionId && !searchAll,
     retry: false,
   });
@@ -180,15 +186,15 @@ export function FindBooks() {
   const invalidateJobs = () => { void queryClient.invalidateQueries({ queryKey: ['acquisition', 'jobs'] }); };
 
   const request = useMutation({
-    mutationFn: (variables: { offerId: string; format: string; connectionId: string }) => createAcquisitionJob({
+    mutationFn: (variables: { offerId: string; format: string; identity: string; connectionId: string }) => createAcquisitionJob({
       connection_id: variables.connectionId,
       offer_id: variables.offerId,
       idempotency_key: keyFor(variables.offerId),
       add_to_my_library: addToMyLibrary,
     }),
-    onSuccess: (job, { offerId }) => {
+    onSuccess: (job, { identity }) => {
       setRequestError(null);
-      setAsked((old) => new Set(old).add(offerId));
+      setAsked((old) => new Set(old).add(identity));
       invalidateJobs();
       announce(job.state === 'awaiting_approval'
         ? t('Requested. An administrator has to approve it.')
@@ -276,7 +282,7 @@ export function FindBooks() {
   useEffect(() => {
     // Explicit navigation can remove its focused button. Restore focus only
     // when that selected page settles; background refreshes never take it.
-    if (focusCatalogAfterNavigation.current && !catalog.isFetching
+    if (focusCatalogAfterNavigation.current && (!catalog.isFetching || catalog.data?.searching?.length)
       && ['ready', 'empty', 'error'].includes(catalogView.body)) {
       catalogResultsRef.current?.focus();
       focusCatalogAfterNavigation.current = false;
@@ -487,7 +493,8 @@ export function FindBooks() {
           )}
           {searchAll && <AcquisitionSearch key={`${me?.id}-${picked ? 'picked' : ''}`} connections={connections} ask={picked}
             onBrowse={(id) => { setPicked(null); setConnectionId(id); setTrail([]); setSearchAll(false); }}
-            renderCatalog={(result, query) => <CatalogView connectionId={result.connection.id} catalog={result.catalog!} query={query}
+            renderCatalog={(result, query, again) => <CatalogView connectionId={result.connection.id} catalog={result.catalog!} query={query}
+              onAgain={again}
               canAcquire={canAcquire} asked={asked} requestsPaused={!runtime?.available}
               pendingOffer={request.isPending ? request.variables?.offerId : undefined}
               onOpen={(nav) => {
@@ -496,7 +503,7 @@ export function FindBooks() {
                 setTrail([{ title: t('Search: {query}', { query }), selection: nav.selection }]);
                 setSearchAll(false); setPicked(null);
               }}
-              onRequest={(offerId, format) => request.mutate({ offerId, format, connectionId: result.connection.id })} />}
+              onRequest={(offerId, format, identity) => request.mutate({ offerId, format, identity, connectionId: result.connection.id })} />}
           />}
 
           {!picked && !trail.length && <NewFromAuthors onPick={pickNewBook} />}
@@ -552,12 +559,14 @@ export function FindBooks() {
                 connectionId={connectionId as string}
                 catalog={catalog.data}
                 query={current?.query}
+                onAgain={() => void catalog.refetch()}
+                again={catalog.isFetching && !catalog.data.searching?.length}
                 canAcquire={canAcquire}
                 asked={asked}
                 requestsPaused={!runtime?.available}
                 pendingOffer={request.isPending ? request.variables?.offerId : undefined}
                 onOpen={openSelection}
-                onRequest={(offerId, format) => request.mutate({ offerId, format, connectionId: connectionId as string })}
+                onRequest={(offerId, format, identity) => request.mutate({ offerId, format, identity, connectionId: connectionId as string })}
               />
             </>
           )}
@@ -678,18 +687,22 @@ function CatalogCover({ connectionId, cover, icon: Icon }: {
   );
 }
 
-function CatalogView({ connectionId, catalog, query, canAcquire, asked, requestsPaused, pendingOffer, onOpen, onRequest }: {
+function CatalogView({ connectionId, catalog, query, onAgain, again, canAcquire, asked, requestsPaused, pendingOffer, onOpen, onRequest }: {
   connectionId: string;
   catalog: AcquisitionCatalog;
   /** The search term this page answers, when it answers one. */
   query?: string;
+  /** Search once more, for sources that did not answer. */
+  onAgain: () => void;
+  /** That is happening now. */
+  again?: boolean;
   canAcquire: boolean;
-  /** Offers asked for since this page was opened. */
+  /** The identities of the offers asked for since this page was opened. */
   asked: ReadonlySet<string>;
   requestsPaused: boolean;
   pendingOffer?: string;
   onOpen: (nav: AcquisitionNavigation) => void;
-  onRequest: (offerId: string, format: string) => void;
+  onRequest: (offerId: string, format: string, identity: string) => void;
 }) {
   const t = useT();
   const sections = [
@@ -720,7 +733,9 @@ function CatalogView({ connectionId, catalog, query, canAcquire, asked, requests
           and are exactly what the reader needs to get off an empty page, so
           the message goes *in* the listing slot rather than replacing
           everything around it. */}
-      {!sections.length && (
+      {catalog.searched && <SearchProgress catalog={catalog} onAgain={onAgain} again={again} />}
+
+      {!sections.length && !catalog.searching?.length && !catalog.unanswered?.length && (
         <EmptyState
           icon={FolderOpen}
           message={catalogEmptyListingKind(query) === 'no-search-results'
@@ -790,16 +805,38 @@ function CatalogView({ connectionId, catalog, query, canAcquire, asked, requests
   );
 }
 
+/** How far a search in several sources is. The line stays when they are done, so
+ *  the results below it don't jump. */
+function SearchProgress({ catalog, onAgain, again }: { catalog: AcquisitionCatalog; onAgain: () => void; again?: boolean }) {
+  const t = useT();
+  const missing = catalog.unanswered ?? [];
+  const searching = again ? missing : catalog.searching ?? [];
+  return (
+    <div className={styles.progress}>
+      {searching.length > 0 && <span aria-hidden="true"><Spinner size={16} /></span>}
+      <p role="status">
+        {searching.length > 0 ? t('Still searching: {names}', { names: searching.join(', ') })
+          : missing.length > 0 ? t('No answer from {names}.', { names: missing.join(', ') }) : t('All sources have answered.')}
+      </p>
+      {!searching.length && missing.length > 0 && (
+        <button type="button" className={styles.secondary} onClick={onAgain}>
+          <RefreshCw size={14} aria-hidden="true" focusable={false} /><span>{t('Try again')}</span>
+        </button>
+      )}
+    </div>
+  );
+}
+
 function PublicationCard({ connectionId, publication, canAcquire, asked, requestsPaused, pendingOffer, onOpen, onRequest }: {
   connectionId: string;
   publication: AcquisitionPublication;
   canAcquire: boolean;
-  /** Offers asked for since this page was opened. */
+  /** The identities of the offers asked for since this page was opened. */
   asked: ReadonlySet<string>;
   requestsPaused: boolean;
   pendingOffer?: string;
   onOpen: (nav: AcquisitionNavigation) => void;
-  onRequest: (offerId: string, format: string) => void;
+  onRequest: (offerId: string, format: string, identity: string) => void;
 }) {
   const t = useT();
   const { locale } = useI18n();
@@ -846,7 +883,7 @@ function PublicationCard({ connectionId, publication, canAcquire, asked, request
               type="button"
               className={styles.primary}
               disabled={requestsPaused || pendingOffer === offer.offer_id}
-              onClick={() => onRequest(offer.offer_id, offer.format)}
+              onClick={() => onRequest(offer.offer_id, offer.format, offer.identity)}
             >
               {canAcquire
                 ? <Download size={15} aria-hidden="true" focusable={false} />
@@ -862,7 +899,7 @@ function PublicationCard({ connectionId, publication, canAcquire, asked, request
               </span>
             </button>
           ))}
-          {publication.offers.some((offer) => asked.has(offer.offer_id)) && (
+          {publication.offers.some((offer) => asked.has(offer.identity)) && (
             <p className={styles.asked}>
               <Check size={15} aria-hidden="true" focusable={false} /> {t('Requested')}{' '}
               <button type="button" onClick={() => {

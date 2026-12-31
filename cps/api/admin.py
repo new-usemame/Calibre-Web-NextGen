@@ -542,7 +542,9 @@ def admin_create_user():
         for key, bit in ROLE_BITS.items():
             if roles.get(key):
                 role |= bit
-        new_user.role = role
+        # This form says nothing about book sources: they start as the defaults say.
+        new_user.role = role | (config.config_default_role or 0) & (
+            constants.ROLE_ACQUISITION_ACCESS | constants.ROLE_ACQUISITION_AUTO_APPROVE)
         new_user.share_shelfs = bool(roles.get("share_shelfs", True))
     else:
         new_user.role = config.config_default_role

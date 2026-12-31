@@ -5,7 +5,10 @@ import importlib.util
 import json
 from pathlib import Path
 import sys
+import threading
 from types import SimpleNamespace
+
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from sqlalchemy import MetaData, create_engine
@@ -25,6 +28,7 @@ class Shelfmark:
     """The parts of its API that CWNG uses, with a queue keyed like the real one."""
     def __init__(self):
         self.queue, self.orders, self.file, self.lose_answer = {}, 0, None, False
+        self.sources, self.asked = {'prowlarr': lambda: [RELEASE, dict(RELEASE, source_id='2', format='azw3')]}, []
 
     def __call__(self, url, policy, *, destination=None, body=None, **_):
         assert policy.authorization == 'Bearer KEY'
@@ -35,8 +39,15 @@ class Shelfmark:
             for key, state in self.queue.items():
                 tasks.setdefault(state, {})[key] = {'source': 'prowlarr'}
             return answer(tasks)
+        if call == 'release-sources':
+            return answer([{'name': name, 'display_name': name.title(), 'enabled': True} for name in self.sources]
+                + [{'name': 'off', 'display_name': 'Off', 'enabled': False},
+                   {'name': 'audio', 'display_name': 'Audio', 'enabled': True, 'supported_content_types': ['audiobook']}])
         if call == 'releases':
-            return answer({'releases': [RELEASE, dict(RELEASE, source_id='2', format='azw3')]})
+            name = parse_qs(urlsplit(url).query)['source'][0]
+            self.asked.append(name)
+            found = self.sources[name]()
+            return answer({'releases': found}) if found is not None else answer({'error': 'Not for you'}, 403)
         if call == 'releases/download':
             key = json.loads(body)['source_id']
             if self.queue.get(key) not in (None, 'error', 'cancelled'):
@@ -54,6 +65,7 @@ class Shelfmark:
 
 @pytest.fixture
 def shop(tmp_path, monkeypatch):
+    m._searches.clear()
     engine = create_engine('sqlite:///' + str(tmp_path / 'app.db'))
     metadata = MetaData(); tables = s.define_tables(metadata); metadata.create_all(engine)
     now = [1000.0]
@@ -74,6 +86,37 @@ def shop(tmp_path, monkeypatch):
         return worker.run_once()
     yield SimpleNamespace(repo=repo, connection=connection, server=server, request=request, step=step)
     engine.dispose()
+
+
+def test_a_slow_source_does_not_hold_back_the_others(shop):
+    ready = threading.Event()
+    def slow():
+        ready.wait(20)
+        return [dict(RELEASE, source='slow', source_id='s')]
+    def broken():
+        raise h.TransportError('source_busy')
+    shop.server.sources |= {'slow': slow, 'broken': broken, 'private': lambda: None}
+    service = m.ShelfmarkService(shop.repo, transfer=shop.server)
+    look = lambda seen=(): service.browse(1, shop.connection.id, query='A  Book', seen=seen)
+    try:
+        first = look()
+        assert first['searched'] == ['prowlarr'] and len(first['publications']) == 2
+        assert 'Slow' in first['searching']
+    finally:
+        ready.set()
+    rest = look(first['searched'])
+    assert rest['searched'] == ['slow'] and len(rest['publications']) == 1
+    # Whoever may not see a source isn't told that it failed.
+    for thread in threading.enumerate():
+        if thread.name == 'shelfmark-search':
+            thread.join(5)
+    end = look(['prowlarr', 'slow'])
+    assert (end['publications'], end['searching'], end['unanswered']) == ([], [], ['Broken'])
+    # Searching again asks only the one that did not answer.
+    shop.server.asked.clear()
+    shop.server.sources['broken'] = lambda: []
+    look()
+    assert shop.server.asked == ['broken']
 
 
 def test_a_result_becomes_a_book_in_ingest(shop):

@@ -80,8 +80,11 @@ Other variables are strings unless noted:
 | `GENERIC_OAUTH_DEFAULT_ROLE` | Comma-separated non-admin grants for newly created users | global new-user default role |
 
 Allowed default-role tokens are `download`, `viewer`, `upload`, `edit`,
-`passwd`, `delete_books`, `edit_shelves`, and `browse_global`. `admin` is
-intentionally excluded. An explicit `GENERIC_OAUTH_ADMIN_GROUP` does not by
+`passwd`, `delete_books`, `edit_shelves`, `browse_global`, `acquisition`, and
+`acquisition_auto_approve`. The last two are the book source permissions
+**Can browse and request** and **No approval needed**; the second one only
+counts together with the first, and both need book sources to be switched on.
+`admin` is intentionally excluded. An explicit `GENERIC_OAUTH_ADMIN_GROUP` does not by
 itself grant administrator access: the existing global **Manage admin role
 from OAuth group** setting remains the authority and must be enabled to use
 group-based admin mapping.

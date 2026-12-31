@@ -1,6 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Shelfmark (#1785): one connection that finds books and downloads them.
 
+A search asks each of its sources separately and goes on in the background: one
+behind a browser check can take minutes, and must not hold back the others.
+
 Shelfmark files a download under its release's own id, lists it in /api/status
 by that id, and refuses a second order while the first is there. So a look at
 the status decides whether to order, also after a lost answer, and the
@@ -10,17 +13,24 @@ from dataclasses import replace
 import hashlib
 import json
 import re
+import threading
+import time
 from urllib.parse import urlencode, urljoin, urlsplit
 
 from .catalog import connection_config as transport_config, policy
 from .contracts import DIRECT_FORMATS
 from .http import TransportError, run_transfer
-from .newznab import SEARCH_LIMITS
 from .sabnzbd import ClientError
 from .storage import NotFound
 
 MEDIA_TYPE = 'application/x-shelfmark-release'
-MAX_RESULTS = 60
+MAX_RESULTS = 60  # from each source
+# Shelfmark's own limit for one search is 300 seconds unless its admin changed it.
+SOURCE_LIMITS = {'read_timeout': 300.0, 'deadline': 300.0}
+WAIT_SECONDS = 10  # one request of the page, well below what a reverse proxy allows
+KEEP_SECONDS = 300  # a finished search, so that coming back to it is immediate
+MAX_SEARCHES = 12  # at a time, for everybody together
+ALL_SOURCES = '*'
 MAX_RELEASE_BYTES = 32 * 1024
 FORMATS = {label for label, _extension in DIRECT_FORMATS.values()}
 STATES = ('queued', 'resolving', 'locating', 'downloading', 'complete', 'error', 'cancelled')
@@ -83,20 +93,31 @@ class ShelfmarkClient:
         return {'title': 'Shelfmark', 'protocol': 'shelfmark', 'browse': True,
             'search_advertised': True, 'direct_download_advertised': False}
 
-    def search(self, query):
-        try:
-            _, value = self.call('releases', limits=SEARCH_LIMITS, provider='manual', book_id='cwng',
-                title=query, manual_query=query, content_type='ebook')
-        except TransportError as error:
-            # Its 503 means that none of its own sources answered.
-            raise TransportError('source_unavailable' if error.code == 'source_busy' else error.code) from None
+    def sources(self):
+        """{name: label} of the sources that are switched on and have ebooks."""
+        _, rows = self.call('release-sources')
+        if not isinstance(rows, list):
+            raise ClientError('invalid_client_response')
+        found = {row['name']: _text(row.get('display_name'), 80) or row['name'] for row in rows
+            if isinstance(row, dict) and row.get('enabled') and isinstance(row.get('name'), str)
+            and re.fullmatch(r'[\w-]{1,64}', row['name'])
+            and 'ebook' in (row.get('supported_content_types') or ['ebook'])}
+        return found or {ALL_SOURCES: ''}
+
+    def search(self, query, source=ALL_SOURCES):
+        """What one source has, or None when this key's account may not see it."""
+        only = {} if source == ALL_SOURCES else {'source': source}
+        status, value = self.call('releases', limits=SOURCE_LIMITS, accepted=(200, 403), provider='manual',
+            book_id='cwng', title=query, manual_query=query, content_type='ebook', **only)
+        if status == 403:
+            return None
         releases = value.get('releases') if isinstance(value, dict) else None
         if not isinstance(releases, list):
             raise ClientError('invalid_client_response')
         return [row for row in releases if isinstance(row, dict)
             and all(isinstance(row.get(key), str) and row[key] for key in ('source', 'source_id'))
             and row.get('content_type') in (None, '', 'ebook')
-            and len(json.dumps(row)) <= MAX_RELEASE_BYTES]
+            and len(json.dumps(row)) <= MAX_RELEASE_BYTES][:MAX_RESULTS]
 
     def state(self, release, *, checkpoint=lambda: None):
         """This release's state in the queue, or None when it isn't there."""
@@ -135,11 +156,76 @@ def release_identity(release):
     return hashlib.sha256(json.dumps([release['source'], release['source_id']]).encode()).hexdigest()
 
 
+class Search:
+    """One search in all of a Shelfmark's sources, collected as they answer."""
+    def __init__(self, client, query):
+        self.client, self.query = client, query
+        self.labels, self.found, self.failed, self.running = {}, {}, set(), set()
+        self.news, self.ended = threading.Condition(), None
+
+    def start(self):
+        """Ask every source that has not answered and is not being asked."""
+        with self.news:
+            if not self.labels:
+                self.labels = self.client.sources()
+            for name in [name for name in self.labels if name not in self.found and name not in self.running]:
+                self.failed.discard(name)
+                self.running.add(name)
+                threading.Thread(target=self._ask, args=(name,), name='shelfmark-search', daemon=True).start()
+            self.ended = None if self.running else time.monotonic()
+
+    def _ask(self, name):
+        rows, answered = None, False
+        try:
+            rows, answered = self.client.search(self.query, name), True
+        except (TransportError, ClientError):
+            pass  # its name is shown as one that did not answer
+        finally:
+            with self.news:
+                self.running.discard(name)
+                if not answered:
+                    self.failed.add(name)
+                elif rows is None:
+                    del self.labels[name]
+                else:
+                    self.found[name] = rows
+                if not self.running:
+                    self.ended = time.monotonic()
+                self.news.notify_all()
+
+    def wait(self, seen, seconds):
+        """(name, releases) of each source that answered and isn't in ``seen``,
+        as soon as there is one; the labels still searching; those that failed."""
+        with self.news:
+            self.news.wait_for(lambda: self.found.keys() - seen or not self.running, seconds)
+            labels = lambda names: [self.labels[name] or 'Shelfmark' for name in self.labels if name in names]
+            return ([(name, rows) for name, rows in self.found.items() if name not in seen],
+                labels(self.running), labels(self.failed))
+
+
+_searches, _searches_lock = {}, threading.Lock()
+
+
+def running_search(client, key, query):
+    """The search for this in this connection, also one that somebody else started."""
+    with _searches_lock:
+        now = time.monotonic()
+        for old in [k for k, search in _searches.items() if search.ended and now - search.ended > KEEP_SECONDS]:
+            del _searches[old]
+        search = _searches.get(key)
+        if search is None:
+            if sum(not other.ended for other in _searches.values()) >= MAX_SEARCHES:
+                raise TransportError('source_busy')
+            search = _searches[key] = Search(client, query)
+    return search
+
+
 class ShelfmarkService:
     def __init__(self, repository, *, transfer=run_transfer):
         self.repository, self.transfer = repository, transfer
 
-    def browse(self, owner_id, connection_id, *, selection=None, query=None):
+    def browse(self, owner_id, connection_id, *, selection=None, query=None, seen=()):
+        """``seen`` names the sources whose results the page already has."""
         snapshot = self.repository.connection_config(connection_id)
         if selection is not None:
             payload = self.repository.offer_payload(owner_id, selection, connection_id).offer
@@ -152,20 +238,33 @@ class ShelfmarkService:
             'pagination': [], 'groups': [], 'facets': [],
             'searches': [{'title': '', 'selection': page.add({'kind': 'shelfmark_search'})}]}
         if query is not None:
+            term = ' '.join(query.split())
+            key = (connection_id, snapshot.revision, term.casefold())
             client = ShelfmarkClient(snapshot.config, transfer=self.transfer)
-            shown = [self._publication(client, page, connection_id, snapshot.revision, release)
-                for release in client.search(query.strip())[:MAX_RESULTS]]
+            search = running_search(client, key, term)
+            if not seen or not search.labels:
+                try:
+                    search.start()
+                except Exception:
+                    # Nothing was asked yet, so the next try begins afresh.
+                    with _searches_lock:
+                        _searches.pop(key, None)
+                    raise
+            answers, searching, failed = search.wait(set(seen), WAIT_SECONDS)
+            shown = [self._publication(client, page, connection_id, snapshot.revision, release, search.labels.get(name))
+                for name, releases in answers for release in releases]
             # What can be added comes first; each half keeps Shelfmark's order.
             result['publications'] = sorted(shown, key=lambda row: not row['offers'])
+            result.update(searched=[name for name, _releases in answers], searching=searching, unanswered=failed)
         page.save()
         return result
 
-    def _publication(self, client, page, connection_id, revision, release):
+    def _publication(self, client, page, connection_id, revision, release, label):
         extra = release.get('extra') if isinstance(release.get('extra'), dict) else {}
         title = _text(release.get('title')) or 'Untitled release'
         key = self.repository.box.display_identity(json.dumps([connection_id, revision, release_identity(release)]))
         author, language = _text(extra.get('author')), _text(release.get('language'), 16)
-        origin = _text(release.get('indexer') or release['source'].replace('_', ' '), 80)
+        origin = _text(release.get('indexer') or label or release['source'].replace('_', ' '), 80)
         cover = extra.get('preview')
         row = {'title': title, 'identity': key, 'authors': [author] if author else [],
             'languages': [language] if re.fullmatch(r'[a-z]{2,3}(-[A-Za-z]+)?', language) else [],

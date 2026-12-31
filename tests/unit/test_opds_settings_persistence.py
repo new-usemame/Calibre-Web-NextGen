@@ -280,6 +280,7 @@ def test_handle_new_user_sets_opds_only_shelves_sync(monkeypatch):
     monkeypatch.setattr(admin, "_", lambda value, **kwargs: value % kwargs if kwargs else value)
     monkeypatch.setattr(admin.ub, "session", session)
     monkeypatch.setattr(admin.config, "config_public_reg", False, raising=False)
+    monkeypatch.setattr(admin.config, "config_default_role", 0, raising=False)
     monkeypatch.setattr(admin.config, "config_allowed_tags", [], raising=False)
     monkeypatch.setattr(admin.config, "config_denied_tags", [], raising=False)
     monkeypatch.setattr(admin.config, "config_allowed_column_value", [], raising=False)

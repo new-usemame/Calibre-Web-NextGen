@@ -353,7 +353,10 @@ def admin_update_security():
         to_save["config_generic_oauth_allowed_groups"] = str(gen.get("allowed_groups") or "")
         put_bool("config_generic_oauth_require_group", gen.get("require_group"))
         default_roles = gen.get("default_roles") or {}
-        if "browse_global" not in default_roles:
+        # What a form older than these roles doesn't say stays as it is.
+        unsaid = [key for key in ("browse_global", "acquisition", "acquisition_auto_approve")
+                  if key not in default_roles]
+        if unsaid:
             stored_role = current.oauth_default_role if current else None
             current_role = oauth_config.effective_default_role(
                 stored_role, config.config_default_role)
@@ -363,7 +366,7 @@ def admin_update_security():
             if stored_role is None and not any(default_roles.get(key) for key in current_choices):
                 default_roles = current_choices
             else:
-                default_roles = {**default_roles, "browse_global": current_choices["browse_global"]}
+                default_roles = {**default_roles, **{key: current_choices[key] for key in unsaid}}
         for key in oauth_config.ADMIN_DEFAULT_ROLE_BITS:
             put_bool("config_generic_oauth_default_%s_role" % key, default_roles.get(key))
 

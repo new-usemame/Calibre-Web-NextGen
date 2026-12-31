@@ -384,17 +384,20 @@ def acquisition_bootstrap():
 @api_v1.route('/acquisition/catalog',methods=['GET'])
 @_endpoint(read=REMOTE_READ_RATE)
 def acquisition_catalog():
-    if set(request.args)-{'connection','selection','q'}: raise admission.AdmissionError('invalid_request')
+    if set(request.args)-{'connection','selection','q','seen'}: raise admission.AdmissionError('invalid_request')
     database,owner,connection_id=ub.app_DB_path,_owner(),request.args.get('connection')
     selection,query=request.args.get('selection'),request.args.get('q')
+    # A search still going on in some of a Shelfmark's sources is asked for the rest.
+    seen={'seen':request.args['seen'][:2000].split(',')} if request.args.get('seen') else {}
     # Capture account presentation state before leaving the request context.
     language = getattr(current_user, 'locale', None) or 'en'
     def browse():
         with runtime.open_repository(database) as repo:
             row = _require_connection(repo,connection_id,catalog=True)
+            if seen and row.adapter != 'shelfmark': raise admission.AdmissionError('invalid_request')
             service = (IndexerService(repo) if row.adapter == 'newznab' else ShelfmarkService(repo) if row.adapter == 'shelfmark'
                 else CatalogService(repo, preferred_language=language))
-            result=service.browse(owner,connection_id,selection=selection,query=query)
+            result=service.browse(owner,connection_id,selection=selection,query=query,**seen)
             allowed=admission.configured_media_types(repo.engine)
             formats={description[0] for media,description in DIRECT_FORMATS.items() if media in allowed}
             client_formats=bool(formats & {'EPUB','PDF'})

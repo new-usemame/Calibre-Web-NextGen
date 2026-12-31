@@ -489,6 +489,12 @@ class ConfigSQL(object):
     def role_browse_global(self):
         return self._has_role(constants.ROLE_BROWSE_GLOBAL)
 
+    def role_acquisition_access(self):
+        return self._has_role(constants.ROLE_ACQUISITION_ACCESS)
+
+    def role_acquisition_auto_approve(self):
+        return self._has_role(constants.ROLE_ACQUISITION_AUTO_APPROVE)
+
     def role_upload(self):
         return self._has_role(constants.ROLE_UPLOAD)
 

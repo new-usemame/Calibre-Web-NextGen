@@ -127,7 +127,7 @@ def _selected_generic_oauth_default_role(to_save):
     for key, role_flag in oauth_config.ADMIN_DEFAULT_ROLE_BITS.items():
         if f"config_generic_oauth_default_{key}_role" in to_save:
             role |= role_flag
-    return role
+    return constants.new_account_roles(role)
 
 
 def _stored_generic_oauth_default_role(provider_id):
@@ -948,9 +948,7 @@ def _view_configuration_draft(form):
         elif not isinstance(original, (str, type(None))):
             continue
         setattr(draft, key, value)
-    draft.config_default_role = (constants.selected_roles(form)
-                                 | constants.preserved_roles(form, config.config_default_role))
-    draft.config_default_role &= ~constants.ROLE_ANONYMOUS
+    draft.config_default_role = constants.new_account_roles(constants.selected_roles(form))
     draft.config_default_show = sum(int(k[5:]) for k in form
                                    if k.startswith('show_') and k[5:].isdigit())
     if 'Show_detail_random' in form:
@@ -1540,11 +1538,7 @@ def save_view_configuration(form):
     # Fork #323 (@olskar): admin-set custom CSS injected site-wide.
     _config_string(to_save, "config_custom_css")
 
-    # The classic page has no checkbox for the acquisition grants, and a legacy
-    # Store upgrade can have remapped them into this template.
-    config.config_default_role = (constants.selected_roles(to_save)
-                                  | constants.preserved_roles(to_save, config.config_default_role))
-    config.config_default_role &= ~constants.ROLE_ANONYMOUS
+    config.config_default_role = constants.new_account_roles(constants.selected_roles(to_save))
 
     config.config_default_show = sum(int(k[5:]) for k in to_save if k.startswith('show_') and not k.startswith('show_magic_shelf_') and not k.startswith('show_custom_shelf_'))
     if "Show_detail_random" in to_save:
@@ -4005,7 +3999,9 @@ def _handle_new_user(to_save, content, languages, translations, kobo_support):
     if "show_detail_random" in to_save:
         content.sidebar_view |= constants.DETAIL_RANDOM
 
-    content.role = constants.selected_roles(to_save)
+    # The form has no boxes for book sources: those start as the defaults say.
+    content.role = (constants.selected_roles(to_save)
+                    | constants.preserved_roles(to_save, config.config_default_role))
     content.share_shelfs = to_save.get("share_shelfs") == "on"
     # Seed the account with the instance default theme (Admin -> Theme). The
     # account owns its theme from here on, via Account -> Theme in the New UI.

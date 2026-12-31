@@ -1,7 +1,7 @@
 import { test as base, expect } from './fixtures';
 import type { Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { DEFAULT_SIDEBAR_ORDER, ORDERABLE_ENTRIES } from '../src/lib/sidebarEntries';
+import { ORDERABLE_ENTRIES } from '../src/lib/sidebarEntries';
 
 const test = base.extend<{ dragPage: Page }>({
   dragPage: async ({ browser, secondaryUser, baseURL }, use, info) => {
@@ -81,7 +81,7 @@ test('twenty selected books drag together onto a sidebar shelf', async ({ dragPa
     // A local instance can seed fewer entries and miss the lower shelf target
     // where the floating selection toolbar crosses the mobile drawer.
     const sidebar = await page.request.post('/api/v1/account/sidebar', { headers, data: {
-      order: DEFAULT_SIDEBAR_ORDER,
+      order: ORDERABLE_ENTRIES.map((entry) => entry.key),
       visibility: Object.fromEntries(ORDERABLE_ENTRIES.filter(e => !e.isShelvesBlock).map(e => [e.key, true])),
     } });
     expect(sidebar.ok(), `save owned sidebar preferences (${sidebar.status()})`).toBeTruthy();

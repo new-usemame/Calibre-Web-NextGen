@@ -22,6 +22,8 @@ export interface SidebarEntryDef {
 }
 
 export const ORDERABLE_ENTRIES: SidebarEntryDef[] = [
+  { key: 'highlights', href: '/highlights', label: 'Highlights', icon: PAGE_ICONS.annotations, exact: true },
+  { key: 'find_books', href: '/find-books', label: 'Find books', icon: PAGE_ICONS.findBooks, exact: true },
   { key: 'author', href: '/authors', label: 'Authors', icon: PAGE_ICONS.authors },
   { key: 'series', href: '/series', label: 'Series', icon: PAGE_ICONS.series },
   { key: 'category', href: '/tags', label: 'Tags', icon: PAGE_ICONS.tags },
@@ -38,8 +40,6 @@ export const ORDERABLE_ENTRIES: SidebarEntryDef[] = [
   { key: 'smart_shelves', href: '/magic', label: 'Smart shelves', icon: PAGE_ICONS.smartShelves, exact: true },
 ];
 
-export const DEFAULT_SIDEBAR_ORDER: string[] = ORDERABLE_ENTRIES.map((e) => e.key);
-
 const ENTRY_BY_KEY = new Map(ORDERABLE_ENTRIES.map((e) => [e.key, e]));
 
 /** Resolve the effective ordered entry list from a saved order: keep known keys
@@ -49,7 +49,10 @@ const ENTRY_BY_KEY = new Map(ORDERABLE_ENTRIES.map((e) => [e.key, e]));
 export function resolveSidebarOrder(saved: string[] | undefined | null): SidebarEntryDef[] {
   const savedList = Array.isArray(saved) ? saved : [];
   const seen = new Set<string>();
-  const out: SidebarEntryDef[] = [];
+  // These two were fixed at the top before they could be moved.
+  const out: SidebarEntryDef[] = ORDERABLE_ENTRIES.filter((e) =>
+    (e.key === 'highlights' || e.key === 'find_books') && !savedList.includes(e.key));
+  for (const e of out) seen.add(e.key);
   for (const key of savedList) {
     const e = ENTRY_BY_KEY.get(key);
     if (e && !seen.has(key)) {

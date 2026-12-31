@@ -15,6 +15,7 @@ import { BookCover } from '../components/BookCover';
 import { BulkSelectionBar } from '../components/BulkBar';
 import { Button } from '../components/Button';
 import { EmptyState } from '../components/EmptyState';
+import { HighlightActions } from '../components/HighlightActions';
 import { HighlightText } from '../components/HighlightText';
 import { PageLayout } from '../components/PageLayout';
 import { SectionError } from '../components/SectionError';
@@ -276,16 +277,9 @@ function BookHighlights({ book, query, picked, busy, onPick, onDelete }: {
                 <span>{[where, annotationSourceLabel(row.source, t), row.created_at && formatDate(row.created_at)]
                   .filter(Boolean).join(' · ')}</span>
                 {!picked && (
-                  <span className={styles.rowActions}>
-                    {readable && isInBook(row.position_type) && (
-                      <Link className={styles.link} href={highlightHref(book.id, row.annotation_id)}>{t('Open in book')}</Link>
-                    )}
-                    <button type="button" className={styles.trash} disabled={busy} title={t('Delete')}
-                      aria-label={t('Delete: {text}', { text: (row.highlighted_text || row.note_text || (row.bookmark ? t('Bookmark') : '')).slice(0, 60) })}
-                      onClick={() => onDelete(row.annotation_id)}>
-                      <Trash2 size={16} aria-hidden="true" focusable={false} />
-                    </button>
-                  </span>
+                  <HighlightActions busy={busy} onDelete={() => onDelete(row.annotation_id)}
+                    href={readable && isInBook(row.position_type) ? highlightHref(book.id, row.annotation_id) : null}
+                    name={(row.highlighted_text || row.note_text || (row.bookmark ? t('Bookmark') : '')).slice(0, 60)} />
                 )}
               </div>
             </li>

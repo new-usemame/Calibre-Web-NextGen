@@ -14,7 +14,7 @@ import { useAnnouncer } from '../lib/a11y/announcer';
 import { useMediaQuery } from '../lib/useMediaQuery';
 import { usePersistentBool } from '../lib/usePersistentBool';
 import {
-  resolveSidebarOrder, ORDERABLE_ENTRIES, DEFAULT_SIDEBAR_ORDER, type SidebarEntryDef,
+  resolveSidebarOrder, ORDERABLE_ENTRIES, type SidebarEntryDef,
 } from '../lib/sidebarEntries';
 import { SidebarEditList } from './SidebarEditList';
 import { useShelfDrag } from './ShelfDrag';
@@ -147,11 +147,14 @@ export function Sidebar({ open, onClose, onNavigate }: SidebarProps) {
   const isVisible = (v?: string) => !v || sidebarVis?.[v] !== false;
   const showList = isVisible('list');
   const showDuplicates = isVisible('duplicates');
-  const orderedEntries = resolveSidebarOrder(me?.sidebar_order);
+  // An entry that leads nowhere for this account isn't offered for ordering either.
+  const inUse = (entry: SidebarEntryDef) => entry.key === 'highlights' ? !!me?.has_highlights
+    : entry.key === 'find_books' ? showFindBooks : true;
+  const orderedEntries = resolveSidebarOrder(me?.sidebar_order).filter(inUse);
 
   // ── edit-mode lifecycle ──────────────────────────────────────────────────
   const enterEdit = () => {
-    setOrder(resolveSidebarOrder(me?.sidebar_order).map((e) => e.key));
+    setOrder(orderedEntries.map((e) => e.key));
     const v: Record<string, boolean> = {};
     for (const e of ORDERABLE_ENTRIES) {
       if (!e.isShelvesBlock) v[e.key] = me?.sidebar?.[e.key] !== false;
@@ -170,7 +173,7 @@ export function Sidebar({ open, onClose, onNavigate }: SidebarProps) {
   };
   const cancelEdit = () => { setEditMode(false); announce(t('Editing cancelled.')); };
   const resetEdit = () => {
-    setOrder([...DEFAULT_SIDEBAR_ORDER]);
+    setOrder(ORDERABLE_ENTRIES.filter(inUse).map((e) => e.key));
     const v: Record<string, boolean> = {};
     for (const e of ORDERABLE_ENTRIES) if (!e.isShelvesBlock) v[e.key] = true;
     v.list = true;
@@ -441,28 +444,6 @@ export function Sidebar({ open, onClose, onNavigate }: SidebarProps) {
                   </Link>
                 </li>
               )}
-              {me?.has_highlights && (
-                <li>
-                  <Link href="/highlights"
-                    className={isActive(location, '/highlights', true) ? styles.itemActive : styles.item}
-                    aria-current={isActive(location, '/highlights', true) ? 'page' : undefined}
-                    onClick={onNavigate}>
-                    <PAGE_ICONS.annotations size={18} className={styles.icon} aria-hidden="true" focusable={false} />
-                    <span>{t('Highlights')}</span>
-                  </Link>
-                </li>
-              )}
-              {showFindBooks && (
-                <li>
-                  <Link href="/find-books"
-                    className={isActive(location, '/find-books', true) ? styles.itemActive : styles.item}
-                    aria-current={isActive(location, '/find-books', true) ? 'page' : undefined}
-                    onClick={onNavigate}>
-                    <PAGE_ICONS.findBooks size={18} className={styles.icon} aria-hidden="true" focusable={false} />
-                    <span>{t('Find books')}</span>
-                  </Link>
-                </li>
-              )}
             </ul>
 
             {/* Customizable region (browse-by + discovery + shelves + smart shelves), in saved order. */}
@@ -487,6 +468,8 @@ export function Sidebar({ open, onClose, onNavigate }: SidebarProps) {
               </ul>
             )}
 
+            {/* Not for browsing: set apart by a line (#628). */}
+            <div className={styles.lower}>
             {/* Power features (pinned). */}
             <ul className={styles.list} role="list">
               {showList && (
@@ -551,6 +534,7 @@ export function Sidebar({ open, onClose, onNavigate }: SidebarProps) {
                 );
               })}
             </ul>
+            </div>
             {isAuthed && (
               <div className={styles.customizeRow}>
                 <button

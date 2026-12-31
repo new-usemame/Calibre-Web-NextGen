@@ -130,15 +130,16 @@ def test_sidebar_visibility_unknown_key_400():
 
 
 @pytest.mark.unit
-def test_smart_shelves_can_be_hidden_and_shown_again():
+@pytest.mark.parametrize("key", ["smart_shelves", "highlights", "find_books"])
+def test_what_only_the_new_ui_has_can_be_hidden_and_shown_again(key):
     """They have no classic setting, so they must not touch the shared bits."""
     from cps.api.serializers import serialize_sidebar_visibility
     u = _FakeUser(sidebar_view=5)
-    assert serialize_sidebar_visibility(u)["smart_shelves"] is True
+    assert serialize_sidebar_visibility(u)[key] is True
     for shown in (False, True):
-        body = _call({"visibility": {"smart_shelves": shown}, "order": ["smart_shelves", "shelves"]}, u).get_json()
-        assert body["sidebar"]["smart_shelves"] is shown
-        assert body["sidebar_order"] == ["smart_shelves", "shelves"]
+        body = _call({"visibility": {key: shown}, "order": [key, "shelves"]}, u).get_json()
+        assert body["sidebar"][key] is shown
+        assert body["sidebar_order"] == [key, "shelves"]
     assert u.sidebar_view == 5
 
 
@@ -190,7 +191,7 @@ def test_orderable_keys_match_spa_entries():
     # browse-by + discovery + the shelves block token
     expected = {"author", "series", "category", "publisher", "language",
                 "rating", "format", "favorites", "hot", "random", "best_rated",
-                "archived", "shelves", "smart_shelves"}
+                "archived", "shelves", "smart_shelves", "highlights", "find_books"}
     assert set(ORDERABLE_SIDEBAR_KEYS) == expected
 
 

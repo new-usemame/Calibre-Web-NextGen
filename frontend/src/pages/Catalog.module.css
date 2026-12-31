@@ -384,7 +384,13 @@ p.count { margin: 0 0 var(--sp-3); }
   .segmented {
     flex-wrap: nowrap;
     overflow-x: auto;
-    scrollbar-width: thin;
+    scrollbar-width: none;
+  }
+
+  @supports not ((scrollbar-width: thin) and (scrollbar-color: red transparent)) {
+    .segmented::-webkit-scrollbar {
+      display: none;
+    }
   }
 
   .seg,

@@ -56,6 +56,23 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.126',
+    date: '2026-12-30',
+    items: [
+      {
+        title: 'KOReader: covers that line up',
+        body: 'Covers come in all shapes, so the rows on your e-reader could look uneven. The library screen in KOReader can now show every cover at the same size. Turn it on in the CWNG menu, under Advanced. Your files stay as they are.',
+        category: 'Reading',
+      },
+      {
+        title: 'KOReader bookmarks in a PDF',
+        body: 'A page you bookmarked in a PDF looked like a highlight. It now shows as a bookmark. The ones you already have change the next time that book syncs.',
+        category: 'Reading',
+        link: { to: '/highlights', label: 'Open Highlights' },
+      },
+    ],
+  },
+  {
     version: 'v4.1.125',
     date: '2026-12-30',
     items: [

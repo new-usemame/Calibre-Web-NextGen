@@ -7,6 +7,7 @@ import { Spinner, SpinnerCentered } from '../components/Spinner';
 import { EmptyState } from '../components/EmptyState';
 import { useT, useI18n } from '../lib/i18n';
 import type { Book, ListCustomColumnDefinition } from '../lib/api';
+import { StarRating } from '../components/StarRating';
 import { formatAuthors } from '../lib/authors';
 import { ApiError, apiGet, resourceUrl } from '../lib/api';
 import { selectedCustomColumns, formatCustomColumnDate } from '../lib/customColumnDisplay';
@@ -24,6 +25,7 @@ interface Col { key: string; label: string; sortAsc?: string; sortDesc?: string;
 const COLUMNS: Col[] = [
   { key: 'title', label: 'Title', sortAsc: 'abc', sortDesc: 'zyx' },
   { key: 'authors', label: 'Authors', sortAsc: 'authaz', sortDesc: 'authza' },
+  { key: 'rating', label: 'Rating' },
   { key: 'series', label: 'Series', sortAsc: 'seriesaz', sortDesc: 'seriesza' },
   // Tags has no server-side sort token, so it renders unsortable (#725).
   { key: 'tags', label: 'Tags' },
@@ -237,7 +239,9 @@ function TableContents() {
     sortDesc: `cc-${column.id}-desc`,
     custom: column,
   }));
-  const allColumns = [...COLUMNS, ...customColumns];
+  const allColumns = [...COLUMNS, ...customColumns].filter(
+    (c) => c.key !== 'rating' || me?.preferences?.show_library_rating !== false,
+  );
   const visible = allColumns.filter((c) => !hidden.has(c.key));
 
   return (
@@ -335,6 +339,7 @@ function TableContents() {
                           onSaved={(title) => setRows((current) => current.map((row) =>
                             row.id === b.id ? { ...row, title } : row))} />}
                         {c.key === 'authors' && formatAuthors(b.authors)}
+                        {c.key === 'rating' && b.rating != null && <StarRating rating={b.rating * 2} size={14} />}
                         {c.key === 'series' && (b.series ? `${b.series}${b.series_index ? ` #${b.series_index}` : ''}` : '—')}
                         {c.key === 'tags' && (b.tags?.length ? <span className={styles.tags} title={b.tags.join(', ')}>{b.tags.join(', ')}</span> : '—')}
                         {c.key === 'formats' && (b.formats || []).join(', ')}

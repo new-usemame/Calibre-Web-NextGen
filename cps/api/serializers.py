@@ -202,6 +202,7 @@ def serialize_book_list_item(book, read=False, archived=False, hidden=False,
     series_list = getattr(book, "series", None) or []
     series = series_list[0].name if series_list else None
     series_id = getattr(series_list[0], "id", None) if series_list else None
+    ratings = getattr(book, "ratings", None)
     if read_status is None:
         read_status = "finished" if read else ("in_progress" if in_progress else "unread")
     return {
@@ -213,6 +214,7 @@ def serialize_book_list_item(book, read=False, archived=False, hidden=False,
         "authors": [a.name.replace("|", ",") for a in book.authors] if getattr(book, "authors", None) else [],
         # Same order as "authors", so a card can link each name to its page.
         "author_ids": [getattr(a, "id", None) for a in book.authors] if getattr(book, "authors", None) else [],
+        "rating": ratings[0].rating / 2 if ratings else None,
         "series": series,
         "series_id": series_id,
         "series_index": book.series_index,

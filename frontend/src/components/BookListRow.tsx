@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useId } from 'react';
 import { Check, EyeOff, List, Star } from 'lucide-react';
 import { Link } from 'wouter';
 import type { Book, ListCustomColumnDefinition } from '../lib/api';
@@ -8,6 +8,8 @@ import { customFieldLines } from '../lib/customFieldLines';
 import { useI18n, useT } from '../lib/i18n';
 import { getPrimaryReadTarget } from '../lib/readerTarget';
 import { BookCardActions } from './BookCardActions';
+import { useMe } from '../lib/queries';
+import { StarRating } from './StarRating';
 import { BookCover } from './BookCover';
 import { BookStatusBadge } from './BookStatusBadge';
 import { useShelfDrag } from './ShelfDrag';
@@ -40,6 +42,8 @@ function BookListRowInner({
 }: BookListRowProps) {
   const t = useT();
   const { locale } = useI18n();
+  const aboutId = useId();
+  const showRating = useMe().data?.preferences?.show_library_rating !== false;
   const shelfDrag = useShelfDrag();
   const draggable = !!shelfDrag?.available && !shelfDrag.busy && !selectionDisabled;
   const shelves = book.shelves ?? [];
@@ -72,7 +76,10 @@ function BookListRowInner({
             {book.title}
           </Link>
         )}
-        <span className={styles.line} dir="auto">{selectable ? formatAuthors(book.authors) : <AuthorLinks book={book} />}</span>
+        <span id={aboutId} className={styles.info}>
+          <span className={styles.line} dir="auto">{selectable ? formatAuthors(book.authors) : <AuthorLinks book={book} />}</span>
+          {showRating && book.rating != null && <StarRating rating={book.rating * 2} size={12} muted />}
+        </span>
         {fields.map((field) => (
           <span key={field.id} className={styles.line} dir="auto" title={field.text}>{field.text}</span>
         ))}
@@ -114,6 +121,7 @@ function BookListRowInner({
       <div role="listitem" data-book-id={book.id}>
         <button type="button" className={`${styles.row} ${selected ? styles.selected : ''}`}
           disabled={selectionDisabled} aria-pressed={selected}
+          aria-describedby={aboutId}
           aria-label={selected
             ? t('Deselect {title}', { title: book.title })
             : t('Select {title}', { title: book.title })}

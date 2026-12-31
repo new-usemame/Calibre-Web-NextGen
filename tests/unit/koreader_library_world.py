@@ -31,21 +31,22 @@ FAST_HASH = "pbkdf2:sha256:1000"
 def epub_bytes(title):
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive:
-        info = zipfile.ZipInfo("mimetype")
-        info.compress_type = zipfile.ZIP_STORED
-        archive.writestr(info, "application/epub+zip")
-        archive.writestr("META-INF/container.xml", (
+        # Without a date of their own the entries take the clock's, and two
+        # copies of the same book differ when it ticks in between.
+        entry = zipfile.ZipInfo
+        archive.writestr(entry("mimetype"), "application/epub+zip")
+        archive.writestr(entry("META-INF/container.xml"), (
             '<?xml version="1.0"?><container version="1.0" '
             'xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles>'
             '<rootfile full-path="content.opf" '
             'media-type="application/oebps-package+xml"/></rootfiles></container>'))
-        archive.writestr("content.opf", (
+        archive.writestr(entry("content.opf"), (
             '<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" '
             'version="2.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/">'
             '<dc:title>%s</dc:title></metadata><manifest><item id="p" '
             'href="p.xhtml" media-type="application/xhtml+xml"/></manifest>'
             '<spine><itemref idref="p"/></spine></package>' % title))
-        archive.writestr("p.xhtml", "<html><body><p>%s</p></body></html>" % title
+        archive.writestr(entry("p.xhtml"), "<html><body><p>%s</p></body></html>" % title
                          + "x" * 5000)
     return buffer.getvalue()
 

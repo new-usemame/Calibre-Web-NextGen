@@ -28394,3 +28394,9 @@ msgstr "Largeur minimale en pixels des couvertures récupérées avec les métad
 #, python-format
 msgid "Cover must be at least %(width)s pixels wide."
 msgstr "La couverture doit mesurer au moins %(width)s pixels de large."
+
+msgid "Set in the config file"
+msgstr "Défini dans le fichier de configuration"
+
+msgid "Check the config file"
+msgstr "Vérifiez le fichier de configuration"

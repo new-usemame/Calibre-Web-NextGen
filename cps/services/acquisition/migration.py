@@ -91,7 +91,7 @@ def migrate_acquisition_schema(engine, metadata=None):
                 'client_revision': 'INTEGER', 'external_id': 'VARCHAR(128)',
                 'submission_started': 'FLOAT', 'submission_key': 'VARCHAR(32)', 'submission_invalid': 'BOOLEAN', 'release_key': 'VARCHAR(64)',
                 'download_release_key': 'VARCHAR(64)', 'bundle_parent_id': 'VARCHAR(36)', 'selected_artifact_id': 'VARCHAR(64)'},
-            tables.connections.name: {'deleted': 'BOOLEAN NOT NULL DEFAULT 0'},
+            tables.connections.name: {'deleted': 'BOOLEAN NOT NULL DEFAULT 0', 'file_managed': 'BOOLEAN NOT NULL DEFAULT 0'},
         }
         for name, columns in additions.items():
             if name in table_names:

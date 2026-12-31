@@ -29,6 +29,7 @@ export interface AcquisitionRuntime {
 }
 
 export interface AcquisitionConnection {
+  file_managed?: boolean;
   id: string;
   label: string;
   adapter: string;
@@ -37,6 +38,8 @@ export interface AcquisitionConnection {
 }
 
 export interface AcquisitionInstanceState {
+  enabled_managed?: boolean;
+  file_warnings?: string[];
   enabled: boolean;
   migration_status: 'ready' | 'needs_review' | 'unavailable';
   runtime: AcquisitionRuntime;

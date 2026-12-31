@@ -191,6 +191,15 @@ def update_account_grants(database, actor_id, owner_id, access, auto_approve):
         connection.execute('UPDATE user SET role=? WHERE id=?',(mask,owner_id))
 
 
+def grant_admins(database):
+    """As on the page: whoever runs the server can use book sources straight away."""
+    with _read(database) as execute:
+        admins=[row[0] for row in execute('SELECT id FROM user WHERE role & ? AND NOT role & ?',
+            (constants.ROLE_ADMIN,constants.ROLE_ANONYMOUS)).fetchall()]
+    for owner_id in admins:
+        update_account_grants(database,owner_id,owner_id,True,True)
+
+
 def job_allowed(database, job_id, owner_id):
     """Recheck direct grants or explicit approval before an external effect."""
     try:

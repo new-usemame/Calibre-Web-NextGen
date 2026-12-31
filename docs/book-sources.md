@@ -14,6 +14,79 @@ would mean a second set of routes handling remote fetches, stored credentials
 and ingest, which is the part of this feature least worth duplicating. It
 follows the same pattern as the New UI's device administration.
 
+## Load book sources from a file
+
+Set `BOOK_SOURCES_FILE` to the path of a YAML or JSON file inside the server.
+CWNG reads it once at startup. For example, save this as `book-sources.yaml`:
+
+```yaml
+enabled: true              # Allow requests from book sources
+sources:
+  - id: shelfmark          # Keep this ID stable across restarts
+    name: Shelfmark        # Shown to readers
+    type: shelfmark
+    enabled: true          # Defaults to true
+    endpoint: http://shelfmark:8084
+    private_network: true  # Allow this server on the home network
+    secret_file: /run/secrets/shelfmark-key
+```
+
+In Compose, add the environment variable and read-only mounts to the existing service:
+
+```yaml
+services:
+  cwng:
+    environment:
+      BOOK_SOURCES_FILE: /etc/cwng/book-sources.yaml
+    volumes:
+      - ./book-sources.yaml:/etc/cwng/book-sources.yaml:ro
+      - /run/secrets/shelfmark-key:/run/secrets/shelfmark-key:ro
+```
+
+On NixOS, keep the YAML in your repository and the key outside the Nix store.
+For example, with a service named `cwng` and sops-nix:
+
+```nix
+systemd.services.cwng.environment.BOOK_SOURCES_FILE = "${./book-sources.yaml}";
+sops.secrets."shelfmark-key".owner = "cwng";
+```
+
+Use the actual service and account names. The service must be able to read
+`/run/secrets/shelfmark-key` at startup. Use either `secret_file` (first line,
+trimmed) or a quoted `secret` for the API key, token or password.
+
+Each source takes the same fields as the `config` object in
+`POST /api/v1/admin/acquisition/connections`, directly alongside `id`, `name`
+and `type`. Use a unique string ID. The ID stays private and renaming the
+display name keeps the same connection. Use `private_network` for the page's
+local network checkbox and `allow_mobi` for its MOBI option.
+
+- For `opds`, choose `auth_kind` (`none`, `basic` or `bearer`). Basic sign-in
+  uses `username` and `secret`. Bearer uses `secret`.
+- For `shelfmark`, omit the key if the server needs no sign-in.
+- For `sabnzbd`, `nzbget`, `qbittorrent` and `transmission`, set `category`,
+  `remote_path` and `local_path`. SABnzbd uses an API key. Use `auth_kind: basic`
+  for password clients. Transmission also supports `none`.
+- For `newznab`, set `secret` or `secret_file`, a quoted book category such as
+  `category: "7020"`, and `client_id` to the download client's file ID or existing
+  connection UUID. Optional fields are `preset`, `download_origins` and `tracker_origins`.
+
+Restart to apply edits. **Administration → Book sources** lets you test
+these connections and choose who can request books. When the file turns requests on for the
+first time, admins can use them straight away; give others access on that page,
+or with `acquisition` in `GENERIC_OAUTH_DEFAULT_ROLE`. Omit the top-level
+`enabled` to control the switch on that page. Sources added there stay separate.
+Remove a source from the list and restart to switch it off and allow editing
+or deletion. Without the variable, the sources stay as they are and can be
+edited on the page again. An unreadable file leaves the saved settings in place. A bad
+entry is reported by position (starting at 1) and field on the page and in
+the log. Other valid entries still apply. Finish pending requests and restart
+to apply deferred changes.
+
+Keep backing up `acquisition.key` with `app.db`. The file can restore its own
+connections after key loss. Page-created credentials and encrypted selections
+still need the original key.
+
 ## Connect a catalog
 
 1. Open **Administration → Book sources**.

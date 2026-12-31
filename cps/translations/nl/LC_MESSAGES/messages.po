@@ -27697,3 +27697,9 @@ msgstr "Minimale breedte in pixels voor omslagen die met metagegevens worden opg
 #, python-format
 msgid "Cover must be at least %(width)s pixels wide."
 msgstr "De omslag moet minstens %(width)s pixels breed zijn."
+
+msgid "Set in the config file"
+msgstr "Ingesteld in het configuratiebestand"
+
+msgid "Check the config file"
+msgstr "Controleer het configuratiebestand"

@@ -8,6 +8,7 @@ validate configured URLs. This repository enforces per-job/offer ownership.
 """
 import hashlib
 import json
+import os
 import math
 import re
 import secrets as random_secrets
@@ -19,7 +20,7 @@ from sqlalchemy import (Boolean, Column, Float, ForeignKey, Integer, LargeBinary
                         String, Table, Text, UniqueConstraint, and_, or_, select, func)
 from sqlalchemy.exc import IntegrityError
 
-from .secrets import SealedValue
+from .secrets import SealedValue, SecretError
 from .bundle_storage import BundleChoicesMixin
 
 
@@ -99,6 +100,7 @@ def define_tables(metadata):
     connections = Table(names[0], metadata,
         Column("id", String(36), primary_key=True), Column("label", String(200), nullable=False),
         Column("adapter", String(64), nullable=False), Column("enabled", Boolean, nullable=False),
+        Column("file_managed", Boolean, nullable=False, server_default="0"),
         Column("revision", Integer, nullable=False), Column("deleted", Boolean, nullable=False, default=False), *_sealed_columns("config"),
         Column("created_at", Float, nullable=False))
     offers = Table(names[1], metadata,
@@ -152,6 +154,7 @@ class ConnectionStatus:
     adapter: str
     enabled: bool
     revision: int
+    file_managed: bool = False
 
 
 @dataclass(frozen=True)
@@ -307,6 +310,53 @@ class Repository(BundleChoicesMixin):
             conn.execute(self.tables.connections.insert().values(**values))
         return ConnectionStatus(identifier, label, adapter, bool(enabled), 1)
 
+    def _open_connection_config(self, row):
+        text = self.box.open(_sealed(row, "config"), scope="deployment",
+            identity=row["id"], field_name=f"connection-config:{row['revision']}")
+        return json.loads(text)
+
+    def apply_file_connection(self, identifier, label, adapter, config, enabled):
+        """Keep selections and jobs valid when only the switch or label changes."""
+        table = self.tables.connections
+        with self.engine.begin() as conn:
+            _serialize_write(conn)
+            row = conn.execute(select(table).where(table.c.id == identifier)).mappings().first()
+            values = dict(label=_text(label, 200), adapter=adapter, enabled=enabled,
+                          file_managed=True, deleted=False)
+            revision = 1
+            if row:
+                revision = row['revision']
+                try:
+                    old = self._open_connection_config(row)
+                except SecretError:
+                    # Only the declaration can restore material after key loss.
+                    old = None
+                if old == config and row['adapter'] == adapter:
+                    if any(row[k] != v for k, v in values.items()):
+                        conn.execute(table.update().where(table.c.id == identifier).values(**values))
+                    return True
+                if old is not None or row['adapter'] != adapter:
+                    try:
+                        self._connection_idle(conn, identifier)
+                    except Conflict:
+                        conn.execute(table.update().where(table.c.id == identifier).values(
+                            enabled=enabled, file_managed=True, label=label))
+                        return False
+                    revision += 1
+            values.update(_sealed_values('config', self._encode(config, scope='deployment',
+                identity=identifier, field_name=f'connection-config:{revision}')))
+            if row:
+                conn.execute(table.update().where(table.c.id == identifier).values(revision=revision, **values))
+            else:
+                conn.execute(table.insert().values(id=identifier, revision=revision, created_at=self._now(), **values))
+            return True
+
+    def release_file_connections(self, retained):
+        table = self.tables.connections
+        with self.engine.begin() as conn:
+            conn.execute(table.update().where(table.c.file_managed.is_(True),
+                table.c.id.not_in(retained)).values(enabled=False, file_managed=False))
+
     def list_connections(self, *, include_disabled=False):
         """Safe connection labels; caller authorizes deployment access."""
         table = self.tables.connections
@@ -314,9 +364,10 @@ class Repository(BundleChoicesMixin):
         if not include_disabled:
             statement = statement.where(table.c.enabled.is_(True))
         with self.engine.connect() as conn:
-            return tuple(ConnectionStatus(*(row[key] for key in
-                ("id", "label", "adapter", "enabled", "revision")))
-                for row in conn.execute(statement).mappings())
+            # Without the variable there is no file left to change: the page has them again.
+            declared = bool(os.environ.get("BOOK_SOURCES_FILE"))
+            return tuple(ConnectionStatus(*(row[key] for key in ("id", "label", "adapter", "enabled", "revision")),
+                file_managed=declared and row["file_managed"]) for row in conn.execute(statement).mappings())
 
     def connection_config(self, connection_id, *, include_disabled=False):
         """Private service-only configuration, never an API representation."""
@@ -328,9 +379,7 @@ class Repository(BundleChoicesMixin):
             row = conn.execute(statement).mappings().first()
             if row is None:
                 raise NotFound("Connection is unavailable")
-            config = self.box.open(_sealed(row, "config"), scope="deployment",
-                identity=row["id"], field_name=f"connection-config:{row['revision']}")
-            return Material(json.loads(config), {}, row["revision"])
+            return Material(self._open_connection_config(row), {}, row["revision"])
 
     def offer_payload(self, owner_id, offer_id, connection_id):
         """Owner-bound, expiring navigation/search/acquisition selection."""

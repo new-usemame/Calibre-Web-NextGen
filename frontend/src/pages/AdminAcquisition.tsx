@@ -206,7 +206,7 @@ export function AdminAcquisition() {
   // Free books in one press: the catalog, its test and the feature itself.
   const addGutenberg = useMutation({
     mutationFn: async () => {
-      if (!enabled) await toggleFeature.mutateAsync(true);
+      if (!enabled && !settings.data?.enabled_managed) await toggleFeature.mutateAsync(true);
       return createAcquisitionConnection(GUTENBERG.label, {
         endpoint: GUTENBERG.endpoint, auth_kind: 'none', username: '', secret: '',
         allow_private_network: false, allow_mobi: false,
@@ -534,12 +534,12 @@ export function AdminAcquisition() {
           <input
             type="checkbox"
             checked={enabled}
-            disabled={migration !== 'ready' || toggleFeature.isPending}
+            disabled={settings.data?.enabled_managed || migration !== 'ready' || toggleFeature.isPending}
             onChange={(event) => toggleFeature.mutate(event.target.checked)}
           />
           <span>
             <span className={styles.switchLabel}>{t('Allow requests from book sources')}</span>
-            <span className={styles.hint}>{t('Off by default. Nothing is fetched and no permission changes until you turn this on.')}</span>
+            <span className={styles.hint}>{settings.data?.enabled_managed ? t('Set in the config file') : t('Off by default. Nothing is fetched and no permission changes until you turn this on.')}</span>
           </span>
         </label>
 
@@ -565,6 +565,9 @@ export function AdminAcquisition() {
       <section className={styles.card} aria-labelledby={`${formId}-connections`}>
         <h2 id={`${formId}-connections`}>{t('Catalogs and download clients')}</h2>
 
+        {settings.data?.file_warnings?.map((warning) => (
+          <p key={warning} className={`${styles.bad} ${styles.fileWarning}`} role="alert">{t('Check the config file')} · {warning}</p>
+        ))}
         {actionErrors.connection && <p className={styles.bad} role="alert">{actionErrors.connection}</p>}
 
         {connectionsView.showError && (
@@ -595,6 +598,7 @@ export function AdminAcquisition() {
                   <div className={styles.connectionMain}>
                     <p className={styles.connectionLabel}>{connection.label}</p>
                     <p className={styles.hint}>{connection.adapter.toUpperCase()}</p>
+                    {connection.file_managed && <p className={styles.hint}>{t('Set in the config file')}</p>}
                     {isRowPending(tryOut.isPending, tryOut.variables?.id, connection.id) && !result ? (
                       <p className={styles.hint} role="status">{t('Testing the connection…')}</p>
                     ) : result && 'error' in result ? (
@@ -619,11 +623,11 @@ export function AdminAcquisition() {
                   <div className={styles.connectionActions}>
                     <button type="button" className={styles.secondary}
                       aria-label={t('Edit {name}', { name: connection.label })}
-                      disabled={loadConnection.isPending}
+                      disabled={connection.file_managed || loadConnection.isPending}
                       onClick={() => loadConnection.mutate(connection.id)}>{t('Edit')}</button>
                     <button type="button" className={styles.secondary}
                       aria-label={t('Delete {name}', { name: connection.label })}
-                      onClick={() => setDeleting(connection.id)}>{t('Delete')}</button>
+                      disabled={connection.file_managed} onClick={() => setDeleting(connection.id)}>{t('Delete')}</button>
                     <button
                       type="button"
                       className={styles.secondary}
@@ -640,7 +644,7 @@ export function AdminAcquisition() {
                         // Withdrawing a catalog is a safety control: the server
                         // refuses only the enable direction while the migration
                         // is unresolved, so only that direction is blocked here.
-                        disabled={connectionSwitchDisabled({
+                        disabled={connection.file_managed || connectionSwitchDisabled({
                           currentlyEnabled: connection.enabled,
                           migrationStatus: migration,
                           pending: isRowPending(
@@ -652,7 +656,7 @@ export function AdminAcquisition() {
                       <span>{['sabnzbd', 'nzbget', 'qbittorrent', 'transmission'].includes(connection.adapter) ? t('Enabled') : t('Available to users')}</span>
                     </label>
                   </div>
-                  {deleting === connection.id && <div className={styles.connectionActions}>
+                  {!connection.file_managed && deleting === connection.id && <div className={styles.connectionActions}>
                     <p>{t('Delete this connection and its saved credentials? Request history is kept.')}</p>
                     <button type="button" className={styles.secondary} disabled={removeConnection.isPending}
                       onClick={() => removeConnection.mutate(connection.id)}>{t('Confirm deletion')}</button>

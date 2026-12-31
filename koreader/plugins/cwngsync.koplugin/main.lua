@@ -2119,7 +2119,8 @@ function CWNGSync:pullLibraryProgress(ensure_networking)
                     failed = failed + 1
                 end
                 pullNextBook()
-            end, nil, SyncLogic.progressContentDigest(self, doc_digest, file_path))
+            end, nil, SyncLogic.progressContentDigest(self, doc_digest, file_path),
+            CWNGSyncClient.INTERACTIVE_PROGRESS_TIMEOUTS)
         if not ok then
             logger.dbg("CWNGSync: failed pulling library progress for", file_path, err)
             failed = failed + 1
@@ -2219,6 +2220,20 @@ function CWNGSync:updateProgress(ensure_networking, interactive, on_suspend)
         device = Device.model,
         device_id = self.device_id,
     })
+    local content_digest = SyncLogic.progressContentDigest(self, doc_digest)
+    local manual = interactive and not on_suspend
+    local timeouts = manual and CWNGSyncClient.INTERACTIVE_PROGRESS_TIMEOUTS or nil
+    local function reportPushOutcome(pushed)
+        if not interactive then return end
+        if pushed then
+            UIManager:show(InfoMessage:new{
+                text = _("Progress has been pushed."),
+                timeout = 3,
+            })
+        else
+            showSyncError()
+        end
+    end
     local ok, err = pcall(client.update_progress,
         client,
         self.settings.username,
@@ -2228,20 +2243,35 @@ function CWNGSync:updateProgress(ensure_networking, interactive, on_suspend)
         percentage,
         Device.model,
         self.device_id,
-        function(ok, body)
+        function(push_ok, body, reason)
             logger.dbg("CWNGSync: [Push] progress to", percentage * 100, "% =>", progress, "for", current_file)
-            logger.dbg("CWNGSync: ok:", ok, "body:", body)
-            if interactive then
-                if ok then
-                    UIManager:show(InfoMessage:new{
-                        text = _("Progress has been pushed."),
-                        timeout = 3,
-                    })
-                else
-                    showSyncError()
-                end
+            logger.dbg("CWNGSync: ok:", push_ok, "body:", body)
+            if push_ok or not manual or not SyncLogic.isTimeoutReason(reason) then
+                reportPushOutcome(push_ok)
+                return
             end
-        end, nil, nil, SyncLogic.progressContentDigest(self, doc_digest))
+            Reach.tryNow()
+            local verified, verify_err = pcall(client.get_progress,
+                client,
+                self.settings.username,
+                self.settings.password,
+                doc_digest,
+                Device.model,
+                self.device_id,
+                function(pull_ok, pull_body)
+                    if pull_ok and type(pull_body) == "string" and pull_body:find("^(%s*){") ~= nil
+                            and Json and Json.decode then
+                        local decoded_ok, decoded = pcall(Json.decode, pull_body)
+                        if decoded_ok then pull_body = decoded end
+                    end
+                    reportPushOutcome(pull_ok and SyncLogic.serverHasPushedProgress(
+                        pull_body, progress, percentage, self.device_id))
+                end, nil, content_digest, timeouts)
+            if not verified then
+                logger.dbg("CWNGSync: [Push] timeout check failed for", current_file, verify_err)
+                reportPushOutcome(false)
+            end
+        end, nil, nil, content_digest, timeouts)
     if not ok then
         if interactive then showSyncError() end
         if err then logger.dbg("err:", err) end
@@ -2273,7 +2303,8 @@ function CWNGSync:updateProgress(ensure_networking, interactive, on_suspend)
     self.push_timestamp = now
 end
 
-function CWNGSync:getProgress(ensure_networking, interactive)
+-- `patient`: the reader asked for a sync that shows no message for this part.
+function CWNGSync:getProgress(ensure_networking, interactive, patient)
     if interactive then Reach.tryNow() end
     if not self.settings.username or not self.settings.password then
         if interactive then
@@ -2329,6 +2360,8 @@ function CWNGSync:getProgress(ensure_networking, interactive)
         end
         return
     end
+    local timeouts = (interactive or patient)
+        and CWNGSyncClient.INTERACTIVE_PROGRESS_TIMEOUTS or nil
     -- Set before asking: a request that fails clears it, so the next try is
     -- not mistaken for a repeat.
     self.pull_timestamp = now
@@ -2499,7 +2532,7 @@ function CWNGSync:getProgress(ensure_networking, interactive)
                     })
                 end
             end
-        end, nil, SyncLogic.progressContentDigest(self, doc_digest))
+        end, nil, SyncLogic.progressContentDigest(self, doc_digest), timeouts)
     if not ok then
         if interactive then showSyncError() end
         if err then logger.dbg("err:", err) end
@@ -2603,7 +2636,7 @@ function CWNGSync:pushNow()
             else
                 showSyncError()
             end
-        end, true)
+        end, true, true)
     end)
 end
 

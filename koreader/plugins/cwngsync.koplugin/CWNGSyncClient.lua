@@ -6,6 +6,11 @@ local _ = require("cwng_l10n")
 
 -- Push/Pull
 local PROGRESS_TIMEOUTS = { 2,  5 }
+-- A push or pull the reader tapped themselves waits long enough for a small
+-- home server (Raspberry Pi, NAS) after a cold start or busy disk (#2795).
+-- Background syncs and suspend keep PROGRESS_TIMEOUTS so they never freeze
+-- the device (#2329).
+local INTERACTIVE_PROGRESS_TIMEOUTS = { 10, 30 }
 -- Authentication
 local AUTH_TIMEOUTS     = { 5, 10 }
 -- Annotations: payloads can be larger than a progress ping, so allow longer.
@@ -18,6 +23,8 @@ local INVENTORY_TIMEOUTS = { 10, 30 }
 local CWNGSyncClient = {
     service_spec = nil,
     service_url = nil,
+    PROGRESS_TIMEOUTS = PROGRESS_TIMEOUTS,
+    INTERACTIVE_PROGRESS_TIMEOUTS = INTERACTIVE_PROGRESS_TIMEOUTS,
 }
 
 -- Turn whatever a failed call produced into one line a user can read off the
@@ -271,6 +278,12 @@ local function performRequest(self, operation, timeouts, callback, label, inline
     socketutil:reset_timeout()
 end
 
+local function progressTimeouts(timeouts, inline)
+    if inline then return PROGRESS_TIMEOUTS end
+    if type(timeouts) == "table" then return timeouts end
+    return PROGRESS_TIMEOUTS
+end
+
 function CWNGSyncClient:update_progress(
         username,
         password,
@@ -282,7 +295,8 @@ function CWNGSyncClient:update_progress(
         callback,
         timestamp,
         inline,
-        content_digest)
+        content_digest,
+        timeouts)
     self.client:reset_middlewares()
     self.client:enable("Format.JSON")
     self.client:enable("GinClient")
@@ -301,7 +315,7 @@ function CWNGSyncClient:update_progress(
             device_id = device_id,
             timestamp = timestamp or os.time(),
         })
-    end, PROGRESS_TIMEOUTS, callback, "CWNGSyncClient:update_progress", inline)
+    end, progressTimeouts(timeouts, inline), callback, "CWNGSyncClient:update_progress", inline)
 end
 
 function CWNGSyncClient:get_progress(
@@ -312,7 +326,8 @@ function CWNGSyncClient:get_progress(
         device_id,
         callback,
         inline,
-        content_digest)
+        content_digest,
+        timeouts)
     self.client:reset_middlewares()
     self.client:enable("Format.JSON")
     self.client:enable("GinClient")
@@ -332,7 +347,7 @@ function CWNGSyncClient:get_progress(
             -- this device into web-reader and Kobo positions.
             position_kinds = "locator,percentage",
         })
-    end, PROGRESS_TIMEOUTS, callback, "CWNGSyncClient:get_progress", inline)
+    end, progressTimeouts(timeouts, inline), callback, "CWNGSyncClient:get_progress", inline)
 end
 
 function CWNGSyncClient:report_inventory(

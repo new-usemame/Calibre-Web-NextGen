@@ -88,13 +88,16 @@ def reading_year():
         return _err("invalid_year", "That is not a year", 400)
     ids = sorted((book_id for book_id, day in days.items() if day.year == year),
                  key=lambda book_id: (days[book_id], book_id))
+    from ..progress_syncing.protocols.crosspoint_stats import reading_stats
+    _, reading = reading_stats(current_user, zone)
+    seconds = sum(value for day, value in reading.items() if day.year == year)
     books, covers = visible_books(ids), user_cover.overrides_for_user(user_id, ids)
     ids = [book_id for book_id in ids if book_id in books]
     first, last = (datetime.combine(date(y, 1, 1), time(), zone).astimezone(timezone.utc).replace(tzinfo=None)
                    for y in (year, year + 1))
     return jsonify({
         "year": year,
-        "years": sorted({day.year for day in days.values()} | {year}, reverse=True),
+        "years": sorted({day.year for day in days.values()} | {day.year for day in reading} | {year}, reverse=True),
         "books": [{
             "id": book_id, "title": books[book_id].title,
             "authors": [author.name.replace("|", ",") for author in books[book_id].authors],
@@ -103,6 +106,7 @@ def reading_year():
             "finished_on": days[book_id].isoformat(),
         } for book_id in ids],
         "highlights": _highlights(user_id, first, last),
+        **({"crosspoint_minutes": max(1, round(seconds / 60))} if seconds else {}),
         "kobo_minutes": _kobo_minutes(user_id, ids),
     })
 

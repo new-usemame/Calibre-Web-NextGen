@@ -685,9 +685,9 @@ If Repository Settings says "No custom configuration file found", the file is mi
 
 **Storefront.** [storefront.koplugin](https://github.com/ultimatejimmy/storefront.koplugin) can install and update it too. Look for `cwngsync.koplugin` in its plugin list, or enter `new-usemame` as the owner and `cwngsync.koplugin` as the repository.
 
-A CrossPoint reader (for example an Xteink) can also back up its clippings to CWNG. **It needs CrossPoint 2.1.0 or newer.** With 2.0.0, turning on Sync Clippings gets a 401 and also stops Sync Progress.
+Readers with CrossPoint-based firmware can sync progress, clippings, bookmarks and reading time with CWNG. Dated reading time appears in **Your year in books**. **Clippings on CrossPoint require 2.1.0 or newer.** With 2.0.0, turning on Sync Clippings gets a 401 and also stops Sync Progress.
 
-Enter `http://your-host:8083/kosync`, your user name and password in its KOSync settings. Set Custom Header 1 to `X-CWNG-Device-ID: <a name for this reader>` and Custom Header 2 to `X-CWNG-Device-Name: <its display name>`, so CWNG can tell your readers apart. Then turn on Sync Clippings. Each clipping shows as a highlight in the web reader with the reader's name, and only that reader gets it back.
+Enter `http://your-host:8083/kosync`, your user name and an **app password** from your account page in the reader’s KOSync settings. Set Custom Header 1 to `X-CWNG-Device-ID: <a name for this reader>` and Custom Header 2 to `X-CWNG-Device-Name: <its display name>`, so CWNG can tell your readers apart. Then turn on Sync Clippings. Each clipping shows as a highlight in the web reader with the reader's name, and only that reader gets it back.
 
 **Other apps that sync with a KOReader server.** Reading trackers and readers that ask for a KOReader (KOSync) server, such as [Floppy](https://github.com/dannyvfilms/Floppy), can use CWNG. Enter `http://your-host:8083/kosync` as the server, your user name, and an **app password** made on your account page. Your normal password doesn't work in apps that send it hashed, as KOReader's own sync does. Apps that can list books get every library book you have a reading place in, with its title and authors.
 

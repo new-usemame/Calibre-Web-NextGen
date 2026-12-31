@@ -18,6 +18,7 @@ export interface YearInBooks {
   books: YearBook[];
   highlights: number;
   kobo_minutes: number;
+  crosspoint_minutes?: number;
 }
 
 

@@ -10025,6 +10025,14 @@ msgid "Hot — Most Downloaded"
 msgstr "Populaires — Les plus téléchargés"
 
 #: cps/spa_strings.py
+msgid "Minutes read on CrossPoint"
+msgstr "Minutes de lecture sur CrossPoint"
+
+#: cps/spa_strings.py
+msgid "Hours read on CrossPoint"
+msgstr "Heures de lecture sur CrossPoint"
+
+#: cps/spa_strings.py
 msgid "Hours read on a Kobo"
 msgstr "Heures de lecture sur une Kobo"
 

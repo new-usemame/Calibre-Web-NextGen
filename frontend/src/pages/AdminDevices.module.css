@@ -2,6 +2,9 @@
 .card h3,
 .card p { margin: 0; }
 .countLine { margin: 0 0 var(--sp-3); color: var(--text-muted); font-size: var(--fs-sm); }
+.placeHelp { max-width: 70ch; margin: 0 0 var(--sp-4); color: var(--text-muted); font-size: var(--fs-sm); line-height: var(--lh-base); }
+.placeHelp strong { color: var(--text); font-weight: 600; }
+.placeHelp strong::after { content: ":"; }
 
 .list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); align-items: start; gap: var(--sp-4); margin: 0; padding: 0; }
 

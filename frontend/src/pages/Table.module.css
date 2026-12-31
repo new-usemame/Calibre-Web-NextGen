@@ -20,6 +20,7 @@
 
 .tableWrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r-lg); }
 .table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.table time { white-space: nowrap; }
 .table th {
   text-align: left; padding: var(--sp-3); color: var(--text-muted); font-weight: 500;
   border-bottom: 1px solid var(--border); white-space: nowrap; background: var(--surface-1);

@@ -339,7 +339,7 @@ function TableContents() {
                           onSaved={(title) => setRows((current) => current.map((row) =>
                             row.id === b.id ? { ...row, title } : row))} />}
                         {c.key === 'authors' && formatAuthors(b.authors)}
-                        {c.key === 'rating' && b.rating != null && <StarRating rating={b.rating * 2} size={14} />}
+                        {c.key === 'rating' && (b.rating != null ? <StarRating rating={b.rating * 2} size={14} /> : '—')}
                         {c.key === 'series' && (b.series ? `${b.series}${b.series_index ? ` #${b.series_index}` : ''}` : '—')}
                         {c.key === 'tags' && (b.tags?.length ? <span className={styles.tags} title={b.tags.join(', ')}>{b.tags.join(', ')}</span> : '—')}
                         {c.key === 'formats' && (b.formats || []).join(', ')}

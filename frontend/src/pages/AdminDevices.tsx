@@ -6,7 +6,7 @@ import { clampOffset } from '../lib/pagination';
 import { relativeWhen } from '../lib/relativeTime';
 import { useT } from '../lib/i18n';
 import { type Device } from '../components/DeviceInventory';
-import { DeviceSettings } from '../components/DeviceSettings';
+import { DeviceSettings, SharePlaceHelp } from '../components/DeviceSettings';
 import { DeviceSummary } from '../components/DeviceSummary';
 import { EmptyState } from '../components/EmptyState';
 import { SpinnerCentered } from '../components/Spinner';
@@ -172,6 +172,11 @@ export function AdminDevices() {
             page: Math.floor(offset / ADMIN_DEVICE_PAGE_SIZE) + 1,
             pages: Math.ceil((data?.total ?? 0) / ADMIN_DEVICE_PAGE_SIZE),
           })}</p>}
+          {devices.some(device => device.place_control === 'per_device') && (
+            <p id="share-place-help" className={styles.placeHelp}>
+              <strong>{t('Share my place')}</strong> <SharePlaceHelp />
+            </p>
+          )}
           <ul className={styles.list} role="list" data-testid="admin-device-list">
             {groups.map((group) => (
               <Fragment key={group.user.id}>
@@ -180,11 +185,11 @@ export function AdminDevices() {
                     <Users size={15} aria-hidden="true" focusable="false" />
                     {group.user.name}
                   </h2>
-                  <p className={styles.groupMeta}>{t('{n} devices · {m} active', {
+                  {group.devices.length > 1 && <p className={styles.groupMeta}>{t('{n} devices · {m} active', {
                     n: group.devices.length,
                     m: group.devices.filter((device) => device.active).length,
-                  })}</p>
-                  {group.devices.some(device => device.place_control === 'per_device') && (
+                  })}</p>}
+                  {group.devices.filter(device => device.place_control === 'per_device').length > 1 && (
                     <div className={styles.actions}>
                       <span>{t('Share my place')}</span>
                       <button type="button" disabled={sharing.isPending}

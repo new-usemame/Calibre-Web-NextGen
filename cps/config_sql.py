@@ -207,6 +207,8 @@ class _Settings(_Base):
     # on and what automatic generation uses; auto-generation is off by default
     # because it writes a cover file into a book folder without being asked.
     config_cover_generator_default_preset = Column(String, default="classic")
+    config_cover_stretch = Column(Boolean, default=False)
+    config_cover_min_width = Column(Integer, default=0)
     config_cover_generator_auto_enabled = Column(Boolean, default=False)
     # Import a book that has no cover without one, instead of with the picture
     # Calibre makes up for it (#1664).

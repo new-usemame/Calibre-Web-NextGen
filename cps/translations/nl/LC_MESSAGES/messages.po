@@ -27673,3 +27673,19 @@ msgstr "Toon de nieuwste boeken eerst op OPDS-boekenplanken"
 
 msgid "This helps KOReader’s OPDS sync find new books."
 msgstr "Zo vindt KOReader nieuwe boeken bij het synchroniseren via OPDS."
+
+msgid "Make every new cover the same shape"
+msgstr "Geef alle nieuwe omslagen dezelfde vorm"
+
+msgid "Stretch new covers to 2:3 without cropping, up to 1000 × 1500 pixels."
+msgstr "Rek nieuwe omslagen uit tot 2:3 zonder bijsnijden, tot 1000 × 1500 pixels."
+
+msgid "Smallest cover to accept"
+msgstr "Minimale omslagbreedte"
+
+msgid "Minimum width in pixels for covers fetched with metadata. Use 0 for any width. Uploads and picker choices are always accepted."
+msgstr "Minimale breedte in pixels voor omslagen die met metagegevens worden opgehaald. Met 0 is elke breedte toegestaan. Geüploade en handmatig gekozen omslagen worden altijd geaccepteerd."
+
+#, python-format
+msgid "Cover must be at least %(width)s pixels wide."
+msgstr "De omslag moet minstens %(width)s pixels breed zijn."

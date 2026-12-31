@@ -120,6 +120,8 @@ _SAFE_SETTINGS = frozenset({
     "config_check_extensions",
     "config_cover_generator_auto_enabled",
     "config_cover_generator_default_preset",
+    "config_cover_min_width",
+    "config_cover_stretch",
     "config_crosspoint_pictures",
     "config_default_language",
     "config_default_locale",

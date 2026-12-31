@@ -27,7 +27,7 @@ import requests
 import unidecode
 from uuid import uuid4
 
-from PIL import Image as PILImage
+from PIL import Image as PILImage, ImageOps
 
 from flask import send_from_directory, make_response, abort, url_for, Response, after_this_request, has_request_context, request
 from flask_babel import gettext as _
@@ -258,7 +258,7 @@ try:
 except (ImportError, RuntimeError) as e:
     log.debug('Cannot import Image, generating covers from non jpg files will not work: %s', e)
     use_IM = False
-    MissingDelegateError = BaseException
+    MissingDelegateError = ()  # Without Wand, no exception is a missing image delegate.
 
 
 def _resolve_email_body_text(custom_value, default_text):
@@ -2866,7 +2866,7 @@ def _addresses_of(host, port):
         return "no address"
 
 
-def save_cover_from_url(url, book_path):
+def save_cover_from_url(url, book_path, *, fetched=True):
     max_cover_bytes, max_cover_mb = _get_cover_download_limit()
     img = None
     download_start = time.monotonic()
@@ -2922,7 +2922,7 @@ def save_cover_from_url(url, book_path):
                  url, getattr(img, "status_code", "?"),
                  img.headers.get("content-type"), len(img._content),
                  time.monotonic() - download_start)
-        return save_cover(img, book_path)
+        return save_cover(img, book_path, fetched=fetched)
     except (socket.gaierror,
             requests.exceptions.HTTPError,
             requests.exceptions.InvalidURL,
@@ -3120,7 +3120,11 @@ def _write_stream(fd, stream):
         _write_all(fd, chunk)
 
 
-def _validate_and_normalize_staged_cover(staged_path):
+class CoverTooSmall(str):
+    """A width refusal lets import try the next provider's cover."""
+
+
+def _validate_and_normalize_staged_cover(staged_path, fetched):
     """Decode accepted image bytes and normalize non-JPEG stages to JPEG."""
     with PILImage.open(staged_path) as decoded:
         image_format = decoded.format
@@ -3129,19 +3133,36 @@ def _validate_and_normalize_staged_cover(staged_path):
         decoded.load()
         if image_format not in {"JPEG", "PNG", "WEBP", "BMP"} or width < 1 or height < 1:
             raise ValueError("staged cover is not a supported decodable image")
-        if image_format == "JPEG":
+        stretch = getattr(config, "config_cover_stretch", False)
+        minimum = getattr(config, "config_cover_min_width", 0) if fetched else 0
+        if (stretch or minimum) and decoded.getexif().get(274) in (5, 6, 7, 8):
+            width, height = height, width
+        if width < minimum:
+            return CoverTooSmall(_("Cover must be at least %(width)s pixels wide.", width=minimum))
+        if stretch and abs(3 * width - 2 * height) * 100 <= 2 * height:
             return
+        if not stretch and image_format == "JPEG":
+            return
+        if stretch:
+            decoded = ImageOps.exif_transpose(decoded)
         # Work from the decoded pixels, not the declared MIME type. Flatten
         # transparency onto white because JPEG has no alpha channel.
         if decoded.mode in ("RGBA", "LA") or "transparency" in decoded.info:
             rgba = decoded.convert("RGBA")
             normalized = PILImage.new("RGB", rgba.size, "white")
             normalized.paste(rgba, mask=rgba.getchannel("A"))
+        elif stretch and decoded.mode in ("RGB", "L", "CMYK"):
+            normalized = decoded
         else:
             normalized = decoded.convert("RGB")
+        options = {}
+        if stretch:
+            width = min(width, 1000)
+            normalized = normalized.resize((width, round(width * 1.5)), PILImage.Resampling.LANCZOS)
+            options = dict(quality=95, icc_profile=decoded.info.get("icc_profile"))
 
     with open(staged_path, "wb") as staged_file:
-        normalized.save(staged_file, format="JPEG")
+        normalized.save(staged_file, format="JPEG", **options)
         staged_file.flush()
         os.fsync(staged_file.fileno())
     with PILImage.open(staged_path) as verified:
@@ -3252,7 +3273,7 @@ def _open_cover_stage(filepath, saved_filename):
     return fd, staged_path, True
 
 
-def save_cover_from_filestorage(filepath, saved_filename, img, handle_factory=None):
+def save_cover_from_filestorage(filepath, saved_filename, img, handle_factory=None, *, fetched=False):
     """Write and validate a temporary sibling, returning a publish handle.
 
     Despite the historical name, this function deliberately does not replace
@@ -3319,16 +3340,17 @@ def save_cover_from_filestorage(filepath, saved_filename, img, handle_factory=No
             finally:
                 os.close(sync_fd)
         try:
-            _validate_and_normalize_staged_cover(staged_path)
+            message = _validate_and_normalize_staged_cover(staged_path, fetched)
         except (ValueError, OSError) as decode_error:
             # PIL raises OSError subclasses (UnidentifiedImageError, truncated
             # data) for bad bytes; that is an image problem, not a storage one.
             raise _CoverNotDecodable(decode_error)
-        if handle_factory is not None:
-            return handle_factory(staged_path), None
-        if in_place:
-            return InPlaceStagedCoverWrite(staged_path, target), None
-        return StagedCoverWrite(staged_path, target), None
+        if not message:
+            if handle_factory is not None:
+                return handle_factory(staged_path), None
+            if in_place:
+                return InPlaceStagedCoverWrite(staged_path, target), None
+            return StagedCoverWrite(staged_path, target), None
     except _CoverNotDecodable as e:
         log.error("Cover rejected target=%s: not a decodable image: %s", target, e)
         message = _("Cover-file is not a valid image file, or could not be stored")
@@ -3369,7 +3391,7 @@ def save_cover_from_filestorage(filepath, saved_filename, img, handle_factory=No
 
 
 # saves book cover to gdrive or locally
-def save_cover(img, book_path):
+def save_cover(img, book_path, *, fetched=False):
     if config.config_use_google_drive:
         def create_drive_handle(staged_path):
             drive, parent_id, existing_file = gd.prepareCoverUpload(book_path)
@@ -3379,11 +3401,11 @@ def save_cover(img, book_path):
             get_temp_dir(),
             "cover.jpg",
             img,
-            handle_factory=create_drive_handle,
+            handle_factory=create_drive_handle, fetched=fetched,
         )
 
     return save_cover_from_filestorage(
-        os.path.join(config.get_book_path(), book_path), "cover.jpg", img
+        os.path.join(config.get_book_path(), book_path), "cover.jpg", img, fetched=fetched
     )
 
 

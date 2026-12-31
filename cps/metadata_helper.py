@@ -11,7 +11,7 @@ import copy
 import unicodedata
 from difflib import SequenceMatcher
 
-from cps import logger, db
+from cps import config, logger, db
 from cps.metadata_constants import (
     DEFAULT_METADATA_PROVIDER_HIERARCHY,
     DEFAULT_METADATA_PROVIDER_HIERARCHY_JSON,
@@ -102,69 +102,77 @@ def fetch_and_apply_metadata(book_id: int, user_enabled: bool = False) -> bool:
             cwa_settings.get('metadata_providers_enabled', '{}')
         )
             
-        # Try each provider in order
+        # Cover fallback can resume this search after the first match has
+        # changed the book. Compare every candidate to the original record.
+        searched_title = book.title
+        searched_authors = [author.name for author in book.authors]
+
+        def matches():
+            for provider_id in provider_hierarchy:
+                # Check if explicitly disabled (default is enabled if not specified)
+                from cps.metadata_constants import metadata_provider_enabled
+                is_enabled = metadata_provider_enabled(provider_id, enabled_map, provider_hierarchy)
+                if not is_enabled:
+                    log.debug(f"Provider {provider_id} is globally disabled")
+                    continue
+                try:
+                    # Find the provider
+                    provider = None
+                    for p in metadata_providers:
+                        if p.__id__ == provider_id:
+                            provider = p
+                            break
+
+                    if not provider or not provider.active:
+                        continue
+
+                    log.debug(f"Trying metadata provider: {provider.__name__}")
+
+                    # Search for metadata
+                    results = provider.search(search_query, "", _provider_locale(provider, book))
+
+                    # Prefer the candidate whose ISBN matches the book's existing ISBN
+                    # over a blind first result (fork #402), and refuse a candidate
+                    # that isn't plausibly this book at all (fork #1164).
+                    metadata = _select_metadata_result(
+                        results, book_isbn,
+                        book_title=searched_title, book_authors=searched_authors,
+                    ) if results else None
+
+                    # A title search can miss when the library spells the title
+                    # differently from the catalog (e.g. without diacritics). A
+                    # provider that understands "isbn:<isbn>" gets a second try by
+                    # the book's own ISBN, under the same confidence gate.
+                    if (metadata is None and getattr(provider, "SUPPORTS_ISBN_QUERY", False) is True
+                            and (isbn_query := normalize_isbn(book_isbn))):
+                        log.debug(f"Retrying {provider.__name__} by ISBN {isbn_query}")
+                        isbn_results = provider.search(f"isbn:{isbn_query}", "", _provider_locale(provider, book))
+                        if isbn_results:
+                            results = isbn_results
+                            metadata = _select_metadata_result(
+                                isbn_results, book_isbn,
+                                book_title=searched_title, book_authors=searched_authors,
+                            )
+
+                    if not results:
+                        continue
+                    if metadata is None:
+                        log.info(
+                            f"No confident match from {provider.__name__} for book: "
+                            f"{searched_title} — leaving its metadata untouched"
+                        )
+                        continue
+                    yield provider, metadata
+                except Exception as e:
+                    log.warning(f"Error fetching metadata from provider {provider_id}: {e}")
+
         metadata_found = False
         series_fill = _NOT_ASKED
-        for provider_id in provider_hierarchy:
-            # Check if explicitly disabled (default is enabled if not specified)
-            from cps.metadata_constants import metadata_provider_enabled
-            is_enabled = metadata_provider_enabled(provider_id, enabled_map, provider_hierarchy)
-            if not is_enabled:
-                log.debug(f"Provider {provider_id} is globally disabled")
-                continue
+        candidates = matches()
+        fallbacks = {"cover_matches": candidates} if getattr(config, "config_cover_min_width", 0) else {}
+        for provider, metadata in candidates:
+            provider_id = provider.__id__
             try:
-                # Find the provider
-                provider = None
-                for p in metadata_providers:
-                    if p.__id__ == provider_id:
-                        provider = p
-                        break
-                        
-                if not provider or not provider.active:
-                    continue
-                    
-                log.debug(f"Trying metadata provider: {provider.__name__}")
-                
-                # Search for metadata
-                results = provider.search(search_query, "", _provider_locale(provider, book))
-
-                # Prefer the candidate whose ISBN matches the book's existing ISBN
-                # over a blind first result (fork #402), and refuse a candidate
-                # that isn't plausibly this book at all (fork #1164).
-                metadata = _select_metadata_result(
-                    results, book_isbn,
-                    book_title=book.title, book_authors=book.authors,
-                ) if results else None
-
-                # A title search can miss when the library spells the title
-                # differently from the catalog (e.g. without diacritics). A
-                # provider that understands "isbn:<isbn>" gets a second try by
-                # the book's own ISBN, under the same confidence gate.
-                if (metadata is None and getattr(provider, "SUPPORTS_ISBN_QUERY", False) is True
-                        and (isbn_query := normalize_isbn(book_isbn))):
-                    log.debug(f"Retrying {provider.__name__} by ISBN {isbn_query}")
-                    isbn_results = provider.search(f"isbn:{isbn_query}", "", _provider_locale(provider, book))
-                    if isbn_results:
-                        results = isbn_results
-                        metadata = _select_metadata_result(
-                            isbn_results, book_isbn,
-                            book_title=book.title, book_authors=book.authors,
-                        )
-
-                if not results:
-                    continue
-                if metadata is None:
-                    log.info(
-                        f"No confident match from {provider.__name__} for book: "
-                        f"{book.title} — leaving its metadata untouched"
-                    )
-                    continue
-
-                # Captured before the apply: _apply_metadata_to_book overwrites
-                # book.title, so logging it afterwards named the book we fetched
-                # rather than the book we changed (fork #1164).
-                searched_title = book.title
-
                 # A matched record without a series takes one from a provider
                 # that carries series, applied with the rest of the record.
                 if not (getattr(metadata, "series", None) or "").strip():
@@ -176,7 +184,7 @@ def fetch_and_apply_metadata(book_id: int, user_enabled: bool = False) -> bool:
                         metadata.series, metadata.series_index = series_fill
 
                 # Apply metadata to book
-                if _apply_metadata_to_book(book, metadata, calibre_db_instance):
+                if _apply_metadata_to_book(book, metadata, calibre_db_instance, **fallbacks):
                     log.info(f"Successfully applied metadata from {provider.__name__} for book: {searched_title}")
                     metadata_found = True
                     break
@@ -196,7 +204,7 @@ def fetch_and_apply_metadata(book_id: int, user_enabled: bool = False) -> bool:
         return False
 
 
-def _apply_metadata_to_book(book, metadata, calibre_db_instance) -> bool:
+def _apply_metadata_to_book(book, metadata, calibre_db_instance, cover_matches=()) -> bool:
     """
     Apply fetched metadata to a book record.
     
@@ -414,7 +422,7 @@ def _apply_metadata_to_book(book, metadata, calibre_db_instance) -> bool:
         cover_updated = False
         if (cwa_settings.get('auto_metadata_update_cover', True) and
                 not (use_smart_application and getattr(book, 'has_cover', 0))):
-            cover_stage = _apply_cover_from_metadata(book, metadata)
+            cover_stage = _apply_cover_from_metadata(book, metadata, cover_matches)
             if cover_stage:
                 updated_without_cover = updated
                 updated = True
@@ -546,7 +554,7 @@ def _rating_row(session, value):
     return rating
 
 
-def _apply_cover_from_metadata(book, metadata):
+def _apply_cover_from_metadata(book, metadata, cover_matches=()):
     """Download and validate a staged provider cover for ``book`` (fork #404).
 
     Routed through ``helper.save_cover_from_url`` so the ingest auto-fetch
@@ -570,6 +578,12 @@ def _apply_cover_from_metadata(book, metadata):
             log.info(f"Auto metadata fetch: cover locked for book {book.id}, skipping")
             return False
         result, error = helper.save_cover_from_url(cover_url, book.path)
+        if isinstance(error, helper.CoverTooSmall):
+            for _, alternate in cover_matches:
+                result = _apply_cover_from_metadata(book, alternate)
+                if result:
+                    return result
+            return False
         if result:
             return result
         log.warning(f"Auto metadata fetch: cover download failed for book {book.id}: {error}")

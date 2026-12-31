@@ -257,7 +257,7 @@ def apply_portable(payload, *, user_id, book, session, commit,
         row.position_type, row.start_xpointer, row.end_xpointer,
         row.start_container_path, row.start_offset,
         row.end_container_path, row.end_offset,
-        row.device_origin_id, bool(row.hidden), row.text_quote,
+        row.device_origin_id, bool(row.hidden), row.text_quote, row.annotation_type,
     )
 
     anchor_before = _anchor(row)
@@ -353,7 +353,7 @@ def apply_portable(payload, *, user_id, book, session, commit,
         row.position_type, row.start_xpointer, row.end_xpointer,
         row.start_container_path, row.start_offset,
         row.end_container_path, row.end_offset,
-        row.device_origin_id, bool(row.hidden), row.text_quote,
+        row.device_origin_id, bool(row.hidden), row.text_quote, row.annotation_type,
     )
     if not created and before == after:
         # A hide this sender may not make changed nothing because it was

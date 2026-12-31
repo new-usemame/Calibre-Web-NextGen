@@ -38,7 +38,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import func
 
 from .. import logger, ub
-from . import app_passwords
+from . import app_passwords, device_registry
 
 log = logger.create()
 
@@ -299,6 +299,8 @@ def _claim(session, row, now):
         session.flush()
         session.query(ub.KOReaderPairing).filter(ub.KOReaderPairing.id == row.id).update(
             {"app_password_id": password_row.id}, synchronize_session=False)
+        device_registry.reactivate_koreader_device(
+            user_id=user.id, device_id=row.device_id, session=session)
         session.commit()
     except Exception:
         session.rollback()

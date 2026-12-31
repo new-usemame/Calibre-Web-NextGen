@@ -53,7 +53,11 @@ from .catalog_files import (CatalogFile, CatalogOpenChanged, guard_catalog_open,
                             searches_stopped)
 from .pagination import Pagination
 from .string_helper import strip_whitespaces, title_sort_name
-from .sqlite_utils import network_share_mode_enabled
+from .sqlite_utils import (
+    ensure_delete_journal_mode_once,
+    environment_flag_enabled,
+    network_share_mode_enabled,
+)
 from .unicode_collation import unicode_initial, unicode_sort_key
 from .services.restriction_columns import restriction_predicate
 
@@ -1407,16 +1411,15 @@ class CalibreDB:
                 # Controlled by env var NETWORK_SHARE_MODE (default False)
                 try:
                     nsm = network_share_mode_enabled()
-                    dc = os.getenv('DESKTOP_COMPAT_MODE', 'False').lower() in ('1', 'true', 'yes', 'on')
+                    dc = environment_flag_enabled("DESKTOP_COMPAT_MODE")
                     if not nsm and not dc and db_writable:
                         connection.execute(text("PRAGMA calibre.journal_mode=WAL"))
                         connection.execute(text("PRAGMA app_settings.journal_mode=WAL"))
+                    elif nsm or dc:
+                        reason = "NETWORK_SHARE_MODE=true" if nsm else "DESKTOP_COMPAT_MODE=true"
+                        log.debug("WAL mode disabled for calibre/app_settings (%s)", reason)
                     else:
-                        if nsm or dc:
-                            reason = "NETWORK_SHARE_MODE=true" if nsm else "DESKTOP_COMPAT_MODE=true"
-                        else:
-                            reason = "metadata.db not writable"
-                        log.warning("WAL mode disabled for calibre/app_settings (%s)", reason)
+                        log.warning("WAL mode disabled for calibre/app_settings (%s)", "metadata.db not writable")
                 except Exception:
                     pass
                 # Wait up to 60s for any external writer (calibredb during
@@ -1502,7 +1505,7 @@ class CalibreDB:
 
             db_writable = os.access(dbpath, os.W_OK)
             nsm = network_share_mode_enabled()
-            desktop_compat = os.getenv('DESKTOP_COMPAT_MODE', 'False').lower() in ('1', 'true', 'yes', 'on')
+            desktop_compat = environment_flag_enabled("DESKTOP_COMPAT_MODE")
 
             catalog_paths = None
             if search_worker_enabled():
@@ -1545,25 +1548,8 @@ class CalibreDB:
                     # One-time startup only: per-connection mode switches checkpoint the WAL
                     # and destroy any frames Calibre desktop wrote, corrupting its transactions.
                     if nsm and db_writable:
-                        import sqlite3 as _sqlite3
-                        import time as _time
                         for _dbfile in (dbpath, app_db_path):
-                            for attempt in range(10):
-                                try:
-                                    _startup_conn = _sqlite3.connect(_dbfile, timeout=6)
-                                    try:
-                                        mode = _startup_conn.execute("PRAGMA journal_mode=DELETE").fetchone()[0]
-                                    finally:
-                                        _startup_conn.close()
-                                    if mode == 'delete':
-                                        break
-                                    # Mode didn't switch (another connection holds WAL); retry.
-                                except Exception:
-                                    pass
-                                _time.sleep(1)
-                            else:
-                                log.warning("DESKTOP_COMPAT_MODE: could not convert %s to DELETE "
-                                            "journal mode after 10 attempts; WAL may still be active.", _dbfile)
+                            ensure_delete_journal_mode_once(_dbfile, log)
 
                     cls.engine = create_engine('sqlite://',
                                                echo=False,
@@ -1597,9 +1583,10 @@ class CalibreDB:
                             if not nsm and db_writable:
                                 connection.execute(text("PRAGMA calibre.journal_mode=WAL"))
                                 connection.execute(text("PRAGMA app_settings.journal_mode=WAL"))
+                            elif nsm:
+                                log.debug("WAL mode disabled for calibre/app_settings (%s)", "NETWORK_SHARE_MODE=true")
                             else:
-                                reason = "NETWORK_SHARE_MODE=true" if nsm else "metadata.db not writable"
-                                log.warning("WAL mode disabled for calibre/app_settings (%s)", reason)
+                                log.warning("WAL mode disabled for calibre/app_settings (%s)", "metadata.db not writable")
                         except Exception:
                             pass
                         # Wait up to 60s for any external writer (calibredb

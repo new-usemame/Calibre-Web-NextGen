@@ -19,8 +19,9 @@ async function fixture(page: Page, count = 595) {
 }
 
 async function reachable(select: Locator) {
-  await select.scrollIntoViewIfNeeded();
   await expect.poll(() => select.evaluate(element => {
+    // The page scrolls, so a new width can move the row out of sight again.
+    element.scrollIntoView({ block: 'center' });
     const own = element.closest('[data-virtual-row]')!.getBoundingClientRect();
     const rect = element.getBoundingClientRect();
     const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
@@ -65,20 +66,27 @@ test('wrapped highlights with notes keep their device selector inside the row an
   await reachable(rows.first().locator('select'));
 });
 
+test('a swipe on the list scrolls the page (#3480)', async ({ page }) => {
+  await fixture(page, 60);
+  await page.goto('/app/book/2/annotations');
+  await page.locator('[data-virtual-row]').first().hover();
+  await page.mouse.wheel(0, 600);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
+});
+
 test('remeasurement anchors the visible passage and keeps a large list windowed', async ({ page }, testInfo) => {
   await fixture(page, 5950);
   await page.goto('/app/book/2/annotations');
   const viewport = page.locator('[data-virtualized-list]');
   await expect(page.locator('[data-virtual-row]').first()).toBeVisible();
-  await viewport.evaluate(element => { element.scrollTop = 20000; });
+  await page.evaluate(() => window.scrollTo(0, 20000));
   await expect.poll(() => page.locator('[data-virtual-row]').first().getAttribute('aria-posinset')).not.toBe('1');
   // Let the newly mounted estimates be replaced before changing a row above
   // the visible passage, like a late font/content update would do.
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   const before = await viewport.evaluate(element => {
     const rows = Array.from(element.querySelectorAll<HTMLElement>('[data-virtual-row]'));
-    const top = element.getBoundingClientRect().top;
-    const anchor = rows.find(row => row.getBoundingClientRect().bottom > top)!;
+    const anchor = rows.find(row => row.getBoundingClientRect().bottom > 0)!;
     const growing = rows[0];
     const result = { anchor: anchor.getAttribute('aria-posinset')!, y: anchor.getBoundingClientRect().top,
       growing: growing.getAttribute('aria-posinset')!, height: growing.getBoundingClientRect().height, mounted: rows.length };
@@ -91,7 +99,7 @@ test('remeasurement anchors the visible passage and keeps a large list windowed'
   await expect.poll(async () => Math.abs((await anchor.boundingBox())!.y - before.y)).toBeLessThan(1);
   const counts = [before.mounted];
   for (const fraction of [0.5, 1, 0]) {
-    await viewport.evaluate((element, fraction) => { element.scrollTop = element.scrollHeight * fraction; }, fraction);
+    await page.evaluate(fraction => window.scrollTo(0, document.documentElement.scrollHeight * fraction), fraction);
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const count = await page.locator('[data-virtual-row]').count();
     counts.push(count);
@@ -116,14 +124,14 @@ test('remeasurement anchors the visible passage and keeps a large list windowed'
         measured.set(Number(row.getAttribute('aria-posinset')), rect.height);
         if (index) contiguous &&= Math.abs(rows[index - 1].getBoundingClientRect().bottom - rect.top) < 0.1;
       });
-      if (element.scrollTop + element.clientHeight >= element.scrollHeight - 1) break;
-      element.scrollTop += element.clientHeight / 2;
+      if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1) break;
+      window.scrollBy(0, window.innerHeight / 2);
     }
-    const canvas = element.querySelector('[role="list"]')!.getBoundingClientRect().height;
-    element.scrollTop = 0;
+    const canvas = element.getBoundingClientRect().height;
+    window.scrollTo(0, 0);
     await settle();
     return { seen: measured.size, sum: [...measured.values()].reduce((a, b) => a + b, 0), canvas,
-      revisited: element.querySelector('[role="list"]')!.getBoundingClientRect().height, contiguous };
+      revisited: element.getBoundingClientRect().height, contiguous };
   });
   expect(geometry.seen).toBe(60);
   expect(geometry.contiguous).toBe(true);

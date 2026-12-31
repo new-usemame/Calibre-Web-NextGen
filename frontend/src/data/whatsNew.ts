@@ -56,6 +56,58 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.130',
+    date: '2026-12-31',
+    items: [
+      {
+        title: 'The new UI shows library ratings on book cards, in list rows and in the table',
+        body: 'You can hide the stars in your account settings.',
+        category: 'Library',
+        link: { to: '/', label: 'Open your library' },
+      },
+      {
+        title: 'Find books shows Shelfmark\'s books first, with covers, and then the files of the one you choose',
+        body: 'You can still search the files directly, and that happens by itself when Shelfmark finds no books.',
+        category: 'Library',
+        link: { to: '/find-books', label: 'Open Find books' },
+      },
+      {
+        title: 'Admins can change “Share my place” for one device or all of a person’s devices from Admin → Devices',
+        body: 'Existing choices stay the same until someone changes them. Devices that always share are marked and skipped.',
+        category: 'Admin',
+        link: { to: '/admin/devices', label: 'Open device administration' },
+      },
+      {
+        title: 'Book sources can come from a config file',
+        body: 'Name it in BOOK_SOURCES_FILE, and the sources, their keys and the switch are set up at every start, also on a new or restored server.',
+        category: 'Admin',
+        link: { to: '/admin/acquisition', label: 'Open Book sources' },
+      },
+      {
+        title: 'You can set notification addresses for each account in a configuration file',
+        body: 'The server waits for accounts that have yet to sign in. Readers can send a test from their account page.',
+        category: 'Account',
+      },
+      {
+        title: 'You can now list newly added books first on OPDS shelves',
+        body: 'Turn this on in your account settings so KOReader finds new books when it syncs. Shelves keep their usual order by default.',
+        category: 'Account',
+        link: { to: '/account', label: 'Open Account' },
+      },
+      {
+        title: 'Admins can stretch new covers to 2:3 and set a minimum width for covers fetched with metadata',
+        body: 'Import tries the next provider if a cover is too small. The width limit never applies to uploads or covers chosen in the picker.',
+        category: 'Admin',
+        link: { to: '/admin/server', label: 'Open Admin' },
+      },
+      {
+        title: 'A book\'s highlights page scrolls as one page',
+        body: 'On a phone, a swipe that began on a highlight moved only the list inside the page.',
+        category: 'Reading',
+      },
+    ],
+  },
+  {
     version: 'v4.1.129',
     date: '2026-12-31',
     items: [

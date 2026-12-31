@@ -450,6 +450,10 @@
                     padding: 2rem;">
           <input type="checkbox" name="opds_only_shelves_sync" id="opds_only_shelves_sync" {% if content.opds_only_shelves_sync %}checked{% endif %} style="accent-color: var(--color-secondary);">
           <label for="opds_only_shelves_sync">{{_('Expose only books in selected shelves to OPDS')}}</label>
+          <br>
+          <input type="checkbox" name="opds_shelves_newest_first" id="opds_shelves_newest_first" {% if content.opds_shelves_newest_first %}checked{% endif %} aria-describedby="opds-sort-help" style="accent-color: var(--color-secondary);">
+          <label for="opds_shelves_newest_first">{{_('List the newest books first in OPDS shelves')}}</label>
+          <p id="opds-sort-help" class="settings-explanation">{{_('This helps KOReader’s OPDS sync find new books.')}}</p>
         </div>
       </div>
     </div>

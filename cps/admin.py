@@ -1223,6 +1223,8 @@ def edit_list_user(param):
                         kobo_shelf_sync_users.append(user.id)
                 elif param == 'opds_only_shelves_sync':
                     user.opds_only_shelves_sync = int(vals['value'] == 'true')
+                elif param == 'opds_shelves_newest_first':
+                    user.opds_shelves_newest_first = int(vals['value'] == 'true')
                 elif param == 'has_own_library':
                     from . import user_library
                     user_library.set_enabled(user, vals['value'] == 'true')
@@ -1580,7 +1582,7 @@ def load_dialogtexts(element_id):
     elif element_id == "sidebar_view":
         texts["main"] = _('Are you sure you want to change the selected visibility restrictions '
                           'for the selected user(s)?')
-    elif element_id == "kobo_only_shelves_sync":
+    elif element_id in ("kobo_only_shelves_sync", "opds_shelves_newest_first"):
         texts["main"] = _('Are you sure you want to change shelf sync behavior for the selected user(s)?')
     elif element_id == "opds_only_shelves_sync":
         texts["main"] = _('Are you sure you want to change OPDS shelf exposure for the selected user(s)?')
@@ -4055,6 +4057,7 @@ def _handle_new_user(to_save, content, languages, translations, kobo_support):
             to_save.get("kobo_two_way_annotation_sync", 0) == "on"
         )
         content.opds_only_shelves_sync = to_save.get("opds_only_shelves_sync", 0) == "on"
+        content.opds_shelves_newest_first = to_save.get("opds_shelves_newest_first", 0) == "on"
         seed_new_user_ui_font_defaults(content, config)
         ub.session.add(content)
         ub.session.commit()
@@ -4159,6 +4162,7 @@ def _handle_edit_user(to_save, content, languages, translations, kobo_support):
         # the setting, so the two cannot disagree.
         kobo_sync_status.update_on_sync_shelfs(content.id)
     content.opds_only_shelves_sync = int(to_save.get("opds_only_shelves_sync") == "on") or 0
+    content.opds_shelves_newest_first = int(to_save.get("opds_shelves_newest_first") == "on") or 0
     if "kobo_two_way_annotation_sync_present" in to_save:
         content.kobo_two_way_annotation_sync = int(
             to_save.get("kobo_two_way_annotation_sync") == "on"

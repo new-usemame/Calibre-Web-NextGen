@@ -126,6 +126,15 @@ export function formatTime(value: DateInput, options?: DateFormatOptions): strin
   return render(value, options, { timeStyle: 'short' });
 }
 
+/**
+ * What a region choice looks like, for the Account picker. "" is Automatic, whatever is saved now.
+ */
+export function formatRegionExample(region: string, value: Date = new Date()): string {
+  const ui = typeof document === 'undefined' ? undefined : document.documentElement.lang || undefined;
+  const locale = resolveDateLocale(ui, browserLanguages(), region);
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(value);
+}
+
 /** The browser's time zone name, e.g. "Australia/Brisbane". */
 export function browserTimeZone(): string {
   return new Intl.DateTimeFormat().resolvedOptions().timeZone;

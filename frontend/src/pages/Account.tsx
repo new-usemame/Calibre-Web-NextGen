@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { browserLocale } from '../lib/locale';
-import { DATE_REGIONS } from '../lib/dateFormat';
+import { DATE_REGIONS, formatRegionExample } from '../lib/dateFormat';
 import { Mail, Globe, KeyRound, Check, CheckCheck, ChevronRight, Smartphone, Trash2, Copy, PenLine, Settings, Highlighter } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'wouter';
@@ -411,8 +411,8 @@ export function Account() {
           <label className={styles.label} htmlFor="acc-date-region">{t('Date and time region')}</label>
           <select id="acc-date-region" className={styles.input}
             value={dateRegion} onChange={(e) => setDateRegion(e.target.value)}>
-            <option value="">{t('Automatic')}</option>
-            {DATE_REGIONS.map((code) => <option key={code} value={code}>{regionNames.of(code)}</option>)}
+            <option value="">{`${t('Automatic')} (${formatRegionExample('')})`}</option>
+            {DATE_REGIONS.map((code) => <option key={code} value={code}>{`${regionNames.of(code)} (${formatRegionExample(code)})`}</option>)}
           </select>
         </div>
 

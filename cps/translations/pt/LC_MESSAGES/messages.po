@@ -2307,6 +2307,11 @@ msgid ""
 msgstr ""
 
 #: cps/helper.py
+#, python-format
+msgid "Cover must be at least %(width)s pixels wide."
+msgstr ""
+
+#: cps/helper.py
 msgid "Failed to create path for cover"
 msgstr "Falha em criar um caminho para a capa"
 
@@ -5940,12 +5945,11 @@ msgstr "Partilhar o meu lugar"
 
 #: cps/spa_strings.py
 msgid ""
-"Devices with this on open each book where you last stopped on any of them. "
-"Turn it off for a device someone else reads on."
+"With sharing on, this device opens books where you stopped on another device "
+"or in the web reader. It also shows which books you’ve finished. With "
+"sharing off, it keeps its own place. After a reset, a Kobo with sharing off "
+"shows books as unread."
 msgstr ""
-"Os dispositivos com esta opção ativa abrem cada livro no ponto onde paraste "
-"pela última vez em qualquer um deles. Desativa-a num dispositivo que outra "
-"pessoa utilize para ler."
 
 #: cps/spa_strings.py
 msgid "Could not save Share my place. Try again."
@@ -7345,6 +7349,10 @@ msgstr "Verificar novamente"
 #: cps/spa_strings.py
 msgid "Check the address and the sign-in details."
 msgstr "Verifica o endereço e os detalhes de início de sessão."
+
+#: cps/spa_strings.py
+msgid "Check the config file"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Check uncertain matches"
@@ -10498,6 +10506,11 @@ msgstr ""
 "separadas por vírgulas. Os torrents que usem outros trackers são bloqueados. "
 "As credenciais da origem nunca são enviadas para os trackers."
 
+#: cps/api/admin_user.py cps/spa_strings.py cps/templates/user_edit.html
+#: cps/templates/user_table.html
+msgid "List the newest books first in OPDS shelves"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/read.html
 msgid "Literata"
 msgstr "Literata"
@@ -11455,6 +11468,10 @@ msgstr "Não encontrado: {formats}"
 #: cps/spa_strings.py
 msgid "Not in this library"
 msgstr "Não está nesta biblioteca"
+
+#: cps/spa_strings.py
+msgid "Not listed? Search all files for these words"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Not matched to this library"
@@ -13513,6 +13530,10 @@ msgstr ""
 "etiqueta AUD incorreta recusa todos os inícios de sessão por cabeçalho, por "
 "isso mantém uma conta de administrador com palavra-passe local."
 
+#: cps/api/notifications.py cps/spa_strings.py
+msgid "Set in the config file"
+msgstr ""
+
 #: cps/spa_strings.py
 msgid "Set sleep screen"
 msgstr "Definir ecrã de suspensão"
@@ -13699,6 +13720,10 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Show fewer tags"
 msgstr "Mostrar menos tags"
+
+#: cps/spa_strings.py
+msgid "Show files"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Show hidden books"
@@ -15203,6 +15228,10 @@ msgstr "Esta funcionalidade está atualmente desativada ao nível do servidor."
 msgid "This format opens in the full-screen reader."
 msgstr "Este formato abre no leitor em ecrã inteiro."
 
+#: cps/api/admin_user.py cps/spa_strings.py cps/templates/user_edit.html
+msgid "This helps KOReader’s OPDS sync find new books."
+msgstr ""
+
 #: cps/spa_strings.py
 msgid "This highlight has no saved position"
 msgstr "Este destaque não tem uma posição guardada"
@@ -15536,6 +15565,10 @@ msgid "Turn off"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Turn off for all"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Turn off new books by authors in your library"
 msgstr ""
 
@@ -15553,6 +15586,10 @@ msgstr "Desativar a regra? Os livros que adicionou mantêm-se na biblioteca."
 
 #: cps/spa_strings.py
 msgid "Turn on"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Turn on for all"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -19238,6 +19275,24 @@ msgstr ""
 #: cps/api/admin_server.py
 msgid "Covers"
 msgstr "Capas"
+
+#: cps/api/admin_server.py
+msgid "Make every new cover the same shape"
+msgstr ""
+
+#: cps/api/admin_server.py
+msgid "Stretch new covers to 2:3 without cropping, up to 1000 × 1500 pixels."
+msgstr ""
+
+#: cps/api/admin_server.py
+msgid "Smallest cover to accept"
+msgstr ""
+
+#: cps/api/admin_server.py
+msgid ""
+"Minimum width in pixels for covers fetched with metadata. Use 0 for any "
+"width. Uploads and picker choices are always accepted."
+msgstr ""
 
 #: cps/api/admin_server.py cps/templates/config_edit.html
 msgid "Default cover design"
@@ -26303,6 +26358,14 @@ msgstr "Expor estantes selecionadas no OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Mostrar secção Lidos/Por ler"
+
+#~ msgid ""
+#~ "Devices with this on open each book where you last stopped on any of "
+#~ "them. Turn it off for a device someone else reads on."
+#~ msgstr ""
+#~ "Os dispositivos com esta opção ativa abrem cada livro no ponto onde "
+#~ "paraste pela última vez em qualquer um deles. Desativa-a num dispositivo "
+#~ "que outra pessoa utilize para ler."
 
 #~ msgid ""
 #~ "You are not allowed to access localhost or the local network for cover "

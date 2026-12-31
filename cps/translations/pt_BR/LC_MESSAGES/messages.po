@@ -2164,6 +2164,11 @@ msgid ""
 msgstr ""
 
 #: cps/helper.py
+#, python-format
+msgid "Cover must be at least %(width)s pixels wide."
+msgstr ""
+
+#: cps/helper.py
 msgid "Failed to create path for cover"
 msgstr "Falha em criar caminho para a capa"
 
@@ -5615,8 +5620,10 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
-"Devices with this on open each book where you last stopped on any of them. "
-"Turn it off for a device someone else reads on."
+"With sharing on, this device opens books where you stopped on another device "
+"or in the web reader. It also shows which books you’ve finished. With "
+"sharing off, it keeps its own place. After a reset, a Kobo with sharing off "
+"shows books as unread."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -6913,6 +6920,10 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Check the address and the sign-in details."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Check the config file"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -9911,6 +9922,11 @@ msgid ""
 "never sent to trackers."
 msgstr ""
 
+#: cps/api/admin_user.py cps/spa_strings.py cps/templates/user_edit.html
+#: cps/templates/user_table.html
+msgid "List the newest books first in OPDS shelves"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/read.html
 msgid "Literata"
 msgstr ""
@@ -10829,6 +10845,10 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Not in this library"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Not listed? Search all files for these words"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -12778,6 +12798,10 @@ msgid ""
 "admin account with a local password."
 msgstr ""
 
+#: cps/api/notifications.py cps/spa_strings.py
+msgid "Set in the config file"
+msgstr ""
+
 #: cps/spa_strings.py
 msgid "Set sleep screen"
 msgstr ""
@@ -12961,6 +12985,10 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Show fewer tags"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Show files"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -14303,6 +14331,10 @@ msgstr ""
 msgid "This format opens in the full-screen reader."
 msgstr ""
 
+#: cps/api/admin_user.py cps/spa_strings.py cps/templates/user_edit.html
+msgid "This helps KOReader’s OPDS sync find new books."
+msgstr ""
+
 #: cps/spa_strings.py
 msgid "This highlight has no saved position"
 msgstr ""
@@ -14594,6 +14626,10 @@ msgid "Turn off"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Turn off for all"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Turn off new books by authors in your library"
 msgstr ""
 
@@ -14611,6 +14647,10 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Turn on"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Turn on for all"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -17949,6 +17989,24 @@ msgstr ""
 
 #: cps/api/admin_server.py
 msgid "Covers"
+msgstr ""
+
+#: cps/api/admin_server.py
+msgid "Make every new cover the same shape"
+msgstr ""
+
+#: cps/api/admin_server.py
+msgid "Stretch new covers to 2:3 without cropping, up to 1000 × 1500 pixels."
+msgstr ""
+
+#: cps/api/admin_server.py
+msgid "Smallest cover to accept"
+msgstr ""
+
+#: cps/api/admin_server.py
+msgid ""
+"Minimum width in pixels for covers fetched with metadata. Use 0 for any "
+"width. Uploads and picker choices are always accepted."
 msgstr ""
 
 #: cps/api/admin_server.py cps/templates/config_edit.html

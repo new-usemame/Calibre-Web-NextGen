@@ -12,7 +12,7 @@ def test_serialize_book_list_item_full():
         data=[SimpleNamespace(format="EPUB"), SimpleNamespace(format="PDF")],
     )
     assert serialize_book_list_item(book) == {
-        "id": 7, "title": "Dune",
+        "id": 7, "title": "Dune", "rating": None,
         "authors": ["Frank Herbert"], "author_ids": [3],
         "series": "Dune Chronicles", "series_id": 17, "series_index": "1.0",
         "cover_url": "/cover/7/sm",
@@ -27,6 +27,32 @@ def test_serialize_book_list_item_full():
         "hidden": False,
         "custom_columns": {},
     }
+
+
+@pytest.mark.unit
+def test_page_serializes_library_stars_without_extra_queries():
+    from sqlalchemy import create_engine, event
+    from sqlalchemy.orm import Session
+    from cps import db
+    from cps.api.serializers import serialize_book_list_item
+
+    engine = create_engine("sqlite://")
+    with engine.begin() as connection:
+        connection.exec_driver_sql("ATTACH DATABASE ':memory:' AS calibre")
+    db.Base.metadata.create_all(engine)
+    with Session(engine) as session:
+        for rating in (9, 10, None):
+            book = db.Books("Title", "Title", "", None, None, 1, None, "", None, [], [])
+            if rating is not None:
+                book.ratings.append(db.Ratings(rating))
+            session.add(book)
+        session.commit()
+        session.expunge_all()
+        page = session.query(db.Books).order_by(db.Books.id).all()
+        queries = []
+        event.listen(engine, "before_cursor_execute", lambda *args: queries.append(args[2]))
+        assert [serialize_book_list_item(b)["rating"] for b in page] == [4.5, 5, None]
+        assert queries == []
 
 
 @pytest.mark.unit

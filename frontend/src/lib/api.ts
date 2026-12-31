@@ -167,6 +167,8 @@ export interface Me {
 export type ReadingStatus = 'unread' | 'finished' | 'in_progress' | 'did_not_finish' | 'on_hold';
 
 export interface Book {
+  /** Library stars (0–5 in half steps). */
+  rating?: number | null;
   personal_rating?: number | null;
   household_rating?: number | null;
   id: number;

@@ -3,6 +3,8 @@ import { BookOpen, BookCheck, BookPlus, Check, EyeOff, List, X, Star } from 'luc
 import { Link, useLocation } from 'wouter';
 import type { Book, ListCustomColumnDefinition } from '../lib/api';
 import { useT, useI18n } from '../lib/i18n';
+import { useMe } from '../lib/queries';
+import { StarRating } from './StarRating';
 import { BookCover } from './BookCover';
 import { BookStatusBadge } from './BookStatusBadge';
 import { getPrimaryReadTarget } from '../lib/readerTarget';
@@ -119,6 +121,7 @@ function BookCardInner({
   const t = useT();
   const { locale } = useI18n();
   const aboutId = useId();
+  const showRating = useMe().data?.preferences?.show_library_rating !== false;
   const shelfDrag = useShelfDrag();
   // A shelf only takes books from the user's own library.
   const shelfDraggable = !hideShelfDrag && !!shelfDrag?.available && membership !== 'unowned';
@@ -252,13 +255,17 @@ function BookCardInner({
   // libraries that leave language unset — which is the case in the report.
   const title = <p className={styles.title} dir="auto">{book.title}</p>;
   // The link and the toggle are named after the title alone; this is read after it.
+  // In browse mode the stars are a separate accessible image. Including them
+  // in the link description as well would announce the rating twice.
+  const linkDescription = [aboutId, ...fieldLines.map(field => `${aboutId}-${field.id}`)].join(' ');
   const about = (linked: boolean) => (
-    <div id={aboutId} className={styles.info}>
-      <p className={styles.author} dir="auto">
+    <div id={selectable ? aboutId : undefined} className={styles.info}>
+      <p id={linked ? aboutId : undefined} className={styles.author} dir="auto">
         {linked ? <AuthorLinks book={book} global={!!membership} /> : authorStr}
       </p>
+      {showRating && book.rating != null && <StarRating rating={book.rating * 2} size={12} muted />}
       {fieldLines.map((field) => (
-        <p key={field.id} className={styles.customField} dir="auto" title={field.text}>{field.text}</p>
+        <p key={field.id} id={`${aboutId}-${field.id}`} className={styles.customField} dir="auto" title={field.text}>{field.text}</p>
       ))}
     </div>
   );
@@ -319,7 +326,7 @@ function BookCardInner({
   return (
     <div className={styles.wrap} style={style} data-book-id={book.id}>
       {detailsEnabled ? (
-        <Link href={`/book/${book.id}`} draggable={shelfDraggable && !selectionDisabled && !shelfDrag?.busy} onDragStart={event => shelfDrag?.nativeStart(book, event)} onDragEnd={() => shelfDrag?.cancel()} className={styles.card} aria-label={t('Open details for {title}', { title: book.title })} aria-describedby={aboutId}>
+        <Link href={`/book/${book.id}`} draggable={shelfDraggable && !selectionDisabled && !shelfDrag?.busy} onDragStart={event => shelfDrag?.nativeStart(book, event)} onDragEnd={() => shelfDrag?.cancel()} className={styles.card} aria-label={t('Open details for {title}', { title: book.title })} aria-describedby={linkDescription}>
           {cover}{title}
         </Link>
       ) : (

@@ -959,7 +959,7 @@ def create_app(config=None, services=None):
         register_startup_tasks()
         try:
             from .services import event_hooks
-            event_hooks.refresh()
+            event_hooks.start()
         except Exception as ex:
             log.warning("Notifications not started: %s", ex)
         state.initialized = True

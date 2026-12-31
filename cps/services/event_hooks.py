@@ -55,6 +55,23 @@ _next_poll = 0.0
 _thread = None
 
 
+def web_address(text):
+    """The address as typed, with a scheme put in front if it has none, or None."""
+    text = str(text or "").strip()
+    if text and "://" not in text:
+        # At home, such as 192.168.1.5:8080/x or ntfy.lan/x, it is rarely https.
+        host = text.split("/")[0]
+        at_home = ":" in host or host.replace(".", "").isdigit() or "." not in host \
+            or host.endswith((".local", ".lan", ".home", ".internal", ".home.arpa"))
+        text = ("http://" if at_home else "https://") + text
+    try:
+        parts = urlsplit(text)
+        good = parts.scheme in ("http", "https") and parts.hostname and (parts.port or True)
+    except ValueError:
+        good = False
+    return text if good and len(text) <= 2000 and not any(c.isspace() for c in text) else None
+
+
 def allowed(user):
     return bool(user.role_admin() or config.config_reader_notifications)
 
@@ -126,16 +143,23 @@ def as_hook(row, user):
                 frozenset(events), row.link_base or "")
 
 
+def start():
+    from . import notification_file
+    notification_file.load()
+    refresh()
+
+
 def refresh():
     """Read the addresses again: at startup, and after one is changed."""
     global _watched, _polling, _thread
+    from . import notification_file
     from .. import ub
     with ub.owned_session() as session:
         hooks = _hooks(session)
     with _wake:
         _watched = frozenset(hook.user_id for hook in hooks if hook.events & set(SAVED))
         _polling = any(hook.events - set(SAVED) for hook in hooks)
-        if hooks and (_thread is None or not _thread.is_alive()):
+        if (hooks or notification_file.waiting) and (_thread is None or not _thread.is_alive()):
             _thread = threading.Thread(target=_run, name="event-hooks", daemon=True)
             _thread.start()
         _wake.notify()
@@ -173,8 +197,11 @@ def step(now):
         for hook in hooks:
             _queue(hook, [event for event in events
                           if event.user_id == hook.user_id and event.name in hook.events])
-    if _polling and now >= _next_poll:
+    from . import notification_file
+    if (_polling or notification_file.waiting) and now >= _next_poll:
         _next_poll = now + POLL_SECONDS
+        if notification_file.waiting and notification_file.retry():
+            refresh()
         with ub.owned_session() as session:
             _look(session, now)
     ready = [hook_id for hook_id in _outbox if _due.get(hook_id, (0, 0))[0] <= now]
@@ -183,7 +210,7 @@ def step(now):
     if any(hook_id in _outbox and _due.get(hook_id, (0, 0))[0] <= now for hook_id in ready):
         return 0
     waits = [when - now for hook_id, (when, _n) in _due.items() if hook_id in _outbox]
-    if _polling:
+    if _polling or notification_file.waiting:
         waits.append(_next_poll - now)
     return max(0.1, min(waits)) if waits else None
 

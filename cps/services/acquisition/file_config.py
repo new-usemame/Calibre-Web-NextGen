@@ -2,13 +2,12 @@
 """Reconcile the mounted book sources with the ordinary acquisition tables."""
 import logging
 import os
-from pathlib import Path
 import re
 import uuid
 
 import yaml
 
-from ...config_sql import _read_secret_file
+from ..file_config import field_name, read_file, read_secret
 from . import admission, catalog, clients, newznab, runtime, shelfmark
 
 CONFIGURATORS = {'opds': catalog.connection_config, 'shelfmark': shelfmark.connection_config,
@@ -18,11 +17,6 @@ CONFIGURATORS = {'opds': catalog.connection_config, 'shelfmark': shelfmark.conne
 
 def _identifier(name):
     return str(uuid.uuid5(uuid.NAMESPACE_URL, 'cwng:book-source:' + name))
-
-
-def _field(key):
-    # Never interpolate a YAML value, URL, parser message or exception.
-    return key if isinstance(key, str) and re.fullmatch('[a-zA-Z_][a-zA-Z_0-9-]{0,63}', key) else 'field'
 
 
 def _source(entry, identifiers):
@@ -47,9 +41,9 @@ def _source(entry, identifiers):
             return key
     if 'secret_file' in value:
         path = value.pop('secret_file')
-        if 'secret' in value or not isinstance(path, str) or not Path(path).is_file():
+        if 'secret' in value:
             return 'secret_file'
-        value['secret'] = _read_secret_file(path)
+        value['secret'] = read_secret(path)
         if not value['secret']:
             return 'secret_file'
     for key in ('secret', 'username', 'auth_kind', 'endpoint'):
@@ -79,7 +73,7 @@ def _source(entry, identifiers):
             fields.update(('category', 'client_id', 'preset', 'download_origins', 'tracker_origins'))
         for key in value:
             if key not in fields:
-                return _field(key)
+                return field_name(key)
         code = getattr(error, 'code', str(error))
         if 'authentication' in code:
             return 'auth_kind / username / secret'
@@ -107,15 +101,12 @@ def apply_book_sources(database, config):
         warnings.append(line)
 
     try:
-        path = Path(os.environ['BOOK_SOURCES_FILE'])
-        if not path.is_file():
-            return warn('file')
-        data = yaml.safe_load(path.read_text(encoding='utf-8'))
+        data = read_file(os.environ['BOOK_SOURCES_FILE'])
         if not isinstance(data, dict) or not data:
             return warn('YAML / JSON')
         for key in data:
             if key not in ('enabled', 'sources'):
-                return warn(_field(key))
+                return warn(field_name(key))
         if 'sources' in data and not isinstance(data['sources'], list):
             return warn('sources')
         if 'enabled' in data:

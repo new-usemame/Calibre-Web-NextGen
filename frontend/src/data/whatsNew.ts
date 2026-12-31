@@ -56,6 +56,23 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.131',
+    date: '2026-12-31',
+    items: [
+      {
+        title: 'Bookmarks from readers with CrossPoint-based firmware open in the web reader',
+        body: 'They also travel between your readers. Removing one here removes it from them at their next sync.',
+        category: 'Sync',
+      },
+      {
+        title: 'Your year in books shows the time you read on CrossPoint, beside Kobo\'s',
+        body: 'Resetting the reader doesn\'t lose what it sent before. CrossInk 2.1.0 now lets you turn on Clippings too.',
+        category: 'Sync',
+        link: { to: '/my-year', label: 'Your year in books' },
+      },
+    ],
+  },
+  {
     version: 'v4.1.130',
     date: '2026-12-31',
     items: [

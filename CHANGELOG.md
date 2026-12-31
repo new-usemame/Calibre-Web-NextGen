@@ -16,6 +16,14 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.131] - 2026-12-31
+
+### Added
+
+- **Bookmarks from readers with CrossPoint-based firmware open in the web reader.** They also travel between your readers. Removing one here removes it from them at their next sync (#3479).
+
+- **Your year in books shows the time you read on CrossPoint, beside Kobo's.** Resetting the reader doesn't lose what it sent before. CrossInk 2.1.0 now lets you turn on Clippings too (#3479).
+
 ## [v4.1.130] - 2026-12-31
 
 ### Added

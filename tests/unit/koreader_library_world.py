@@ -111,7 +111,10 @@ class LibraryWorld:
                 ("config_kobo_sync_magic_shelves", False),
                 ("config_allow_reverse_proxy_header_login", False),
                 ("config_login_type", constants.LOGIN_STANDARD),
-                ("config_restricted_column", 0)):
+                ("config_restricted_column", 0),
+                # On by default: a device then gets a copy, not the library's
+                # file. Tests about that copy switch it on themselves.
+                ("config_embed_metadata", False)):
             monkeypatch.setattr(config, name, value, raising=False)
         monkeypatch.setattr(config, "get_book_path", lambda: str(self.root))
 

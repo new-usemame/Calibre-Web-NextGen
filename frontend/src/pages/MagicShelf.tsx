@@ -65,7 +65,7 @@ export function MagicShelf({ editId }: { editId?: string }) {
 
   // Live preview (debounced) whenever the rules change and have at least one value.
   useEffect(() => {
-    if (!hasRuleValue(tree)) { setPreviewData(null); return; }
+    if (!schemaQuery.data || !hasRuleValue(tree, schemaQuery.data.fields)) { setPreviewData(null); return; }
     if (debounce.current) clearTimeout(debounce.current);
     debounce.current = setTimeout(() => {
       preview.mutate(ruleSet(), {
@@ -75,7 +75,7 @@ export function MagicShelf({ editId }: { editId?: string }) {
     }, 500);
     return () => { if (debounce.current) clearTimeout(debounce.current); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [JSON.stringify(tree)]);
+  }, [JSON.stringify(tree), !!schemaQuery.data]);
 
   const onCancel = () => {
     // Discard edits and go back where the user came from; fall back to the shelf

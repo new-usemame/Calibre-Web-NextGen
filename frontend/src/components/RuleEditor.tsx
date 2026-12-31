@@ -40,9 +40,10 @@ export function ruleTree(stored?: Partial<MagicRuleSet> | null): RuleGroup {
   return loaded.rules.length ? loaded : { ...loaded, rules: [newRule()] };
 }
 
-/** Whether there is anything to look up yet. */
-export const hasRuleValue = (tree: RuleGroup) =>
-  someLeaf(tree, (rule) => hasValue(rule.value) || rule.operator.includes('empty'));
+/** Whether there is anything to look up yet. With the fields given, a rule on a column that is gone doesn't count. */
+export const hasRuleValue = (tree: RuleGroup, fields?: MagicRuleField[]) =>
+  someLeaf(tree, (rule) => (hasValue(rule.value) || rule.operator.includes('empty'))
+    && (!fields || fields.some((field) => field.id === rule.id)));
 
 /** Conditions on books, in groups that nest to any depth. The server compiles
  *  them (cps/magic_shelf.py); smart shelves and My Library rules share them. */

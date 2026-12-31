@@ -226,6 +226,15 @@
         </div>
 
         <div>
+          <input type="checkbox" name="acquisition_access_role" id="acquisition_access_role" {% if conf.role_acquisition_access() %}checked{% endif %} style="accent-color: var(--color-secondary);">
+          <label for="acquisition_access_role">{{_('Book sources: can browse and request')}}</label>
+        </div>
+        <div>
+          <input type="checkbox" name="acquisition_auto_approve_role" id="acquisition_auto_approve_role" {% if conf.role_acquisition_auto_approve() %}checked{% endif %} style="accent-color: var(--color-secondary);">
+          <label for="acquisition_auto_approve_role">{{_('Book sources: no approval needed')}}</label>
+        </div>
+
+        <div>
         </div>
         
         {% if conf.config_uploading %}

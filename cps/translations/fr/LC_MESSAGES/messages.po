@@ -28327,3 +28327,21 @@ msgstr "Afficher la section Lu / Non lu"
 
 #~ msgid "Calibre library rating (1-10)"
 #~ msgstr "Note de la bibliothèque Calibre (1–10)"
+
+msgid "Book sources: can browse and request"
+msgstr "Sources de livres : peut parcourir et demander"
+
+msgid "Book sources: no approval needed"
+msgstr "Sources de livres : aucune approbation nécessaire"
+
+msgid "Still searching: {names}"
+msgstr "Recherche en cours : {names}"
+
+msgid "No answer from {names}."
+msgstr "Aucune réponse de {names}."
+
+msgid "All sources have answered."
+msgstr "Toutes les sources ont répondu."
+
+msgid "“No approval needed” only works together with “can browse and request”."
+msgstr "« Aucune approbation nécessaire » ne fonctionne qu’avec « peut parcourir et demander »."

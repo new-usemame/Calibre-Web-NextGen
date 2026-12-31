@@ -6,10 +6,35 @@ export type CatalogSearchResult = {
   catalog?: AcquisitionCatalog;
   /** The source was still working on the search when the server stopped waiting. */
   tooSlow?: true;
+  /** Some of its sources are still searching; the rest follows. */
+  partial?: true;
 };
 export type CatalogReader = (connection: string, options?: {
-  selection?: string; query?: string; signal?: AbortSignal;
+  selection?: string; query?: string; signal?: AbortSignal; onPartial?: (catalog: AcquisitionCatalog) => void;
 }) => Promise<AcquisitionCatalog>;
+/** Reads a catalog, and keeps asking while some of its sources are still searching.
+ *  What came first stays first, so nothing moves under the reader's finger. */
+export async function collectSearch(
+  read: (seen: string[]) => Promise<AcquisitionCatalog>,
+  onPartial?: (catalog: AcquisitionCatalog) => void, signal?: AbortSignal,
+): Promise<AcquisitionCatalog> {
+  let all = await read([]);
+  while (all.searching?.length) {
+    onPartial?.(all);
+    try {
+      const next = await read(all.searched ?? []);
+      all = { ...all, publications: [...all.publications, ...next.publications],
+        searched: [...(all.searched ?? []), ...(next.searched ?? [])],
+        searching: next.searching, unanswered: next.unanswered };
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      // What was found is worth more than the reason the rest is missing.
+      all = { ...all, searching: [], unanswered: [...(all.unanswered ?? []), ...(all.searching ?? [])] };
+    }
+  }
+  return all;
+}
+
 export function isTooSlow(error: unknown): boolean {
   return (error as { detail?: { code?: unknown } } | null)?.detail?.code === 'transfer_timeout';
 }
@@ -39,6 +64,9 @@ export async function searchCatalogBatch(
       result = selection
         ? { connection, state: 'ready', catalog: await read(connection.id, {
             selection, query: term(connection).trim(), signal,
+            onPartial: (catalog) => {
+              if (!signal.aborted) finished({ connection, state: 'ready', catalog, partial: true });
+            },
           }) }
         : { connection, state: 'browse-only' };
     } catch (error) {

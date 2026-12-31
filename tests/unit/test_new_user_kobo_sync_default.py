@@ -101,7 +101,7 @@ def test_auto_provisioning_limits_new_accounts_but_preserves_existing_whole_libr
 @pytest.mark.parametrize('kobo_enabled, checked, expected', [(False, False, 1), (True, False, 0), (True, True, 1)])
 def test_classic_admin_creation_honors_visible_choice_and_hidden_default(session, monkeypatch, kobo_enabled, checked, expected):
     from cps import admin
-    cfg = SimpleNamespace(config_theme=1, config_public_reg=False,
+    cfg = SimpleNamespace(config_theme=1, config_public_reg=False, config_default_role=1,
         config_allowed_tags='', config_denied_tags='', config_allowed_column_value='', config_denied_column_value='')
     monkeypatch.setattr(admin, 'config', cfg)
     monkeypatch.setattr(admin, 'check_username', lambda value, _user_id=None: value)

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bookQuery, searchCatalogBatch, SEARCH_BATCH_SIZE } from '../src/lib/acquisitionSearch.ts';
+import { bookQuery, collectSearch, searchCatalogBatch, SEARCH_BATCH_SIZE } from '../src/lib/acquisitionSearch.ts';
 import type { AcquisitionCatalog, AcquisitionConnection } from '../src/lib/acquisition';
 const source = (id: string): AcquisitionConnection => ({ id, label: id, adapter: 'opds', enabled: true, revision: 1 });
 const page = (search?: string): AcquisitionCatalog => ({ title: '', protocol: 'opds2', publications: [], navigation: [], pagination: [], searches: search ? [{ title: '', selection: search }] : [], groups: [], facets: [] });
@@ -49,4 +49,21 @@ test('a wanted book is looked for by title alone in an OPDS catalog, which finds
     const book = { title: 'Platform Decay', author: 'Martha Wells' };
     assert.equal(bookQuery(source('a'), book), 'Platform Decay');
     assert.equal(bookQuery({ ...source('b'), adapter: 'newznab' }, book), 'Platform Decay Martha Wells');
+});
+test('results come in per source, and what was found stays when the rest of the search breaks off', async () => {
+    const book = (identity: string) => ({ identity }) as AcquisitionCatalog['publications'][number];
+    const answers = [
+        { ...page(), publications: [book('a')], searched: ['fast'], searching: ['Slow', 'Slower'], unanswered: [] },
+        { ...page(), publications: [book('b')], searched: ['slow'], searching: ['Slower'], unanswered: ['Broken'] },
+    ];
+    const asked: string[][] = [], shown: string[][] = [];
+    const all = await collectSearch(async (seen) => {
+        asked.push(seen);
+        const answer = answers.shift();
+        if (!answer) throw new Error('gone');
+        return answer;
+    }, (found) => shown.push(found.publications.map((row) => row.identity)));
+    assert.deepEqual(asked, [[], ['fast'], ['fast', 'slow']]);
+    assert.deepEqual(shown, [['a'], ['a', 'b']]);
+    assert.deepEqual([all.publications.length, all.searching, all.unanswered], [2, [], ['Broken', 'Slower']]);
 });

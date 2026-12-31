@@ -64,7 +64,7 @@ def test_complete_manual_configuration_normalizes_scope_and_applies_group_role_p
         GENERIC_OAUTH_ALLOWED_GROUPS="readers, operators",
         GENERIC_OAUTH_REQUIRE_GROUP="true",
         GENERIC_OAUTH_ADMIN_GROUP="oidc-admins",
-        GENERIC_OAUTH_DEFAULT_ROLE="download,viewer,browse_global",
+        GENERIC_OAUTH_DEFAULT_ROLE="download,viewer,browse_global,acquisition,acquisition_auto_approve",
     ))
 
     assert result["active"] is True
@@ -76,6 +76,7 @@ def test_complete_manual_configuration_normalizes_scope_and_applies_group_role_p
     assert settings["oauth_admin_group"] == "oidc-admins"
     assert settings["oauth_default_role"] == (
         constants.ROLE_DOWNLOAD | constants.ROLE_VIEWER | constants.ROLE_BROWSE_GLOBAL
+        | constants.ROLE_ACQUISITION_ACCESS | constants.ROLE_ACQUISITION_AUTO_APPROVE
     )
     assert not settings["oauth_default_role"] & constants.ROLE_ADMIN
 

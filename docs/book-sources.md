@@ -20,7 +20,7 @@ follows the same pattern as the New UI's device administration.
 2. Switch on **Allow requests from book sources**. Nothing is fetched and no account gains a permission until you do.
 3. Choose **OPDS catalog** and add a connection with a name and an **OPDS catalog address**. Select no sign-in, username and password, or a token, as the catalog requires.
 4. Choose **Test connection**, then mark the catalog **Available to users**. A successful test confirms only that CWNG can read the catalog; it does not download a book.
-5. Under **Who can use it**, grant the intended accounts **Can browse and request**. Add **No approval needed** only for accounts that should bypass approval; everyone else's requests appear under **Waiting for approval** for an administrator to approve or reject. The same two switches are on each account's card under **Administration → Users**.
+5. Under **Who can use it**, grant the intended accounts **Can browse and request**. To give every new account this from the start, also one made at its first sign-in with OAuth, turn it on in the defaults for new users (**Admin → Library and display**, or the OAuth settings for accounts made that way). Add **No approval needed** only for accounts that should bypass approval; everyone else's requests appear under **Waiting for approval** for an administrator to approve or reject. The same two switches are on each account's card under **Administration → Users**.
    Administrators see a dot on their account button, and **Book requests to approve** in its menu, while a request is waiting.
 6. The granted account opens **Find books**, selects the catalog, and browses or searches when the catalog advertises search. They choose a format, and the book is requested or imported according to their permission.
 
@@ -80,6 +80,8 @@ SAB receives the NZB bytes, not an indexer URL or its credentials. CWNG stores t
 2. In **Admin → Book sources**, add a connection of the type **Shelfmark** with its address, such as `http://shelfmark:8084`, and the key.
 
 Its results then appear in **Find books**. CWNG asks Shelfmark for the finished file, so the two don't need a shared folder. If Shelfmark already saves into CWNG's ingest folder, as in the [README's setup](../README.md#pair-with-shelfmark), leave it: the book is still added once, and linked to whoever asked. EPUB and PDF can be added, and MOBI when you allow it under **More options**. If Shelfmark restarts during a download, the request fails and can be tried again; a book Shelfmark already has in its queue is not ordered twice.
+
+Each of Shelfmark's sources is searched on its own, and its results appear as soon as it answers. **Find books** names the ones that are still searching, so a source behind a browser check can take a few minutes (up to five) without holding back the rest. **Try again** asks only the sources that did not answer.
 
 The key gives full control of Shelfmark. CWNG stores it encrypted and sends it only to that address.
 

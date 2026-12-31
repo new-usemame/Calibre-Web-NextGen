@@ -8,6 +8,7 @@
  *  2. "Downloaded" is not "imported". A job is only finished when the server
  *     returns a `result` (the import receipt) carrying real Calibre book IDs.
  */
+import { collectSearch } from './acquisitionSearch';
 import { apiDelete, apiGet, apiPatch, apiPost, apiUrl } from './api';
 
 /* The job state machine lives in its own import-free module so the node unit
@@ -96,6 +97,11 @@ export interface AcquisitionCatalog {
   searches: AcquisitionSearchCapability[];
   groups: AcquisitionSection[];
   facets: { title: string; navigation: AcquisitionNavigation[] }[];
+  /** A search that asks several sources: the ones whose results are in this answer,
+   *  and the names of those still searching and of those that did not answer. */
+  searched?: string[];
+  searching?: string[];
+  unanswered?: string[];
 }
 
 export interface AcquisitionReceipt {
@@ -193,14 +199,18 @@ export function getAcquisitionBootstrap(): Promise<AcquisitionBootstrap> {
 /** Browse or search one connection. `selection` is the server's opaque cursor
  *  (a navigation link, or the catalog's advertised search capability); `query`
  *  is only legal alongside a search selection. */
-export function getAcquisitionCatalog(
+export async function getAcquisitionCatalog(
   connection: string,
-  options?: { selection?: string; query?: string; signal?: AbortSignal },
+  options?: { selection?: string; query?: string; signal?: AbortSignal; onPartial?: (catalog: AcquisitionCatalog) => void },
 ): Promise<AcquisitionCatalog> {
-  const params = new URLSearchParams({ connection });
-  if (options?.selection) params.set('selection', options.selection);
-  if (options?.query) params.set('q', options.query);
-  return apiGet<AcquisitionCatalog>(`${BASE}/acquisition/catalog?${params.toString()}`, { signal: options?.signal });
+  const read = (seen: string[]) => {
+    const params = new URLSearchParams({ connection });
+    if (options?.selection) params.set('selection', options.selection);
+    if (options?.query) params.set('q', options.query);
+    if (seen.length) params.set('seen', seen.join(','));
+    return apiGet<AcquisitionCatalog>(`${BASE}/acquisition/catalog?${params.toString()}`, { signal: options?.signal });
+  };
+  return collectSearch(read, options?.onPartial, options?.signal);
 }
 
 export function getAcquisitionJobs(): Promise<{ jobs: AcquisitionJob[] }> {

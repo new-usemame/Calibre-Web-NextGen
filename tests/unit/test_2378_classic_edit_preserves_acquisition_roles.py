@@ -109,8 +109,14 @@ def test_classic_edit_of_only_an_email_does_not_revoke_book_source_access(monkey
 
 
 @pytest.mark.unit
-def test_classic_default_role_edit_keeps_book_source_grants(monkeypatch):
-    """The classic site-default form cannot draw the migrated grant bits either."""
+@pytest.mark.parametrize('ticked,granted', [
+    ((), 0), (('acquisition_access_role',), ACCESS),
+    (('acquisition_access_role', 'acquisition_auto_approve_role'), ACCESS | APPROVE),
+    # Skipping approval is nothing without being allowed to ask.
+    (('acquisition_auto_approve_role',), 0),
+])
+def test_the_defaults_for_new_accounts_follow_their_boxes(monkeypatch, ticked, granted):
+    """#1785: these two can be given to every new account, and taken out again."""
     import cps.admin as admin
     from cps import app
 
@@ -135,10 +141,8 @@ def test_classic_default_role_edit_keeps_book_source_grants(monkeypatch):
     handler = inspect.unwrap(admin.update_view_configuration)
     with app.test_request_context('/admin/viewconfig', method='POST', data={
             'config_read_column': '0', 'config_restricted_column': '0',
-            'download_role': 'on'}):
+            'download_role': 'on', **dict.fromkeys(ticked, 'on')}):
         assert handler() == 'saved'
 
     assert saved == [True]
-    assert settings.config_default_role & constants.ROLE_DOWNLOAD
-    assert settings.config_default_role & ACCESS
-    assert settings.config_default_role & APPROVE
+    assert settings.config_default_role == constants.ROLE_DOWNLOAD | granted

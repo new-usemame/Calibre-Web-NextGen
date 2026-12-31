@@ -421,15 +421,22 @@ def has_flag(value, bit_flag):
     return bit_flag == (bit_flag & (value or 0))
 
 
-# Roles that no classic admin page draws a checkbox for. A classic form posts
+# Roles that the classic user pages draw no checkbox for. A classic form posts
 # only the boxes it renders, so rebuilding a whole mask from one would silently
-# clear any grant made elsewhere -- the acquisition grants are administered on
-# the Book sources page, not on the user edit form.
+# clear any grant made elsewhere -- an account's acquisition grants are
+# administered on the Book sources page. The defaults for new accounts do have
+# checkboxes for them.
 ROLES_WITHOUT_CLASSIC_CHECKBOX = ("acquisition_access_role", "acquisition_auto_approve_role")
 
 
 def selected_roles(dictionary):
     return sum(v for k, v in ALL_ROLES.items() if k in dictionary)
+
+
+def new_account_roles(role):
+    """A mask for new accounts: skipping approval means nothing without requests."""
+    role = (role or 0) & ~ROLE_ANONYMOUS
+    return role if role & ROLE_ACQUISITION_ACCESS else role & ~ROLE_ACQUISITION_AUTO_APPROVE
 
 
 def preserved_roles(dictionary, current):

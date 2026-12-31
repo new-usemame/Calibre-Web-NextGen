@@ -44,6 +44,8 @@ const OAUTH_DEFAULT_ROLE_FIELDS: { key: string; label: string }[] = [
   { key: 'passwd', label: 'Change password' },
   { key: 'edit_shelf', label: 'Edit public shelves' },
   { key: 'browse_global', label: 'Browse global library' },
+  { key: 'acquisition', label: 'Book sources: can browse and request' },
+  { key: 'acquisition_auto_approve', label: 'Book sources: no approval needed' },
 ];
 
 const GUEST_ROLES = ['upload', 'edit', 'download', 'delete_books', 'viewer', 'browse_global'];
@@ -770,7 +772,8 @@ function SecurityConfigForm() {
             {OAUTH_DEFAULT_ROLE_FIELDS.map(({ key, label }) => (
               <label key={key} className={styles.checkField}>
                 <input type="checkbox" checked={Boolean(f.oauth.generic.default_roles?.[key])}
-                  disabled={f.oauth.generic.default_roles_managed}
+                  disabled={f.oauth.generic.default_roles_managed
+                    || (key === 'acquisition_auto_approve' && !f.oauth.generic.default_roles?.acquisition)}
                   onChange={(e) => setGenRole(key, e.target.checked)} /><span>{t(label)}</span>
               </label>
             ))}

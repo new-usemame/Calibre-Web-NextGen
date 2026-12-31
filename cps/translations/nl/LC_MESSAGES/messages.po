@@ -27631,3 +27631,21 @@ msgstr "Sectie Gelezen/Ongelezen tonen"
 
 #~ msgid "Calibre library rating (1-10)"
 #~ msgstr "Calibre-bibliotheekbeoordeling (1–10)"
+
+msgid "Book sources: can browse and request"
+msgstr "Boekbronnen: mag bladeren en aanvragen"
+
+msgid "Book sources: no approval needed"
+msgstr "Boekbronnen: geen goedkeuring nodig"
+
+msgid "Still searching: {names}"
+msgstr "Nog aan het zoeken: {names}"
+
+msgid "No answer from {names}."
+msgstr "Geen antwoord van {names}."
+
+msgid "All sources have answered."
+msgstr "Alle bronnen hebben geantwoord."
+
+msgid "“No approval needed” only works together with “can browse and request”."
+msgstr "‘Geen goedkeuring nodig’ werkt alleen samen met ‘mag bladeren en aanvragen’."

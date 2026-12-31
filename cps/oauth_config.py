@@ -32,6 +32,8 @@ DEFAULT_ROLE_BITS = {
     "delete_books": constants.ROLE_DELETE_BOOKS,
     "edit_shelves": constants.ROLE_EDIT_SHELFS,
     "browse_global": constants.ROLE_BROWSE_GLOBAL,
+    "acquisition": constants.ROLE_ACQUISITION_ACCESS,
+    "acquisition_auto_approve": constants.ROLE_ACQUISITION_AUTO_APPROVE,
 }
 # The admin forms and API retain their existing field names for these two roles.
 _ADMIN_ROLE_KEYS = {"delete_books": "delete", "edit_shelves": "edit_shelf"}
@@ -98,7 +100,7 @@ def _role_mask(raw):
     role = 0
     for name in selected:
         role |= DEFAULT_ROLE_BITS[name]
-    return role
+    return constants.new_account_roles(role)
 
 
 def effective_default_role(provider_role, config_default_role):

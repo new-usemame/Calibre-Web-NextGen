@@ -81,7 +81,7 @@ SAB receives the NZB bytes, not an indexer URL or its credentials. CWNG stores t
 
 In **Find books**, search for a title or author in Shelfmark or **All catalogs**. Shelfmark uses its own book provider. Choose **Show files** on a book to see the available files. **Back** returns to the results without repeating the search.
 
-If the book is missing, choose **Search files for these words instead** below the books or on a book’s file list. CWNG searches files automatically if Shelfmark has no book provider, the key cannot use it, or the lookup fails, takes longer than 15 seconds or finds no books.
+If the book is missing, choose **Not listed? Search all files for these words** above the books or on a book’s file list. CWNG searches files automatically if Shelfmark has no book provider, the key cannot use it, or the lookup fails, takes longer than 15 seconds or finds no books.
 
 CWNG asks Shelfmark for the finished file, so the two don't need a shared folder. If Shelfmark already saves into CWNG's ingest folder, as in the [README's setup](../README.md#pair-with-shelfmark), leave it: the book is still added once, and linked to whoever asked. EPUB and PDF can be added, and MOBI when you allow it under **More options**. If Shelfmark restarts during a download, the request fails and can be tried again; a book Shelfmark already has in its queue is not ordered twice.
 

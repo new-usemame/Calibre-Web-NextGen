@@ -166,10 +166,10 @@ end
 
 -- Fetch the place read elsewhere, unless this book's own has not gone out:
 -- until it has, the server's is the older one.
-function AutoSync:pullAfterPush()
+function AutoSync:pullAfterPush(interactive)
     local entry = self:readPending()[self:getDocumentDigest() or ""]
     if entry and entry.progress ~= nil and entry.percentage ~= nil then return end
-    self:getProgress(false, false)
+    self:getProgress(false, false, interactive)
 end
 
 -- The place read elsewhere may be newer than the one this book just opened or
@@ -370,7 +370,7 @@ function AutoSync:startedAt(file, progress)
 end
 
 -- Capture and deliver during normal use or on an explicit push.
-function AutoSync:queueOpenBook(with_annotations, on_done, explicit)
+function AutoSync:queueOpenBook(with_annotations, on_done, explicit, interactive)
     local captured, reason, document = self:recordOpenBook(with_annotations, explicit)
     if reason then
         if on_done then on_done(false, reason) end
@@ -378,7 +378,7 @@ function AutoSync:queueOpenBook(with_annotations, on_done, explicit)
         self:flushPending(on_done and function(ok, why, superseded)
             if ok and superseded and superseded[document] then why = "newer position" end
             on_done(ok, why)
-        end)
+        end, interactive)
     elseif on_done then
         if captured then on_done(false, "offline") else on_done(true) end
     end
@@ -480,11 +480,13 @@ end
 -- Deliver one queued entry: position (unless another device has read on
 -- since), then read status, then highlights. The inline path only sends the
 -- reading fields that can be settled before the event returns.
-function AutoSync:deliverPending(client, entry, done, isCurrent, inline)
+function AutoSync:deliverPending(client, entry, done, isCurrent, inline, interactive)
     local s = {username = self.settings.username, password = self.settings.password}
     local steps = {}
     local settled = {}
     local function finish(ok, reason) done(ok, reason, settled) end
+    local manual = interactive and not inline
+    local timeouts = manual and client.INTERACTIVE_PROGRESS_TIMEOUTS or nil
 
     if entry.percentage ~= nil and entry.progress ~= nil then
         steps[#steps + 1] = function(continue)
@@ -509,9 +511,29 @@ function AutoSync:deliverPending(client, entry, done, isCurrent, inline)
                             settled.progress = true
                             return continue()
                         end
+                        if manual and SyncLogic.isTimeoutReason(send_reason) then
+                            Reach.tryNow()
+                            local checked, check_err = pcall(client.get_progress,
+                                client, s.username, s.password, entry.document,
+                                Device.model, self.device_id, function(pull_ok, pull_body)
+                                    if isCurrent and not isCurrent() then return end
+                                    pull_body = pull_ok and decodeBody(pull_body) or nil
+                                    if pull_ok and SyncLogic.serverHasPushedProgress(
+                                            pull_body, entry.progress, entry.percentage, self.device_id) then
+                                        settled.progress = true
+                                        return continue()
+                                    end
+                                    finish(false, send_reason)
+                                end, inline, entry.content_digest, timeouts)
+                            if not checked then
+                                logger.warn("CWNGSync: timeout check failed", check_err)
+                                finish(false, send_reason)
+                            end
+                            return
+                        end
                         finish(false, send_reason)
-                    end, read_at, inline, entry.content_digest)
-            end, inline, entry.content_digest)
+                    end, read_at, inline, entry.content_digest, timeouts)
+            end, inline, entry.content_digest, timeouts)
         end
     end
 
@@ -661,7 +683,7 @@ end
 -- Deliver everything queued, one request at a time. on_done(ok, reason,
 -- superseded): the last is the set of documents whose Push came too late,
 -- because another device had read on.
-function AutoSync:flushPending(on_done)
+function AutoSync:flushPending(on_done, interactive)
     local function finish(...)
         if on_done then on_done(...) end
     end
@@ -674,6 +696,7 @@ function AutoSync:flushPending(on_done)
             and os.time() - active.started_at < 120 then
         -- That run may be past what was just queued, so another follows it.
         if on_done then active.waiting[#active.waiting + 1] = on_done end
+        if interactive then active.waiting_interactive = true end
         return
     end
     self:cancelPendingFlush()
@@ -696,10 +719,10 @@ function AutoSync:flushPending(on_done)
     local function finishRun(ok, reason)
         shared.flushing = nil
         finish(ok, reason, run.superseded)
-        if #run.waiting == 0 then return end
+        if #run.waiting == 0 and not run.waiting_interactive then return end
         self:flushPending(function(...)
             for _, done in ipairs(run.waiting) do done(...) end
-        end)
+        end, run.waiting_interactive)
     end
     local function isCurrent()
         if shared.flushing ~= run then return false end
@@ -730,7 +753,7 @@ function AutoSync:flushPending(on_done)
                 return finishRun(false, reason)
             end
             UIManager:nextTick(nextEntry)
-        end, isCurrent)
+        end, isCurrent, nil, interactive)
         if not delivered and isCurrent() then
             logger.warn("CWNGSync: queued sync failed", err)
             finishRun(false, tostring(err))
@@ -873,7 +896,7 @@ function AutoSync:syncEverythingNow()
                 -- The reader asked for this pull, so a recent automatic one
                 -- (opening the book, a reconnect) must not swallow it.
                 self.pull_timestamp = 0
-                self:pullAfterPush()
+                self:pullAfterPush(true)
                 if self.settings.sync_annotations then self:syncAnnotations(false) end
             end
             self:syncDeviceCapabilities(false, false)
@@ -885,9 +908,9 @@ function AutoSync:syncEverythingNow()
             end
         end
         if self:hasCurrentDocument() then
-            self:queueOpenBook(true, afterQueue)
+            self:queueOpenBook(true, afterQueue, nil, true)
         else
-            self:flushPending(afterQueue)
+            self:flushPending(afterQueue, true)
         end
     end)
 end

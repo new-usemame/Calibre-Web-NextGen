@@ -33,7 +33,7 @@ local function loadGetProgress(env)
     local source = f:read("*a")
     f:close()
 
-    local header = "function CWNGSync:getProgress(ensure_networking, interactive)"
+    local header = "function CWNGSync:getProgress(ensure_networking, interactive, patient)"
     local start = source:find(header, 1, true)
     assert(start, "getProgress not found in main.lua")
     local stop = source:find("\nend\n", start, true)

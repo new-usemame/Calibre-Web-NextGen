@@ -200,6 +200,43 @@ function SyncLogic.resolveRemotePosition(body)
     return { kind = "none" }
 end
 
+-- Whether a failed sync call ran out of time waiting for the server (#2795).
+function SyncLogic.isTimeoutReason(reason)
+    if type(reason) ~= "string" or reason == "" then
+        return false
+    end
+    local lower = reason:lower()
+    if lower:find("timeout", 1, true) or lower:find("timed out", 1, true) then
+        return true
+    end
+    local status = tonumber(reason:match("^HTTP (%d%d%d)$") or reason:match("^(%d%d%d) not expected"))
+    return status == 408 or status == 504
+end
+
+-- Whether the server's answer to a follow-up GET confirms a timed-out push
+-- actually stored this device's reading (#2795).
+function SyncLogic.serverHasPushedProgress(body, progress, percentage, device_id)
+    if type(body) ~= "table" or progress == nil then
+        return false
+    end
+    local wanted = tostring(progress)
+    if wanted == "" or body.progress == nil or body.progress == SyncLogic.PERCENTAGE_ONLY_LOCATOR then
+        return false
+    end
+    if tostring(body.progress) ~= wanted then
+        return false
+    end
+    if device_id ~= nil and body.device_id ~= nil and body.device_id ~= device_id then
+        return false
+    end
+    local remote_pct = SyncLogic.validWirePercentage(body.percentage)
+    local local_pct = tonumber(percentage)
+    if remote_pct ~= nil and local_pct ~= nil and math.abs(remote_pct - local_pct) > 0.001 then
+        return false
+    end
+    return true
+end
+
 -- Phase 2: annotation sync. Annotations are portable tables (see the server's
 -- cps/services/annotation_portable.py) keyed by `annotation_id`. Conflict rule:
 -- last-`last_synced`-wins per field; position is immutable; a delete (hidden)

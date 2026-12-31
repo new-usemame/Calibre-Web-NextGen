@@ -49,6 +49,7 @@ interface Step {
   title: string;
   selection?: string;
   query?: string;
+  filesFrom?: 'catalog' | 'all';
 }
 
 function useJobStateText(): (job: AcquisitionJob) => { label: string; tone: 'active' | 'ok' | 'bad' | 'muted' } {
@@ -154,6 +155,7 @@ export function FindBooks() {
   }, [connections, connectionId]);
 
   const current = trail.length ? trail[trail.length - 1] : undefined;
+  const shelfmarkSearch = current?.query && connections.some((c) => c.id === connectionId && c.adapter === 'shelfmark');
 
   const catalog = useQuery<AcquisitionCatalog>({
     queryKey: ['acquisition', 'catalog', connectionId, current?.selection ?? null, current?.query ?? null],
@@ -168,6 +170,9 @@ export function FindBooks() {
       });
     },
     enabled: !!connectionId && !searchAll,
+    // Back restores the books for as long as their selections are valid.
+    staleTime: ({ state }) => state.data?.manual && !state.data.searched ? 900_000 : 0,
+    gcTime: shelfmarkSearch ? 900_000 : undefined,
     retry: false,
   });
 
@@ -291,14 +296,17 @@ export function FindBooks() {
 
   const openSelection = (nav: AcquisitionNavigation) => {
     focusCatalogAfterNavigation.current = true;
-    setTrail((steps) => [...steps, { title: nav.title || t('Catalog'), selection: nav.selection }]);
+    const filesFrom = current?.filesFrom ?? (catalog.data?.manual ? 'catalog' : undefined);
+    setTrail((steps) => [...(current?.filesFrom ? steps.slice(0, -1) : steps),
+      { title: nav.title || t('Catalog'), selection: nav.selection, filesFrom }]);
   };
 
   const runSearch = (event: React.FormEvent) => {
     event.preventDefault();
     const term = draftQuery.trim();
     if (!term || !searchCapability) return;
-    setTrail((steps) => [...steps, {
+    if (current?.filesFrom) setPicked(null);
+    setTrail((steps) => [...(current?.filesFrom ? [] : steps), {
       title: t('Search: {query}', { query: term }),
       selection: searchCapability.selection,
       query: term,
@@ -456,7 +464,16 @@ export function FindBooks() {
             </button>
           </div>
 
-          {!searchAll && trail.length > 0 && (
+          {!searchAll && current?.filesFrom && (
+            <button type="button" className={`${styles.secondary} ${styles.back}`} onClick={() => {
+              focusCatalogAfterNavigation.current = current.filesFrom === 'catalog';
+              setSearchAll(current.filesFrom === 'all');
+              setTrail((steps) => steps.slice(0, -1));
+            }}>
+              <ChevronLeft size={14} aria-hidden="true" focusable={false} /> {t('Back')}
+            </button>
+          )}
+          {!searchAll && !current?.filesFrom && trail.length > 0 && (
             <nav className={styles.crumbs} aria-label={t('Catalog trail')}>
               <button type="button" onClick={() => setTrail([])}>{t('Top of catalog')}</button>
               {trail.map((step, index) => (
@@ -486,25 +503,34 @@ export function FindBooks() {
           )}
 
           {requestError && <p className={styles.error} role="alert">{requestError}</p>}
-          {picked && (
+          {picked && searchAll && (
             <button type="button" className={`${styles.secondary} ${styles.back}`} onClick={() => { setSearchAll(picked.cameFromAll); setPicked(null); }}>
               <ChevronLeft size={14} aria-hidden="true" focusable={false} /> <span>{t('Back to new books')}</span>
             </button>
           )}
-          {searchAll && <AcquisitionSearch key={`${me?.id}-${picked ? 'picked' : ''}`} connections={connections} ask={picked}
-            onBrowse={(id) => { setPicked(null); setConnectionId(id); setTrail([]); setSearchAll(false); }}
-            renderCatalog={(result, query, again) => <CatalogView connectionId={result.connection.id} catalog={result.catalog!} query={query}
-              onAgain={again}
-              canAcquire={canAcquire} asked={asked} requestsPaused={!runtime?.available}
-              pendingOffer={request.isPending ? request.variables?.offerId : undefined}
-              onOpen={(nav) => {
-                focusCatalogAfterNavigation.current = true;
-                setConnectionId(result.connection.id);
-                setTrail([{ title: t('Search: {query}', { query }), selection: nav.selection }]);
-                setSearchAll(false); setPicked(null);
-              }}
-              onRequest={(offerId, format, identity) => request.mutate({ offerId, format, identity, connectionId: result.connection.id })} />}
-          />}
+          {/* Keep shared results mounted while a reader looks at one book's files. */}
+          {(searchAll || current?.filesFrom === 'all') && <div hidden={!searchAll}>
+            <AcquisitionSearch key={`${me?.id}-${picked ? 'picked' : ''}`} connections={connections} ask={picked}
+              onBrowse={(id) => { setPicked(null); setConnectionId(id); setTrail([]); setSearchAll(false); }}
+              renderCatalog={(result, query, again) => <CatalogView connectionId={result.connection.id} catalog={result.catalog!} query={query}
+                onAgain={again}
+                canAcquire={canAcquire} asked={asked} requestsPaused={!runtime?.available}
+                pendingOffer={request.isPending ? request.variables?.offerId : undefined}
+                onOpen={(nav) => {
+                  focusCatalogAfterNavigation.current = true;
+                  setConnectionId(result.connection.id);
+                  if (result.catalog?.manual) {
+                    setDraftQuery(query);
+                    setTrail([{ title: nav.title, selection: nav.selection, filesFrom: 'all' }]);
+                  } else {
+                    setPicked(null);
+                    setTrail([{ title: t('Search: {query}', { query }), selection: nav.selection }]);
+                  }
+                  setSearchAll(false);
+                }}
+                onRequest={(offerId, format, identity) => request.mutate({ offerId, format, identity, connectionId: result.connection.id })} />}
+            />
+          </div>}
 
           {!picked && !trail.length && <NewFromAuthors onPick={pickNewBook} />}
 
@@ -558,7 +584,7 @@ export function FindBooks() {
               <CatalogView
                 connectionId={connectionId as string}
                 catalog={catalog.data}
-                query={current?.query}
+                query={current?.filesFrom ? current.title : current?.query}
                 onAgain={() => void catalog.refetch()}
                 again={catalog.isFetching && !catalog.data.searching?.length}
                 canAcquire={canAcquire}
@@ -705,6 +731,12 @@ function CatalogView({ connectionId, catalog, query, onAgain, again, canAcquire,
   onRequest: (offerId: string, format: string, identity: string) => void;
 }) {
   const t = useT();
+  const manual = catalog.manual;
+  const manualSearch = manual && (
+    <button type="button" className={`${styles.navChip} ${styles.back}`} onClick={() => onOpen(manual)}>
+      {t('Search files for these words instead')}
+    </button>
+  );
   const sections = [
     { title: '', publications: catalog.publications, navigation: catalog.navigation },
     ...catalog.groups,
@@ -728,13 +760,20 @@ function CatalogView({ connectionId, catalog, query, onAgain, again, canAcquire,
         </section>
       ))}
 
+      {catalog.authors && (
+        <header className={`${styles.section} ${styles.searchStatus}`}>
+          <h2>{catalog.title}</h2>
+          <p className={styles.authors}>{formatAuthors(catalog.authors)}</p>
+        </header>
+      )}
+      {catalog.authors && manualSearch}
+      {catalog.searched && <SearchProgress catalog={catalog} onAgain={onAgain} again={again} />}
+
       {/* An empty listing is a fact about the rows, not about the page. The
           facets above and the pagination below came out of the same payload
           and are exactly what the reader needs to get off an empty page, so
           the message goes *in* the listing slot rather than replacing
           everything around it. */}
-      {catalog.searched && <SearchProgress catalog={catalog} onAgain={onAgain} again={again} />}
-
       {!sections.length && !catalog.searching?.length && !catalog.unanswered?.length && (
         <EmptyState
           icon={FolderOpen}
@@ -792,6 +831,7 @@ function CatalogView({ connectionId, catalog, query, onAgain, again, canAcquire,
         </section>
       ))}
 
+      {!catalog.authors && manualSearch}
       {catalog.pagination.length > 0 && (
         <nav className={styles.pagination} aria-label={t('Catalog pages')}>
           {catalog.pagination.map((nav) => (
@@ -848,13 +888,16 @@ function PublicationCard({ connectionId, publication, canAcquire, asked, request
   const fileOffers = publication.offers.filter((offer) => !['NZB', 'Torrent'].includes(offer.format));
   const related = (
     <ul className={styles.navList} role="list">
-      {publication.navigation.map((nav) => (
-        <li key={nav.selection}>
-          <button type="button" className={styles.navChip} onClick={() => onOpen(nav)}>
-            {nav.title || t('More')}
-          </button>
-        </li>
-      ))}
+      {publication.navigation.map((nav) => {
+        const files = nav.relations.includes('releases');
+        return (
+          <li key={nav.selection}>
+            <button type="button" className={files ? styles.primary : styles.navChip} onClick={() => onOpen(nav)}>
+              {files ? t('Show files') : nav.title || t('More')}
+            </button>
+          </li>
+        );
+      })}
     </ul>
   );
   return (

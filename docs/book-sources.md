@@ -42,7 +42,7 @@ A result's navigation or next page opens that exact page in individual catalog b
 | --- | --- |
 | Catalogs | OPDS 1 Atom and OPDS 2 JSON; Newznab/Torznab search, including Prowlarr and Jackett presets; Shelfmark 1.5 or newer |
 | Browsing | Catalog navigation, groups, facets, pagination and explicitly opened OPDS 1 complete entries and OPDS 2 publication details |
-| Search | Individual or shared keyword search using advertised OpenSearch descriptions, supported OPDS 2 templates and Newznab/Torznab book search |
+| Search | Individual or shared keyword search using advertised OpenSearch descriptions, supported OPDS 2 templates, Newznab/Torznab book search and Shelfmark book and file search |
 | Files | Direct EPUB/PDF and explicitly enabled DRM-free MOBI 6 links, NZB releases, v1 torrent files/magnets, reviewed hybrid files and pure-v2 files or direct single-topic pure-v2 or paired-topic hybrid magnets on qBittorrent with libtorrent 2.0, containing completed EPUB/PDF or explicitly enabled DRM-free MOBI 6 books, intersected with allowed upload formats |
 | Download client | SABnzbd/NZBGet after successful postprocessing; qBittorrent/Transmission after every file finishes downloading |
 | Authentication | None, HTTP Basic, or Bearer credentials scoped to configured origins |
@@ -51,7 +51,7 @@ A result's navigation or next page opens that exact page in individual catalog b
 
 A catalog may list books without a supported direct file. Purchase, borrowing, DRM, previews, HTML landing pages and indirect acquisition flows are not presented as downloadable files. Inline catalog artwork is optional and is not downloaded.
 
-Anna's Archive is outside this Beta. Shelfmark is deferred because this slice has no inexpensive completion contract that attributes its result to a CWNG request. Torrent results require qBittorrent or Transmission; Usenet clients accept NZB results. The framework separates catalog discovery, file transport and library ingestion so additional protocol adapters can reuse the same permission, request and import boundaries.
+Anna's Archive is outside this Beta. Torrent results require qBittorrent or Transmission; Usenet clients accept NZB results. The framework separates catalog discovery, file transport and library ingestion so additional protocol adapters can reuse the same permission, request and import boundaries.
 
 OPDS 1 partial catalog entries may advertise an alternate complete-entry document. Open that detail explicitly to see its metadata and supported direct files. Complete entries retain the same transport, account-bound selections, approval and import policy as ordinary feeds; they do not follow their own self-links.
 
@@ -79,7 +79,11 @@ SAB receives the NZB bytes, not an indexer URL or its credentials. CWNG stores t
 1. On Shelfmark's container, set `SHELFMARK_API_KEY` to a long random value (`openssl rand -base64 32`). If your Shelfmark has no sign-in, it needs no key.
 2. In **Admin → Book sources**, add a connection of the type **Shelfmark** with its address, such as `http://shelfmark:8084`, and the key.
 
-Its results then appear in **Find books**. CWNG asks Shelfmark for the finished file, so the two don't need a shared folder. If Shelfmark already saves into CWNG's ingest folder, as in the [README's setup](../README.md#pair-with-shelfmark), leave it: the book is still added once, and linked to whoever asked. EPUB and PDF can be added, and MOBI when you allow it under **More options**. If Shelfmark restarts during a download, the request fails and can be tried again; a book Shelfmark already has in its queue is not ordered twice.
+In **Find books**, search for a title or author in Shelfmark or **All catalogs**. Shelfmark uses its own book provider. Choose **Show files** on a book to see the available files. **Back** returns to the results without repeating the search.
+
+If the book is missing, choose **Search files for these words instead** below the books or on a book’s file list. CWNG searches files automatically if Shelfmark has no book provider, the key cannot use it, or the lookup fails, takes longer than 15 seconds or finds no books.
+
+CWNG asks Shelfmark for the finished file, so the two don't need a shared folder. If Shelfmark already saves into CWNG's ingest folder, as in the [README's setup](../README.md#pair-with-shelfmark), leave it: the book is still added once, and linked to whoever asked. EPUB and PDF can be added, and MOBI when you allow it under **More options**. If Shelfmark restarts during a download, the request fails and can be tried again; a book Shelfmark already has in its queue is not ordered twice.
 
 Each of Shelfmark's sources is searched on its own, and its results appear as soon as it answers. **Find books** names the ones that are still searching, so a source behind a browser check can take a few minutes (up to five) without holding back the rest. **Try again** asks only the sources that did not answer.
 

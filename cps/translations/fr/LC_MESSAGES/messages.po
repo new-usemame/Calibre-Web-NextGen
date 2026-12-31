@@ -19990,28 +19990,28 @@ msgstr "`visible` doit être une valeur booléenne"
 
 #: cps/api/notifications.py
 msgid "An admin has to allow notifications for readers first."
-msgstr ""
+msgstr "Un administrateur doit d’abord autoriser les notifications pour les lecteurs."
 
 #: cps/api/notifications.py
 msgid "Enter a web address, such as https://ntfy.sh/my-books."
-msgstr ""
+msgstr "Saisissez une adresse web, par exemple https://ntfy.sh/my-books."
 
 #: cps/api/notifications.py
 msgid "An ntfy address ends in its topic, such as https://ntfy.sh/my-books."
-msgstr ""
+msgstr "Une adresse ntfy se termine par le nom du sujet, par exemple https://ntfy.sh/my-books."
 
 #: cps/api/notifications.py
 msgid "The access token has a character that can't be sent."
-msgstr ""
+msgstr "Le jeton d’accès contient un caractère qui ne peut pas être envoyé."
 
 #: cps/api/notifications.py
 msgid "Choose at least one thing to be told about."
-msgstr ""
+msgstr "Choisissez au moins un sujet de notification."
 
 #: cps/api/notifications.py
 #, python-format
 msgid "You have %(num)d addresses already. Remove one first."
-msgstr ""
+msgstr "Vous avez déjà %(num)d adresses. Supprimez-en une d’abord."
 
 #: cps/api/search.py
 msgid "Choose a shelf count comparison and a non-negative whole number."
@@ -26712,6 +26712,14 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
+
+#: cps/spa_strings.py
+msgid "Show files"
+msgstr "Afficher les fichiers"
+
+#: cps/spa_strings.py
+msgid "Search files for these words instead"
+msgstr "Rechercher plutôt des fichiers avec ces mots"
 
 #~ msgid ""
 #~ "You are not allowed to access localhost or the local network for cover "

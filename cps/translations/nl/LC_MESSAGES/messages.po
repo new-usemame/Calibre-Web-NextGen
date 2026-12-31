@@ -26250,6 +26250,10 @@ msgstr "Geselecteerde boekenplanken via OPDS tonen"
 msgid "Show Read/Unread Section"
 msgstr "Sectie Gelezen/Ongelezen tonen"
 
+#: cps/spa_strings.py
+msgid "Date and time region"
+msgstr "Regio voor datum en tijd"
+
 #~ msgid ""
 #~ "You are not allowed to access localhost or the local network for cover "
 #~ "uploads"

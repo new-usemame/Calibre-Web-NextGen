@@ -95,6 +95,7 @@ def serialize_user(user):
         "theme": theme_slug(user.theme),
         "ui_font_body": user.ui_font_body or "",
         "ui_font_display": user.ui_font_display or "",
+        "date_region": getattr(user, "date_region", "") or "",
         "role": {
             "admin": user.role_admin(),
             "upload": user.role_upload(),

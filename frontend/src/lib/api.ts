@@ -98,6 +98,7 @@ export interface Me {
   /** #701 — UI font preset keys (see lib/fonts.ts). Absent on older servers. */
   ui_font_body?: string;
   ui_font_display?: string;
+  date_region?: string;
   role: Record<string, boolean>;
   /** Sidebar-entry visibility (#585) — {key: enabled}. Mirrors the classic UI's
    *  per-user/instance sidebar_view config. Absent on older servers → treat
@@ -618,6 +619,7 @@ export interface Account {
   theme: string;
   ui_font_body: string;
   ui_font_display: string;
+  date_region: string;
   role: Record<string, boolean>;
   can_change_password: boolean;
   password_policy: PasswordPolicy;
@@ -675,6 +677,7 @@ export interface ProfileUpdate {
   theme?: string;
   ui_font_body?: string;
   ui_font_display?: string;
+  date_region?: string;
 }
 
 /** Stage 0 Kobo two-way annotation sync — per-book observed state. The feature

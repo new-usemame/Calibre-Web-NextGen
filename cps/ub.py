@@ -387,6 +387,8 @@ class User(UserBase, Base):
     # only in the SPA (frontend/src/lib/fonts.ts). "" = use the theme default.
     ui_font_body = Column(String, default="")
     ui_font_display = Column(String, default="")
+    # #3462: region the new UI formats dates for ("AU"); empty follows the browser.
+    date_region = Column(String, default="")
 
     @validates("role")
     def _end_auto_add_with_browse_role(self, _key, role):
@@ -507,6 +509,7 @@ class Anonymous(AnonymousUserMixin, UserBase):
         self.theme = data.theme
         self.ui_font_body = data.ui_font_body
         self.ui_font_display = data.ui_font_display
+        self.date_region = data.date_region
         return True
 
     def role_admin(self):
@@ -3469,6 +3472,14 @@ def migrate_user_table(engine, _session):
     except exc.OperationalError:
         _safe_session_rollback(_session, "user.ui_font_display")
         _run_ddl_with_retry(engine, "ALTER TABLE user ADD column 'ui_font_display' String DEFAULT ''")
+
+    # #3462: per-user date and time region. Existing rows stay on Automatic.
+    try:
+        _session.query(exists().where(User.date_region)).scalar()
+        _session.commit()
+    except exc.OperationalError:
+        _safe_session_rollback(_session, "user.date_region")
+        _run_ddl_with_retry(engine, "ALTER TABLE user ADD column 'date_region' String DEFAULT ''")
 
     # #1939 — named per-user library mode. Existing rows remain in monolibrary
     # mode, which is byte-for-byte the historical global-library behavior.

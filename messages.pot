@@ -24220,3 +24220,6 @@ msgstr ""
 msgid "Show Read/Unread Section"
 msgstr ""
 
+#: cps/spa_strings.py
+msgid "Date and time region"
+msgstr ""

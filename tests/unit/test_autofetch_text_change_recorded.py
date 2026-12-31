@@ -200,7 +200,7 @@ def with_cover(harness, monkeypatch):
 
     def use(published):
         stage = _Stage(published)
-        monkeypatch.setattr(m, "_apply_cover_from_metadata", lambda book, metadata: stage)
+        monkeypatch.setattr(m, "_apply_cover_from_metadata", lambda *_: stage)
         harness["settings"] = _settings(auto_metadata_update_description=True,
                                         auto_metadata_update_cover=True)
         return stage

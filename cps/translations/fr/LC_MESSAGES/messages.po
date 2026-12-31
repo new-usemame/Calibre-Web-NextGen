@@ -28370,3 +28370,19 @@ msgstr "Afficher les livres les plus récents en premier dans les étagères OPD
 
 msgid "This helps KOReader’s OPDS sync find new books."
 msgstr "La synchronisation OPDS de KOReader peut ainsi repérer les nouveaux livres."
+
+msgid "Make every new cover the same shape"
+msgstr "Donner la même forme à toutes les nouvelles couvertures"
+
+msgid "Stretch new covers to 2:3 without cropping, up to 1000 × 1500 pixels."
+msgstr "Étirer les nouvelles couvertures au format 2:3 sans les recadrer, jusqu’à 1000 × 1500 pixels."
+
+msgid "Smallest cover to accept"
+msgstr "Largeur minimale des couvertures"
+
+msgid "Minimum width in pixels for covers fetched with metadata. Use 0 for any width. Uploads and picker choices are always accepted."
+msgstr "Largeur minimale en pixels des couvertures récupérées avec les métadonnées. Saisissez 0 pour accepter toutes les largeurs. Les couvertures importées ou choisies manuellement sont toujours acceptées."
+
+#, python-format
+msgid "Cover must be at least %(width)s pixels wide."
+msgstr "La couverture doit mesurer au moins %(width)s pixels de large."

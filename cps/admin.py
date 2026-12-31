@@ -3679,6 +3679,9 @@ def _configuration_update_helper(changes=None):
         _config_string(to_save, "config_cover_generator_default_preset")
         _config_checkbox_int(to_save, "config_cover_generator_auto_enabled")
         _config_checkbox_int(to_save, "config_import_no_made_up_covers")
+        if not whole_form:
+            _config_checkbox_int(to_save, "config_cover_stretch")
+            _config_int(to_save, "config_cover_min_width")
         # Reboot on config_anonbrowse with enabled ldap, as decoraters are changed in this case
         reboot_required |= (_config_checkbox_int(to_save, "config_anonbrowse")
                             and config.config_login_type == constants.LOGIN_LDAP)

@@ -17,6 +17,7 @@ from flask_babel import gettext as _
 
 from . import api_v1
 from .. import config
+from ..helper import MAX_COVER_DIMENSION
 from ..admin import _configuration_update_helper, cover_generator_choices, feature_support
 from ..usermanagement import login_required_if_no_ano
 from .admin import _err, _require_admin
@@ -144,6 +145,10 @@ def _sections():
             _bool("config_embed_metadata", _("Embed Metadata to Ebook File on Download/Conversion/e-mail (needs Calibre/Kepubify binaries)")),
         ]},
         {"key": "covers", "title": _("Covers"), "fields": [
+            _bool("config_cover_stretch", _("Make every new cover the same shape"),
+                  _("Stretch new covers to 2:3 without cropping, up to 1000 × 1500 pixels.")),
+            _number("config_cover_min_width", _("Smallest cover to accept"), 0, MAX_COVER_DIMENSION,
+                    _("Minimum width in pixels for covers fetched with metadata. Use 0 for any width. Uploads and picker choices are always accepted.")),
             _choice("config_cover_generator_default_preset", _("Default cover design"),
                     [(preset["id"], _(preset["label"])) for preset in covers["presets"]],
                     _("The design the cover designer opens on, and the one used for covers generated automatically.")),

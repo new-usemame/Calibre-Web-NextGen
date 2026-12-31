@@ -394,7 +394,7 @@ def cover_picker_apply(book_id):
         # the same way the preview validated it — API clients that skip
         # the preview get the same unwrapping.
         url = cover_url_validator.resolve_pasted_cover_url(url)
-        staged_cover, message = helper.save_cover_from_url(url, book.path)
+        staged_cover, message = helper.save_cover_from_url(url, book.path, fetched=False)
         return _apply_response(staged_cover, message, book)
 
     if kind == "embedded":

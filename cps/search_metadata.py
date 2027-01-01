@@ -338,18 +338,20 @@ def metadata_change_active_provider(prov_name):
                 data = []
         if not data:
             return make_response(jsonify([]))
-        rules = _tag_rules()
+        rules = _clean_up_rules()
         return make_response(jsonify([_result_for_browser(x, rules) for x in data if x]))
     return ""
 
 
-def _tag_rules():
-    """The clean-up rules for fetched tags (#2438), read once per search. None when off."""
-    try:
-        return value_map.incoming_rules("tags", calibre_db.session)
-    except Exception:
-        log.exception("Could not load the tag clean-up rules; showing tags as the sources sent them")
-        return None
+def _clean_up_rules():
+    """``{field: rules}`` for fetched tags and publishers (#2438), read once per search."""
+    rules = {}
+    for field in ("tags", "publishers"):
+        try:
+            rules[field] = value_map.incoming_rules(field, calibre_db.session)
+        except Exception:
+            log.exception("Could not load the clean-up rules; showing %s as the sources sent them", field)
+    return rules
 
 
 def _mark_library_tags(results) -> None:
@@ -374,10 +376,10 @@ def _mark_library_tags(results) -> None:
             by_key[part.casefold()] for part in parts if part.casefold() in by_key))
 
 
-def _result_for_browser(record, tag_rules=None) -> dict:
+def _result_for_browser(record, rules=None) -> dict:
     """A provider's record as JSON, safe to show in either editor.
 
-    Its tags are already what the admin's clean-up rules make of them, so the
+    Its tags and publisher are already what the admin's clean-up rules make of them, so the
     editor offers what an automatic fetch would have written.
 
     Sources such as Open Library can be edited by anyone. A description may hold
@@ -387,8 +389,11 @@ def _result_for_browser(record, tag_rules=None) -> dict:
     result = asdict(record)
     if result.get("description"):
         result["description"] = clean_string(str(result["description"]))
+    tag_rules, publisher_rules = ((rules or {}).get(field) for field in ("tags", "publishers"))
     if tag_rules is not None and result.get("tags"):
         result["tags"] = tag_rules.apply(result["tags"])[0]
+    if publisher_rules is not None and result.get("publisher"):
+        result["publisher"] = next(iter(publisher_rules.apply([result["publisher"]])[0]), "")
     if not re.match(r"https?://", str(result.get("url") or ""), re.IGNORECASE):
         result["url"] = ""
     return result
@@ -562,7 +567,7 @@ def metadata_search():
             provider, query, static_cover, locale, author, isbn))
         for provider in runnable.values()
     ]
-    tag_rules = _tag_rules()
+    rules = _clean_up_rules()
     for provider, result in parallel.fan_out(jobs, max_workers=5):
         # Stamped in the worker when this provider returned, not read here:
         # a consumer-side clock collapses a whole completion wave onto one
@@ -586,7 +591,7 @@ def metadata_search():
         provider_results = result.value or []
         for record in provider_results:
             if record:
-                results.append(_result_for_browser(record, tag_rules))
+                results.append(_result_for_browser(record, rules))
                 if isbn and book_lookup.closeness(record, title, author, isbn) == book_lookup.EXACT_EDITION:
                     exact_editions.add(id(results[-1]))
         count = len(provider_results)

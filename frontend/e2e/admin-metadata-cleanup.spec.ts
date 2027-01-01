@@ -114,6 +114,27 @@ test('what the rules do to new books is saved, and put back when that fails', as
   await expect(group.getByRole('radio', { name: /leave out unknown tags/ })).toBeChecked();
 });
 
+test('publishers have their own choice for new books', async ({ page }) => {
+  await stubCleanup(page);
+  const sent: unknown[] = [];
+  await page.route(/\/api\/v1\/admin\/value-maps\/publishers$/, (route) => route.fulfill({
+    json: { ...emptyState, field: 'publishers', multi: false, new_values: 'off', values: [{ name: 'Penguin', count: 2, covered: false }] },
+  }));
+  await page.route(/\/api\/v1\/admin\/value-maps\/publishers\/new-values$/, (route) => {
+    sent.push(route.request().postDataJSON());
+    return route.fulfill({ json: { new_values: route.request().postDataJSON().mode } });
+  });
+  await page.goto('/app/admin/metadata-cleanup');
+  await page.getByRole('tab', { name: 'Publishers' }).click();
+  const group = page.getByRole('group', { name: 'New books and fetched metadata' });
+  await expect(group.getByRole('radio', { name: /^Do nothing.*keep their publisher/ })).toBeChecked();
+  await group.getByRole('radio', { name: /^Apply the rules\s*A publisher no rule covers/ }).check();
+  await expect.poll(() => sent).toEqual([{ mode: 'rules' }]);
+  await page.getByRole('tab', { name: 'Tags' }).click();
+  await expect(group.getByRole('radio', { name: /^Apply the rules\s*Tags no rule/ })).toBeChecked();
+  await assertNoSeriousAxeViolations(page);
+});
+
 test('a rule is saved, previewed, applied and undone', async ({ page }) => {
   const sent = await stubCleanup(page);
   await page.goto('/app/admin/metadata-cleanup');

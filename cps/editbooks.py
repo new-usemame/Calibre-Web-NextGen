@@ -3101,9 +3101,10 @@ def reload_metadata_from_disk(book_id):
             if edit_book_comments(meta.description, book):
                 updated.append('comments')
 
-        # Publisher.
+        # Publisher. From a file, so the clean-up rules apply, as for tags below.
         if meta.publisher:
-            if edit_book_publisher(meta.publisher, book):
+            file_publisher = map_incoming("publishers", [meta.publisher], calibre_db.session)
+            if file_publisher and edit_book_publisher(file_publisher[0], book):
                 updated.append('publisher')
 
         # Pubdate. Only update if parseable + different.

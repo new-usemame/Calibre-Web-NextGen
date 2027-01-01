@@ -262,7 +262,7 @@ def test_fetched_tags_follow_the_clean_up_rules(harness, app_db, monkeypatch, mo
     # #2438: a source's tags go through the admin's map before they are written.
     _rules(app_db, monkeypatch)
     harness["settings"] = _settings(
-        auto_metadata_update_tags=True, **{value_map.NEW_VALUES_SETTING: mode})
+        auto_metadata_update_tags=True, **{value_map.NEW_VALUES_SETTINGS["tags"]: mode})
     library = harness["cdb"].session
     harness["book"].tags = [db.Tags(name="Horror")]
     library.commit()
@@ -270,3 +270,38 @@ def test_fetched_tags_follow_the_clean_up_rules(harness, app_db, monkeypatch, mo
     m._apply_metadata_to_book(harness["book"], _meta(tags=["general", "SCI-FI", "FIC030000"]), harness["cdb"])
 
     assert {t.name for t in harness["book"].tags} == expected
+
+
+@pytest.mark.parametrize("smart", [True, False])
+@pytest.mark.parametrize("fetched, mode, expected", [
+    ("Penguin Books Ltd", "rules", "Penguin"),
+    ("Penguin Books Ltd", "off", "Penguin Books Ltd"),
+    ("Dutton", "rules", "Dutton"),
+    ("Dutton", "known", None),
+    ("Smashwords", "rules", None),
+])
+def test_a_fetched_publisher_follows_the_clean_up_rules(harness, app_db, monkeypatch, smart, fetched, mode, expected):
+    """Otherwise the next fetch brings back the name a rule got rid of (#3484)."""
+    for incoming, targets in (("Penguin Books Ltd", ["Penguin"]), ("Smashwords", [])):
+        app_db.add(ub.MetadataValueRule(field="publishers", incoming=incoming,
+                                        incoming_key=value_map.fold(incoming), targets=targets))
+    app_db.commit()
+    monkeypatch.setattr(ub, "session", app_db)
+    harness["settings"] = _settings(auto_metadata_update_publisher=True, auto_metadata_smart_application=smart,
+                                    **{value_map.NEW_VALUES_SETTINGS["publishers"]: mode})
+
+    applied = m._apply_metadata_to_book(harness["book"], _meta(publisher=fetched), harness["cdb"])
+
+    assert [p.name for p in harness["book"].publishers] == ([expected] if expected else [])
+    assert applied is bool(expected)
+
+
+def test_a_dropped_publisher_leaves_the_books_own_alone(harness, app_db, monkeypatch):
+    app_db.add(ub.MetadataValueRule(field="publishers", incoming="Smashwords", incoming_key="smashwords", targets=[]))
+    app_db.commit()
+    monkeypatch.setattr(ub, "session", app_db)
+    harness["settings"] = _settings(auto_metadata_update_publisher=True, auto_metadata_smart_application=False)
+    harness["book"].publishers = [db.Publishers("Viking", "Viking")]
+    harness["cdb"].session.commit()
+    assert m._apply_metadata_to_book(harness["book"], _meta(publisher="Smashwords"), harness["cdb"]) is False
+    assert [p.name for p in harness["book"].publishers] == ["Viking"]

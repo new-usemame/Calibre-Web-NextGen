@@ -44,14 +44,24 @@ const FIELDS: { id: Field; label: string }[] = [
   { id: 'publishers', label: 'Publishers' },
 ];
 
-const NEW_VALUES: { id: NewValues; label: string; hint: string }[] = [
-  { id: 'rules', label: 'Apply the rules',
-    hint: 'Tags no rule covers are kept.' },
-  { id: 'known', label: 'Apply the rules and leave out unknown tags',
-    hint: 'A new tag is only kept if a rule names it or a book in the library already has it.' },
-  { id: 'off', label: 'Do nothing',
-    hint: 'New books and fetched metadata keep their tags. The rules only run from this page.' },
-];
+const NEW_VALUES: Record<Field, { id: NewValues; label: string; hint: string }[]> = {
+  tags: [
+    { id: 'rules', label: 'Apply the rules',
+      hint: 'Tags no rule covers are kept.' },
+    { id: 'known', label: 'Apply the rules and leave out unknown tags',
+      hint: 'A new tag is only kept if a rule names it or a book in the library already has it.' },
+    { id: 'off', label: 'Do nothing',
+      hint: 'New books and fetched metadata keep their tags. The rules only run from this page.' },
+  ],
+  publishers: [
+    { id: 'rules', label: 'Apply the rules',
+      hint: 'A publisher no rule covers is kept.' },
+    { id: 'known', label: 'Apply the rules and leave out unknown publishers',
+      hint: 'A new publisher is only kept if a rule names it or a book in the library already has it.' },
+    { id: 'off', label: 'Do nothing',
+      hint: 'New books and fetched metadata keep their publisher. The rules only run from this page.' },
+  ],
+};
 
 const endpoint = (field: Field) => `/api/v1/admin/value-maps/${field}`;
 const fold = (value: string) =>
@@ -341,22 +351,19 @@ function FieldPanel({ field }: { field: Field }) {
 
       </section>
 
-      {/* The importer and the fetches run the rules on tags only. */}
-      {field === 'tags' && (
-        <section className={styles.card}>
-          <fieldset className={styles.choices}>
-            <legend>{t('New books and fetched metadata')}</legend>
-            {NEW_VALUES.map((item) => (
-              <label key={item.id} className={styles.choice}>
-                <input type="radio" name={`${field}-new-values`} value={item.id}
-                  checked={data.new_values === item.id} onChange={() => void chooseNewValues(item.id)} />
-                <span>{t(item.label)}<span className={styles.choiceHint}>{t(item.hint)}</span></span>
-              </label>
-            ))}
-          </fieldset>
-          {newValuesFailure && <p className={styles.problem} role="alert">{newValuesFailure}</p>}
-        </section>
-      )}
+      <section className={styles.card}>
+        <fieldset className={styles.choices}>
+          <legend>{t('New books and fetched metadata')}</legend>
+          {NEW_VALUES[field].map((item) => (
+            <label key={item.id} className={styles.choice}>
+              <input type="radio" name={`${field}-new-values`} value={item.id}
+                checked={data.new_values === item.id} onChange={() => void chooseNewValues(item.id)} />
+              <span>{t(item.label)}<span className={styles.choiceHint}>{t(item.hint)}</span></span>
+            </label>
+          ))}
+        </fieldset>
+        {newValuesFailure && <p className={styles.problem} role="alert">{newValuesFailure}</p>}
+      </section>
 
       <section className={styles.card} aria-labelledby={`${field}-values`}>
         <header className={styles.cardHeader}>

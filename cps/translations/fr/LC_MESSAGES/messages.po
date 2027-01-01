@@ -5495,14 +5495,14 @@ msgstr "(et {n} règles qui y renvoyaient)"
 
 #: cps/spa_strings.py
 msgid ""
-"A rename, merge or delete on the Tags page adds a rule here only when “Also "
-"add a rule” is ticked. Every edit made there is listed in History, where it "
-"can be undone."
+"A rename, merge or delete on the Tags page, or a rename or merge on the "
+"Publishers page, adds a rule here only when “Also add a rule” is ticked. "
+"Every edit made there is listed in History, where it can be undone."
 msgstr ""
-"Un renommage, une fusion ou une suppression sur la page Étiquettes n’ajoute "
-"une règle ici que si « Ajouter aussi une règle » est cochée. Chaque "
-"modification faite là-bas figure dans l’Historique, où elle peut être "
-"annulée."
+"Un renommage, une fusion ou une suppression sur la page Étiquettes, ou un "
+"renommage ou une fusion sur la page Éditeurs, n’ajoute une règle ici que si "
+"« Ajouter aussi une règle » est cochée. Chaque modification faite là-bas "
+"figure dans l’Historique, où elle peut être annulée."
 
 #: cps/spa_strings.py
 msgid "Also add a rule in Metadata clean-up"
@@ -5513,8 +5513,47 @@ msgid "Clean-up run"
 msgstr "Exécution du nettoyage"
 
 #: cps/spa_strings.py
+msgid "Could not rename publisher"
+msgstr "Impossible de renommer l’éditeur"
+
+#: cps/spa_strings.py
+msgid "Enter a valid publisher name"
+msgstr "Saisissez un nom d’éditeur valide"
+
+#: cps/spa_strings.py
 msgid "Open Metadata clean-up"
 msgstr "Ouvrir le nettoyage des métadonnées"
+
+#: cps/api/browse.py cps/spa_strings.py
+msgid "Publisher name cannot be empty"
+msgstr "Le nom de l’éditeur ne peut pas être vide"
+
+#: cps/spa_strings.py
+msgid "Publisher name"
+msgstr "Nom de l’éditeur"
+
+#: cps/api/browse.py cps/spa_strings.py
+msgid "Publisher not found"
+msgstr "Éditeur introuvable"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Publisher renamed to {name}"
+msgstr "Éditeur renommé en {name}"
+
+#: cps/spa_strings.py
+msgid "Publishers page edit"
+msgstr "Modification de la page Éditeurs"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Publishers page: rule “{from}” → “{to}”"
+msgstr "Page Éditeurs : règle « {from} » → « {to} »"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Rename publisher {name}"
+msgstr "Renommer l’éditeur {name}"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -5532,6 +5571,10 @@ msgstr ""
 "sont appliquées."
 
 #: cps/spa_strings.py
+msgid "Save publisher name"
+msgstr "Enregistrer le nom de l’éditeur"
+
+#: cps/spa_strings.py
 msgid "Tags page edit"
 msgstr "Modification de la page Étiquettes"
 
@@ -5544,6 +5587,18 @@ msgstr "Page Étiquettes : la règle supprime « {name} »"
 #, python-brace-format
 msgid "Tags page: rule “{from}” → “{to}”"
 msgstr "Page Étiquettes : règle « {from} » → « {to} »"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "“{name}” already exists on {count} book. Merge this publisher into it?"
+msgstr ""
+"« {name} » existe déjà sur {count} livre. Fusionner cet éditeur avec lui ?"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "“{name}” already exists on {count} books. Merge this publisher into it?"
+msgstr ""
+"« {name} » existe déjà sur {count} livres. Fusionner cet éditeur avec lui ?"
 
 #: cps/spa_strings.py
 msgid "<"
@@ -19858,6 +19913,14 @@ msgstr ""
 "configurées ci-dessus."
 
 #: cps/api/browse.py
+msgid "Publisher name must be text"
+msgstr ""
+
+#: cps/api/browse.py
+msgid "A publisher with that name already exists"
+msgstr ""
+
+#: cps/api/browse.py
 msgid "Tag could not be deleted"
 msgstr "Impossible de supprimer l’étiquette"
 
@@ -26787,6 +26850,16 @@ msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
 
 #~ msgid ""
+#~ "A rename, merge or delete on the Tags page adds a rule here only when "
+#~ "“Also add a rule” is ticked. Every edit made there is listed in History, "
+#~ "where it can be undone."
+#~ msgstr ""
+#~ "Un renommage, une fusion ou une suppression sur la page Étiquettes "
+#~ "n’ajoute une règle ici que si « Ajouter aussi une règle » est cochée. "
+#~ "Chaque modification faite là-bas figure dans l’Historique, où elle peut "
+#~ "être annulée."
+
+#~ msgid ""
 #~ "You are not allowed to access localhost or the local network for cover "
 #~ "uploads"
 #~ msgstr ""
@@ -26964,58 +27037,6 @@ msgstr "Afficher la section Lu / Non lu"
 
 #~ msgid "Support on Ko-fi →"
 #~ msgstr "Soutenir sur Ko-fi →"
-
-#: cps/spa_strings.py
-msgid "A rename, merge or delete on the Tags page, or a rename or merge on the Publishers page, adds a rule here only when “Also add a rule” is ticked. Every edit made there is listed in History, where it can be undone."
-msgstr "Un renommage, une fusion ou une suppression sur la page Étiquettes, ou un renommage ou une fusion sur la page Éditeurs, n’ajoute une règle ici que si « Ajouter aussi une règle » est cochée. Chaque modification faite là-bas figure dans l’Historique, où elle peut être annulée."
-
-#: cps/spa_strings.py
-msgid "Could not rename publisher"
-msgstr "Impossible de renommer l’éditeur"
-
-#: cps/spa_strings.py
-msgid "Enter a valid publisher name"
-msgstr "Saisissez un nom d’éditeur valide"
-
-#: cps/spa_strings.py
-msgid "Publisher name"
-msgstr "Nom de l’éditeur"
-
-#: cps/spa_strings.py
-msgid "Publisher name cannot be empty"
-msgstr "Le nom de l’éditeur ne peut pas être vide"
-
-#: cps/spa_strings.py
-msgid "Publisher not found"
-msgstr "Éditeur introuvable"
-
-#: cps/spa_strings.py
-msgid "Publisher renamed to {name}"
-msgstr "Éditeur renommé en {name}"
-
-#: cps/spa_strings.py
-msgid "Publishers page edit"
-msgstr "Modification de la page Éditeurs"
-
-#: cps/spa_strings.py
-msgid "Publishers page: rule “{from}” → “{to}”"
-msgstr "Page Éditeurs : règle « {from} » → « {to} »"
-
-#: cps/spa_strings.py
-msgid "Rename publisher {name}"
-msgstr "Renommer l’éditeur {name}"
-
-#: cps/spa_strings.py
-msgid "Save publisher name"
-msgstr "Enregistrer le nom de l’éditeur"
-
-#: cps/spa_strings.py
-msgid "“{name}” already exists on {count} book. Merge this publisher into it?"
-msgstr "« {name} » existe déjà sur {count} livre. Fusionner cet éditeur avec lui ?"
-
-#: cps/spa_strings.py
-msgid "“{name}” already exists on {count} books. Merge this publisher into it?"
-msgstr "« {name} » existe déjà sur {count} livres. Fusionner cet éditeur avec lui ?"
 
 #~ msgid "Success! Please return to your device"
 #~ msgstr "Succès ! Veuillez retourner sur votre appareil"

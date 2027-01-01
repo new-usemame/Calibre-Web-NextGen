@@ -5365,13 +5365,10 @@ msgstr "(és {n} szabály, amely rá hivatkozott)"
 
 #: cps/spa_strings.py
 msgid ""
-"A rename, merge or delete on the Tags page adds a rule here only when “Also "
-"add a rule” is ticked. Every edit made there is listed in History, where it "
-"can be undone."
+"A rename, merge or delete on the Tags page, or a rename or merge on the "
+"Publishers page, adds a rule here only when “Also add a rule” is ticked. "
+"Every edit made there is listed in History, where it can be undone."
 msgstr ""
-"A Címkék oldalon végzett átnevezés, összefűzés vagy törlés csak akkor ad "
-"hozzá szabályt ide, ha a „Szabály hozzáadása is” be van jelölve. Minden ott "
-"végzett módosítás megjelenik az Előzményekben, ahol visszavonható."
 
 #: cps/spa_strings.py
 msgid "Also add a rule in Metadata clean-up"
@@ -5382,8 +5379,47 @@ msgid "Clean-up run"
 msgstr "Tisztítási futás"
 
 #: cps/spa_strings.py
+msgid "Could not rename publisher"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Enter a valid publisher name"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Open Metadata clean-up"
 msgstr "Metaadat-tisztítás megnyitása"
+
+#: cps/api/browse.py cps/spa_strings.py
+msgid "Publisher name cannot be empty"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Publisher name"
+msgstr ""
+
+#: cps/api/browse.py cps/spa_strings.py
+msgid "Publisher not found"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Publisher renamed to {name}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Publishers page edit"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Publishers page: rule “{from}” → “{to}”"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Rename publisher {name}"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -5400,6 +5436,10 @@ msgstr ""
 "alkalmazásakor."
 
 #: cps/spa_strings.py
+msgid "Save publisher name"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Tags page edit"
 msgstr "Címkék oldal szerkesztése"
 
@@ -5412,6 +5452,16 @@ msgstr "Címkék oldal: szabály eltávolítja: „{name}”"
 #, python-brace-format
 msgid "Tags page: rule “{from}” → “{to}”"
 msgstr "Címkék oldal: szabály „{from}” → „{to}”"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "“{name}” already exists on {count} book. Merge this publisher into it?"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "“{name}” already exists on {count} books. Merge this publisher into it?"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "<"
@@ -19540,6 +19590,14 @@ msgstr ""
 "kerülnek az összes fent megadott e-olvasó e-mail címre."
 
 #: cps/api/browse.py
+msgid "Publisher name must be text"
+msgstr ""
+
+#: cps/api/browse.py
+msgid "A publisher with that name already exists"
+msgstr ""
+
+#: cps/api/browse.py
 msgid "Tag could not be deleted"
 msgstr "A címke nem törölhető"
 
@@ -26344,6 +26402,15 @@ msgstr "Kijelölt polcok megjelenítése az OPDS-ben"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Olvasott/olvasatlan mutatása"
+
+#~ msgid ""
+#~ "A rename, merge or delete on the Tags page adds a rule here only when "
+#~ "“Also add a rule” is ticked. Every edit made there is listed in History, "
+#~ "where it can be undone."
+#~ msgstr ""
+#~ "A Címkék oldalon végzett átnevezés, összefűzés vagy törlés csak akkor ad "
+#~ "hozzá szabályt ide, ha a „Szabály hozzáadása is” be van jelölve. Minden "
+#~ "ott végzett módosítás megjelenik az Előzményekben, ahol visszavonható."
 
 #~ msgid ""
 #~ "Devices with this on open each book where you last stopped on any of "

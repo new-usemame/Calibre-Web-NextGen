@@ -5409,13 +5409,10 @@ msgstr "(e {n} regras que apontavam para ele)"
 
 #: cps/spa_strings.py
 msgid ""
-"A rename, merge or delete on the Tags page adds a rule here only when “Also "
-"add a rule” is ticked. Every edit made there is listed in History, where it "
-"can be undone."
+"A rename, merge or delete on the Tags page, or a rename or merge on the "
+"Publishers page, adds a rule here only when “Also add a rule” is ticked. "
+"Every edit made there is listed in History, where it can be undone."
 msgstr ""
-"Renomear, unir ou eliminar na página Etiquetas adiciona uma regra aqui "
-"apenas quando “Também adicionar uma regra” está assinalado. Cada edição "
-"feita aí fica listada no Histórico, onde pode ser anulada."
 
 #: cps/spa_strings.py
 msgid "Also add a rule in Metadata clean-up"
@@ -5426,8 +5423,47 @@ msgid "Clean-up run"
 msgstr "Limpeza executada"
 
 #: cps/spa_strings.py
+msgid "Could not rename publisher"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Enter a valid publisher name"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Open Metadata clean-up"
 msgstr "Abrir Limpeza de metadados"
+
+#: cps/api/browse.py cps/spa_strings.py
+msgid "Publisher name cannot be empty"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Publisher name"
+msgstr ""
+
+#: cps/api/browse.py cps/spa_strings.py
+msgid "Publisher not found"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Publisher renamed to {name}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Publishers page edit"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Publishers page: rule “{from}” → “{to}”"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Rename publisher {name}"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -5445,6 +5481,10 @@ msgstr ""
 "aplicadas."
 
 #: cps/spa_strings.py
+msgid "Save publisher name"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Tags page edit"
 msgstr "Edição na página Etiquetas"
 
@@ -5457,6 +5497,16 @@ msgstr "Página Etiquetas: regra remove “{name}”"
 #, python-brace-format
 msgid "Tags page: rule “{from}” → “{to}”"
 msgstr "Página Etiquetas: regra “{from}” → “{to}”"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "“{name}” already exists on {count} book. Merge this publisher into it?"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "“{name}” already exists on {count} books. Merge this publisher into it?"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "<"
@@ -19568,6 +19618,14 @@ msgstr ""
 "para todos os endereços de e-mail de leitores digitais configurados acima."
 
 #: cps/api/browse.py
+msgid "Publisher name must be text"
+msgstr ""
+
+#: cps/api/browse.py
+msgid "A publisher with that name already exists"
+msgstr ""
+
+#: cps/api/browse.py
 msgid "Tag could not be deleted"
 msgstr "Não foi possível eliminar a etiqueta"
 
@@ -26366,6 +26424,15 @@ msgstr "Expor estantes selecionadas no OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Mostrar secção Lidos/Por ler"
+
+#~ msgid ""
+#~ "A rename, merge or delete on the Tags page adds a rule here only when "
+#~ "“Also add a rule” is ticked. Every edit made there is listed in History, "
+#~ "where it can be undone."
+#~ msgstr ""
+#~ "Renomear, unir ou eliminar na página Etiquetas adiciona uma regra aqui "
+#~ "apenas quando “Também adicionar uma regra” está assinalado. Cada edição "
+#~ "feita aí fica listada no Histórico, onde pode ser anulada."
 
 #~ msgid ""
 #~ "Devices with this on open each book where you last stopped on any of "

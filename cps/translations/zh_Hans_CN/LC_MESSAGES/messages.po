@@ -5087,12 +5087,10 @@ msgstr "（以及指向它的 {n} 条规则）"
 
 #: cps/spa_strings.py
 msgid ""
-"A rename, merge or delete on the Tags page adds a rule here only when “Also "
-"add a rule” is ticked. Every edit made there is listed in History, where it "
-"can be undone."
+"A rename, merge or delete on the Tags page, or a rename or merge on the "
+"Publishers page, adds a rule here only when “Also add a rule” is ticked. "
+"Every edit made there is listed in History, where it can be undone."
 msgstr ""
-"仅在勾选“同时添加规则”时，标签页面上的重命名、合并或删除操作才会在此添加规"
-"则。该页面的每次编辑都会列在“历史记录”中，可在那里撤销。"
 
 #: cps/spa_strings.py
 msgid "Also add a rule in Metadata clean-up"
@@ -5103,8 +5101,47 @@ msgid "Clean-up run"
 msgstr "整理运行"
 
 #: cps/spa_strings.py
+msgid "Could not rename publisher"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Enter a valid publisher name"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Open Metadata clean-up"
 msgstr "打开元数据清理"
+
+#: cps/api/browse.py cps/spa_strings.py
+msgid "Publisher name cannot be empty"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Publisher name"
+msgstr ""
+
+#: cps/api/browse.py cps/spa_strings.py
+msgid "Publisher not found"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Publisher renamed to {name}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Publishers page edit"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Publishers page: rule “{from}” → “{to}”"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Rename publisher {name}"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -5116,6 +5153,10 @@ msgstr "已添加规则：应用整理规则时，“{from}”将变为“{to}�
 #, python-brace-format
 msgid "Rule added: “{from}” is dropped when the clean-up rules are applied."
 msgstr "已添加规则：应用整理规则时，将丢弃“{from}”。"
+
+#: cps/spa_strings.py
+msgid "Save publisher name"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Tags page edit"
@@ -5130,6 +5171,16 @@ msgstr "标签页面：规则丢弃“{name}”"
 #, python-brace-format
 msgid "Tags page: rule “{from}” → “{to}”"
 msgstr "标签页面：规则“{from}”→“{to}”"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "“{name}” already exists on {count} book. Merge this publisher into it?"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "“{name}” already exists on {count} books. Merge this publisher into it?"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "<"
@@ -18558,6 +18609,14 @@ msgid ""
 msgstr "启用后，新导入的书籍将自动发送到上述所有已配置的电子阅读器邮箱地址。"
 
 #: cps/api/browse.py
+msgid "Publisher name must be text"
+msgstr ""
+
+#: cps/api/browse.py
+msgid "A publisher with that name already exists"
+msgstr ""
+
+#: cps/api/browse.py
 msgid "Tag could not be deleted"
 msgstr "无法删除标签"
 
@@ -25008,6 +25067,14 @@ msgstr "向 OPDS 开放选定书架"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "显示已读、未读栏目"
+
+#~ msgid ""
+#~ "A rename, merge or delete on the Tags page adds a rule here only when "
+#~ "“Also add a rule” is ticked. Every edit made there is listed in History, "
+#~ "where it can be undone."
+#~ msgstr ""
+#~ "仅在勾选“同时添加规则”时，标签页面上的重命名、合并或删除操作才会在此添加规"
+#~ "则。该页面的每次编辑都会列在“历史记录”中，可在那里撤销。"
 
 #~ msgid ""
 #~ "Devices with this on open each book where you last stopped on any of "

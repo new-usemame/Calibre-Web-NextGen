@@ -5138,9 +5138,9 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
-"A rename, merge or delete on the Tags page adds a rule here only when “Also "
-"add a rule” is ticked. Every edit made there is listed in History, where it "
-"can be undone."
+"A rename, merge or delete on the Tags page, or a rename or merge on the "
+"Publishers page, adds a rule here only when “Also add a rule” is ticked. "
+"Every edit made there is listed in History, where it can be undone."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -5152,7 +5152,46 @@ msgid "Clean-up run"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Could not rename publisher"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Enter a valid publisher name"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Open Metadata clean-up"
+msgstr ""
+
+#: cps/api/browse.py cps/spa_strings.py
+msgid "Publisher name cannot be empty"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Publisher name"
+msgstr ""
+
+#: cps/api/browse.py cps/spa_strings.py
+msgid "Publisher not found"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Publisher renamed to {name}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Publishers page edit"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Publishers page: rule “{from}” → “{to}”"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Rename publisher {name}"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -5167,6 +5206,10 @@ msgid "Rule added: “{from}” is dropped when the clean-up rules are applied."
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Save publisher name"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Tags page edit"
 msgstr ""
 
@@ -5178,6 +5221,16 @@ msgstr ""
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Tags page: rule “{from}” → “{to}”"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "“{name}” already exists on {count} book. Merge this publisher into it?"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "“{name}” already exists on {count} books. Merge this publisher into it?"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -18344,6 +18397,14 @@ msgid ""
 msgstr ""
 "Ko je omogočeno, bodo na novo uvožene knjige samodejno poslane na vse zgoraj "
 "nastavljene e-poštne naslove e-bralnikov."
+
+#: cps/api/browse.py
+msgid "Publisher name must be text"
+msgstr ""
+
+#: cps/api/browse.py
+msgid "A publisher with that name already exists"
+msgstr ""
 
 #: cps/api/browse.py
 msgid "Tag could not be deleted"

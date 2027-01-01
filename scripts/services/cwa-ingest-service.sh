@@ -300,9 +300,22 @@ is_settled_file() {
         [ -n "$changed" ] && [ $((now - ${changed% *})) -ge 60 ] && [ $((now - ${changed#* })) -ge 60 ]
 }
 
+retry_path_is_representable() {
+        [[ "$1" != *$'\n'* ]]
+}
+
+report_unqueueable_retry_path() {
+        # Escape the name too: it must not create misleading extra log lines.
+        printf '[cwa-ingest-service] ERROR: cannot safely queue a path containing a newline; source retained. Rename it to retry, or retry on restart: %q\n' "$1" >&2
+}
+
 append_retry_entry_to_file() {
         local destination="$1"
         local path="$2"
+        if ! retry_path_is_representable "$path"; then
+                report_unqueueable_retry_path "$path"
+                return 1
+        fi
         printf '%s\n' "$path" >> "$destination"
 }
 
@@ -311,6 +324,13 @@ queue_retry_file() {
         local injected_failure="${2:-}"
         local temp_queue trim_queue queue_size commit_status
 
+        # Keep the existing durable line format, but never admit a path that
+        # would later be split into unrelated file entries. Do this before grep
+        # (which interprets a newline as a second pattern) or staging writes.
+        if ! retry_path_is_representable "$path"; then
+                report_unqueueable_retry_path "$path"
+                return 1
+        fi
         if grep -Fqx -- "$path" "$QUEUE_FILE" 2>/dev/null; then
                 return 0
         fi
@@ -352,6 +372,9 @@ consume_ingest_events() {
         # Retry in the same consumer that writes the queue. A background
         # drain could race its durable read/replace transaction with an event.
         local interval pending="" fragment line events filepath read_status
+        # Polling events are newline-delimited. Native inotify emits NUL records
+        # so a newline in a directory name cannot turn into a different path.
+        local delimiter="${1-$'\n'}"
         interval=$(non_negative_integer_or_default "$INGEST_BATCH_QUIET_SECONDS" 5)
         [ "$interval" -ge 1 ] || interval=1
         local next_retry=$((SECONDS + interval))
@@ -361,11 +384,17 @@ consume_ingest_events() {
                         next_retry=$((SECONDS + interval))
                 fi
                 fragment=""
-                if IFS= read -r -t "$interval" fragment; then
+                if IFS= read -r -d "$delimiter" -t "$interval" fragment; then
                         line="${pending}${fragment}"
                         pending=""
                         events="${line%% *}"
                         filepath="${line#* }"
+                        # The polling producer emits file events only. Do not
+                        # allow its legacy line framing to initiate a directory
+                        # sweep via an embedded newline in a filename.
+                        if [ -n "$delimiter" ] && [[ ",$events," == *",ISDIR,"* ]]; then
+                                continue
+                        fi
                         handle_event "$filepath" "$events"
                 else
                         read_status=$?
@@ -949,12 +978,18 @@ startup_ingest_sweep() {
         # very gap being closed. Sweeping first would recreate the same
         # lost-file bug in a window as long as the sweep itself -- which, with a
         # large backlog, is minutes or hours rather than milliseconds.
-        [ -d "$WATCH_FOLDER" ] || return 0
+        ingest_directory_sweep "$WATCH_FOLDER" "STARTUP" "Startup sweep"
+}
+
+ingest_directory_sweep() {
+        local directory="$1" event="$2" label="$3"
+        [ -d "$directory" ] || return 0
         local candidate found=0
         load_extra_ingest_formats
-        # -H dereferences a symlinked WATCH_FOLDER (the default -P would walk
-        # the link itself and find nothing, while inotifywait does follow it),
-        # without following links inside the tree. -print0 because a newline is
+        # -H dereferences a symlinked WATCH_FOLDER at startup (the watcher
+        # itself follows it). For a moved subtree, use -P so a directory
+        # replaced with a symlink is not followed. Neither follows links
+        # inside the tree. -print0 because a newline is
         # legal in a filename and a line-based read would split one path into
         # two -- the second fragment could look like an unrelated absolute path.
         while IFS= read -r -d '' candidate; do
@@ -966,15 +1001,21 @@ startup_ingest_sweep() {
                 # the watcher is already live by now, so its close_write will
                 # bring it in complete rather than us importing half a book.
                 is_settled_file "$candidate" || wait_for_stable_file "$candidate" || {
-                        echo "[cwa-ingest-service] Startup sweep: still being written, leaving to the watcher: $candidate"
+                        echo "[cwa-ingest-service] $label: still being written, leaving to the watcher: $candidate"
                         continue
                 }
                 found=$((found+1))
-                echo "[cwa-ingest-service] Startup sweep: found pre-existing file: $candidate"
-                handle_event "$candidate" "STARTUP"
-        done < <(find -H "$WATCH_FOLDER" -type f -print0 2>/dev/null | sort -z)
+                echo "[cwa-ingest-service] $label: found pre-existing file: $candidate"
+                handle_event "$candidate" "$event"
+        done < <(
+                if [ "$event" = "STARTUP" ]; then
+                        find -H "$directory" -type f -print0 2>/dev/null
+                else
+                        find -P "$directory" -type f -print0 2>/dev/null
+                fi | sort -z
+        )
         if [ "$found" -gt 0 ]; then
-                echo "[cwa-ingest-service] Startup sweep complete ($found pre-existing file(s) processed)"
+                echo "[cwa-ingest-service] $label complete ($found pre-existing file(s) processed)"
         fi
 }
 
@@ -994,6 +1035,23 @@ handle_event() {
         local filepath="$1"
         local events="${2:-}"
         local filename=$(basename "$filepath")
+
+        # An atomic directory move supplies a single MOVED_TO,ISDIR event,
+        # not one event per child. Sweep only that subtree with the same
+        # stability and filtering rules as startup. A bare directory CREATE
+        # must not sweep files that are still being copied into it.
+        if [[ ",$events," == *",ISDIR,"* ]]; then
+                if [[ ",$events," == *",MOVED_TO,"* ]]; then
+                        local directory="${filepath%/}" root_path directory_path
+                        [ -d "$directory" ] && [ ! -L "$directory" ] || return 0
+                        root_path=$(cd -P -- "$WATCH_FOLDER" && pwd -P) || return 0
+                        directory_path=$(cd -P -- "$directory" && pwd -P) || return 0
+                        case "$directory_path" in
+                                "$root_path"/*) ingest_directory_sweep "$directory" "MOVED_TO" "Moved directory sweep" ;;
+                        esac
+                fi
+                return 0
+        fi
 
         # temp suffixes
         for suf in $TEMP_SUFFIXES; do
@@ -1087,6 +1145,11 @@ handle_event() {
                 record_acquisition_failure "$filepath" "$exit_code"
                 set_aside_timed_out_file "$filepath" safety_timeout
                 mark_recent_path "$filepath"
+        elif [ $exit_code -ne 0 ] && [ $exit_code -ne 3 ] && ! retry_path_is_representable "$filepath"; then
+                # Busy/transient failure for an otherwise valid newline path:
+                # leave it in place rather than putting a split record on disk,
+                # claiming it is queued, or creating an orphaned busy-map key.
+                report_unqueueable_retry_path "$filepath"
         elif [ $exit_code -eq 2 ]; then
                 echo "[cwa-ingest-service] Processor busy, adding to retry queue: $filepath"
                 echo "queued:$filename:$(date '+%Y-%m-%d %H:%M:%S')" > "$STATUS_FILE"
@@ -1192,7 +1255,7 @@ run_inotify_with_fallback() {
         # pipeline and failover watcher in that group as well.
         set +m
         ( set -o pipefail
-                cwa_run_as inotifywait -m -r --format="%e %w%f" -e close_write -e moved_to -e create "$WATCH_FOLDER" | \
+                cwa_run_as inotifywait -m -r --format="%e %w%f%0" --no-newline -e close_write -e moved_to -e create "$WATCH_FOLDER" | \
                 {
                         # Both ends of a pipeline start together, so by the time this
                         # block runs inotifywait is already establishing its watches
@@ -1214,7 +1277,7 @@ run_inotify_with_fallback() {
                         # poll already walks the tree, so sweeping there too would
                         # double-process every pending file.
                         startup_ingest_sweep < /dev/null
-                        consume_ingest_events
+                        consume_ingest_events ""
                 }
         ) || run_fallback
 }

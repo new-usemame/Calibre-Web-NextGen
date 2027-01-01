@@ -530,7 +530,7 @@ def test_sweep_traversal_is_nul_delimited_and_dereferences_the_root():
     them: -print0/-d '' for newline-safety, -H so a symlinked watch folder is
     walked the way inotifywait walks it."""
     text = RUN_SCRIPT.read_text()
-    start = text.index("startup_ingest_sweep()")
+    start = text.index("ingest_directory_sweep()")
     # Slice to the function's closing brace rather than a fixed width, so the
     # pin cannot silently stop covering the traversal line as the body grows.
     body = text[start:text.index("\n}", start)]
@@ -583,3 +583,287 @@ def test_successful_busy_retry_triggers_one_ordinary_retry(harness, ordinary_suc
     assert not busy.exists()
     assert ordinary.exists() is not ordinary_succeeds
     assert harness.retry_queue.read_text() == ("" if ordinary_succeeds else str(ordinary) + "\n")
+
+
+# A whole directory moved within one filesystem generates only MOVED_TO,ISDIR
+# on the watched parent. No per-file close_write or moved_to event is emitted.
+@pytest.mark.parametrize('suffix', ['', '/'])
+def test_moved_directory_ingests_supported_children_only(harness, tmp_path, suffix):
+    import shlex
+
+    incoming = tmp_path / 'incoming' / 'Author.epub'
+    series = incoming / 'Series'
+    series.mkdir(parents=True)
+    (series / 'Good Book.EPUB').write_bytes(b'complete')
+    (incoming / 'second.mobi').write_bytes(b'complete')
+    (incoming / 'ignored.epub.part').write_bytes(b'incomplete')
+    (incoming / 'book.cwa.json').write_text('{}')
+    (incoming / 'cover.jpg').write_bytes(b'cover')
+    (harness.watch / 'unrelated.epub').write_bytes(b'unrelated')
+    outside = tmp_path / 'outside'
+    outside.mkdir()
+    (outside / 'private.epub').write_bytes(b'outside')
+    (incoming / 'symlinked').symlink_to(outside, target_is_directory=True)
+    (incoming / 'linked.epub').symlink_to(outside / 'private.epub')
+    owned = incoming / 'owned-library'
+    owned.mkdir()
+    (owned / 'Author').mkdir()
+    (owned / 'Author' / 'already-in-library.epub').write_bytes(b'existing')
+    target = harness.watch / incoming.name
+    incoming.rename(target)
+    event = shlex.quote(str(target) + suffix)
+    library = shlex.quote(str(target / owned.name))
+    processed = harness(f'''
+        LIBRARY_FOLDERS=({library})
+        handle_event {event} 'MOVED_TO,ISDIR'
+        handle_event {event} 'MOVED_TO,ISDIR'
+    ''')
+    assert sorted(processed) == sorted([
+        str(target / 'Series' / 'Good Book.EPUB'), str(target / 'second.mobi'),
+    ])
+    assert (outside / 'private.epub').read_bytes() == b'outside'
+
+
+def test_directory_create_does_not_sweep_and_file_move_still_works(harness):
+    import shlex
+
+    folder = harness.watch / 'directory.epub'
+    folder.mkdir()
+    (folder / 'still-being-written.epub').write_bytes(b'partial')
+    book = harness.watch / 'normal.epub'
+    book.write_bytes(b'complete')
+    processed = harness(f'''
+        handle_event {shlex.quote(str(folder))} 'CREATE,ISDIR'
+        handle_event {shlex.quote(str(book))} 'MOVED_TO'
+    ''')
+    assert processed == [str(book)]
+
+
+@pytest.mark.skipif(os.name != 'posix' or not Path('/proc/sys/fs/inotify').exists(), reason='Linux inotify only')
+def test_kernel_directory_move_event_reaches_ingest_consumer(harness, tmp_path):
+    import ctypes
+    import select
+    import shlex
+    import struct
+
+    incoming = tmp_path / 'drop'
+    incoming.mkdir()
+    (incoming / 'book.epub').write_bytes(b'complete')
+    libc = ctypes.CDLL(None, use_errno=True)
+    fd = libc.inotify_init1(os.O_CLOEXEC | os.O_NONBLOCK)
+    assert fd >= 0, ctypes.get_errno()
+    in_moved_to, in_isdir = 0x80, 0x40000000
+    try:
+        assert libc.inotify_add_watch(fd, os.fsencode(harness.watch), in_moved_to) >= 0
+        incoming.rename(harness.watch / 'drop')
+        assert select.select([fd], [], [], 2)[0]
+        record = os.read(fd, 4096)
+        _, mask, _, name_length = struct.unpack_from('iIII', record)
+        assert mask == in_moved_to | in_isdir
+        assert len(record) == 16 + name_length, 'unexpected per-file event'
+        name = os.fsdecode(record[16:16 + name_length].split(b'\0', 1)[0])
+        assert name == 'drop'
+    finally:
+        os.close(fd)
+    event = shlex.quote(f'MOVED_TO,ISDIR {harness.watch / name}')
+    processed = harness(f"printf '%s\\0' {event} | consume_ingest_events \"\"")
+    assert processed == [str(harness.watch / name / 'book.epub')]
+
+
+def test_moved_directory_rejects_outside_symlinks_and_stale_events(harness, tmp_path):
+    import shlex
+
+    outside = tmp_path / 'external'
+    outside.mkdir()
+    (outside / 'book.epub').write_bytes(b'external')
+    link = harness.watch / 'link'
+    link.symlink_to(outside, target_is_directory=True)
+    # A path through a different symlink cannot expand the sweep outside root.
+    inner = outside / 'inner'
+    inner.mkdir()
+    (inner / 'nested.epub').write_bytes(b'external')
+    paths = [outside, link, link / 'inner', harness.watch / 'gone', harness.watch]
+    processed = harness('\n'.join(f"handle_event {shlex.quote(str(path))} 'MOVED_TO,ISDIR'" for path in paths))
+    assert processed == []
+
+
+def test_moved_directory_leaves_growing_file_for_close_write(harness, tmp_path):
+    import shlex
+
+    incoming = tmp_path / 'incoming'
+    incoming.mkdir()
+    (incoming / 'growing.epub').write_bytes(b'start')
+    target = harness.watch / incoming.name
+    incoming.rename(target)
+    path = shlex.quote(str(target / 'growing.epub'))
+    processed = harness(f'''
+        is_settled_file() {{ return 1; }}
+        sleep() {{ printf 'more' >> {path}; command sleep "$@"; }}
+        handle_event {shlex.quote(str(target))} 'MOVED_TO,ISDIR'
+        printf 'after-sweep:%s\n' "$(wc -l < "$PROCESSOR_LOG")" >> "$PROCESSOR_LOG"
+        unset -f sleep
+        handle_event {path} 'CLOSE_WRITE'
+    ''')
+    assert processed == ['after-sweep:0', str(target / 'growing.epub')]
+
+
+def test_moved_directory_preserves_literal_filename(harness, tmp_path):
+    import shlex
+
+    incoming = tmp_path / 'incoming'
+    incoming.mkdir()
+    name = "Apostrophe's & [v2] — two\nlines.EPUB"
+    (incoming / name).write_bytes(b'complete')
+    target = harness.watch / 'Author name'
+    incoming.rename(target)
+    harness(f"handle_event {shlex.quote(str(target))} 'MOVED_TO,ISDIR'")
+    assert harness.processor_log.read_text() == str(target / name) + '\n'
+
+
+def test_native_consumer_keeps_fragmented_nul_record_and_newline_directory(harness, tmp_path):
+    import shlex
+
+    sibling = harness.watch / 'Author'
+    sibling.mkdir()
+    (sibling / 'unrelated.epub').write_bytes(b'not moved')
+    incoming = tmp_path / 'incoming'
+    incoming.mkdir()
+    (incoming / 'book.epub').write_bytes(b'complete')
+    target = harness.watch / 'Author\nother'
+    incoming.rename(target)
+    first = shlex.quote(f'MOVED_TO,ISDIR {sibling}\n')
+    processed = harness(f'''
+        {{ printf '%s' {first}; command sleep 1.25; printf '%s\\0' 'other/'; }} | consume_ingest_events ""
+    ''')
+    assert harness.processor_log.read_text() == str(target / 'book.epub') + '\n'
+    assert str(sibling / 'unrelated.epub') not in processed
+
+
+def test_native_watch_uses_nul_record_format():
+    text = RUN_SCRIPT.read_text()
+    native = text[text.index('run_inotify_with_fallback()'):]
+    assert '--format="%e %w%f%0" --no-newline' in native
+    assert 'consume_ingest_events ""' in native
+
+
+def test_real_inotifywait_directory_move_with_newline(harness, tmp_path):
+    import select
+    import shlex
+    import shutil
+
+    watcher = shutil.which('inotifywait')
+    if not watcher or os.name != 'posix' or not Path('/proc/sys/fs/inotify').exists():
+        pytest.skip('Linux with inotify-tools required (installed in production image)')
+    sibling = harness.watch / 'Author'
+    sibling.mkdir()
+    (sibling / 'unrelated.epub').write_bytes(b'not moved')
+    incoming = tmp_path / 'incoming'
+    (incoming / 'Series').mkdir(parents=True)
+    (incoming / 'Series' / 'book.epub').write_bytes(b'complete')
+    target = harness.watch / 'Author\nother'
+    with subprocess.Popen([watcher, '-r', '--format=%e %w%f%0', '--no-newline', '-e', 'moved_to', str(harness.watch)],
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=0) as process:
+        try:
+            # A fixture creating the directory before watch registration could
+            # accidentally test the startup path rather than the live event.
+            for _ in range(5):
+                assert select.select([process.stderr], [], [], 3)[0], 'inotifywait did not establish its recursive watch'
+                if b'Watches established.' in process.stderr.readline():
+                    break
+            else:
+                pytest.fail('watch never became ready')
+            incoming.rename(target)
+            payload, _ = process.communicate(timeout=5)
+            assert process.returncode == 0
+        finally:
+            if process.poll() is None:
+                process.kill()
+                process.wait(timeout=5)
+    assert payload.count(b'\0') == 1 and payload.endswith(b'\0')
+    assert payload[:-1].rstrip(b'/') == b'MOVED_TO,ISDIR ' + os.fsencode(target)
+    harness(f"printf '%s\\0' {shlex.quote(os.fsdecode(payload[:-1]))} | consume_ingest_events \"\"")
+    assert harness.processor_log.read_text() == str(target / 'Series' / 'book.epub') + '\n'
+
+
+def test_line_framed_polling_cannot_start_a_directory_sweep(harness):
+    import shlex
+
+    sibling = harness.watch / 'Author'
+    sibling.mkdir()
+    (sibling / 'unrelated.epub').write_bytes(b'not moved')
+    book = harness.watch / 'normal.epub'
+    book.write_bytes(b'complete')
+    injected = shlex.quote(f'MOVED_TO,ISDIR {sibling}')
+    control = shlex.quote(f'CLOSE_WRITE {book}')
+    processed = harness(f"printf '%s\\n' {injected} {control} | consume_ingest_events")
+    assert processed == [str(book)]
+
+
+@pytest.mark.parametrize('retry_exit', [1, 2], ids=['transient', 'busy'])
+def test_newline_filename_failure_never_enters_line_retry_queue(harness, tmp_path, retry_exit):
+    import shlex
+
+    sibling = harness.watch / 'unrelated.epub'
+    sibling.write_bytes(b'not submitted')
+    unsafe = harness.watch / 'unrelated.epub\nother.epub'
+    unsafe.write_bytes(b'original input')
+    ordinary = harness.watch / 'ordinary.epub'
+    ordinary.write_bytes(b'ordinary input')
+    queue_after_unsafe = tmp_path / 'queue-after-unsafe'
+    queue_after_ordinary = tmp_path / 'queue-after-ordinary'
+    busy_after_unsafe = tmp_path / 'busy-after-unsafe'
+    log = tmp_path / 'stderr'
+    q = shlex.quote
+    event = q(f'MOVED_TO {unsafe}')
+    ordinary_path, unsafe_path = q(str(ordinary)), q(str(unsafe))
+    harness(f'''
+        run_processor_with_timeout() {{
+            printf '%s\\0' "$2" >> "$PROCESSOR_LOG"
+            if [ "$2" = {unsafe_path} ]; then return {retry_exit}; fi
+            if [ "$2" = {ordinary_path} ] && [ ! -e {q(str(tmp_path / 'ordinary-attempted'))} ]; then
+                touch {q(str(tmp_path / 'ordinary-attempted'))}
+                return {retry_exit}
+            fi
+            return 0
+        }}
+        consume_ingest_events "" < <(printf '%s\\0' {event}) 2> {q(str(log))}
+        cp "$QUEUE_FILE" {q(str(queue_after_unsafe))}
+        printf '%s\\n' "${{#BUSY_RETRY_PATHS[@]}}" > {q(str(busy_after_unsafe))}
+        handle_event {ordinary_path} 'MOVED_TO'
+        cp "$QUEUE_FILE" {q(str(queue_after_ordinary))}
+        process_retry_queue busy-only
+        process_retry_queue all
+    ''')
+    assert queue_after_unsafe.read_bytes() == b''
+    assert busy_after_unsafe.read_text() == '0\n'
+    assert queue_after_ordinary.read_bytes() == os.fsencode(ordinary) + b'\n'
+    assert harness.retry_queue.read_bytes() == b''
+    assert harness.processor_log.read_bytes().split(b'\0') == [
+        os.fsencode(unsafe), os.fsencode(ordinary), os.fsencode(ordinary), b'',
+    ]
+    assert unsafe.read_bytes() == b'original input'
+    assert sibling.read_bytes() == b'not submitted'
+    assert 'newline' in log.read_text().lower()
+    assert 'source retained' in log.read_text().lower()
+
+
+def test_retry_admission_guard_preserves_existing_queue(harness, tmp_path):
+    import shlex
+
+    ordinary = harness.watch / 'ordinary.epub'
+    ordinary.write_bytes(b'original')
+    harness.retry_queue.write_bytes(os.fsencode(ordinary) + b'\n')
+    newline_path = harness.watch / 'bad\nentry.epub'
+    newline_path.write_bytes(b'retained')
+    outcome = tmp_path / 'outcome'
+    q = shlex.quote
+    harness(f'''
+        if queue_retry_file {q(str(newline_path))}; then
+            printf 'admitted' > {q(str(outcome))}
+        else
+            printf 'rejected' > {q(str(outcome))}
+        fi
+    ''')
+    assert outcome.read_text() == 'rejected'
+    assert harness.retry_queue.read_bytes() == os.fsencode(ordinary) + b'\n'
+    assert newline_path.read_bytes() == b'retained'

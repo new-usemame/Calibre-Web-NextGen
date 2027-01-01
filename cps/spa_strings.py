@@ -585,15 +585,27 @@ _("Remove bookmark: {place}")
 
 # ---- Metadata clean-up: Tags and Publishers page edits, History ----------
 _("(and {n} rules that pointed at it)")
-_("A rename, merge or delete on the Tags page adds a rule here only when “Also add a rule” is ticked. Every edit made there is listed in History, where it can be undone.")
+_("A rename, merge or delete on the Tags page, or a rename or merge on the Publishers page, adds a rule here only when “Also add a rule” is ticked. Every edit made there is listed in History, where it can be undone.")
 _("Also add a rule in Metadata clean-up")
 _("Clean-up run")
+_("Could not rename publisher")
+_("Enter a valid publisher name")
 _("Open Metadata clean-up")
+_("Publisher name cannot be empty")
+_("Publisher name")
+_("Publisher not found")
+_("Publisher renamed to {name}")
+_("Publishers page edit")
+_("Publishers page: rule “{from}” → “{to}”")
+_("Rename publisher {name}")
 _("Rule added: “{from}” becomes “{to}” when the clean-up rules are applied.")
 _("Rule added: “{from}” is dropped when the clean-up rules are applied.")
+_("Save publisher name")
 _("Tags page edit")
 _("Tags page: rule drops “{name}”")
 _("Tags page: rule “{from}” → “{to}”")
+_("“{name}” already exists on {count} book. Merge this publisher into it?")
+_("“{name}” already exists on {count} books. Merge this publisher into it?")
 
 
 # ---- Restored anchors (regression guard) --------------------------------

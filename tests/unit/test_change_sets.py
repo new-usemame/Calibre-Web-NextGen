@@ -5,7 +5,7 @@ A real SQLite calibre library (calibre's NOCASE unique names matter for the
 case-only rename) and a real app.db for the set tables.
 """
 import pytest
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
 
 from cps import db, ub
@@ -142,6 +142,16 @@ def test_undo_restores_and_skips_books_changed_since(library, app_db):
         cs.undo(app_db, library, change_set.id, **Hooks().kw())
 
 
+def test_publishers_use_the_same_path(library, app_db):
+    change_set = _propose(library, app_db, "publishers", {"Zebra Books": ["Zebra"]})
+
+    result = cs.apply(app_db, library, change_set.id, **Hooks().kw())
+
+    library.expire_all()
+    assert [p.name for p in library.get(db.Books, 1).publishers] == ["Zebra"]
+    assert result["removed_values"] == ["Zebra Books"]
+
+
 def test_only_a_proposed_set_applies(library, app_db):
     change_set = _propose(library, app_db, "tags", {"General": []})
     cs.apply(app_db, library, change_set.id, **Hooks().kw())
@@ -200,3 +210,38 @@ def test_apply_reuses_an_existing_non_ascii_target(library, app_db):
     cs.apply(app_db, library, change_set.id, **Hooks().kw())
     assert sorted(_tags(library)[1]) == ["Fiction / Thrillers", "Épopée"]
     assert _statuses(app_db, change_set) == {1: "applied"}
+
+
+def test_a_long_run_reads_and_commits_in_batches(library, app_db):
+    """One commit and one read per book took minutes for a few thousand books."""
+    n = cs.BATCH * 2 + 1
+    ids = range(100, 100 + n)
+    library.execute(db.Books.__table__.insert(), [
+        {"id": i, "title": f"Book {i}", "sort": f"Book {i}", "path": f"b{i}", "author_sort": ""} for i in ids])
+    library.execute(db.books_publishers_link.insert(), [{"book": i, "publisher": 1} for i in ids])
+    library.commit()
+    change_set = cs.create(app_db, "cleanup", 1, [
+        {"book_id": i, "field": "publishers", "old": ["Zebra Books"], "new": ["Zebra"]} for i in ids])
+    library.expire_all()
+    commits, reads = [], []
+    event.listen(library, "after_commit", commits.append)
+    event.listen(library.get_bind(), "before_cursor_execute",
+                 lambda c, cur, statement, *a: reads.append(1) if "FROM comments" in statement else None)
+    result = cs.apply(app_db, library, change_set.id, **Hooks().kw())
+    assert result["written"] == n
+    assert len(commits) == 3 and len(reads) < 10
+    library.expire_all()
+    assert all([p.name for p in library.get(db.Books, i).publishers] == ["Zebra"] for i in ids)
+
+
+def test_a_failure_in_a_batch_costs_only_its_own_book(library, app_db):
+    """The rest of the batch is written, recorded and queued exactly once."""
+    change_set = cs.create(app_db, "cleanup", 1, [
+        {"book_id": i, "field": "tags", "old": old, "new": ["New"]}
+        for i, old in ((1, ["Fiction / Thrillers", "General"]), (2, ["thriller"]), (3, ["Dragons"]))])
+    hooks = Hooks(fail_on=2)
+    assert cs.apply(app_db, library, change_set.id, **hooks.kw())["written"] == 2
+    assert _tags(library) == {1: ["New"], 2: ["thriller"], 3: ["New"]}
+    assert [(r.book_id, r.status, r.error) for r in cs.rows(app_db, change_set.id)] == [
+        (1, "applied", None), (2, "failed", "disk full"), (3, "applied", None)]
+    assert [book_id for book_id, _changed in hooks.queued] == [1, 3]

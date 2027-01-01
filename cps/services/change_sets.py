@@ -19,6 +19,12 @@ from sqlalchemy import func
 from .. import db, ub
 from .fields import FIELD_SPECS
 
+# Books read per query and written per commit. Undoing a rename of 5,000 books
+# took about four minutes one book at a time, and the library's write lock is
+# held throughout: like History (see ``overview``), let the database work on
+# many books at once. Larger batches gain little, and a failed one is redone.
+BATCH = 100
+
 
 def current_values(book, field):
     return [row.name for row in getattr(book, FIELD_SPECS[field].link_attr)]
@@ -101,9 +107,19 @@ def rows(app_session, set_id):
             .order_by(ub.MetadataChange.book_id, ub.MetadataChange.id).all())
 
 
+def _load(calibre_session, book_ids):
+    """``{id: book}``, a batch per query. A book comes with its authors, tags
+    and other lists, so fetching books one at a time costs ten queries each."""
+    out = {}
+    for start in range(0, len(book_ids), BATCH):
+        out.update((book.id, book) for book in calibre_session.query(db.Books)
+                   .filter(db.Books.id.in_(book_ids[start:start + BATCH])))
+    return out
+
+
 def _walk(app_session, calibre_session, set_id, *, eligible, expect, target, done_status,
           exclude, mark_modified, queue_embed):
-    """Commit independent books separately, shared spelling changes atomically."""
+    """Write independent books in batches, shared spelling changes atomically."""
     by_book = {}
     for row in rows(app_session, set_id):
         if row.status == eligible:
@@ -111,7 +127,7 @@ def _walk(app_session, calibre_session, set_id, *, eligible, expect, target, don
 
     # A case-only rename changes a shared calibre row. Its owners and any
     # books acquiring that spelling must be reviewed and committed together.
-    # Ordinary independent changes retain one commit per book.
+    # Ordinary independent changes still succeed or fail book by book.
     parents = {book_id: book_id for book_id in by_book}
 
     def root(book_id):
@@ -119,10 +135,9 @@ def _walk(app_session, calibre_session, set_id, *, eligible, expect, target, don
             book_id = parents[book_id]
         return book_id
 
-    books, blocked = {}, {}
+    books, blocked = _load(calibre_session, list(by_book)), {}
     for book_id, book_rows in by_book.items():
-        book = calibre_session.get(db.Books, book_id)
-        books[book_id] = book
+        book = books.get(book_id)
         if book_id in exclude:
             blocked[book_id] = "left out at apply"
         elif book is None:
@@ -148,35 +163,56 @@ def _walk(app_session, calibre_session, set_id, *, eligible, expect, target, don
     for book_id in by_book:
         groups.setdefault(root(book_id), []).append(book_id)
     written, touched = [], {}
-    for group in groups.values():
-        if any(book_id in blocked for book_id in group):
-            for book_id in group:
-                for row in by_book[book_id]:
-                    row.status = "skipped"
-                    row.error = blocked.get(book_id, "shared tag spelling depends on a skipped book")
-            app_session.commit()
-            continue
+
+    def write(batch):
+        """Write these groups in one transaction. If it fails, each group is
+        written alone, so only the ones that cannot be written are reported."""
+        book_ids = [book_id for group in batch for book_id in group]
         try:
-            for book_id in group:
-                book = books[book_id]
+            # The last commit expired every book in the session. Refresh this
+            # batch together, or each book reloads by itself when touched.
+            _load(calibre_session, book_ids)
+            for book_id in book_ids:
                 for row in by_book[book_id]:
-                    _write(calibre_session, book, row.field, target(row))
-                mark_modified(book)
+                    _write(calibre_session, books[book_id], row.field, target(row))
+                mark_modified(books[book_id])
+            # One commit for the batch: a commit is what makes the session
+            # forget (and later reload) everything, so it is the cost to save.
             calibre_session.commit()
         except Exception as error:  # reported per book; independent groups continue
             calibre_session.rollback()
-            for book_id in group:
+            # The whole batch was rolled back. Only this rare path pays for
+            # one commit per group, to find which of them cannot be written.
+            if len(batch) > 1:
+                for group in batch:
+                    write([group])
+                return
+            for book_id in batch[0]:
                 for row in by_book[book_id]:
                     row.status, row.error = "failed", str(error)
             app_session.commit()
-            continue
-        for book_id in group:
+            return
+        for book_id in book_ids:
             book_rows = by_book[book_id]
             for row in book_rows:
                 touched.setdefault(row.field, set()).update(expect(row))
                 row.status, row.error = done_status, None
             written.append((books[book_id], {r.field: ", ".join(target(r)) for r in book_rows}))
         app_session.commit()
+
+    ready = []
+    for group in groups.values():
+        if not any(book_id in blocked for book_id in group):
+            ready.append(group)
+            continue
+        for book_id in group:
+            for row in by_book[book_id]:
+                row.status = "skipped"
+                row.error = blocked.get(book_id, "shared tag spelling depends on a skipped book")
+    # Skipped groups touch no book, so they are recorded in one go.
+    app_session.commit()
+    for start in range(0, len(ready), BATCH):
+        write(ready[start:start + BATCH])
 
     removed = []
     for field, names in touched.items():

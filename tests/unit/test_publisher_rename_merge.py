@@ -88,3 +88,31 @@ def test_plain_rename_keeps_the_sort_in_step(session, babel_request_app):
     assert response.get_json() == {"id": other.id, "name": "Kensington"}
     session.expire_all()
     assert _publisher(session, "Kensington").sort == "Kensington"
+
+
+@pytest.mark.parametrize("model, value, action", [
+    (db.Publishers, "Zebra Books", lambda row: browse.rename_publisher.__wrapped__(row)),
+    (db.Tags, "Old", lambda row: browse.rename_tag.__wrapped__(row)),
+    (db.Tags, "Old", lambda row: browse.delete_tag.__wrapped__(row)),
+], ids=["rename a publisher", "rename a tag", "delete a tag"])
+def test_an_edit_does_not_read_its_books_back_one_by_one(session, babel_request_app, model, value, action):
+    """Ten queries for every book after the commit, with the write lock held."""
+    tag, publisher = db.Tags("Old"), _publisher(session, "Zebra Books")
+    for index in range(10, 50):
+        book = _book(index, [publisher])
+        book.tags.append(tag)
+        session.add(book)
+    session.commit()
+    row = session.query(model).filter_by(name=value).one().id
+
+    after_commit = []
+    event.listen(session.get_bind(), "commit", lambda _conn: after_commit.clear())
+    event.listen(session.get_bind(), "before_cursor_execute", lambda *args: after_commit.append(args[2]))
+    with (patch.object(browse.calibre_db, "session", session),
+          patch.object(browse, "current_user", _editor()),
+          patch.object(browse, "metadata_db_write_lock"),
+          patch.object(browse.helper, "log_metadata_change") as logged):
+        with babel_request_app.test_request_context(json={"name": "New"}, method="POST"):
+            action(row)
+    assert logged.call_count >= 40
+    assert 0 < len(after_commit) < 40

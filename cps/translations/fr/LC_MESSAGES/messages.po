@@ -5542,30 +5542,6 @@ msgid "Publisher renamed to {name}"
 msgstr "Éditeur renommé en {name}"
 
 #: cps/spa_strings.py
-msgid "Apply the rules and leave out unknown publishers"
-msgstr "Appliquer les règles et écarter les éditeurs inconnus"
-
-#: cps/spa_strings.py
-msgid "A publisher no rule covers is kept."
-msgstr "Un éditeur qu’aucune règle ne couvre est conservé."
-
-#: cps/spa_strings.py
-msgid ""
-"A new publisher is only kept if a rule names it or a book in the library "
-"already has it."
-msgstr ""
-"Un nouvel éditeur n’est conservé que si une règle le cite ou si un livre de "
-"la bibliothèque l’a déjà."
-
-#: cps/spa_strings.py
-msgid ""
-"New books and fetched metadata keep their publisher. The rules only run from "
-"this page."
-msgstr ""
-"Les nouveaux livres et les métadonnées récupérées gardent leur éditeur. Les "
-"règles ne s’appliquent que depuis cette page."
-
-#: cps/spa_strings.py
 msgid "Publishers page edit"
 msgstr "Modification de la page Éditeurs"
 
@@ -6423,6 +6399,14 @@ msgstr ""
 "un livre de la bibliothèque la porte déjà."
 
 #: cps/spa_strings.py
+msgid ""
+"A new publisher is only kept if a rule names it or a book in the library "
+"already has it."
+msgstr ""
+"Un nouvel éditeur n’est conservé que si une règle le cite ou si un livre de "
+"la bibliothèque l’a déjà."
+
+#: cps/spa_strings.py
 msgid "A note about the book, not tied to a passage"
 msgstr "Une note sur le livre, sans passage associé"
 
@@ -6900,6 +6884,10 @@ msgstr "Appliquer la sélection"
 #: cps/spa_strings.py
 msgid "Apply the rules"
 msgstr "Appliquer les règles"
+
+#: cps/spa_strings.py
+msgid "Apply the rules and leave out unknown publishers"
+msgstr "Appliquer les règles et écarter les éditeurs inconnus"
 
 #: cps/spa_strings.py
 msgid "Apply the rules and leave out unknown tags"
@@ -11332,6 +11320,14 @@ msgstr ""
 "Les règles ne s’appliquent que depuis cette page."
 
 #: cps/spa_strings.py
+msgid ""
+"New books and fetched metadata keep their publisher. The rules only run from "
+"this page."
+msgstr ""
+"Les nouveaux livres et les métadonnées récupérées gardent leur éditeur. Les "
+"règles ne s’appliquent que depuis cette page."
+
+#: cps/spa_strings.py
 msgid "New books are no longer added to your library."
 msgstr "Les nouveaux livres ne sont plus ajoutés à votre bibliothèque."
 
@@ -14544,6 +14540,10 @@ msgstr "Étiquettes de votre bibliothèque"
 #: cps/spa_strings.py
 msgid "Tags no rule covers are kept."
 msgstr "Les étiquettes qu’aucune règle ne couvre sont conservées."
+
+#: cps/spa_strings.py
+msgid "A publisher no rule covers is kept."
+msgstr "Un éditeur qu’aucune règle ne couvre est conservé."
 
 #: cps/spa_strings.py
 msgid "Tags — exclude"

@@ -5838,6 +5838,12 @@ msgid ""
 msgstr ""
 
 #: cps/spa_strings.py
+msgid ""
+"A new publisher is only kept if a rule names it or a book in the library "
+"already has it."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "A note about the book, not tied to a passage"
 msgstr "關於此書的筆記，不綁定特定段落"
 
@@ -6279,6 +6285,10 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Apply the rules"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Apply the rules and leave out unknown publishers"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -10449,6 +10459,12 @@ msgid ""
 msgstr ""
 
 #: cps/spa_strings.py
+msgid ""
+"New books and fetched metadata keep their publisher. The rules only run from "
+"this page."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "New books are no longer added to your library."
 msgstr ""
 
@@ -13456,6 +13472,10 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Tags no rule covers are kept."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "A publisher no rule covers is kept."
 msgstr ""
 
 #: cps/spa_strings.py

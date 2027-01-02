@@ -7,11 +7,12 @@ import styles from './FindBooks.module.css';
 
 /** Browser orchestration of the existing permission/opaque-selection API.
  * No source endpoints, search templates or credentials enter this component. */
-export function AcquisitionSearch({ connections, ask, onBrowse, renderCatalog }: {
+export function AcquisitionSearch({ connections, ask, onBrowse, onSearch, renderCatalog }: {
   connections: AcquisitionConnection[];
   /** Searched as soon as it is given: a book picked elsewhere on the page. */
   ask?: { title: string; author: string } | null;
   onBrowse: (id: string) => void;
+  onSearch?: (query: string) => void;
   renderCatalog: (result: CatalogSearchResult, query: string, again: () => void) => React.ReactNode;
 }) {
   const t = useT();
@@ -72,6 +73,7 @@ export function AcquisitionSearch({ connections, ask, onBrowse, renderCatalog }:
     if (!term) return;
     const snapshot = connections.filter((c) => c.enabled);
     withdrawn.current.clear();
+    onSearch?.(term);
     setQuery(term); setSources(snapshot); setOffset(SEARCH_BATCH_SIZE);
     void run(snapshot.slice(0, SEARCH_BATCH_SIZE), term, true);
   };

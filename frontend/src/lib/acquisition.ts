@@ -37,7 +37,24 @@ export interface AcquisitionConnection {
   revision: number;
 }
 
+/** Somebody wants this book, and nobody has picked a file for it yet. */
+export interface BookWish {
+  id: string;
+  title: string;
+  author: string;
+  state: 'open' | 'ordered' | 'declined' | 'withdrawn';
+  created_at: number;
+  /** When the sources were last searched for it, and how many results fitted. */
+  searched_at: number | null;
+  found: number;
+  /** Only in the administrator's list. */
+  user_id?: number;
+  requested_by?: string | null;
+}
+
 export interface AcquisitionInstanceState {
+  /** People who need approval ask for a book and never see its files. */
+  book_requests?: boolean;
   enabled_managed?: boolean;
   file_warnings?: string[];
   enabled: boolean;
@@ -153,6 +170,8 @@ export interface AcquisitionBootstrap {
   /** The account holds auto-approve, so a request starts immediately instead of
    *  queuing for an administrator. Drives the Download / Request button label. */
   can_acquire: boolean;
+  /** This account asks for books; an administrator picks the files. */
+  book_requests?: boolean;
   runtime: AcquisitionRuntime;
 }
 
@@ -248,6 +267,25 @@ export function createAcquisitionJob(body: {
   return apiPost<AcquisitionJob>(`${BASE}/acquisition/jobs`, body);
 }
 
+export function getBookWishes(): Promise<{ wishes: BookWish[] }> {
+  return apiGet(`${BASE}/acquisition/wishes`);
+}
+
+export function askForBook(book: { title: string; author?: string; connection_id?: string }): Promise<BookWish> {
+  return apiPost(`${BASE}/acquisition/wishes`, book);
+}
+
+export function withdrawBookWish(id: string): Promise<BookWish> {
+  return apiPost(`${BASE}/acquisition/wishes/${encodeURIComponent(id)}/withdraw`);
+}
+
+/** The file that was picked for a wish. The job belongs to whoever asked. */
+export function orderForWish(
+  id: string, offer: { connection_id: string; offer_id: string; idempotency_key: string },
+): Promise<AcquisitionJob> {
+  return apiPost(`${BASE}/acquisition/wishes/${encodeURIComponent(id)}/order`, offer);
+}
+
 export function cancelAcquisitionJob(id: string): Promise<AcquisitionJob> {
   return apiPost<AcquisitionJob>(`${BASE}/acquisition/jobs/${encodeURIComponent(id)}/cancel`);
 }
@@ -262,8 +300,18 @@ export function getAcquisitionSettings(): Promise<AcquisitionInstanceState> {
   return apiGet<AcquisitionInstanceState>(`${BASE}/admin/acquisition`);
 }
 
-export function setAcquisitionEnabled(enabled: boolean): Promise<AcquisitionInstanceState> {
-  return apiPatch<AcquisitionInstanceState>(`${BASE}/admin/acquisition`, { enabled });
+export function setAcquisitionSettings(
+  change: { enabled?: boolean; book_requests?: boolean },
+): Promise<AcquisitionInstanceState> {
+  return apiPatch<AcquisitionInstanceState>(`${BASE}/admin/acquisition`, change);
+}
+
+export function getRequestedBooks(): Promise<{ wishes: BookWish[] }> {
+  return apiGet(`${BASE}/admin/acquisition/wishes`);
+}
+
+export function declineBookWish(id: string): Promise<BookWish> {
+  return apiPost(`${BASE}/admin/acquisition/wishes/${encodeURIComponent(id)}/decline`);
 }
 
 export function getAcquisitionConnections(): Promise<{ connections: AcquisitionConnection[] }> {

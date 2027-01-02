@@ -13379,7 +13379,7 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "See your requests"
-msgstr ""
+msgstr "Ihre Anfragen ansehen"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -13798,7 +13798,7 @@ msgstr "Weniger Tags anzeigen"
 
 #: cps/spa_strings.py
 msgid "Show files"
-msgstr ""
+msgstr "Dateien anzeigen"
 
 #: cps/spa_strings.py
 msgid "Show hidden books"

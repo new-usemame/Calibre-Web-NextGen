@@ -108,6 +108,7 @@
 .head { display: flex; gap: var(--sp-3); align-items: flex-start; }
 .head > div { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; }
 .head .cover { width: 104px; box-shadow: var(--elev-1); }
+.head .primary { align-self: flex-start; }
 .head .navList { margin: var(--sp-1) 0 0; }
 .navDetail { color: var(--text-muted); font-size: var(--fs-xs); }
 
@@ -207,6 +208,25 @@
 .asked svg { flex: none; color: var(--success, var(--accent-text)); }
 .asked button { min-height: 44px; padding: 0 var(--sp-1); border: 0; background: none; color: var(--accent-text); font: inherit; text-decoration: underline; cursor: pointer; }
 .searchStatus { overflow-wrap: anywhere; }
+
+.jobAuthor { display: block; color: var(--text-muted); font-weight: var(--fw-normal); }
+
+/* Asking for a book that isn't in the list. */
+.ask { margin-top: var(--sp-4); }
+.ask form { display: grid; gap: var(--sp-3); max-width: 480px; margin-top: var(--sp-3); }
+.ask form > button { justify-self: start; }
+.ask input {
+  min-height: 40px; padding: 0 var(--sp-3); min-width: 0;
+  border: 1px solid var(--border); border-radius: var(--r-md);
+  background: var(--surface-1); color: var(--text); font-size: var(--fs-sm);
+}
+/* While a file is picked for a request. */
+.choosing {
+  display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: center; justify-content: space-between;
+  margin-bottom: var(--sp-4); padding: var(--sp-3);
+  border: 1px solid var(--accent-ring); border-radius: var(--r-md); background: var(--accent-soft);
+}
+.choosing p { display: flex; flex-direction: column; gap: 2px; margin: 0; min-width: 0; font-size: var(--fs-sm); overflow-wrap: anywhere; }
 
 /* The sources that are still searching, or gave no answer. */
 .progress { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); min-height: 40px; margin: 0 0 var(--sp-3); }

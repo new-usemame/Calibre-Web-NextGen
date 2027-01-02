@@ -56,6 +56,57 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.133',
+    date: '2027-01-02',
+    items: [
+      {
+        title: 'Choose what stands under the title on a Kobo',
+        body: 'Under Admin → Basic settings → Kobo, pick one of your custom columns and the words around it, so a book shows "320 pages", for example. Books already on the Kobo get it at their next sync and stay downloaded.',
+        category: 'Admin',
+      },
+      {
+        title: 'Switching from Calibre-Web-Automated 5 brings your highlights along',
+        body: ', with notes, bookmarks, ratings, reviews and the sync passwords of your KOReader devices. It happens by itself at the first start. Nothing of the old data is changed, so you can go back, and if you return here later, what you added there comes along too.',
+        category: 'Sync',
+      },
+      {
+        title: 'Coming back after trying Calibre-Web-Automated no longer stops the server from starting',
+        body: 'If you had highlights here, tried the other one on the same data and switched back, the log said "manual investigation required" and nothing came up. Now it starts, with your highlights and reviews in place. A server stuck like that mends itself with this update.',
+        category: 'Admin',
+      },
+      {
+        title: 'Quick edits to many books all reach the book files',
+        body: 'Some of them used to wait, without an error, until you saved another book (#3500, and probably #1375). Thanks to @comnam90 for finding the cause.',
+        category: 'Library',
+      },
+      {
+        title: 'Your own rating shows in the library',
+        body: 'Books you have rated carry your stars beside the library rating, on cards, in list rows and as a column in the table.',
+        category: 'Library',
+      },
+      {
+        title: 'Choose what stands on a book card',
+        body: 'View settings can now also show or hide the series, the library rating and your own rating. The choice belongs to your account.',
+        category: 'Account',
+      },
+      {
+        title: 'Comics with chapter folders keep their page order when they are converted',
+        body: 'When pages lie in folders of different depth, such as a cover beside the chapter folders, they used to be mixed up by file name. This works for CBZ, CBR and CB7.',
+        category: 'Library',
+      },
+      {
+        title: 'A converted comic gets its first page as its cover',
+        body: 'instead of a made-up one.',
+        category: 'Library',
+      },
+      {
+        title: 'Books with many authors get their metadata and cover written into their files',
+        body: 'The export gave up on file names that were too long. Save an affected book once more to bring its file up to date. Reported by @comnam90, fixed by @lurui1997.',
+        category: 'Library',
+      },
+    ],
+  },
+  {
     version: 'v4.1.132',
     date: '2027-01-01',
     items: [

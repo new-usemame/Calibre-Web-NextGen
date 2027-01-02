@@ -3,4 +3,4 @@
 - **People request a book, the administrator chooses the file.** A new setting under **Admin → Book sources**, off by default: people who need approval see **Request this book** instead of a list of files. Their requests stand at the top of that page, with the number of files found, and **Choose a file** opens the search for that book. The book then goes to the person who asked (#1785). Thanks to @mrdynamo for the idea.
 
 ### Changed
-- An administrator's own requests on **Find books** no longer wait for an administrator's approval.
+- **An administrator's own requests no longer wait for approval.** On **Find books**, a file an administrator requests is fetched right away.

@@ -180,3 +180,86 @@ def test_upgrade_after_acquisition_already_enabled(tmp_path):
         assert conn.exec_driver_sql('SELECT COUNT(*) FROM acquisition_wish').scalar() == 0
         assert conn.exec_driver_sql('SELECT config_acquisition_enabled,config_acquisition_book_requests FROM settings').one() == (1, 0)
     engine.dispose()
+
+
+CAPS = (b'<caps><searching><book-search available="yes" supportedParams="q,author,title"/></searching>'
+        b'<categories><category id="7000"><subcat id="7020"/></category></categories></caps>')
+
+
+def _indexer_world(api, monkeypatch, responder):
+    from urllib.parse import parse_qs, urlsplit
+    from cps.services.acquisition import http, newznab, wishes
+    client, repo, _, _, opds, *_ = api
+    repo.set_connection_enabled(opds.id, False)
+    sab = repo.create_connection('SAB', 'sabnzbd', {}, enabled=True)
+    cfg = newznab.connection_config({'endpoint': 'https://idx.example/api', 'secret': 'KEY',
+                                     'category': '7020', 'client_id': sab.id})
+    repo.create_connection('Idx', 'newznab', cfg, enabled=True)
+    clock, calls = [10_000_000.0], []
+    wishes._FEED_UNTIL.clear()
+    monkeypatch.setattr(wishes.time, 'time', lambda: clock[0])
+    def transfer(url, policy, **kwargs):
+        params = {k: v[0] for k, v in parse_qs(urlsplit(url).query).items()}
+        calls.append(params)
+        return http.FetchedDocument(CAPS if params.get('t') == 'caps' else responder(params), url, 'text/xml')
+    real = newznab.IndexerService
+    monkeypatch.setattr(wishes, 'IndexerService', lambda r, **kw: real(r, transfer=transfer, **kw))
+    return client, repo, clock, calls
+
+
+def test_indexer_feed_wakes_only_matching_request_hourly(api, library, monkeypatch):
+    from cps.services.acquisition import wishes
+    rss = (b'<rss><channel><item><title>Frank.Herbert.Dune.1965.Retail.EPUB</title>'
+           b'<enclosure url="https://idx.example/get?id=1" type="application/x-nzb"/></item>'
+           b'<item><title>Dan Simmons - Hyperion EPUB</title>'
+           b'<enclosure url="https://idx.example/get?id=2" type="application/x-nzb"/></item></channel></rss>')
+    client, repo, clock, calls = _indexer_world(api, monkeypatch, lambda p: rss)
+    dune = client.post(WISHES, json=dict(title='Dune', author='Frank Herbert')).json['id']
+    other = client.post(WISHES, json=dict(title='Foundation', author='Isaac Asimov')).json['id']
+    recent = client.post(WISHES, json=dict(title='Hyperion', author='Dan Simmons')).json['id']
+    with repo.engine.begin() as conn:
+        conn.exec_driver_sql('UPDATE acquisition_wish SET searched_at=? WHERE id IN (?,?)', (clock[0] - 7200, dune, other))
+        conn.exec_driver_sql('UPDATE acquisition_wish SET searched_at=? WHERE id=?', (clock[0] - 1800, recent))
+    wishes.look_again()
+    feeds = lambda: [c for c in calls if c.get('t') == 'book' and 'q' not in c]
+    assert len(feeds()) == 1 and feeds()[0]['cat'] == '7020' and feeds()[0]['limit'] == '100'
+    assert [c['q'] for c in calls if 'q' in c] == ['Dune Frank Herbert']
+    by_id = {w['id']: w for w in client.get(WISHES).json['wishes']}
+    assert (by_id[dune]['found'], by_id[other]['found'], by_id[recent]['found']) == (1, 0, 0)
+    assert by_id[other]['searched_at'] == clock[0] - 7200 and by_id[recent]['searched_at'] == clock[0] - 1800
+    clock[0] += 1800; wishes.look_again(); assert len(feeds()) == 1
+    clock[0] += 1800; wishes.look_again(); assert len(feeds()) == 2
+
+
+@pytest.mark.parametrize('body', [b'<error code="200" description="Missing q"/>', b'<rss><channel/></rss>'])
+def test_refusing_indexer_left_alone_for_a_day(api, library, monkeypatch, body):
+    from cps.services.acquisition import wishes
+    client, repo, clock, calls = _indexer_world(api, monkeypatch, lambda p: body)
+    client.post(WISHES, json=dict(title='Dune', author='Frank Herbert'))
+    with repo.engine.begin() as conn:
+        offers = conn.exec_driver_sql('SELECT COUNT(*) FROM acquisition_offer').scalar()
+        conn.exec_driver_sql('UPDATE acquisition_wish SET searched_at=?', (clock[0] - 7200,))
+    wishes.look_again()
+    feeds = lambda: [c for c in calls if c.get('t') == 'book' and 'q' not in c]
+    assert len(feeds()) == 1
+    with repo.engine.begin() as conn:
+        assert conn.exec_driver_sql('SELECT COUNT(*) FROM acquisition_offer').scalar() == offers
+        clock[0] += 23 * 3600
+        conn.exec_driver_sql('UPDATE acquisition_wish SET searched_at=?', (clock[0] - 7200,))
+    wishes.look_again(); assert len(feeds()) == 1
+    clock[0] += 3600; wishes.look_again(); assert len(feeds()) == 2
+
+
+def test_indexer_feed_skips_when_nothing_waiting(api, library, monkeypatch):
+    from cps.services.acquisition import wishes
+    client, repo, clock, calls = _indexer_world(api, monkeypatch, lambda p: b'<rss><channel/></rss>')
+    wishes.look_again()
+    client.post(WISHES, json=dict(title='Dune', author='Frank Herbert'))
+    with repo.engine.begin() as conn:
+        conn.exec_driver_sql('UPDATE acquisition_wish SET searched_at=?, found=1', (clock[0] - 7200,))
+    wishes.look_again()
+    with repo.engine.begin() as conn:
+        conn.exec_driver_sql('UPDATE acquisition_wish SET found=0')
+        conn.exec_driver_sql('UPDATE user SET role=0 WHERE id=2')
+    wishes.look_again()
+    assert calls == []

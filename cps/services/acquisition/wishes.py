@@ -17,7 +17,9 @@ from .storage import Conflict, NotFound, _serialize_write
 
 W = ub.AcquisitionWish.__table__
 FIELDS = 'id title author state created_at updated_at searched_at found job_id connection_id book_id'.split()
+HOUR = 3600
 DAY = 86400
+_FEED_UNTIL = {}
 
 
 def _words(value):
@@ -211,11 +213,9 @@ AFTER = frozenset("""a by epub pdf mobi azw3 ebook retail novel roman edition il
     french francais spanish espanol italian italiano dutch nederlands portuguese portugues polish polski""".split())
 
 
-def _matches(wish, publication):
+def _title_matches(wish, title, authors=()):
     """Is this the book itself, and not another with these words in its title?"""
-    if not publication.get('offers'):
-        return False
-    title, authors = publication.get('title', ''), _words(' '.join(publication.get('authors') or []))
+    authors = _words(' '.join(authors or ()))
     by = _words(wish.author)
     if not by:
         return {*_words(title), *authors}.issuperset(_words(wish.title) or [None])
@@ -225,6 +225,11 @@ def _matches(wish, publication):
     names = {*by, *authors}
     # "Sapiens: A Brief History" is often just "Sapiens", and a series can stand in front.
     return any(_has_title(title, _words(part), names) for part in {wish.title, *wish.title.split(':')})
+
+
+def _matches(wish, publication):
+    return bool(publication.get('offers')) and _title_matches(
+        wish, publication.get('title', ''), publication.get('authors'))
 
 
 def _has_title(title, wanted, names):
@@ -309,6 +314,51 @@ def _search(repo, wish, source):
         result = browse(repo, wish.user_id, source, service, selection=selection, query=query, seen=seen)
 
 
+def _check_feeds(repo, database):
+    now = time.time()
+    for key in [k for k, until in _FEED_UNTIL.items() if until <= now]:
+        del _FEED_UNTIL[key]
+    due = [source for source in repo.list_connections()
+           if source.adapter == 'newznab'
+           and now >= _FEED_UNTIL.get((source.id, getattr(source, 'revision', None)), 0)]
+    if not due:
+        return
+    with repo.engine.connect() as conn:
+        waiting = conn.execute(select(W).where(
+            W.c.state == 'open', W.c.found == 0,
+            W.c.searched_at.is_not(None), W.c.searched_at <= now - HOUR,
+        )).mappings().all()
+    allowed = {uid: admission.account_allowed(database, uid) for uid in {w.user_id for w in waiting}}
+    waiting = [w for w in waiting if allowed[w.user_id]]
+    if not waiting:
+        return
+    service = IndexerService(repo)
+    matched = set()
+    for source in due:
+        if not admission.instance_enabled(database):
+            break
+        key = (source.id, getattr(source, 'revision', None))
+        _FEED_UNTIL[key] = now + HOUR
+        try:
+            rows = service.newest(source.id)
+        except Exception as error:
+            logger.create().warning('Book request feed failed (%s)', type(error).__name__)
+            continue
+        if not rows:
+            # Indexers that refuse queryless searches or return nothing are left alone for a day.
+            _FEED_UNTIL[key] = now + DAY
+            continue
+        for wish in waiting:
+            if wish.id not in matched and any(
+                    _title_matches(wish, row.get('title', ''), row.get('authors')) for row in rows):
+                matched.add(wish.id)
+    if matched:
+        with repo.engine.begin() as conn:
+            conn.execute(W.update().where(
+                W.c.id.in_(matched), W.c.state == 'open', W.c.found == 0
+            ).values(searched_at=None))
+
+
 def look_again():
     database = ub.app_DB_path
     if not database or not admission.instance_enabled(database) or not admission.has_connections(database):
@@ -317,6 +367,11 @@ def look_again():
         _notice_arrivals(repo.engine)
         with repo.engine.begin() as conn:
             _reopen(conn)
+        try:
+            _check_feeds(repo, database)
+        except Exception as error:
+            logger.create().warning('Book request feed failed (%s)', type(error).__name__)
+        with repo.engine.connect() as conn:
             due = conn.execute(select(W).where(W.c.state == 'open',
                 W.c.searched_at.is_(None) | (W.c.searched_at < time.time()-DAY)
             ).order_by(W.c.searched_at, W.c.created_at).limit(3)).mappings().all()

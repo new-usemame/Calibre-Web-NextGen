@@ -42,7 +42,7 @@ export function isTooSlow(error: unknown): boolean {
 /** What to look for when someone wants this book. Many OPDS catalogs, ours too, look
  *  for the whole phrase in the title, so an author's name in it finds nothing. */
 export function bookQuery(source: AcquisitionConnection, book: { title: string; author: string }): string {
-  return source.adapter === 'opds' ? book.title : `${book.title} ${book.author}`;
+  return source.adapter === 'opds' ? book.title : `${book.title} ${book.author}`.trim();
 }
 
 export async function searchCatalogBatch(

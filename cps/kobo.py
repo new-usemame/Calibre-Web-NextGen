@@ -2319,7 +2319,7 @@ def HandleSyncRequest():
     if sync_token.subtitle_mark != subtitle_mark:
         # Go through the books once; those that read the same stay suppressed.
         sync_token.subtitle_mark = subtitle_mark
-        sync_token.books_last_modified = datetime.min
+        sync_token.books_last_modified = SyncToken.SyncToken().books_last_modified  # from the start
         sync_token.books_last_id = -1
 
     new_books_last_modified = books_cursor_datetime(

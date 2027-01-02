@@ -99,6 +99,7 @@ export function WishRows({ wishes, canAcquire }: { wishes: BookWish[]; canAcquir
   });
   const state = (wish: BookWish): { label: string; tone: string; detail?: ReactNode } => {
     if (wish.state === 'declined') return { label: t('Request rejected'), tone: 'muted' };
+    if (wish.state === 'arrived') return { label: t('In your library'), tone: 'ok' };
     if (wish.found) return canAcquire ? { label: t('Found'), tone: 'ok' } : { label: t('Waiting for approval'), tone: 'muted' };
     if (wish.searched_at) return { label: t('Not found yet'), tone: 'muted', detail: t('CWNG looks again every day.') };
     return canAcquire ? { label: t('Looking for it'), tone: 'active' } : { label: t('Waiting for approval'), tone: 'muted' };
@@ -114,6 +115,11 @@ export function WishRows({ wishes, canAcquire }: { wishes: BookWish[]; canAcquir
             {detail && <span className={styles.muted}>{detail}</span>}
           </p>
         </div>
+        {wish.state === 'arrived' && wish.book_id && (
+          <div className={styles.jobActions}>
+            <Link href={`/book/${wish.book_id}`} className={styles.primaryLink}>{t('Open book')}</Link>
+          </div>
+        )}
         {wish.state === 'open' && (
           <div className={styles.jobActions}>
             {canAcquire && <Link href={`/find-books?wish=${wish.id}`} className={wish.found ? styles.primaryLink : styles.secondary}>

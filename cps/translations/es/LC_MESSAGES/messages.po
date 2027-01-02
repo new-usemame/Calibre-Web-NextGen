@@ -26113,3 +26113,24 @@ msgstr "Mostrar Selección Leidos/No Leidos"
 #, python-brace-format
 #~ msgid "More actions for {title}"
 #~ msgstr "Más acciones para {title}"
+
+msgid "Show series"
+msgstr "Mostrar la serie"
+
+msgid "Show my rating"
+msgstr "Mostrar mi valoración"
+
+msgid "Subtitle on the Kobo"
+msgstr "Subtítulo en el Kobo"
+
+msgid "Text before it"
+msgstr "Texto delante"
+
+msgid "Text after it"
+msgstr "Texto detrás"
+
+msgid "The Kobo shows this under the title. With a column for page counts and the text “ pages” after it, a book shows “320 pages”."
+msgstr "El Kobo lo muestra debajo del título. Con una columna para el número de páginas y el texto « páginas» detrás, un libro muestra «320 páginas»."
+
+msgid "Invalid Kobo subtitle column"
+msgstr "Columna de subtítulo de Kobo no válida"

@@ -28014,3 +28014,24 @@ msgstr "Sectie Gelezen/Ongelezen tonen"
 
 #~ msgid "Calibre library rating (1-10)"
 #~ msgstr "Calibre-bibliotheekbeoordeling (1–10)"
+
+msgid "Show series"
+msgstr "Serie tonen"
+
+msgid "Show my rating"
+msgstr "Mijn beoordeling tonen"
+
+msgid "Subtitle on the Kobo"
+msgstr "Ondertitel op de Kobo"
+
+msgid "Text before it"
+msgstr "Tekst ervoor"
+
+msgid "Text after it"
+msgstr "Tekst erna"
+
+msgid "The Kobo shows this under the title. With a column for page counts and the text “ pages” after it, a book shows “320 pages”."
+msgstr "De Kobo toont dit onder de titel. Met een kolom voor het aantal pagina's en de tekst “ pagina's” erna toont een boek “320 pagina's”."
+
+msgid "Invalid Kobo subtitle column"
+msgstr "Ongeldige kolom voor de Kobo-ondertitel"

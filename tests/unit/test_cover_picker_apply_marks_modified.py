@@ -20,7 +20,7 @@ bumped `book.last_modified`. Two user-visible consequences, same root cause:
     content-hashed) cover.
 
 The edit-book path (editbooks.py:976-979) already does the right thing on a
-cover change: bump last_modified, remove_synced_book(all=True), and
+cover change: bump last_modified and
 set_metadata_dirty. These tests pin the cover-picker path to the same
 contract. We exercise `_apply_response` directly — the single funnel that
 all three apply kinds (file/url/embedded) return through.
@@ -82,8 +82,9 @@ class TestCoverApplyMarksModified:
         # AND Kobo's `Books.last_modified > token` selector re-sends the book.
         assert book.last_modified > before
 
-        # Force the device to re-pull on next sync (matches edit-book path).
-        remove_synced.assert_called_once_with(book.id, all=True)
+        # The Kobos keep their record of the book: cleared, it would count as
+        # new there and be loaded again.
+        remove_synced.assert_not_called()
 
         # Queue metadata write-back (matches edit-book path).
         set_dirty.assert_called_once_with(book.id)
@@ -137,11 +138,9 @@ class TestCoverApplyMarksModified:
 
     def test_source_pins_sync_invariant(self):
         """Refactor guard: the apply path must route the modified-stamp
-        through the shared helper and still force a Kobo re-sync. The full
-        triplet (last_modified + set_metadata_dirty + remove_synced_book) is
-        pinned in test_mark_book_modified.py now that it lives in the helper."""
+        through the shared helper. What it does (last_modified +
+        set_metadata_dirty) is pinned in test_mark_book_modified.py now that it lives in the helper."""
         from cps import cover_picker
 
         src = inspect.getsource(cover_picker._apply_response)
         assert "mark_book_modified" in src, "apply path must use helper.mark_book_modified"
-        assert "remove_synced_book" in src, "apply path must force Kobo re-sync"

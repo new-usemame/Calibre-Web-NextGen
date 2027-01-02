@@ -211,7 +211,7 @@ def test_partial_reoffer_defers_repair_without_disarming_latch(
         sync_harness.book.title = "Composition mutation"
         sync_harness.book.sort = "Composition mutation"
         sync_harness.book.last_modified = modified + timedelta(minutes=1)
-        expected = "ChangedEntitlement"
+        expected = "NewEntitlement"
         cursor = modified
     else:
         sync_harness.session.query(
@@ -307,7 +307,7 @@ def test_partial_reset_reoffer_defers_owed_echo_to_fresh_repair(
         sync_harness.book.title = "Pending echo mutation"
         sync_harness.book.sort = "Pending echo mutation"
         sync_harness.book.last_modified = datetime(2027, 1, 2)
-        expected = "ChangedEntitlement"
+        expected = "NewEntitlement"
     else:
         sync_harness.session.query(
             ub.KoboDeviceBookEntitlement,

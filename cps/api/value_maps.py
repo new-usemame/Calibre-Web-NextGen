@@ -235,7 +235,7 @@ def _run(set_id, action):
     exclude = payload.get("exclude_book_ids", [])
     if not isinstance(exclude, list) or not all(type(i) is int and i > 0 for i in exclude):
         return _err("invalid_request", "exclude_book_ids must be a list of book ids", 400)
-    hooks = dict(mark_modified=lambda book: helper.mark_book_modified(book, set_dirty=True),
+    hooks = dict(mark_modified=lambda book: helper.mark_book_modified(book, metadata_only=True),
                  queue_embed=helper.log_metadata_change)
     try:
         with metadata_db_write_lock():

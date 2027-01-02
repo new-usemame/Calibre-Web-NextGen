@@ -129,7 +129,7 @@ def test_exact_page_prefix_does_not_hide_changed_book_on_first_response(
     entitlements = _wire_entitlements(response)
 
     assert len(entitlements) == 1
-    assert entitlements[0][0] == "ChangedEntitlement"
+    assert entitlements[0][0] == "NewEntitlement"
     assert entitlements[0][1]["Id"] == str(changed.uuid)
 
 

@@ -1032,10 +1032,10 @@ def _apply_response(staged_cover, message, book):
             book.has_cover = 1
             # A new cover IS a metadata change: bump last_modified (drives the
             # web cover cache-buster on every cover URL + Kobo sync
-            # re-selection) and queue the metadata write-back. remove_synced_book
-            # runs post-commit below (best-effort) so a commit failure can't
-            # leave it half-applied. Single source of truth: helper.mark_book_modified.
-            helper.mark_book_modified(book)
+            # re-selection) and queue the metadata write-back. metadata_only: a
+            # Kobo that holds the book gets the new picture without unloading the
+            # book. Single source of truth: helper.mark_book_modified.
+            helper.mark_book_modified(book, metadata_only=True)
             calibre_db.session.commit()
         except Exception as exc:
             log.error("cover apply: failed to record cover change for book %s: %s", book.id, exc)
@@ -1080,10 +1080,6 @@ def _apply_response(staged_cover, message, book):
         # bump above already drives both the web cache-bust and Kobo
         # re-selection, so a failure here self-heals on the next sync /
         # thumbnail access. Log loudly but still report success.
-        try:
-            kobo_sync_status.remove_synced_book(book.id, all=True)
-        except Exception as exc:
-            log.error("post-apply Kobo housekeeping failed for book %s: %s", book.id, exc)
         try:
             helper.replace_cover_thumbnail_cache(book.id)
         except Exception as exc:

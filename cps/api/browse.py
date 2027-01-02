@@ -221,7 +221,7 @@ def _rename_or_merge(model, link_attr, obj_id, name, merge, messages):
                     if duplicate not in linked:
                         linked.append(duplicate)
                     linked.remove(obj)
-                    helper.mark_book_modified(book, set_dirty=True)
+                    helper.mark_book_modified(book, metadata_only=True)
                 calibre_db.session.delete(obj)
                 result = {"id": duplicate.id, "name": duplicate.name,
                           "merged": True, "books": len(affected_books)}
@@ -230,7 +230,7 @@ def _rename_or_merge(model, link_attr, obj_id, name, merge, messages):
                 if hasattr(obj, "sort"):
                     obj.sort = name
                 for book in affected_books:
-                    helper.mark_book_modified(book, set_dirty=True)
+                    helper.mark_book_modified(book, metadata_only=True)
                 result = {"id": obj.id, "name": obj.name}
             calibre_db.session.commit()
         except IntegrityError:
@@ -384,7 +384,7 @@ def delete_tag(tag_id):
         try:
             for book in affected_books:
                 book.tags.remove(tag)
-                helper.mark_book_modified(book, set_dirty=True)
+                helper.mark_book_modified(book, metadata_only=True)
             calibre_db.session.delete(tag)
             calibre_db.session.commit()
         except Exception:

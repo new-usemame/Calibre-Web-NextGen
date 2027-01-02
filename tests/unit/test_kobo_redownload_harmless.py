@@ -740,7 +740,7 @@ def test_changed_entitlement_arms_the_restore_at_sync_time(sync_harness, monkeyp
     sync_harness.book.last_modified = datetime.now() + timedelta(seconds=5)
     sync_harness.session.commit()
     second = sync_harness.sync(token)
-    assert [list(e.keys())[0] for e in _entitlements(second)] == ["ChangedEntitlement"]
+    assert [list(e.keys())[0] for e in _entitlements(second)] == ["NewEntitlement"]
 
     row = sync_harness.session.query(ub.KoboDeviceBookDownload).one()
     assert (row.device_id, row.book_id, row.restore_state) == (

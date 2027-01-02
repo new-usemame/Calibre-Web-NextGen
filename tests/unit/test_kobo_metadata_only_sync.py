@@ -16,6 +16,21 @@ from tests.unit.test_1925_kobo_sync_dedownload import (
 pytestmark = pytest.mark.unit
 
 
+def _deliveries(items):
+    """Split what a Kobo that holds the book is sent: taken over in place, or a file to load.
+
+    Nickel keeps the file it has when the announced size is 0 and unloads the
+    book when the size isn't that of its file (Clara BW, 4.46.23852).
+    """
+    gentle, full = [], []
+    for item in items:
+        entitlement = item.get("NewEntitlement") or item.get("ChangedEntitlement")
+        if entitlement is not None:
+            sizes = {url["Size"] for url in entitlement["BookMetadata"]["DownloadUrls"]}
+            (gentle if sizes == {0} else full).append(entitlement["BookMetadata"])
+    return gentle, full
+
+
 @pytest.fixture
 def metadata_sync(sync_harness, monkeypatch):
     monkeypatch.setattr(kobo.calibre_db, "book_metadata_edits_available", True, raising=False)
@@ -44,15 +59,14 @@ def test_existing_book_gets_metadata_without_arming_redownload(metadata_sync, mo
 
     response = harness.sync(cursor, acknowledge=False)
     items = response.get_json()
-    assert not any("NewEntitlement" in item or "ChangedEntitlement" in item for item in items)
-    [metadata] = [item["ChangedProductMetadata"]["BookMetadata"]
-                  for item in items if "ChangedProductMetadata" in item]
+    [metadata], full = _deliveries(items)
+    assert full == []
     assert metadata["Title"] == "Final title"
     assert metadata["RevisionId"] == book.uuid
     assert harness.session.query(ub.KoboDeviceBookDownload).count() == 0
     assert harness.sync(cursor, acknowledge=False).data == response.data
     following = harness.sync(response.headers["x-kobo-synctoken"])
-    assert not any("ChangedProductMetadata" in item for item in following.get_json())
+    assert _deliveries(following.get_json()) == ([], [])
 
 
 def test_file_change_followed_by_metadata_edit_still_delivers_entitlement(metadata_sync):
@@ -66,9 +80,9 @@ def test_file_change_followed_by_metadata_edit_still_delivers_entitlement(metada
     harness.session.commit()
 
     items = harness.sync(cursor).get_json()
-    assert not any("ChangedProductMetadata" in item for item in items)
-    [entitlement] = [item["ChangedEntitlement"] for item in items if "ChangedEntitlement" in item]
-    assert entitlement["BookMetadata"]["Title"] == "Replacement"
+    gentle, [metadata] = _deliveries(items)
+    assert gentle == []
+    assert metadata["Title"] == "Replacement"
 
 
 @pytest.fixture
@@ -106,9 +120,8 @@ def test_classic_publication_date_edit_reaches_kobo_without_redownload(classic_e
     )
     assert response.status_code == 302
     items = harness.sync(cursor).get_json()
-    assert not any("NewEntitlement" in item or "ChangedEntitlement" in item for item in items)
-    [metadata] = [item["ChangedProductMetadata"]["BookMetadata"]
-                  for item in items if "ChangedProductMetadata" in item]
+    [metadata], full = _deliveries(items)
+    assert full == []
     expected = datetime(2020, 4, 3) if publication_date else db.Books.DEFAULT_PUBDATE
     assert metadata["PublicationDate"] == kobo.convert_to_kobo_timestamp_string(expected)
     assert harness.session.query(ub.KoboDeviceBookDownload).count() == 0
@@ -153,12 +166,11 @@ def test_new_ui_title_and_author_save_reaches_kobo(classic_editor, monkeypatch):
     assert response.status_code == 200, response.get_data(as_text=True)
     assert "errors" not in response.get_json()
     items = harness.sync(cursor).get_json()
-    assert not any("NewEntitlement" in item or "ChangedEntitlement" in item for item in items)
-    [metadata] = [item["ChangedProductMetadata"]["BookMetadata"]
-                  for item in items if "ChangedProductMetadata" in item]
+    [metadata], full = _deliveries(items)
+    assert full == []
     assert metadata["Title"] == "New title"
     assert metadata["Contributors"] == ["New Author"]
-    assert metadata["ContributorRoles"] == [{"Name": "New Author", "Role": "Author"}]
+    assert metadata["ContributorRoles"] == [{"Name": "New Author"}]
     assert harness.session.query(ub.KoboDeviceBookDownload).count() == 0
 
 
@@ -183,9 +195,9 @@ def test_uncertain_metadata_history_keeps_full_delivery(metadata_sync, evidence_
         ))
     harness.session.commit()
     items = harness.sync(cursor).get_json()
-    assert not any("ChangedProductMetadata" in item for item in items)
-    [entitlement] = [item["ChangedEntitlement"] for item in items if "ChangedEntitlement" in item]
-    assert entitlement["BookMetadata"]["Title"] == "Edited"
+    gentle, [metadata] = _deliveries(items)
+    assert gentle == []
+    assert metadata["Title"] == "Edited"
 
 
 def test_rolled_back_metadata_edit_does_not_survive_in_tracking_table(metadata_sync):
@@ -214,11 +226,11 @@ def test_metadata_edit_keeps_reading_state_separate_and_is_not_new_for_known_dev
     harness.session.add(other)
     harness.session.commit()
     other_items = harness.sync(internal_device_id=other.id, raw_device_id="b" * 64).get_json()
-    assert any("NewEntitlement" in item for item in other_items)
-    assert not any("ChangedProductMetadata" in item for item in other_items)
+    gentle, full = _deliveries(other_items)
+    assert (len(gentle), len(full)) == (0, 1)
     items = harness.sync(cursor).get_json()
-    assert any("ChangedProductMetadata" in item for item in items)
-    assert not any("NewEntitlement" in item or "ChangedEntitlement" in item for item in items)
+    gentle, full = _deliveries(items)
+    assert (len(gentle), len(full)) == (1, 0)
     [state] = [item["ChangedReadingState"]["ReadingState"]
                for item in items if "ChangedReadingState" in item]
     assert state["CurrentBookmark"]["ProgressPercent"] == 42.0
@@ -232,7 +244,7 @@ def test_file_replaced_between_two_synced_title_edits_gets_full_delivery(metadat
     helper.mark_book_modified(book, set_dirty=False, metadata_only=True)
     harness.session.commit()
     first = harness.sync(cursor)
-    assert any("ChangedProductMetadata" in item for item in first.get_json())
+    assert [m["Title"] for m in _deliveries(first.get_json())[0]] == ["First edit"]
     cursor = first.headers["x-kobo-synctoken"]
 
     book.data[0].uncompressed_size += 10
@@ -243,9 +255,12 @@ def test_file_replaced_between_two_synced_title_edits_gets_full_delivery(metadat
     harness.session.commit()
 
     items = harness.sync(cursor).get_json()
-    assert not any("ChangedProductMetadata" in item for item in items)
-    [entitlement] = [item["ChangedEntitlement"] for item in items if "ChangedEntitlement" in item]
-    assert entitlement["BookMetadata"]["Title"] == "Second edit"
+    gentle, [metadata] = _deliveries(items)
+    assert gentle == []
+    assert metadata["Title"] == "Second edit"
+    # After the first edit Nickel knows no size for the book, and it reads the
+    # new one only from an entitlement sent as new.
+    assert [kind for item in items for kind in item if "Entitlement" in kind] == ["NewEntitlement"]
 
 
 def _classic_save(harness, url="/admin/book/{}", **form):
@@ -256,11 +271,9 @@ def _classic_save(harness, url="/admin/book/{}", **form):
 
 
 def _assert_full_delivery(harness, cursor, title):
-    items = harness.sync(cursor).get_json()
-    assert not any("ChangedProductMetadata" in item for item in items)
-    entitlements = [item.get("ChangedEntitlement") or item.get("NewEntitlement")
-                    for item in items if "ChangedEntitlement" in item or "NewEntitlement" in item]
-    assert [e["BookMetadata"]["Title"] for e in entitlements] == [title]
+    gentle, full = _deliveries(harness.sync(cursor).get_json())
+    assert gentle == []
+    assert [metadata["Title"] for metadata in full] == [title]
 
 
 def test_classic_save_with_a_format_upload_is_not_metadata_only(classic_editor, monkeypatch):
@@ -284,8 +297,8 @@ def test_classic_save_with_a_format_upload_is_not_metadata_only(classic_editor, 
     _assert_full_delivery(harness, cursor, "Retitled with file")
 
 
-def test_classic_save_with_a_cover_upload_is_not_metadata_only(classic_editor, monkeypatch):
-    """A title edit saved together with a replacement cover must not be a metadata-only change."""
+def test_classic_save_with_a_cover_upload_keeps_the_book_loaded(classic_editor, monkeypatch):
+    """A new cover reaches a Kobo that holds the book without the book being unloaded there."""
     harness, cursor = classic_editor
     harness.book.has_cover = 1
     harness.session.commit()
@@ -304,5 +317,6 @@ def test_classic_save_with_a_cover_upload_is_not_metadata_only(classic_editor, m
     monkeypatch.setattr(helper, "update_dir_structure", lambda *_a, **_kw: False)
     _classic_save(harness, title="Retitled with cover")
     assert published == [True]
-    assert harness.session.query(db.BookMetadataEdit).count() == 0
-    _assert_full_delivery(harness, cursor, "Retitled with cover")
+    gentle, full = _deliveries(harness.sync(cursor).get_json())
+    assert [metadata["Title"] for metadata in gentle] == ["Retitled with cover"]
+    assert full == []

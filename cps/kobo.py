@@ -272,6 +272,13 @@ def _is_metadata_only_edit(book, record, edit, change_basis):
     )
 
 
+def _book_changed_since(book, record, change_basis):
+    """Was the book itself (not only its archive mark) edited after ``record``?"""
+    if not record.change_basis or not change_basis or book.is_archived:
+        return False
+    return record.change_basis.split("|archive=")[0] != change_basis.split("|archive=")[0]
+
+
 def _entitlement_replay_decision(record, fingerprint, change_basis,
                                  twin_fingerprint=None):
     """Return ``(suppress, shape_reseed, refresh_record)`` for one candidate.
@@ -3044,17 +3051,25 @@ def HandleSyncRequest():
                             > request_books_last_created):
                         new_after_cursor_book_ids.add(book.Books.id)
                 elif metadata_only:
-                    metadata = entitlement["BookMetadata"]
-                    metadata["ContributorRoles"] = [
-                        {**contributor, "Role": "Author"}
-                        for contributor in metadata.get("ContributorRoles", [])
-                    ]
-                    sync_results.append({"ChangedProductMetadata": {"BookMetadata": metadata}})
+                    # Only an entitlement sent as new makes Nickel take over a
+                    # changed title and cover and store the new pictures. It
+                    # unloads the book if the announced size isn't exactly that
+                    # of its file, and ours isn't: metadata is written in at
+                    # download. Without a size it keeps the file it has.
+                    for download_url in entitlement["BookMetadata"]["DownloadUrls"]:
+                        download_url["Size"] = 0
+                    sync_results.append({"NewEntitlement": entitlement})
+                elif _book_changed_since(book, prior_entitlement, entitlement_change_basis):
+                    # Its file may be another one. Nickel sees that by the size,
+                    # which it reads only from an entitlement sent as new, and
+                    # unloads the book; the annotation GET after the next
+                    # download must be served from CWNG's rows.
+                    sync_results.append({"NewEntitlement": entitlement})
+                    redownload_book_ids.add(book.Books.id)
                 else:
+                    # Nickel passes over a Changed entitlement equal to its own.
+                    # Otherwise it may unload the book, as above.
                     sync_results.append({"ChangedEntitlement": entitlement})
-                    # Nickel answers a Changed entitlement for a book it
-                    # holds by de-downloading it; the annotation GET after
-                    # its re-download must be served from CWNG's rows.
                     redownload_book_ids.add(book.Books.id)
                 if book.is_archived:
                     books_to_delete_ids.add(book.Books.id)

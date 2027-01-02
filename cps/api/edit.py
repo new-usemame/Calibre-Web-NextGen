@@ -762,7 +762,9 @@ def set_cover(book_id):
     previous_last_modified = book.last_modified
     try:
         book.has_cover = 1
-        mark_book_modified(book)
+        # metadata_only: a Kobo that holds the book gets the new picture without
+        # unloading the book. The cover inside its file arrives with the next download.
+        mark_book_modified(book, metadata_only=True)
         calibre_db.session.commit()
     except Exception as exc:
         log.error("set_cover: failed to record cover change for book %s: %s", book_id, exc)
@@ -797,8 +799,8 @@ def set_cover(book_id):
         return _err("cover_failed", "Cover save failed", 500)
 
     # Post-commit housekeeping, mirroring cover_picker's apply path. Runs AFTER
-    # the commit on purpose: remove_synced_book writes to app.db, so doing it
-    # first would leave it applied against a metadata.db change that never
+    # the commit on purpose: the enforcement record goes to another database, so
+    # writing it first would leave it applied against a change that never
     # landed. Separate try blocks — these are unrelated, and one failing must not
     # skip the other. Both are best-effort: the committed last_modified bump
     # already drives the cache-bust and Kobo's own re-selection
@@ -817,11 +819,6 @@ def set_cover(book_id):
         log_metadata_change(book, {'cover': True})
     except Exception as exc:
         log.error("set_cover: enforcement record failed for book %s: %s", book_id, exc)
-    try:
-        from .. import kobo_sync_status
-        kobo_sync_status.remove_synced_book(book_id, all=True)
-    except Exception as exc:
-        log.error("set_cover: Kobo unsync failed for book %s: %s", book_id, exc)
     try:
         replace_cover_thumbnail_cache(book_id, book_path=book.path,
                                       last_modified=book.last_modified)

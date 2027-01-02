@@ -108,4 +108,4 @@ def test_a_real_edit_is_still_delivered_over_a_padded_record(
     delivered = _entitlements(sync_harness.sync(stale_token))
 
     assert len(delivered) == 1
-    assert delivered[0]["ChangedEntitlement"]["BookMetadata"]["Title"] == "Retitled"
+    assert delivered[0]["NewEntitlement"]["BookMetadata"]["Title"] == "Retitled"

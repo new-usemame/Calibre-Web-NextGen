@@ -242,8 +242,8 @@ def test_lost_second_page_same_token_replays_identical_new_entitlement(
     assert replacement.outgoing_token == advanced.headers[harness.token_header]
 
 
-def test_already_delivered_book_is_changed_not_new_on_later_sync(large_library_sync):
-    """The per-device delivery record prevents repeated NewEntitlements."""
+def test_edited_held_book_is_sent_once_more_by_itself(large_library_sync):
+    """The per-device delivery record keeps the other books, and the next sync, quiet."""
     harness = large_library_sync
     first = harness.sync()
     second = harness.sync(first.headers[harness.token_header])
@@ -252,7 +252,8 @@ def test_already_delivered_book_is_changed_not_new_on_later_sync(large_library_s
     harness.session.commit()
     changed = harness.sync(second.headers[harness.token_header])
 
-    assert _entitlements(changed) == [("ChangedEntitlement", 101)]
+    assert _entitlements(changed) == [("NewEntitlement", 101)]
+    assert _entitlements(harness.sync(changed.headers[harness.token_header])) == []
 
 
 def test_classification_ledger_is_written_when_replay_suppression_is_disabled(
@@ -279,7 +280,7 @@ def test_classification_ledger_is_written_when_replay_suppression_is_disabled(
     harness.session.commit()
     changed = harness.sync(second.headers[harness.token_header])
 
-    assert _entitlements(changed) == [("ChangedEntitlement", 101)]
+    assert _entitlements(changed) == [("NewEntitlement", 101)]
 
 
 def test_legacy_stuck_cursor_recovers_all_uncertain_pages_without_reset(

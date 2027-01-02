@@ -107,7 +107,7 @@ def rows(app_session, set_id):
             .order_by(ub.MetadataChange.book_id, ub.MetadataChange.id).all())
 
 
-def _load(calibre_session, book_ids):
+def load_books(calibre_session, book_ids):
     """``{id: book}``, a batch per query. A book comes with its authors, tags
     and other lists, so fetching books one at a time costs ten queries each."""
     out = {}
@@ -135,7 +135,7 @@ def _walk(app_session, calibre_session, set_id, *, eligible, expect, target, don
             book_id = parents[book_id]
         return book_id
 
-    books, blocked = _load(calibre_session, list(by_book)), {}
+    books, blocked = load_books(calibre_session, list(by_book)), {}
     for book_id, book_rows in by_book.items():
         book = books.get(book_id)
         if book_id in exclude:
@@ -171,7 +171,7 @@ def _walk(app_session, calibre_session, set_id, *, eligible, expect, target, don
         try:
             # The last commit expired every book in the session. Refresh this
             # batch together, or each book reloads by itself when touched.
-            _load(calibre_session, book_ids)
+            load_books(calibre_session, book_ids)
             for book_id in book_ids:
                 for row in by_book[book_id]:
                     _write(calibre_session, books[book_id], row.field, target(row))

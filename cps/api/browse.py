@@ -14,6 +14,7 @@ from . import api_v1
 from .serializers import cover_url_for
 from .. import calibre_db, constants, db, helper, logger, tag_hierarchy
 from ..cw_login import current_user
+from ..services import change_sets
 from ..services.calibre_db_lock import metadata_db_write_lock
 from ..usermanagement import login_required_if_no_ano
 
@@ -239,6 +240,9 @@ def _rename_or_merge(model, link_attr, obj_id, name, merge, messages):
             calibre_db.session.rollback()
             raise
 
+        # The commit expired every book. Read them again in batches, or each one
+        # costs ten queries of its own when its values are listed below.
+        change_sets.load_books(calibre_db.session, list(before))
         journal = [{"book_id": b.id, "field": link_attr, "old": before[b.id],
                     "new": [v.name for v in getattr(b, link_attr)]} for b in affected_books]
         rule = None
@@ -388,6 +392,9 @@ def delete_tag(tag_id):
             return jsonify({"error": {"code": "server_error",
                                       "message": _("Tag could not be deleted")}}), 500
 
+        # The commit expired every book. Read them again in batches, or each one
+        # costs ten queries of its own when its values are listed below.
+        change_sets.load_books(calibre_db.session, list(before))
         # Recorded under the same lock as the delete, see _rename_or_merge.
         journal = [{"book_id": b.id, "field": "tags", "old": before[b.id], "new": [t.name for t in b.tags]}
                    for b in affected_books]

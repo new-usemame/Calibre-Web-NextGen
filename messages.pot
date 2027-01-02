@@ -6346,6 +6346,10 @@ msgid "Asked {when} from {address}."
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Asking Open Library…"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Assign selected to device"
 msgstr ""
 
@@ -6736,6 +6740,12 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
+"CWNG can look for this book every day. When a source has it, you see it "
+"under “Your requests”."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
 "CWNG cannot open the folder entered under “Same completed folder inside "
 "CWNG”. Mount the download client’s completed folder into the CWNG "
 "container and enter that path."
@@ -6754,6 +6764,18 @@ msgid ""
 "seeding limits. NZBGet needs credentials that can read configuration, "
 "queue and history. qBittorrent needs an existing category. Transmission "
 "uses the configured folder and label."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "CWNG looks again every day."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "CWNG looks for requested books every day."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "CWNG looks for these books every day."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -6925,6 +6947,15 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Choose a download client connection"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Choose a file"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Choose a file for “{title}”"
 msgstr ""
 
 #: cps/spa_strings.py cps/templates/tag_tree.html
@@ -8758,6 +8789,11 @@ msgid "Files converted"
 msgstr ""
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Files found: {count}"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Files imported"
 msgstr ""
 
@@ -8946,6 +8982,12 @@ msgid "For covers that look blurred, or are not the ones you chose."
 msgstr ""
 
 #: cps/spa_strings.py
+msgid ""
+"For everyone who needs approval. They no longer see the files a source "
+"has for a book."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "For example every book with “Kids” in one of your Calibre columns."
 msgstr ""
 
@@ -8996,6 +9038,10 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Formatting is kept where the book page supports it."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Found"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -10052,6 +10098,10 @@ msgid "Longest ago"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Look for it every day"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Look them all up again"
 msgstr ""
 
@@ -10066,6 +10116,10 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Look what is there"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Looking for it"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -10868,8 +10922,16 @@ msgid "Not found in this library"
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Not found yet"
+msgstr ""
+
+#: cps/spa_strings.py
 #, python-brace-format
 msgid "Not found: {formats}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Not in the list?"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -11177,6 +11239,16 @@ msgid "Open Library couldn't be reached. It will be tried again tomorrow."
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Open Library didn’t answer."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Open Library knows what else this author has written. Only the author’s "
+"name is sent there."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid ""
 "Open NextGen using an address your e-reader can reach before copying "
 "these settings. Localhost only points back to the device itself."
@@ -11405,6 +11477,10 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "People & devices"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "People request a book, you choose the file"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -12030,6 +12106,15 @@ msgid "Reproduce mode is on: logging at DEBUG until {time}."
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Request"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Request all {count}"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Request approved."
 msgstr ""
 
@@ -12064,7 +12149,16 @@ msgid "Request {format}"
 msgstr ""
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Request {title}"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Requested"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Requested books"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -12441,6 +12535,12 @@ msgstr ""
 msgid "Saving restarts the server."
 msgstr ""
 
+#: cps/spa_strings.py
+msgid ""
+"Say which book you want. An administrator sees your request, and CWNG "
+"looks for the book every day."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/book_edit.html
 msgid ""
 "Scan EPUB, PDF or text files for ISBNs. Check the edition before using a "
@@ -12517,6 +12617,10 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Search library"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Search now"
 msgstr ""
 
 #: cps/spa_strings.py cps/templates/custom_column_modal.html
@@ -13056,6 +13160,10 @@ msgstr ""
 
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "Show library rating"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Show missing books"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -13998,6 +14106,10 @@ msgid "The key could not be saved."
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "The last file failed"
+msgstr ""
+
+#: cps/spa_strings.py
 #, python-brace-format
 msgid "The latest {count}:"
 msgstr ""
@@ -14540,6 +14652,10 @@ msgid "This shelf is empty. Add books from any book's page."
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "This source lists files, not books."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid ""
 "This source was still searching after 50 seconds. Try again: it may have "
 "the results ready by then."
@@ -14979,6 +15095,15 @@ msgstr ""
 msgid "Use this design"
 msgstr ""
 
+#: cps/spa_strings.py
+msgid "Use this file"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Use {format}"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/email_edit.html
 #, python-brace-format
 msgid "Use {series:|(|) }{title} to omit the series prefix when no series is set."
@@ -15293,6 +15418,14 @@ msgstr ""
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "You finished {count} books. See them all."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "You have 100 open requests. Cancel one first."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "You have every book Open Library lists."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -16128,6 +16261,11 @@ msgstr ""
 msgid ""
 "“{name}” has sub-values, so it cannot be merged away. Move or rename it "
 "instead."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "“{title}” is on its way."
 msgstr ""
 
 #: cps/spa_strings.py

@@ -6981,6 +6981,10 @@ msgid "Asked {when} from {address}."
 msgstr "Demande envoyée {when} depuis {address}."
 
 #: cps/spa_strings.py
+msgid "Asking Open Library…"
+msgstr "Consultation d’Open Library…"
+
+#: cps/spa_strings.py
 msgid "Assign selected to device"
 msgstr "Attribuer la sélection à l'appareil"
 
@@ -7388,6 +7392,14 @@ msgstr "Chemin du certificat d’autorité"
 
 #: cps/spa_strings.py
 msgid ""
+"CWNG can look for this book every day. When a source has it, you see it "
+"under “Your requests”."
+msgstr ""
+"CWNG peut chercher ce livre tous les jours. Dès qu’une source l’a, il "
+"apparaît sous « Vos demandes »."
+
+#: cps/spa_strings.py
+msgid ""
 "CWNG cannot open the folder entered under “Same completed folder inside "
 "CWNG”. Mount the download client’s completed folder into the CWNG container "
 "and enter that path."
@@ -7418,6 +7430,18 @@ msgstr ""
 "NZBGet nécessite des identifiants permettant de lire la configuration, la "
 "file d’attente et l’historique. qBittorrent nécessite une catégorie "
 "existante. Transmission utilise le dossier et le libellé configurés."
+
+#: cps/spa_strings.py
+msgid "CWNG looks again every day."
+msgstr "CWNG cherche de nouveau tous les jours."
+
+#: cps/spa_strings.py
+msgid "CWNG looks for requested books every day."
+msgstr "CWNG cherche tous les jours les livres demandés."
+
+#: cps/spa_strings.py
+msgid "CWNG looks for these books every day."
+msgstr "CWNG cherche ces livres tous les jours."
 
 #: cps/spa_strings.py
 msgid "Calibre"
@@ -7591,6 +7615,15 @@ msgstr "Choisir une image de couverture à téléverser"
 #: cps/spa_strings.py
 msgid "Choose a download client connection"
 msgstr "Choisir une connexion à un client de téléchargement"
+
+#: cps/spa_strings.py
+msgid "Choose a file"
+msgstr "Choisir un fichier"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Choose a file for “{title}”"
+msgstr "Choisissez un fichier pour « {title} »"
 
 #: cps/spa_strings.py cps/templates/tag_tree.html
 msgid "Choose a tag group to browse books from it and its subtags."
@@ -9515,6 +9548,11 @@ msgid "Files converted"
 msgstr "Fichiers convertis"
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Files found: {count}"
+msgstr "Fichiers trouvés : {count}"
+
+#: cps/spa_strings.py
 msgid "Files imported"
 msgstr "Fichiers importés"
 
@@ -9720,6 +9758,14 @@ msgstr ""
 "Si des couvertures sont floues, ou ne sont pas celles que vous avez choisies."
 
 #: cps/spa_strings.py
+msgid ""
+"For everyone who needs approval. They no longer see the files a source has "
+"for a book."
+msgstr ""
+"Pour toutes les personnes qui ont besoin d’une approbation. Elles ne voient "
+"plus les fichiers qu’une source propose pour un livre."
+
+#: cps/spa_strings.py
 msgid "For example every book with “Kids” in one of your Calibre columns."
 msgstr ""
 "Par exemple tous les livres avec « Enfants » dans l’une de vos colonnes "
@@ -9778,6 +9824,10 @@ msgstr "Formats — inclure"
 msgid "Formatting is kept where the book page supports it."
 msgstr ""
 "La mise en forme est conservée là où la page du livre la prend en charge."
+
+#: cps/spa_strings.py
+msgid "Found"
+msgstr "Trouvé"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -10914,6 +10964,10 @@ msgid "Longest ago"
 msgstr "Les plus anciens"
 
 #: cps/spa_strings.py
+msgid "Look for it every day"
+msgstr "Le chercher tous les jours"
+
+#: cps/spa_strings.py
 msgid "Look them all up again"
 msgstr "Tous les rechercher à nouveau"
 
@@ -10929,6 +10983,10 @@ msgstr "Rechercher à la main : {title}"
 #: cps/spa_strings.py
 msgid "Look what is there"
 msgstr "Voir ce qui s'y trouve"
+
+#: cps/spa_strings.py
+msgid "Looking for it"
+msgstr "Recherche en cours"
 
 #: cps/spa_strings.py
 msgid "Looking for new books. This takes a few minutes."
@@ -11785,9 +11843,17 @@ msgid "Not found in this library"
 msgstr "Introuvables dans cette bibliothèque"
 
 #: cps/spa_strings.py
+msgid "Not found yet"
+msgstr "Pas encore trouvé"
+
+#: cps/spa_strings.py
 #, python-brace-format
 msgid "Not found: {formats}"
 msgstr "Introuvable : {formats}"
+
+#: cps/spa_strings.py
+msgid "Not in the list?"
+msgstr "Pas dans la liste ?"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -12136,6 +12202,18 @@ msgid "Open Library couldn't be reached. It will be tried again tomorrow."
 msgstr "Open Library n’a pas pu être jointe. Un nouvel essai aura lieu demain."
 
 #: cps/spa_strings.py
+msgid "Open Library didn’t answer."
+msgstr "Open Library n’a pas répondu."
+
+#: cps/spa_strings.py
+msgid ""
+"Open Library knows what else this author has written. Only the author’s name "
+"is sent there."
+msgstr ""
+"Open Library sait ce que cette personne a écrit d’autre. Seul son nom y est "
+"envoyé."
+
+#: cps/spa_strings.py
 msgid ""
 "Open NextGen using an address your e-reader can reach before copying these "
 "settings. Localhost only points back to the device itself."
@@ -12375,6 +12453,10 @@ msgstr "Personnes"
 #: cps/spa_strings.py
 msgid "People & devices"
 msgstr "Personnes et appareils"
+
+#: cps/spa_strings.py
+msgid "People request a book, you choose the file"
+msgstr "Les autres demandent un livre, vous choisissez le fichier"
 
 #: cps/spa_strings.py
 msgid "Period"
@@ -13034,6 +13116,15 @@ msgstr ""
 "{time}."
 
 #: cps/spa_strings.py
+msgid "Request"
+msgstr "Demander"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Request all {count}"
+msgstr "Demander les {count}"
+
+#: cps/spa_strings.py
 msgid "Request approved."
 msgstr "Demande approuvée."
 
@@ -13068,8 +13159,17 @@ msgid "Request {format}"
 msgstr "Demander {format}"
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Request {title}"
+msgstr "Demander {title}"
+
+#: cps/spa_strings.py
 msgid "Requested"
 msgstr "Demandé"
+
+#: cps/spa_strings.py
+msgid "Requested books"
+msgstr "Livres demandés"
 
 #: cps/spa_strings.py
 msgid "Requested by a removed account"
@@ -13471,6 +13571,14 @@ msgstr "L’enregistrement ne change rien à la bibliothèque pour l’instant."
 msgid "Saving restarts the server."
 msgstr "L'enregistrement redémarre le serveur."
 
+#: cps/spa_strings.py
+msgid ""
+"Say which book you want. An administrator sees your request, and CWNG looks "
+"for the book every day."
+msgstr ""
+"Dites quel livre vous voulez. Un administrateur voit votre demande et CWNG "
+"cherche le livre tous les jours."
+
 #: cps/spa_strings.py cps/templates/book_edit.html
 msgid ""
 "Scan EPUB, PDF or text files for ISBNs. Check the edition before using a "
@@ -13554,6 +13662,10 @@ msgstr "Rechercher dans le livre"
 #: cps/spa_strings.py
 msgid "Search library"
 msgstr "Rechercher dans la bibliothèque"
+
+#: cps/spa_strings.py
+msgid "Search now"
+msgstr "Chercher maintenant"
 
 #: cps/spa_strings.py cps/templates/custom_column_modal.html
 msgid "Search or filter values"
@@ -14117,6 +14229,10 @@ msgstr "Afficher moins"
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "Show library rating"
 msgstr "Afficher la note de la bibliothèque"
+
+#: cps/spa_strings.py
+msgid "Show missing books"
+msgstr "Afficher les livres manquants"
 
 #: cps/spa_strings.py
 msgid "Show more"
@@ -15163,6 +15279,10 @@ msgid "The key could not be saved."
 msgstr "La clé n'a pas pu être enregistrée."
 
 #: cps/spa_strings.py
+msgid "The last file failed"
+msgstr "Le dernier fichier a échoué"
+
+#: cps/spa_strings.py
 #, python-brace-format
 msgid "The latest {count}:"
 msgstr "Les {count} derniers :"
@@ -15817,6 +15937,10 @@ msgid "This shelf is empty. Add books from any book's page."
 msgstr "Cette étagère est vide. Ajoutez des livres depuis la page d’un livre."
 
 #: cps/spa_strings.py
+msgid "This source lists files, not books."
+msgstr "Cette source liste des fichiers, pas des livres."
+
+#: cps/spa_strings.py
 msgid ""
 "This source was still searching after 50 seconds. Try again: it may have the "
 "results ready by then."
@@ -16286,6 +16410,15 @@ msgstr "Utiliser cette couverture"
 msgid "Use this design"
 msgstr "Utiliser ce modèle"
 
+#: cps/spa_strings.py
+msgid "Use this file"
+msgstr "Utiliser ce fichier"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Use {format}"
+msgstr "Utiliser {format}"
+
 #: cps/spa_strings.py cps/templates/email_edit.html
 #, python-brace-format
 msgid ""
@@ -16654,6 +16787,14 @@ msgstr ""
 #, python-brace-format
 msgid "You finished {count} books. See them all."
 msgstr "Vous avez terminé {count} livres. Voyez-les tous."
+
+#: cps/spa_strings.py
+msgid "You have 100 open requests. Cancel one first."
+msgstr "Vous avez 100 demandes en cours. Annulez-en d’abord une."
+
+#: cps/spa_strings.py
+msgid "You have every book Open Library lists."
+msgstr "Vous avez tous les livres que connaît Open Library."
 
 #: cps/spa_strings.py
 msgid "You now see the global library."
@@ -17552,6 +17693,11 @@ msgid ""
 msgstr ""
 "« {name} » a des sous-valeurs et ne peut donc pas être absorbé dans une "
 "autre valeur. Déplacez-le ou renommez-le."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "“{title}” is on its way."
+msgstr "« {title} » est en route."
 
 #: cps/spa_strings.py
 msgid "← Back"
@@ -27110,99 +27256,6 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
-
-msgid "CWNG can look for this book every day. When a source has it, you see it under “Your requests”."
-msgstr "CWNG peut chercher ce livre tous les jours. Dès qu’une source l’a, il apparaît sous « Vos demandes »."
-
-msgid "CWNG looks again every day."
-msgstr "CWNG cherche de nouveau tous les jours."
-
-msgid "CWNG looks for these books every day."
-msgstr "CWNG cherche ces livres tous les jours."
-
-msgid "Choose a file"
-msgstr "Choisir un fichier"
-
-msgid "Choose a file for “{title}”"
-msgstr "Choisissez un fichier pour « {title} »"
-
-msgid "Files found: {count}"
-msgstr "Fichiers trouvés : {count}"
-
-msgid "For everyone who needs approval. They no longer see the files a source has for a book."
-msgstr "Pour toutes les personnes qui ont besoin d’une approbation. Elles ne voient plus les fichiers qu’une source propose pour un livre."
-
-msgid "Found"
-msgstr "Trouvé"
-
-msgid "Look for it every day"
-msgstr "Le chercher tous les jours"
-
-msgid "Looking for it"
-msgstr "Recherche en cours"
-
-msgid "Not found yet"
-msgstr "Pas encore trouvé"
-
-msgid "Not in the list?"
-msgstr "Pas dans la liste ?"
-
-msgid "People request a book, you choose the file"
-msgstr "Les autres demandent un livre, vous choisissez le fichier"
-
-msgid "Requested books"
-msgstr "Livres demandés"
-
-msgid "Say which book you want. An administrator sees your request, and CWNG looks for the book every day."
-msgstr "Dites quel livre vous voulez. Un administrateur voit votre demande et CWNG cherche le livre tous les jours."
-
-msgid "Search now"
-msgstr "Chercher maintenant"
-
-msgid "This source lists files, not books."
-msgstr "Cette source liste des fichiers, pas des livres."
-
-msgid "Use this file"
-msgstr "Utiliser ce fichier"
-
-msgid "You have 100 open requests. Cancel one first."
-msgstr "Vous avez 100 demandes en cours. Annulez-en d’abord une."
-
-msgid "“{title}” is on its way."
-msgstr "« {title} » est en route."
-
-msgid "Use {format}"
-msgstr "Utiliser {format}"
-
-msgid "The last file failed"
-msgstr "Le dernier fichier a échoué"
-
-msgid "Request all {count}"
-msgstr "Demander les {count}"
-
-msgid "Open Library knows what else this author has written. Only the author’s name is sent there."
-msgstr "Open Library sait ce que cette personne a écrit d’autre. Seul son nom y est envoyé."
-
-msgid "Show missing books"
-msgstr "Afficher les livres manquants"
-
-msgid "Asking Open Library…"
-msgstr "Consultation d’Open Library…"
-
-msgid "Open Library didn’t answer."
-msgstr "Open Library n’a pas répondu."
-
-msgid "You have every book Open Library lists."
-msgstr "Vous avez tous les livres que connaît Open Library."
-
-msgid "CWNG looks for requested books every day."
-msgstr "CWNG cherche tous les jours les livres demandés."
-
-msgid "Request {title}"
-msgstr "Demander {title}"
-
-msgid "Request"
-msgstr "Demander"
 
 #~ msgid ""
 #~ "A rename, merge or delete on the Tags page adds a rule here only when "

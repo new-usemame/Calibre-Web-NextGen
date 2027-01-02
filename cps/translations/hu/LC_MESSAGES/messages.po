@@ -6817,6 +6817,10 @@ msgid "Asked {when} from {address}."
 msgstr "Lekérdezés {when} időpontban: {address}."
 
 #: cps/spa_strings.py
+msgid "Asking Open Library…"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Assign selected to device"
 msgstr "Kijelöltek hozzárendelése eszközhöz"
 
@@ -7221,6 +7225,12 @@ msgstr "CA tanúsítvány elérési útja"
 
 #: cps/spa_strings.py
 msgid ""
+"CWNG can look for this book every day. When a source has it, you see it "
+"under “Your requests”."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
 "CWNG cannot open the folder entered under “Same completed folder inside "
 "CWNG”. Mount the download client’s completed folder into the CWNG container "
 "and enter that path."
@@ -7251,6 +7261,18 @@ msgstr ""
 "NZBGetnek olyan hitelesítő adatokra van szüksége, amelyekkel olvasható a "
 "konfiguráció, a várólista és az előzmények. A qBittorrenthez már létező "
 "kategória szükséges. A Transmission a beállított mappát és címkét használja."
+
+#: cps/spa_strings.py
+msgid "CWNG looks again every day."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "CWNG looks for requested books every day."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "CWNG looks for these books every day."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Calibre"
@@ -7424,6 +7446,15 @@ msgstr "Feltölthető borítókép kiválasztása"
 #: cps/spa_strings.py
 msgid "Choose a download client connection"
 msgstr "Válasszon letöltőkliens-kapcsolatot"
+
+#: cps/spa_strings.py
+msgid "Choose a file"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Choose a file for “{title}”"
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/tag_tree.html
 msgid "Choose a tag group to browse books from it and its subtags."
@@ -9332,6 +9363,11 @@ msgid "Files converted"
 msgstr "Konvertált fájlok"
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Files found: {count}"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Files imported"
 msgstr "Importált fájlok"
 
@@ -9536,6 +9572,12 @@ msgid "For covers that look blurred, or are not the ones you chose."
 msgstr "A homályosnak tűnő vagy nem a kiválasztott borítókhoz."
 
 #: cps/spa_strings.py
+msgid ""
+"For everyone who needs approval. They no longer see the files a source has "
+"for a book."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "For example every book with “Kids” in one of your Calibre columns."
 msgstr ""
 "Például minden könyv, amelynek valamelyik Calibre-oszlopában szerepel a "
@@ -9593,6 +9635,10 @@ msgstr "Formátumok — belefoglalás"
 #: cps/spa_strings.py
 msgid "Formatting is kept where the book page supports it."
 msgstr "A formázás megmarad, ahol a könyv oldala támogatja."
+
+#: cps/spa_strings.py
+msgid "Found"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -10720,6 +10766,10 @@ msgid "Longest ago"
 msgstr "Legrégebben"
 
 #: cps/spa_strings.py
+msgid "Look for it every day"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Look them all up again"
 msgstr "Az összes újrakeresése"
 
@@ -10735,6 +10785,10 @@ msgstr "Kézi keresés: {title}"
 #: cps/spa_strings.py
 msgid "Look what is there"
 msgstr "Nézze meg, mi van ott"
+
+#: cps/spa_strings.py
+msgid "Looking for it"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Looking for new books. This takes a few minutes."
@@ -11577,9 +11631,17 @@ msgid "Not found in this library"
 msgstr "Nem található ebben a könyvtárban"
 
 #: cps/spa_strings.py
+msgid "Not found yet"
+msgstr ""
+
+#: cps/spa_strings.py
 #, python-brace-format
 msgid "Not found: {formats}"
 msgstr "Nem található: {formats}"
+
+#: cps/spa_strings.py
+msgid "Not in the list?"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -11925,6 +11987,16 @@ msgid "Open Library couldn't be reached. It will be tried again tomorrow."
 msgstr "Az Open Library nem volt elérhető. Holnap újra megpróbáljuk."
 
 #: cps/spa_strings.py
+msgid "Open Library didn’t answer."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Open Library knows what else this author has written. Only the author’s name "
+"is sent there."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid ""
 "Open NextGen using an address your e-reader can reach before copying these "
 "settings. Localhost only points back to the device itself."
@@ -12164,6 +12236,10 @@ msgstr "Személyek"
 #: cps/spa_strings.py
 msgid "People & devices"
 msgstr "Felhasználók és eszközök"
+
+#: cps/spa_strings.py
+msgid "People request a book, you choose the file"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Period"
@@ -12816,6 +12892,15 @@ msgid "Reproduce mode is on: logging at DEBUG until {time}."
 msgstr "A reprodukálási mód be van kapcsolva: DEBUG naplózás eddig: {time}."
 
 #: cps/spa_strings.py
+msgid "Request"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Request all {count}"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Request approved."
 msgstr "Kérelem jóváhagyva."
 
@@ -12850,8 +12935,17 @@ msgid "Request {format}"
 msgstr "Kérés: {format}"
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Request {title}"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Requested"
 msgstr "Igényelve"
+
+#: cps/spa_strings.py
+msgid "Requested books"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Requested by a removed account"
@@ -13246,6 +13340,12 @@ msgstr "A mentés most semmit sem változtat a könyvtárban."
 msgid "Saving restarts the server."
 msgstr "A mentés újraindítja a kiszolgálót."
 
+#: cps/spa_strings.py
+msgid ""
+"Say which book you want. An administrator sees your request, and CWNG looks "
+"for the book every day."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/book_edit.html
 msgid ""
 "Scan EPUB, PDF or text files for ISBNs. Check the edition before using a "
@@ -13330,6 +13430,10 @@ msgstr "Keresés a könyvben"
 #: cps/spa_strings.py
 msgid "Search library"
 msgstr "Keresés a könyvtárban"
+
+#: cps/spa_strings.py
+msgid "Search now"
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/custom_column_modal.html
 msgid "Search or filter values"
@@ -13894,6 +13998,10 @@ msgstr "Kevesebb megjelenítése"
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "Show library rating"
 msgstr "A könyvtár értékelésének megjelenítése"
+
+#: cps/spa_strings.py
+msgid "Show missing books"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Show more"
@@ -14931,6 +15039,10 @@ msgid "The key could not be saved."
 msgstr "A kulcsot nem sikerült elmenteni."
 
 #: cps/spa_strings.py
+msgid "The last file failed"
+msgstr ""
+
+#: cps/spa_strings.py
 #, python-brace-format
 msgid "The latest {count}:"
 msgstr "A legutóbbi {count}:"
@@ -15569,6 +15681,10 @@ msgid "This shelf is empty. Add books from any book's page."
 msgstr "Ez a polc üres. Könyveket bármely könyv oldaláról hozzáadhatsz."
 
 #: cps/spa_strings.py
+msgid "This source lists files, not books."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid ""
 "This source was still searching after 50 seconds. Try again: it may have the "
 "results ready by then."
@@ -16035,6 +16151,15 @@ msgstr "Használd ezt a borítót"
 msgid "Use this design"
 msgstr "Ez a kinézet használata"
 
+#: cps/spa_strings.py
+msgid "Use this file"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Use {format}"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/email_edit.html
 #, python-brace-format
 msgid ""
@@ -16391,6 +16516,14 @@ msgstr ""
 #, python-brace-format
 msgid "You finished {count} books. See them all."
 msgstr "{count} könyvet fejezett be. Tekintse meg mindet."
+
+#: cps/spa_strings.py
+msgid "You have 100 open requests. Cancel one first."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "You have every book Open Library lists."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "You now see the global library."
@@ -17274,6 +17407,11 @@ msgid ""
 msgstr ""
 "“{name}” alértékei vannak, ezért nem olvasztható össze. Mozgasd vagy nevezd "
 "át helyette."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "“{title}” is on its way."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "← Back"

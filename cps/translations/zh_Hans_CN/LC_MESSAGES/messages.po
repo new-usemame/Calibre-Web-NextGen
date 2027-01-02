@@ -6478,6 +6478,10 @@ msgid "Asked {when} from {address}."
 msgstr "于 {when} 从 {address} 发起请求。"
 
 #: cps/spa_strings.py
+msgid "Asking Open Library…"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Assign selected to device"
 msgstr "将选取项目指派到设备"
 
@@ -6875,6 +6879,12 @@ msgstr "CA 证书路径"
 
 #: cps/spa_strings.py
 msgid ""
+"CWNG can look for this book every day. When a source has it, you see it "
+"under “Your requests”."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
 "CWNG cannot open the folder entered under “Same completed folder inside "
 "CWNG”. Mount the download client’s completed folder into the CWNG container "
 "and enter that path."
@@ -6899,6 +6909,18 @@ msgstr ""
 "CWNG 会复制此连接及服务器格式设置所允许的已下载书籍，不会移动文件、删除客户端"
 "下载任务或更改做种限制。NZBGet 需要能够读取配置、队列和历史记录的凭据。"
 "qBittorrent 需要使用已有分类。Transmission 使用配置的文件夹和标签。"
+
+#: cps/spa_strings.py
+msgid "CWNG looks again every day."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "CWNG looks for requested books every day."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "CWNG looks for these books every day."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Calibre"
@@ -7070,6 +7092,15 @@ msgstr "选择要上传的封面图片"
 #: cps/spa_strings.py
 msgid "Choose a download client connection"
 msgstr "选择下载客户端连接"
+
+#: cps/spa_strings.py
+msgid "Choose a file"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Choose a file for “{title}”"
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/tag_tree.html
 msgid "Choose a tag group to browse books from it and its subtags."
@@ -8923,6 +8954,11 @@ msgid "Files converted"
 msgstr "已转换的文件"
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Files found: {count}"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Files imported"
 msgstr "已导入的文件"
 
@@ -9115,6 +9151,12 @@ msgid "For covers that look blurred, or are not the ones you chose."
 msgstr "用于模糊或与所选图片不符的封面。"
 
 #: cps/spa_strings.py
+msgid ""
+"For everyone who needs approval. They no longer see the files a source has "
+"for a book."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "For example every book with “Kids” in one of your Calibre columns."
 msgstr "例如，在某个 Calibre 列中包含“Kids”的所有书籍。"
 
@@ -9170,6 +9212,10 @@ msgstr "格式 — 包含"
 #: cps/spa_strings.py
 msgid "Formatting is kept where the book page supports it."
 msgstr "在书籍页面支持的情况下，格式会被保留。"
+
+#: cps/spa_strings.py
+msgid "Found"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -10249,6 +10295,10 @@ msgid "Longest ago"
 msgstr "最早"
 
 #: cps/spa_strings.py
+msgid "Look for it every day"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Look them all up again"
 msgstr "重新查询全部"
 
@@ -10264,6 +10314,10 @@ msgstr "手动查询：{title}"
 #: cps/spa_strings.py
 msgid "Look what is there"
 msgstr "查看现有内容"
+
+#: cps/spa_strings.py
+msgid "Looking for it"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Looking for new books. This takes a few minutes."
@@ -11078,9 +11132,17 @@ msgid "Not found in this library"
 msgstr "在此书库中未找到"
 
 #: cps/spa_strings.py
+msgid "Not found yet"
+msgstr ""
+
+#: cps/spa_strings.py
 #, python-brace-format
 msgid "Not found: {formats}"
 msgstr "未找到：{formats}"
+
+#: cps/spa_strings.py
+msgid "Not in the list?"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -11404,6 +11466,16 @@ msgid "Open Library couldn't be reached. It will be tried again tomorrow."
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Open Library didn’t answer."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Open Library knows what else this author has written. Only the author’s name "
+"is sent there."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid ""
 "Open NextGen using an address your e-reader can reach before copying these "
 "settings. Localhost only points back to the device itself."
@@ -11638,6 +11710,10 @@ msgstr "用户"
 #: cps/spa_strings.py
 msgid "People & devices"
 msgstr "用户与设备"
+
+#: cps/spa_strings.py
+msgid "People request a book, you choose the file"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Period"
@@ -12265,6 +12341,15 @@ msgid "Reproduce mode is on: logging at DEBUG until {time}."
 msgstr "问题重现模式已开启，将以 DEBUG 级别记录日志，直到 {time}。"
 
 #: cps/spa_strings.py
+msgid "Request"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Request all {count}"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Request approved."
 msgstr "请求已批准。"
 
@@ -12299,8 +12384,17 @@ msgid "Request {format}"
 msgstr "请求 {format}"
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Request {title}"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Requested"
 msgstr "已请求"
+
+#: cps/spa_strings.py
+msgid "Requested books"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Requested by a removed account"
@@ -12683,6 +12777,12 @@ msgstr "保存后暂不更改书库。"
 msgid "Saving restarts the server."
 msgstr "保存后将重启服务器。"
 
+#: cps/spa_strings.py
+msgid ""
+"Say which book you want. An administrator sees your request, and CWNG looks "
+"for the book every day."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/book_edit.html
 msgid ""
 "Scan EPUB, PDF or text files for ISBNs. Check the edition before using a "
@@ -12762,6 +12862,10 @@ msgstr "搜索书中内容"
 #: cps/spa_strings.py
 msgid "Search library"
 msgstr "搜索书库"
+
+#: cps/spa_strings.py
+msgid "Search now"
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/custom_column_modal.html
 msgid "Search or filter values"
@@ -13307,6 +13411,10 @@ msgstr "收起"
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "Show library rating"
 msgstr "显示书库评分"
+
+#: cps/spa_strings.py
+msgid "Show missing books"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Show more"
@@ -14275,6 +14383,10 @@ msgid "The key could not be saved."
 msgstr "无法保存密钥。"
 
 #: cps/spa_strings.py
+msgid "The last file failed"
+msgstr ""
+
+#: cps/spa_strings.py
 #, python-brace-format
 msgid "The latest {count}:"
 msgstr "最近 {count} 项："
@@ -14855,6 +14967,10 @@ msgid "This shelf is empty. Add books from any book's page."
 msgstr "此书架是空的。请从任何书籍的页面加入书籍。"
 
 #: cps/spa_strings.py
+msgid "This source lists files, not books."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid ""
 "This source was still searching after 50 seconds. Try again: it may have the "
 "results ready by then."
@@ -15301,6 +15417,15 @@ msgstr "使用此封面"
 msgid "Use this design"
 msgstr "使用此设计"
 
+#: cps/spa_strings.py
+msgid "Use this file"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Use {format}"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/email_edit.html
 #, python-brace-format
 msgid ""
@@ -15636,6 +15761,14 @@ msgstr "您可以在此浏览器中离线阅读这些书籍。退出登录会将
 #, python-brace-format
 msgid "You finished {count} books. See them all."
 msgstr "您读完了 {count} 本书。查看全部。"
+
+#: cps/spa_strings.py
+msgid "You have 100 open requests. Cancel one first."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "You have every book Open Library lists."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "You now see the global library."
@@ -16489,6 +16622,11 @@ msgid ""
 "“{name}” has sub-values, so it cannot be merged away. Move or rename it "
 "instead."
 msgstr "“{name}”包含子值，无法将其合并移除。请改为移动或重命名。"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "“{title}” is on its way."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "← Back"

@@ -24399,3 +24399,146 @@ msgstr ""
 msgid "Show Read/Unread Section"
 msgstr ""
 
+#: cps/spa_strings.py
+msgid "A backup always holds the password hashes and device tokens of your users. Keep it somewhere private."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "A database failed its check when this backup was made: {names}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Backups"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Could not load the backups."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Delete this backup? It cannot be brought back."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Free space: {size}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Include the reader fonts ({size})"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Include the saved copies of highlights and notes ({size})"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Key files included, locked with a passphrase"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Key files left out"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Make a backup"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Making the backup…"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Not in this backup: {names}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Passphrase (optional)"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Saves the databases and settings: users, shelves, reading progress, devices and the library details. The books themselves are not in it."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The backup is ready."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "There are no backups yet."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "This file is not a readable backup."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Use at least {n} characters."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Version {version}"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "With a passphrase the backup also holds the encryption keys, the Google files and the Calibre plugins, locked with it. Without one they are left out: saved email passwords have to be entered again after a restore, and Book sources cannot open its saved connections without their key. There is no way to recover a forgotten passphrase."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Without reader fonts"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Without saved highlights"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Your backups"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "{n} MB"
+msgstr ""
+
+#: cps/services/config_backup.py
+msgid "A backup is already being made."
+msgstr ""
+
+#: cps/services/config_backup.py
+msgid "The key files and plugins are too large to encrypt."
+msgstr ""
+
+#: cps/services/config_backup.py
+msgid "That passphrase does not open this backup."
+msgstr ""
+
+#: cps/services/config_backup.py
+#, python-format
+msgid "The passphrase needs %(min)d to %(max)d characters."
+msgstr ""
+
+#: cps/services/config_backup.py
+#, python-format
+msgid "The backup folder cannot be used: %(error)s"
+msgstr ""
+
+#: cps/services/config_backup.py
+msgid "A backup was made in this second already. Try again."
+msgstr ""
+
+#: cps/services/config_backup.py
+#, python-format
+msgid "The backup could not be deleted: %(error)s"
+msgstr ""
+
+#: cps/services/config_backup.py
+msgid "That backup does not exist."
+msgstr ""
+
+#: cps/services/config_backup.py
+#, python-format
+msgid "There is not enough free space for a backup (%(need)d MB needed, %(free)d MB free)."
+msgstr ""
+
+#: cps/api/admin_backup.py
+msgid "The backup could not be made. Check the log."
+msgstr ""

@@ -9,7 +9,7 @@ import { useI18n, useT } from '../lib/i18n';
 import { getPrimaryReadTarget } from '../lib/readerTarget';
 import { BookCardActions } from './BookCardActions';
 import { useMe } from '../lib/queries';
-import { StarRating } from './StarRating';
+import { CardRatings } from './CardRatings';
 import { BookCover } from './BookCover';
 import { BookStatusBadge } from './BookStatusBadge';
 import { useShelfDrag } from './ShelfDrag';
@@ -43,7 +43,7 @@ function BookListRowInner({
   const t = useT();
   const { locale } = useI18n();
   const aboutId = useId();
-  const showRating = useMe().data?.preferences?.show_library_rating !== false;
+  const seriesHidden = useMe().data?.preferences?.series_on_cards_hidden === true;
   const shelfDrag = useShelfDrag();
   const draggable = !!shelfDrag?.available && !shelfDrag.busy && !selectionDisabled;
   const shelves = book.shelves ?? [];
@@ -55,7 +55,7 @@ function BookListRowInner({
   let series: string | null = null;
   if (inSeries) {
     if (book.series_index != null) series = t('Book {number}', { number: String(book.series_index) });
-  } else if (book.series) {
+  } else if (book.series && !seriesHidden) {
     series = book.series_index != null
       ? t('{series} #{n}', { series: book.series, n: String(book.series_index) })
       : book.series;
@@ -78,7 +78,7 @@ function BookListRowInner({
         )}
         <span id={aboutId} className={styles.info}>
           <span className={styles.line} dir="auto">{selectable ? formatAuthors(book.authors) : <AuthorLinks book={book} />}</span>
-          {showRating && book.rating != null && <StarRating rating={book.rating * 2} size={12} muted />}
+          <CardRatings book={book} />
         </span>
         {fields.map((field) => (
           <span key={field.id} className={styles.line} dir="auto" title={field.text}>{field.text}</span>

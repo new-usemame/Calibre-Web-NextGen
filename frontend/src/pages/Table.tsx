@@ -8,6 +8,7 @@ import { EmptyState } from '../components/EmptyState';
 import { useT, useI18n } from '../lib/i18n';
 import type { Book, ListCustomColumnDefinition } from '../lib/api';
 import { StarRating } from '../components/StarRating';
+import { useOwnRatingShown } from '../components/CardRatings';
 import { formatAuthors } from '../lib/authors';
 import { ApiError, apiGet, resourceUrl } from '../lib/api';
 import { selectedCustomColumns, formatCustomColumnDate } from '../lib/customColumnDisplay';
@@ -26,6 +27,7 @@ const COLUMNS: Col[] = [
   { key: 'title', label: 'Title', sortAsc: 'abc', sortDesc: 'zyx' },
   { key: 'authors', label: 'Authors', sortAsc: 'authaz', sortDesc: 'authza' },
   { key: 'rating', label: 'Rating' },
+  { key: 'own_rating', label: 'Your rating' },
   { key: 'series', label: 'Series', sortAsc: 'seriesaz', sortDesc: 'seriesza' },
   // Tags has no server-side sort token, so it renders unsortable (#725).
   { key: 'tags', label: 'Tags' },
@@ -115,6 +117,7 @@ function TableContents() {
   const announce = useAnnouncer();
   const { locale } = useI18n();
   const me = useMe().data;
+  const ownRatingShown = useOwnRatingShown();
   const canEdit = !!me?.role?.edit;
   const libraryRevision = useLibraryRevision();
   const [sort, setSort] = useState('new');
@@ -240,7 +243,8 @@ function TableContents() {
     custom: column,
   }));
   const allColumns = [...COLUMNS, ...customColumns].filter(
-    (c) => c.key !== 'rating' || me?.preferences?.show_library_rating !== false,
+    (c) => (c.key !== 'rating' || me?.preferences?.show_library_rating !== false)
+      && (c.key !== 'own_rating' || ownRatingShown),
   );
   const visible = allColumns.filter((c) => !hidden.has(c.key));
 
@@ -340,6 +344,7 @@ function TableContents() {
                             row.id === b.id ? { ...row, title } : row))} />}
                         {c.key === 'authors' && formatAuthors(b.authors)}
                         {c.key === 'rating' && (b.rating != null ? <StarRating rating={b.rating * 2} size={14} /> : '—')}
+                        {c.key === 'own_rating' && (b.personal_rating ? <StarRating rating={b.personal_rating} size={14} /> : '—')}
                         {c.key === 'series' && (b.series ? `${b.series}${b.series_index ? ` #${b.series_index}` : ''}` : '—')}
                         {c.key === 'tags' && (b.tags?.length ? <span className={styles.tags} title={b.tags.join(', ')}>{b.tags.join(', ')}</span> : '—')}
                         {c.key === 'formats' && (b.formats || []).join(', ')}

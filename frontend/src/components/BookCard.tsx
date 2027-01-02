@@ -4,7 +4,7 @@ import { Link, useLocation } from 'wouter';
 import type { Book, ListCustomColumnDefinition } from '../lib/api';
 import { useT, useI18n } from '../lib/i18n';
 import { useMe } from '../lib/queries';
-import { StarRating } from './StarRating';
+import { CardRatings } from './CardRatings';
 import { BookCover } from './BookCover';
 import { BookStatusBadge } from './BookStatusBadge';
 import { getPrimaryReadTarget } from '../lib/readerTarget';
@@ -121,7 +121,7 @@ function BookCardInner({
   const t = useT();
   const { locale } = useI18n();
   const aboutId = useId();
-  const showRating = useMe().data?.preferences?.show_library_rating !== false;
+  const seriesHidden = useMe().data?.preferences?.series_on_cards_hidden === true;
   const shelfDrag = useShelfDrag();
   // A shelf only takes books from the user's own library.
   const shelfDraggable = !hideShelfDrag && !!shelfDrag?.available && membership !== 'unowned';
@@ -145,7 +145,7 @@ function BookCardInner({
   // keeps its own wording and order.
   const cardIndexLabel = formatSeriesIndex(book.series_index);
   let seriesParts: { before: string; name: string; after: string } | null = null;
-  if (!showSeriesIndex && book.series) {
+  if (!showSeriesIndex && !seriesHidden && book.series) {
     const parts = cardIndexLabel
       ? t('{series} #{n}', { series: '{series}', n: cardIndexLabel }).split('{series}')
       : null;
@@ -263,7 +263,7 @@ function BookCardInner({
       <p id={linked ? aboutId : undefined} className={styles.author} dir="auto">
         {linked ? <AuthorLinks book={book} global={!!membership} /> : authorStr}
       </p>
-      {showRating && book.rating != null && <StarRating rating={book.rating * 2} size={12} muted />}
+      <CardRatings book={book} />
       {fieldLines.map((field) => (
         <p key={field.id} id={`${aboutId}-${field.id}`} className={styles.customField} dir="auto" title={field.text}>{field.text}</p>
       ))}

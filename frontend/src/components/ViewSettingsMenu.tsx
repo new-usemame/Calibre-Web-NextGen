@@ -208,6 +208,9 @@ function AccountCardToggles() {
     onError: () => announce(t('Could not save.'), { assertive: true }),
   });
   return <>
+    <Toggle testId="covers-same-size" label={t('Show every cover at the same size')} saving={update.isPending}
+      hidden={me.preferences?.covers_same_size !== true}
+      setHidden={(hidden) => save({ covers_same_size: !hidden })} />
     <Toggle testId="show-series" label={t('Show series')} saving={update.isPending}
       hidden={me.preferences?.series_on_cards_hidden === true}
       setHidden={(hidden) => save({ series_on_cards_hidden: hidden })} />

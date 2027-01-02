@@ -56,6 +56,97 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.132',
+    date: '2027-01-01',
+    items: [
+      {
+        title: 'Back up your configuration from the new UI',
+        body: 'Admin → Backups makes a zip of the databases (app.db, cwa.db, metadata.db) and the small settings files beside them, lists every backup with Download and Delete, and leaves the books out. A passphrase is optional: with one, the encryption keys (including the one for Book sources), Google files and Calibre plugins are included, locked with it; without one they are left out.',
+        category: 'Admin',
+      },
+      {
+        title: 'Fetch metadata remembers which fields you want',
+        body: 'Untick everything except the description once, and every result in this browser opens that way. "Select all" ticks or unticks them all.',
+        category: 'Library',
+      },
+      {
+        title: 'Books in a folder you copy into the ingest folder are no longer left lying there',
+        body: 'Small folders were often complete before anything looked inside, and their books waited for the next restart. Now every new folder gets a second look after a minute.',
+        category: 'Library',
+      },
+      {
+        title: 'Books in a folder you move into the ingest folder are imported right away',
+        body: 'Before, they waited there until the next restart.',
+        category: 'Library',
+      },
+      {
+        title: 'Books rated 3 stars or more get their new title, author and cover in the KEPUB too',
+        body: 'The rating stopped the whole update of the file, and books with fewer stars got double the stars in it. A book that was skipped is brought up to date the next time you save a change to it. Files that can\'t be updated now show as failed in the history.',
+        category: 'Library',
+      },
+      {
+        title: 'Changing a book\'s cover no longer unloads the book from your Kobo',
+        body: 'At the next sync the new cover appears, and the book keeps its download, your page and your highlights. Before, the Kobo unloaded the book and still showed the old cover.',
+        category: 'Sync',
+      },
+      {
+        title: 'Renaming or merging tags, authors, series, publishers and custom columns no longer unloads the affected books from your Kobo',
+        body: 'either.',
+        category: 'Sync',
+      },
+      {
+        title: 'Changed titles and covers on a Kobo also show without Wi-Fi',
+        body: 'The Kobo now stores the new cover during the sync.',
+        category: 'Sync',
+      },
+      {
+        title: 'All of this works for libraries on a network share too',
+        body: '(NETWORK_SHARE_MODE), where every edit used to unload the book. With Kobo sync on, a small table is added to the library for it.',
+        category: 'Sync',
+      },
+      {
+        title: 'Publisher clean-up rules also run on new books and fetched metadata',
+        body: 'A book that arrives with "Penguin Books Ltd" gets the name your rule gives it, whether it is imported, fetched, picked in the editor or read from the file again. Publishers have their own "New books and fetched metadata" choice in Metadata clean-up. It is on for everyone who has publisher rules, and "Do nothing" switches it off.',
+        category: 'Library',
+      },
+      {
+        title: 'Publishers in Metadata clean-up, and rename on the Publishers page',
+        body: 'Publishers get their own tab in Metadata clean-up: a rule renames a publisher or drops it (one name or none, since a book has one publisher), with the same preview, apply and undo as tags. The Publishers page can now rename a publisher, and merge it into an existing one on a name clash, for every book at once. There is no delete there, since that would leave books with no publisher. Admins get the same "Also add a rule in Metadata clean-up" box as on the Tags page, and every edit there is listed in the clean-up page\'s History with Undo.',
+        category: 'Admin',
+      },
+      {
+        title: 'Undo in Metadata clean-up is much faster on large changes',
+        body: 'Undoing a rename that touched about 5,000 books took four minutes and now takes under half a minute. Applying the clean-up rules is faster in the same way.',
+        category: 'Library',
+      },
+      {
+        title: 'Renaming a tag to one that exists with an accent offers the merge',
+        body: 'Renaming to "Éditions" when "Éditions" was already there was refused without a way to merge the two.',
+        category: 'Library',
+      },
+      {
+        title: '"Reload metadata from disk" finds the series of EPUB 3 books',
+        body: 'Calibre and other editors write it differently in EPUB 3, and the series and its number were left as they were in the library.',
+        category: 'Library',
+      },
+      {
+        title: 'Renaming, merging or deleting a tag or publisher is quicker when many books have it',
+        body: 'The books were read back one by one afterwards. They are now read a hundred at a time.',
+        category: 'Library',
+      },
+      {
+        title: 'Reviews work in a library that Calibre-Web-Automated 5.0 has opened',
+        body: 'Both apps used the same table name for different things, so after switching, reviews failed with an error. 5.0\'s own list is kept under another name.',
+        category: 'Library',
+      },
+      {
+        title: 'Reading progress without a device ID no longer trips up apps that sync like KOReader',
+        body: 'The ID is now left out of the answer when there is none.',
+        category: 'Sync',
+      },
+    ],
+  },
+  {
     version: 'v4.1.131',
     date: '2026-12-31',
     items: [

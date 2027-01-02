@@ -279,6 +279,21 @@ export function askForBook(book: { title: string; author?: string; connection_id
   return apiPost(`${BASE}/acquisition/wishes`, book);
 }
 
+export function askForBooks(books: { title: string; author: string }[]): Promise<{ wishes: BookWish[] }> {
+  return apiPost(`${BASE}/acquisition/wishes`, { books });
+}
+
+/** A book by an author on the shelves that the library doesn't have. */
+export interface MissingBook { work: string; title: string; year: number | null; cover_id: number | null; requested: boolean }
+
+export function getMissingByAuthor(authorId: string): Promise<{ author: string; books: MissingBook[] }> {
+  return apiGet(`${BASE}/acquisition/authors/${encodeURIComponent(authorId)}/missing`);
+}
+
+export function missingCoverUrl(id: number): string {
+  return apiUrl(`${BASE}/acquisition/authors/cover/${id}`);
+}
+
 export function withdrawBookWish(id: string): Promise<BookWish> {
   return apiPost(`${BASE}/acquisition/wishes/${encodeURIComponent(id)}/withdraw`);
 }

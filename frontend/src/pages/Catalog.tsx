@@ -39,6 +39,7 @@ import { useT } from '../lib/i18n';
 import { useRangeSelection } from '../lib/useRangeSelection';
 import { useAnnouncer } from '../lib/a11y/announcer';
 import { measureCatalogColumnCount } from '../lib/catalogGridMeasurement';
+import { MissingByAuthor } from '../components/MissingByAuthor';
 import { PageLayout } from '../components/PageLayout';
 import { PAGE_ICONS } from '../lib/pageIcons';
 import styles from './Catalog.module.css';
@@ -1562,6 +1563,10 @@ export function Catalog({ entityKind, entityId, view, defaultFilter, tagPath }: 
 
       {paged && !isFirstLoad && !error && allBooks.length > 0 && (
         <Pager page={page} pages={pages} busy={isPlaceholderData} onPage={turnPage} />
+      )}
+
+      {entityKind === 'author' && me?.acquisition_access && !selecting && !isFirstLoad && !error && (paged || !hasMore) && (
+        <MissingByAuthor key={entityId} authorId={String(entityId)} />
       )}
 
       {selecting && selected.size > 0 && (

@@ -27573,3 +27573,24 @@ msgstr "Zeige Gelesen/Ungelesen-Abschnitt"
 #~ msgstr ""
 #~ "Bücher müssen zuerst archiviert werden und dann mit dem Gerät "
 #~ "synchronisiert werden, bevor ein Buch sicher gelöscht werden kann."
+
+msgid "Show series"
+msgstr "Reihe anzeigen"
+
+msgid "Show my rating"
+msgstr "Meine Bewertung anzeigen"
+
+msgid "Subtitle on the Kobo"
+msgstr "Untertitel auf dem Kobo"
+
+msgid "Text before it"
+msgstr "Text davor"
+
+msgid "Text after it"
+msgstr "Text danach"
+
+msgid "The Kobo shows this under the title. With a column for page counts and the text “ pages” after it, a book shows “320 pages”."
+msgstr "Der Kobo zeigt das unter dem Titel. Mit einer Spalte für die Seitenzahl und dem Text „ Seiten“ danach steht bei einem Buch „320 Seiten“."
+
+msgid "Invalid Kobo subtitle column"
+msgstr "Ungültige Spalte für den Kobo-Untertitel"

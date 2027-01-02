@@ -27414,3 +27414,24 @@ msgstr "Mostrar secção Lidos/Por ler"
 #~ msgstr ""
 #~ "Os livros devem primeiro ser arquivados e o dispositivo deve ser "
 #~ "sincronizado antes que um livro possa ser apagado com segurança."
+
+msgid "Show series"
+msgstr "Mostrar a série"
+
+msgid "Show my rating"
+msgstr "Mostrar a minha pontuação"
+
+msgid "Subtitle on the Kobo"
+msgstr "Subtítulo no Kobo"
+
+msgid "Text before it"
+msgstr "Texto antes"
+
+msgid "Text after it"
+msgstr "Texto depois"
+
+msgid "The Kobo shows this under the title. With a column for page counts and the text “ pages” after it, a book shows “320 pages”."
+msgstr "O Kobo mostra isto por baixo do título. Com uma coluna para o número de páginas e o texto “ páginas” depois, um livro mostra “320 páginas”."
+
+msgid "Invalid Kobo subtitle column"
+msgstr "Coluna de subtítulo do Kobo inválida"

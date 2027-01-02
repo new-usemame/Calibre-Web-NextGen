@@ -56,6 +56,22 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.136',
+    date: '2027-01-02',
+    items: [
+      {
+        title: 'Show every cover at the same size',
+        body: 'A new choice under View settings stretches covers of other shapes to fill their frame, so the rows look even. It belongs to your account, and your files stay as they are. Thanks to @rpgdev for the idea.',
+        category: 'Account',
+      },
+      {
+        title: 'A new upload on an indexer reaches a requested book within about an hour',
+        body: ', instead of at the next daily search. This works with Newznab and Torznab indexers.',
+        category: 'Library',
+      },
+    ],
+  },
+  {
     version: 'v4.1.135',
     date: '2027-01-02',
     items: [

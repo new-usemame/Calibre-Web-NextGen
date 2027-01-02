@@ -16,6 +16,16 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.136] - 2027-01-02
+
+### Added
+
+- **Show every cover at the same size.** A new choice under View settings stretches covers of other shapes to fill their frame, so the rows look even. It belongs to your account, and your files stay as they are (#3464). Thanks to @rpgdev for the idea.
+
+### Changed
+
+- **A new upload on an indexer reaches a requested book within about an hour**, instead of at the next daily search. This works with Newznab and Torznab indexers (#3495).
+
 ## [v4.1.135] - 2027-01-02
 
 ### Added

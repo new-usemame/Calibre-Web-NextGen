@@ -17,6 +17,7 @@ from ..annotations import (_observe_webreader_request_device, _resolve_epub_path
 from ..cw_login import current_user
 from ..services.annotation_colors import to_display_name
 from ..services.annotation_order import ReadingOrder
+from ..services.highlight_sharing import shared_origin_ids, shared_rows
 from ..usermanagement import login_required_if_no_ano
 
 log = logger.create()
@@ -123,6 +124,57 @@ def highlights_by_book():
     return response
 
 
+def _chosen(most=None):
+    """The ``items`` of the request as (book id, annotation id), or None."""
+    items = (request.get_json(silent=True) or {}).get("items")
+    if not (isinstance(items, list) and 0 < len(items) <= (most or len(items)) and all(
+            isinstance(item, dict) and type(item.get("book_id")) is int
+            and isinstance(item.get("annotation_id"), str) for item in items)):
+        return None
+    return [(item["book_id"], item["annotation_id"]) for item in items]
+
+
+@api_v1.route("/annotations/staying", methods=["POST"])
+@login_required_if_no_ano
+def staying_highlights():
+    """What deleting these highlights here leaves on an e-reader: how many
+    (``staying``), on which (``devices``), and whether the e-readers that share
+    highlights delete them too (``shared``). Takes the items of ``/annotations/delete``."""
+    if current_user.is_anonymous:
+        return jsonify({"error": {"code": "unauthorized", "message": "Sign in to see highlights"}}), 401
+    chosen = _chosen()
+    if not chosen:
+        return jsonify({"error": {"code": "invalid_request", "message": "Send the highlights"}}), 400
+    devices = {device.id: device for device in
+               ub.session.query(ub.Device).filter(ub.Device.user_id == int(current_user.id))}
+    # Deleting here is done as the web reader: it reaches an e-reader when both share.
+    web = next((device for device in devices.values() if device.kind == "webreader"), None)
+    sharing = [devices[device_id] for device_id in shared_origin_ids(web, ub.session)
+               if devices[device_id].active and devices[device_id].kind != "webreader"]
+    goes = {row.id for row in _live(ub.Annotation.id).filter(shared_rows(web, ub.session))}
+    chosen = set(chosen)
+    staying, names, shared = 0, set(), False
+    for row in _live(ub.Annotation.id, ub.Annotation.book_id, ub.Annotation.annotation_id,
+                     ub.Annotation.origin_device_id, ub.Annotation.source):
+        if (row.book_id, row.annotation_id) not in chosen:
+            continue
+        if row.id in goes:
+            shared = shared or bool(sharing)
+            continue
+        device = devices.get(row.origin_device_id)
+        if device is not None:
+            if device.kind == "webreader" or not device.active:
+                continue
+            name = device.display_name
+        else:       # from before the device was noted
+            name = {"kobo": "Kobo", "koreader": "KOReader", "crosspoint": "CrossPoint"}.get(row.source)
+            if name is None:
+                continue
+        staying += 1
+        names.add(name)
+    return jsonify({"staying": staying, "devices": sorted(names, key=str.casefold), "shared": shared})
+
+
 @api_v1.route("/annotations/delete", methods=["POST"])
 @login_required_if_no_ano
 def delete_highlights():
@@ -131,19 +183,17 @@ def delete_highlights():
     Answers the ids that could not be deleted. One already gone is not among them."""
     if current_user.is_anonymous:
         return jsonify({"error": {"code": "unauthorized", "message": "Sign in to delete highlights"}}), 401
-    items = (request.get_json(silent=True) or {}).get("items")
-    if not (isinstance(items, list) and 0 < len(items) <= _DELETED_AT_ONCE and all(
-            isinstance(item, dict) and type(item.get("book_id")) is int
-            and isinstance(item.get("annotation_id"), str) for item in items)):
+    chosen = _chosen(_DELETED_AT_ONCE)
+    if not chosen:
         return jsonify({"error": {"code": "invalid_request",
                                   "message": "Send 1 to %d highlights" % _DELETED_AT_ONCE}}), 400
     editor = _observe_webreader_request_device()
     failed = []
-    for item in items:
+    for book_id, annotation_id in chosen:
         try:
-            delete_annotation_everywhere(item["annotation_id"], item["book_id"], editor)
+            delete_annotation_everywhere(annotation_id, book_id, editor)
         except (RuntimeError, SQLAlchemyError) as error:
             ub.session.rollback()
-            log.error("Could not delete highlight %r: %s", item["annotation_id"], error)
-            failed.append(item["annotation_id"])
+            log.error("Could not delete highlight %r: %s", annotation_id, error)
+            failed.append(annotation_id)
     return jsonify({"failed": failed})

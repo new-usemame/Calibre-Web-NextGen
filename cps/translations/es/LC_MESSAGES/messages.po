@@ -25714,6 +25714,21 @@ msgstr "Exponer las estanterías seleccionadas en OPDS"
 msgid "Show Read/Unread Section"
 msgstr "Mostrar Selección Leidos/No Leidos"
 
+msgid "This can’t be undone."
+msgstr "Esto no se puede deshacer."
+
+msgid "It stays on {devices} until you delete it there too."
+msgstr "Permanece en {devices} hasta que lo elimines también allí."
+
+msgid "{n} of them stay on {devices} until you delete them there too."
+msgstr "{n} de ellos permanecen en {devices} hasta que los elimines también allí."
+
+msgid "Your e-readers that share highlights delete it too."
+msgstr "Tus lectores que comparten subrayados también lo eliminan."
+
+msgid "Your e-readers that share highlights delete them too."
+msgstr "Tus lectores que comparten subrayados también los eliminan."
+
 #~ msgid ""
 #~ "You are not allowed to access localhost or the local network for cover "
 #~ "uploads"

@@ -198,10 +198,10 @@ def test_dnb_keeps_records_after_a_malformed_record(monkeypatch):
     def parse(record):
         if record is None:
             raise ValueError("malformed MARC record")
-        return {"id": record}
+        return {"idn": record}
 
     monkeypatch.setattr(provider, "_parse_marc21_record", parse)
-    monkeypatch.setattr(provider, "_create_meta_record", lambda book, _cover: book["id"])
+    monkeypatch.setattr(provider, "_create_meta_record", lambda book, _cover: book["idn"])
 
     assert provider.search("dune") == [1, 2]
 

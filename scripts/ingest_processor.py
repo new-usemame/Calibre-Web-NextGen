@@ -505,6 +505,17 @@ def _is_heavy_scan(filepath) -> bool:
     return pdf_scan.check(filepath) != pdf_scan.CONVERTIBLE
 
 
+@_contextmanager
+def _comic_conversion_input(filepath, temp_parent=None):
+    if Path(filepath).suffix.lower() not in (".cbz", ".cbr", ".cb7"):
+        yield str(filepath)
+        return
+    app_paths.ensure_app_root_on_sys_path()
+    from cps.services.comic_page_order import prepared_comic_input
+    with prepared_comic_input(filepath, temp_parent=temp_parent) as prepared:
+        yield prepared
+
+
 def failed_backup_dir() -> str:
     """Absolute path of the folder holding files that failed to convert.
 
@@ -2201,12 +2212,13 @@ class NewBookProcessor:
         target_filepath = f"{self.tmp_conversion_dir}{Path(presented).stem}.{end_format}"
         try:
             t_convert_book_start = time.time()
-            command = ['ebook-convert', input_path, target_filepath]
-            if end_format == "epub" and not self._calibre_may_make_up_cover():
-                command.append('--no-default-epub-cover')
-            _run_converter_streaming(command,
-                                     env=self.calibre_env,
-                                     timeout=conversion_budget_remaining())
+            with _comic_conversion_input(input_path, temp_parent=self.tmp_conversion_dir) as conv_input:
+                command = ['ebook-convert', conv_input, target_filepath]
+                if end_format == "epub" and not self._calibre_may_make_up_cover():
+                    command.append('--no-default-epub-cover')
+                _run_converter_streaming(command,
+                                         env=self.calibre_env,
+                                         timeout=conversion_budget_remaining())
             t_convert_book_end = time.time()
             time_book_conversion = t_convert_book_end - t_convert_book_start
             print(f"\n[ingest-processor]: END_CON: Conversion of {self.filename} complete in {time_book_conversion:.2f} seconds.\n", flush=True)

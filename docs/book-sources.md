@@ -222,6 +222,16 @@ Changing the endpoint to a different origin requires explicitly re-entering the 
 
 **Edit** refuses a stale form if another administrator has changed the connection. Reload its settings before saving. It keeps the current credential when its field is blank, rotates the configuration revision, and switches the connection off. Test it and enable it again. Previous search selections expire. Outstanding requests must finish or be cancelled before an edit or deletion; this prevents queued work from silently using different credentials or paths. Deletion removes the connection and its stored credential while preserving request history.
 
+## Asking for a book
+
+Under a search on **Find books**, **Not in the list?** asks for a book by title and author. CWNG looks for it in every switched-on source once a day. **Your requests** then shows one of these:
+
+- **Found**: a source has it. **Choose a file** opens the search for that book.
+- **Not found yet**: CWNG looks again every day.
+- **In your library**: the book came in another way, for example through the import folder.
+
+To choose the files yourself, tick **People request a book, you choose the file** under **Admin → Book sources**. People who need approval then see **Request this book** instead of a list of files. Their requests stand at the top of that page; **Choose a file** searches for the book, and the file you pick is added for the person who asked. If the download fails, the request is open again.
+
 ## Requests and existing books
 
 Requests belong to the account that created them. Catalog requests for the same indexer release resolve to one original request per account; explicitly chosen books from that release get their own artifact requests. Separate accounts retain private request histories while reusing the same client download. A rejected or cancelled release remains in that account’s history; another click returns that request rather than bypassing the earlier decision. Repeating the same submission after an uncertain response returns the original request. Accounts cannot use another account's catalog selections or inspect its requests.

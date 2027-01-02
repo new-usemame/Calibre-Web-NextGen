@@ -200,6 +200,7 @@ def purge_user_account(user_id, session=None):
     _delete(session, ub.DismissedDuplicateGroup,
             ub.DismissedDuplicateGroup.user_id == user_id)
     _delete(session, ub.EventHook, ub.EventHook.user_id == user_id)
+    _delete(session, ub.AcquisitionWish, ub.AcquisitionWish.user_id == user_id)
     _delete(session, ub.UserNoticeDelivery,
             ub.UserNoticeDelivery.user_id == user_id)
 

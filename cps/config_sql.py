@@ -146,6 +146,7 @@ class _Settings(_Base):
     config_acquisition_enabled = Column(
         Boolean, nullable=False, default=False, server_default=text("0"),
     )
+    config_acquisition_book_requests = Column(Boolean, nullable=False, default=False, server_default=text("0"))
     config_kindle_usb_enabled = Column(Boolean, nullable=False, default=False, server_default=text("0"))
     # Tag each web upload "user/<name>" so a shared library shows who added it (#3028).
     config_upload_user_tag = Column(Boolean, nullable=False, default=False, server_default=text("0"))

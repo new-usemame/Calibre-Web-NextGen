@@ -12,11 +12,10 @@ from werkzeug.exceptions import HTTPException
 from . import api_v1, log
 from .. import config, constants, limiter, ub
 from ..cw_login import current_user
-from ..services.acquisition import admission, runtime
+from ..services.acquisition import admission, runtime, wishes
 from ..services.acquisition.availability import run_private_blocking as _run_private_blocking, worker_available
 from ..services.acquisition.catalog import CatalogService, CatalogError, connection_config
 from ..services.acquisition.file_config import CONFIGURATORS
-from ..services.acquisition.contracts import DIRECT_FORMATS, MOBI_MEDIA_TYPE
 from ..services.acquisition.http import TransportError, origin
 from ..services.acquisition.opds import CatalogParseError
 from ..services.acquisition.shelfmark import ShelfmarkClient, ShelfmarkService
@@ -196,16 +195,17 @@ def _job(repo,job):
     receipt=repo.get_receipt(job.owner_id,job.id)
     # Book IDs are authoritative; visibility remains enforced by book endpoints.
     if receipt is not None:
-        from .books import _can_browse_global
-        from .. import calibre_db
-        visible=[]
-        for identifier in receipt.book_ids:
-            if calibre_db.get_book_read_archived(identifier, getattr(config,'config_read_column',0),
-                    allow_show_archived=True,allow_show_hidden=True,
-                    allow_show_global=_can_browse_global(),allow_public_shelf_books=True):
-                visible.append(identifier)
-        result['result']={'book_ids':visible,'disposition':receipt.disposition}
+        result['result']={'book_ids':_visible(receipt.book_ids),'disposition':receipt.disposition}
     return result
+
+
+def _visible(book_ids):
+    from .books import _can_browse_global
+    from .. import calibre_db
+    return [identifier for identifier in book_ids
+            if calibre_db.get_book_read_archived(identifier, getattr(config,'config_read_column',0),
+                allow_show_archived=True,allow_show_hidden=True,
+                allow_show_global=_can_browse_global(),allow_public_shelf_books=True)]
 
 
 @api_v1.route('/admin/acquisition',methods=['GET','PATCH'])
@@ -213,27 +213,38 @@ def _job(repo,job):
 def acquisition_admin_settings():
     declaration = getattr(config, '_book_sources', {})
     if request.method=='PATCH':
-        if declaration.get('enabled_managed'):
+        body = _json({'enabled', 'book_requests'})
+        if not body or not all(isinstance(value, bool) for value in body.values()):
+            raise admission.AdmissionError('invalid_request')
+        if 'enabled' in body and declaration.get('enabled_managed'):
             return _error('file_managed', 409)
-        body=_json({'enabled'})
-        if not isinstance(body.get('enabled'),bool): raise admission.AdmissionError('invalid_request')
-        state=admission.instance_state(ub.app_DB_path)
-        if body['enabled'] and state['migration_status']!='ready':
+        state = admission.instance_state(ub.app_DB_path)
+        if body.get('enabled') and state['migration_status'] != 'ready':
             return _error('needs_review' if state['migration_status']=='needs_review' else 'acquisition_unavailable',409)
-        previous=config.config_acquisition_enabled
-        config.config_acquisition_enabled=body['enabled']
-        try: config.save()
+        previous = {key: getattr(config, 'config_acquisition_' + key, False) for key in body}
+        for key, value in body.items():
+            setattr(config, 'config_acquisition_' + key, value)
+        try:
+            config.save()
         except Exception:
-            config.config_acquisition_enabled=previous
+            for key, value in previous.items():
+                setattr(config, 'config_acquisition_' + key, value)
             raise
-        from ..schedule import register_acquisition_task
-        register_acquisition_task()
-        if body['enabled'] and not previous and not any(
+        if 'enabled' in body:
+            from ..schedule import register_acquisition_task
+            register_acquisition_task()
+        if body.get('enabled') and not previous['enabled'] and not any(
                 row['access'] for row in admission.account_grants(ub.app_DB_path)):
             # Whoever sets this up can use it straight away, without approving
             # their own requests. The list of people on the page shows it.
             admission.update_account_grants(ub.app_DB_path,_owner(),_owner(),True,True)
-    return jsonify(dict(admission.instance_state(ub.app_DB_path),runtime=worker_available(), **declaration))
+    return jsonify(dict(admission.instance_state(ub.app_DB_path),runtime=worker_available(),
+                        book_requests=getattr(config, 'config_acquisition_book_requests', False), **declaration))
+
+
+def _books_only():
+    role = admission.account_role(ub.app_DB_path, _owner()) or 0
+    return bool(getattr(config, 'config_acquisition_book_requests', False) and not role & admission.ORDER_ROLES)
 
 
 def _awaiting_first_source():
@@ -382,7 +393,7 @@ def acquisition_bootstrap():
         with runtime.open_repository(ub.app_DB_path) as repo:
             connections=[asdict(row) for row in repo.list_connections() if row.adapter in SOURCE_KINDS]
     return jsonify({'connections':connections,
-        'can_acquire':bool(role & constants.ROLE_ACQUISITION_AUTO_APPROVE),'runtime':worker_available()})
+        'book_requests':_books_only(), 'can_acquire':bool(role & admission.ORDER_ROLES),'runtime':worker_available()})
 
 
 @api_v1.route('/acquisition/catalog',methods=['GET'])
@@ -395,27 +406,16 @@ def acquisition_catalog():
     seen={'seen':request.args['seen'][:2000].split(',')} if 'seen' in request.args else {}
     # Capture account presentation state before leaving the request context.
     language = getattr(current_user, 'locale', None) or 'en'
+    hide = _books_only()
     def browse():
         with runtime.open_repository(database) as repo:
             row = _require_connection(repo,connection_id,catalog=True)
             if seen and row.adapter != 'shelfmark': raise admission.AdmissionError('invalid_request')
-            service = (IndexerService(repo) if row.adapter == 'newznab' else ShelfmarkService(repo) if row.adapter == 'shelfmark'
-                else CatalogService(repo, preferred_language=language))
-            result=service.browse(owner,connection_id,selection=selection,query=query,**seen)
-            allowed=admission.configured_media_types(repo.engine)
-            formats={description[0] for media,description in DIRECT_FORMATS.items() if media in allowed}
-            client_formats=bool(formats & {'EPUB','PDF'})
-            if row.adapter == 'newznab' and 'MOBI' in formats:
-                source_config = repo.connection_config(connection_id).config
-                client_formats = client_formats or MOBI_MEDIA_TYPE in admission.allowed_client_media_types(
-                    repo, source_config.get('client_id'), allowed_media_types=allowed)
-            keys, titles = repo.requested_by_others(owner, connection_id)
-            for section in [result]+result.get('groups',[]):
-                for publication in section.get('publications',[]):
-                    publication['offers']=[offer for offer in publication.get('offers',[]) if offer.get('format') in formats or offer.get('format') in ('NZB', 'Torrent') and client_formats]
-                    if publication['offers'] and (publication.get('identity') in keys or publication.get('title', '').casefold().strip() in titles):
-                        publication['already_requested'] = True
-            return result
+            service = (IndexerService(repo) if row.adapter == 'newznab' else
+                       ShelfmarkService(repo) if row.adapter == 'shelfmark' else
+                       CatalogService(repo, preferred_language=language))
+            return wishes.browse(repo, owner, row, service, hide=hide,
+                                 selection=selection, query=query, **seen)
     return jsonify(_run_private_blocking(browse))
 
 
@@ -435,9 +435,53 @@ def acquisition_cover():
     return response
 
 
+@api_v1.route('/acquisition/wishes', methods=['GET', 'POST'])
+@_endpoint()
+def acquisition_wishes():
+    if request.method == 'GET':
+        rows = wishes.listing(_owner())
+        for row in rows:
+            if row['book_id'] and not _visible([row['book_id']]):
+                row['book_id'] = None
+        return jsonify(wishes=rows)
+    wish, status = wishes.ask(_owner(), **_json({'title', 'author', 'connection_id'}))
+    return jsonify(wish), status
+
+
+@api_v1.route('/acquisition/wishes/<wish_id>/withdraw', methods=['POST'])
+@_endpoint()
+def acquisition_withdraw(wish_id):
+    return jsonify(wishes.close(wish_id, _owner()))
+
+
+@api_v1.route('/admin/acquisition/wishes', methods=['GET'])
+@_endpoint(admin=True)
+def acquisition_admin_wishes():
+    return jsonify(wishes=wishes.listing())
+
+
+@api_v1.route('/admin/acquisition/wishes/<wish_id>/decline', methods=['POST'])
+@_endpoint(admin=True)
+def acquisition_decline(wish_id):
+    return jsonify(wishes.close(wish_id))
+
+
+@api_v1.route('/acquisition/wishes/<wish_id>/order', methods=['POST'])
+@_endpoint(available=True)
+def acquisition_order(wish_id):
+    if not (admission.account_role(ub.app_DB_path, _owner()) or 0) & admission.ORDER_ROLES:
+        return _error('forbidden', 403)
+    body = _json({'connection_id', 'offer_id', 'idempotency_key'})
+    with runtime.open_repository(ub.app_DB_path) as repo:
+        job = wishes.order(repo, wish_id, _owner(), **body)
+        return jsonify(_job(repo, job)), 202
+
+
 @api_v1.route('/acquisition/jobs',methods=['GET','POST'])
 @_endpoint()
 def acquisition_jobs():
+    if request.method == 'POST' and _books_only():
+        return _error('forbidden', 403)
     if request.method=='GET' and _awaiting_first_source():
         return jsonify({'jobs':[]})
     if request.method=='POST' and not worker_available()['available']:
@@ -489,7 +533,7 @@ def acquisition_retry(job_id):
                 approved=connection.execute(select(repo.tables.jobs.c.approved_by).where(
                     repo.tables.jobs.c.id==job_id,repo.tables.jobs.c.owner_id==_owner())).scalar()
             role=admission.account_role(repo.engine,_owner()) or 0
-            if approved is None and not role & constants.ROLE_ACQUISITION_AUTO_APPROVE:
+            if approved is None and not role & admission.ORDER_ROLES:
                 return _error('forbidden',403)
         repo.retry(_owner(),job_id)
         return jsonify(_job(repo,repo.get_job(_owner(),job_id))),202

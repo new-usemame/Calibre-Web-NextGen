@@ -18,6 +18,7 @@ def api(tmp_path,monkeypatch,request):
     from cps.services.acquisition.secrets import SecretBox,load_or_create_key
     database=tmp_path/'app.db'; engine=create_engine('sqlite:///'+str(database))
     tables=define_tables(MetaData()); tables.jobs.metadata.create_all(engine)
+    ub.AcquisitionWish.__table__.create(engine)
     access=constants.ROLE_ACQUISITION_ACCESS
     with engine.begin() as connection:
         connection.execute(text('CREATE TABLE user (id INTEGER PRIMARY KEY,name TEXT,role INTEGER)'))
@@ -274,7 +275,7 @@ def test_reads_do_not_create_initial_acquisition_key(api):
     bootstrap=client.get('/api/v1/acquisition')
     jobs=client.get('/api/v1/acquisition/jobs')
     assert (bootstrap.status_code,jobs.status_code)==(200,200)
-    assert bootstrap.get_json()=={'connections':[],'can_acquire':False,'runtime':module.worker_available()}
+    assert bootstrap.get_json()=={'connections':[],'book_requests':False,'can_acquire':False,'runtime':module.worker_available()}
     assert jobs.get_json()=={'jobs':[]}
     assert not database.with_name('acquisition.key').exists()
 

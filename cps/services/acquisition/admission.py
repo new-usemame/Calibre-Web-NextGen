@@ -57,11 +57,21 @@ def account_role(database, owner_id):
         return None
 
 
+ORDER_ROLES = constants.ROLE_ADMIN | constants.ROLE_ACQUISITION_AUTO_APPROVE
+
+
 def requests_waiting(database):
     """How many book requests an administrator still has to approve or reject."""
     try:
         with _read(database) as execute:
-            return execute("SELECT COUNT(*) FROM acquisition_job WHERE state='awaiting_approval'").fetchone()[0]
+            jobs = execute("SELECT COUNT(*) FROM acquisition_job WHERE state='awaiting_approval'").fetchone()[0]
+            if not execute("SELECT 1 FROM sqlite_master WHERE name='acquisition_wish'").fetchone():
+                return jobs
+            return jobs + execute(
+                "SELECT COUNT(*) FROM acquisition_wish w JOIN user u ON u.id=w.user_id "
+                "LEFT JOIN acquisition_job j ON j.id=w.job_id "
+                "WHERE (w.state='open' OR (w.state='ordered' AND j.state IN ('failed','cancelled','rejected'))) "
+                "AND (u.role & ?)=0 AND (w.searched_at IS NULL OR w.found>0)", (ORDER_ROLES,)).fetchone()[0]
     except Exception:
         return 0
 
@@ -106,7 +116,8 @@ def acquisition_offer(payload, allowed_media_types=None, *, allow_mobi=False, al
         raise AdmissionError('format_disabled')
 
 
-def create_request(repo, owner_id, *, connection_id, offer_id, idempotency_key, add_to_my_library=True):
+def create_request(repo, owner_id, *, connection_id, offer_id, idempotency_key,
+                   add_to_my_library=True, transaction=None, reuse_file=False):
     role = account_role(repo.engine, owner_id)
     if not instance_enabled(repo.engine) or role is None or not role & constants.ROLE_ACQUISITION_ACCESS:
         raise AdmissionError('acquisition_unavailable')
@@ -120,7 +131,7 @@ def create_request(repo, owner_id, *, connection_id, offer_id, idempotency_key, 
     formats=configured_media_types(repo.engine)
     connection_config = repo.connection_config(connection_id).config
     return repo.create_job(owner_id, offer_id, idempotency_key, connection_id=connection_id,
-        requires_approval=not bool(role & constants.ROLE_ACQUISITION_AUTO_APPROVE),
+        requires_approval=not bool(role & ORDER_ROLES), transaction=transaction, reuse_file=reuse_file,
         add_to_my_library=add_to_my_library, validate_offer=lambda payload: acquisition_offer(
             payload, formats, allow_mobi=connection_config.get('allow_mobi') is True,
             allow_client_mobi=MOBI_MEDIA_TYPE in allowed_client_media_types(repo,
@@ -157,7 +168,7 @@ def select_artifact(repo, owner_id, job_id, generation, candidate_id):
             raise AdmissionError('invalid_request')
         if '' not in extensions and media not in {_FORMAT_MEDIA_TYPES.get(x) for x in extensions}:
             raise AdmissionError('invalid_request')
-        return not bool(role & constants.ROLE_ACQUISITION_AUTO_APPROVE)
+        return not bool(role & ORDER_ROLES)
 
     return repo.select_book(owner_id, job_id, generation, candidate_id, authorize_selection=authorize)
 
@@ -212,7 +223,7 @@ def job_allowed(database, job_id, owner_id):
         return bool(row and row[2] in ('queued','resolving','downloading','staged')
                     and not row[0] & constants.ROLE_ANONYMOUS
                     and row[0] & constants.ROLE_ACQUISITION_ACCESS
-                    and (row[1] is not None or row[0] & constants.ROLE_ACQUISITION_AUTO_APPROVE))
+                    and (row[1] is not None or row[0] & ORDER_ROLES))
     except Exception:
         return False
 

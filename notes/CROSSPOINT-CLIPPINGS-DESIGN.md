@@ -77,9 +77,21 @@ A web reader delete reaches the reader. Before it pages, GET turns each served c
 
 Only this route can make or delete a `crosspoint` row. `/kosync/syncs/annotations` refuses creation with `source: crosspoint` and refuses `delete_source: crosspoint`. An echo of an existing CrossPoint row belonging to the same account and book is accepted, so one shared clipping cannot reject a KOReader batch. The existing provenance and device ownership rules still apply. A text quote in such an echo is dropped, as for the row of any other reader, so the echo never moves the clipping. An upload or delete through this route of an id that belongs to another source, or to another reader, is accepted, logged, and changes nothing.
 
+## Highlights from other devices (#3494, 2027-01-02)
+
+Code: `cps/services/crosspoint_shared.py`. With `Share my highlights` ticked for the reader (it must send `X-CWNG-Device-ID`) and for the device that made a highlight, the pull also serves that highlight. Read in the source of CrossPoint 2.1.0 and CrossInk 2.1.0:
+
+- Both draw a clipping by `spine`, `start_offset` and `end_offset` alone when it has them, whatever the page layout (`clippingContainsWord`, `findClippingSourceRangeOnPage`). `koreader_xpointer.visible_offsets_of_solid_span` computes them in the library EPUB; the words between the two XPointers must be the highlight's own.
+- CrossPoint jumps from its list by the offset. CrossInk looks at the pages around `start_page / pages` of the chapter, so the server sends the place in thousandths (`pages` 1001).
+- The reader's file must hold the same text as the library EPUB (`koreader_position.same_text`), or nothing from other devices is sent.
+- Both keep 256 clippings of a book and fail every sync of it beyond that. The server stops giving away others' at 160 in all, so there is room for new ones.
+- CrossInk keeps its cursor; CrossPoint reads from 0 each time. So a change of the sharing choice gives every clipping of the account a new revision, and `given_to` names the readers that got one: only they are sent its removal, because each item costs the reader a request.
+- A reader that shares may delete such a highlight (`koreader_annotations._apply_deletes`). Neither firmware edits a clipping or uploads one it got from the server.
+
+Checked on 2027-01-02 with three books and 45 highlights from the web reader, KOReader and a Kobo, each place recounted with expat, the parser of the firmware.
+
 ## Not done
 
-- Clippings on a Kobo, and Kobo highlights on a CrossPoint reader. The own-device rule blocks both. See #1942.
 - The all-books `GET /api/v1/clippings` route. The firmware does not use it.
 - Paging by `since`. CWNG pages only by revision.
 - A clean-up of tombstones. A tombstone keeps its layout fields.

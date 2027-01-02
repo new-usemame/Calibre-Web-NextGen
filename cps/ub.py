@@ -2424,6 +2424,9 @@ class CrossPointClipping(Base):
     deleted = Column(Boolean, nullable=False, default=False)
     sync_revision = Column(BigInteger, nullable=False)
     updated_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+    # The readers that got this clipping from another device, as ",3,8,":
+    # services/crosspoint_shared.
+    given_to = Column(Text, nullable=False, default='', server_default='')
     annotation = relationship("Annotation", back_populates="crosspoint_clipping")
 
     __table_args__ = (
@@ -6052,6 +6055,11 @@ def migrate_crosspoint_clippings(engine, _session):
         tables=[CrossPointClipping.__table__, CrossPointClippingClock.__table__],
         checkfirst=True,
     )
+    with engine.begin() as connection:
+        if "given_to" not in {row[1] for row in connection.execute(
+                text("PRAGMA table_info(crosspoint_clipping)"))}:
+            connection.execute(text(
+                "ALTER TABLE crosspoint_clipping ADD COLUMN given_to TEXT NOT NULL DEFAULT ''"))
 
 
 def migrate_annotation_decouple_source_target(engine, _session):

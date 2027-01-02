@@ -363,6 +363,49 @@ def solid_index_of_visible_offset(epub_path, fragment: int,
     return _resolve(epub_path, run)
 
 
+def visible_offsets_of_solid_span(epub_path, member: str, start: int,
+                                  end: int) -> Optional[tuple[int, int, int, int, dict]]:
+    """``(spine, i, j, length, anchors)``: where CrossPoint finds the non-whitespace
+    characters ``start`` to ``end - 1`` of a chapter, or None.
+
+    The way back of ``solid_index_of_visible_offset``: ``spine`` is the
+    reader's number of the chapter, ``i`` to ``j`` its text offsets, ``length``
+    how many the chapter has and ``anchors`` the offset of each element with an id.
+    """
+    def run(book):
+        item = next((i for i in book.items if i.member == member and i.fragment), None)
+        chapter = _parsed_chapter(book, item) if item is not None else None
+        if chapter is None or not 0 <= start < end:
+            return None
+        seen = solid = 0
+        first = last = None
+        anchors = {}
+
+        def walk(el, hidden):
+            nonlocal seen, solid, first, last
+            for child in _raw_children(el):
+                if isinstance(child, str):
+                    for char in child:
+                        if ord(char) not in _NO_SPACE:
+                            if solid == start and not hidden:
+                                first = seen
+                            if solid == end - 1 and not hidden:
+                                last = seen + 1
+                            solid += 1
+                        if not hidden:
+                            seen += 1
+                elif isinstance(child.tag, str):
+                    if child.get("id"):
+                        anchors.setdefault(child.get("id"), seen)
+                    walk(child, hidden or _local(child) in _UNCOUNTED)
+
+        walk(chapter.body, False)
+        if first is None or last is None:
+            return None
+        return item.fragment - 1, first, last, seen, anchors
+    return _resolve(epub_path, run)
+
+
 def xpointer_at_solid_index(epub_path, member: str, index: int,
                             expected: str, *, after: bool = False) -> Optional[str]:
     """XPointer of the ``index``-th non-whitespace character of ``member``.

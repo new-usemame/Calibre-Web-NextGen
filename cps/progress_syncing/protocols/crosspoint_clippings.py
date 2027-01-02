@@ -5,7 +5,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 """CrossPoint clippings: back up a CrossPoint reader's highlights, and give
-them back to the reader that made them.
+them back to the reader that made them. With ``Share my highlights`` it also
+gets those of the person's other devices (``services/crosspoint_shared``).
 
 CrossPoint's Sync Clippings calls two routes under the KOSync base before its
 progress request, and any failure stops Sync Progress:
@@ -36,7 +37,7 @@ import time
 from datetime import datetime, timezone
 
 from flask import request
-from sqlalchemy import insert, or_, select, update
+from sqlalchemy import and_, insert, or_, select, update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from ... import csrf, logger, ub
@@ -199,23 +200,33 @@ def next_revision(session, user_id) -> int:
     raise RuntimeError("could not advance the CrossPoint clipping clock")
 
 
-def _served_rows_query(session, user_id, book_id, device, has_header):
-    """``(annotation, sidecar)`` rows a reader may pull: its own and those of
-    no device when it names itself, every one of the account when it does not
-    (the own-device rule of v4.1.48; crosspoint-sync is per account)."""
-    query = (session.query(ub.Annotation, ub.CrossPointClipping)
-             .join(ub.CrossPointClipping,
-                   ub.CrossPointClipping.annotation_id == ub.Annotation.id)
-             .filter(ub.Annotation.user_id == user_id,
-                     ub.Annotation.book_id == book_id,
-                     ub.Annotation.source == SOURCE))
-    if has_header:
-        if device is not None:
-            query = query.filter(or_(ub.Annotation.origin_device_id == device.id,
-                                     ub.Annotation.origin_device_id.is_(None)))
-        else:
-            query = query.filter(ub.Annotation.origin_device_id.is_(None))
-    return query
+def _own_rows(device, has_header):
+    """The clippings a reader made: its own and those of no device when it
+    names itself, every one of the account when it does not (the own-device
+    rule of v4.1.48; crosspoint-sync is per account)."""
+    made = ub.Annotation.source == SOURCE
+    if not has_header:
+        return made
+    nobodys = ub.Annotation.origin_device_id.is_(None)
+    return and_(made, or_(ub.Annotation.origin_device_id == device.id, nobodys)
+                if device is not None else nobodys)
+
+
+def _served_rows_query(session, user_id, book_id, device, has_header, same_text=False):
+    """``(annotation, sidecar)`` rows a reader may pull: its own, and when its
+    file holds the library EPUB's text those shared with it. One it got from
+    another device and may no longer have is among them, to be taken back."""
+    rows = _own_rows(device, has_header)
+    if has_header and device is not None and same_text:
+        from ...services import crosspoint_shared
+        rows = or_(rows, crosspoint_shared.given(device),
+                   and_(crosspoint_shared.shared(device, session),
+                        ub.CrossPointClipping.deleted.is_(False)))
+    return (session.query(ub.Annotation, ub.CrossPointClipping)
+            .join(ub.CrossPointClipping,
+                  ub.CrossPointClipping.annotation_id == ub.Annotation.id)
+            .filter(ub.Annotation.user_id == user_id,
+                    ub.Annotation.book_id == book_id, rows))
 
 
 def _tombstone(session, user_id, sidecar):
@@ -225,10 +236,10 @@ def _tombstone(session, user_id, sidecar):
     sidecar.sync_revision = revision
 
 
-def reconcile_hidden(session, user_id, book_id, device, has_header) -> int:
+def reconcile_hidden(session, user_id, book_id, device, has_header, same_text=False) -> int:
     """Tombstone each served clipping hidden elsewhere (a web reader delete),
     so the reader removes it too. Returns how many; does not commit."""
-    rows = (_served_rows_query(session, user_id, book_id, device, has_header)
+    rows = (_served_rows_query(session, user_id, book_id, device, has_header, same_text)
             .filter(ub.Annotation.hidden == True,  # noqa: E712 - SQLAlchemy idiom
                     ub.CrossPointClipping.deleted == False)  # noqa: E712
             .order_by(ub.CrossPointClipping.sync_revision).all())
@@ -237,9 +248,9 @@ def reconcile_hidden(session, user_id, book_id, device, has_header) -> int:
     return len(rows)
 
 
-def _wire_item(row, sidecar, reader_format) -> dict:
+def _wire_item(row, sidecar, reader_format, taken_back=False) -> dict:
     """One pulled item: a tombstone, or the layout exactly as uploaded."""
-    if sidecar.deleted:
+    if sidecar.deleted or taken_back:
         return {"id": row.annotation_id, "revision": sidecar.sync_revision,
                 "deleted": 1, "updated_at": _epoch(sidecar.updated_at)}
     item = {
@@ -271,26 +282,51 @@ def _wire_item(row, sidecar, reader_format) -> dict:
 
 
 def build_page(session, *, user_id, book_id, device, has_header, cursor, limit,
-               reader_format) -> dict:
+               reader_format, document="", epub_path="") -> dict:
     """``cursor``, ``more`` and ``items`` of one pull, after any reconcile.
 
-    Commits only when a web reader delete was turned into a tombstone.
+    ``epub_path`` is the library EPUB when the reader's file holds its text:
+    then it also gets the highlights shared with it. Commits only when a web
+    reader delete was turned into a tombstone, or for a shared highlight.
     """
-    if reconcile_hidden(session, user_id, book_id, device, has_header):
+    from ...services import crosspoint_shared
+    served = _served_rows_query(session, user_id, book_id, device, has_header, bool(epub_path))
+    if reconcile_hidden(session, user_id, book_id, device, has_header, bool(epub_path)):
         session.commit()
-    rows = (_served_rows_query(session, user_id, book_id, device, has_header)
-            .filter(ub.CrossPointClipping.sync_revision > cursor)
+    left, allowed = False, None
+    if epub_path and device is not None:
+        own, shared = _own_rows(device, has_header), crosspoint_shared.shared(device, session)
+        given, live = crosspoint_shared.given(device), served.filter(ub.CrossPointClipping.deleted.is_(False))
+        room = crosspoint_shared.MOST - live.filter(or_(own, and_(shared, given))).count()
+        if crosspoint_shared.shares(device):
+            waiting = live.filter(shared, ~given).count()
+            left = crosspoint_shared.prepare(
+                session, user_id=user_id, book_id=book_id, device=device, document=document,
+                path=epub_path, room=room - waiting)
+        if room <= 0:
+            served = served.filter(or_(own, given))
+        else:
+            limit = min(limit, room)
+        allowed = {row_id for (row_id,) in session.query(ub.Annotation.id).filter(
+            ub.Annotation.user_id == user_id, ub.Annotation.book_id == book_id, or_(own, shared))}
+    rows = (served.filter(ub.CrossPointClipping.sync_revision > cursor)
             .order_by(ub.CrossPointClipping.sync_revision)
             .limit(limit + 1).all())
-    more = len(rows) > limit
+    more = len(rows) > limit or (left and bool(rows))
     rows = rows[:limit]
-    items = [_wire_item(row, sidecar, reader_format) for row, sidecar in rows]
-    return {
+    items = [_wire_item(row, sidecar, reader_format, allowed is not None and row.id not in allowed)
+             for row, sidecar in rows]
+    page = {
         "cursor": rows[-1][1].sync_revision if rows else cursor,
         "more": more,
         "items": items,
-        "tombstones": sum(1 for _row, sidecar in rows if sidecar.deleted),
+        "tombstones": sum(item["deleted"] for item in items),
     }
+    if allowed is not None and [sidecar for row, sidecar in rows if not (
+            row.source == SOURCE and row.origin_device_id in (None, device.id))
+            and crosspoint_shared.note_given(sidecar, device)]:
+        session.commit()
+    return page
 
 
 def _find_row(session, user_id, book_id, clip_id):
@@ -408,6 +444,14 @@ def _apply_upload(item, *, user, book, document, device_id, session, epub_path,
         raise RuntimeError("database commit did not land")
 
 
+def _shared_with(row, device_id, session) -> bool:
+    """Whether the reader has this highlight because another device shares it."""
+    from ...services import crosspoint_shared
+    device = session.get(ub.Device, device_id)
+    return session.query(ub.Annotation.id).filter(
+        ub.Annotation.id == row.id, crosspoint_shared.shared(device, session)).first() is not None
+
+
 def _apply_delete(item, *, user, book, document, device_id, session, counts):
     row = _find_row(session, user.id, book.id, item["id"])
     if row is None:
@@ -428,8 +472,9 @@ def _apply_delete(item, *, user, book, document, device_id, session, counts):
             raise RuntimeError("database commit did not land")
         counts["deleted"] += 1
         return
-    if (row.source != SOURCE or (row.origin_device_id is not None
-                                and row.origin_device_id != device_id)):
+    shared = device_id is not None and _shared_with(row, device_id, session)
+    if not shared and (row.source != SOURCE or (row.origin_device_id is not None
+                                                and row.origin_device_id != device_id)):
         log.warning(
             "CrossPoint clippings delete: user=%s book=%s id=%s belongs to source=%s "
             "device=%s - not changed",
@@ -440,7 +485,7 @@ def _apply_delete(item, *, user, book, document, device_id, session, counts):
                deleted_ids=[item["id"]], delete_source=SOURCE,
                origin_device_id=device_id)
     row = _find_row(session, user.id, book.id, item["id"])
-    sidecar = row.crosspoint_clipping if row is not None and row.source == SOURCE else None
+    sidecar = row.crosspoint_clipping if row is not None and (shared or row.source == SOURCE) else None
     if sidecar is None or not row.hidden or sidecar.deleted:
         counts["unchanged"] += 1
         return
@@ -548,9 +593,12 @@ def pull_clippings(document: str):
     from ...services.kosync_place import request_device
     device, _identified, raw_id = request_device(user.id, observe=False)
     try:
+        from ...services import crosspoint_shared
+        epub_path = crosspoint_shared.same_text(book_id, document) if (
+            device is not None and crosspoint_shared.concerns(ub.session, device, book_id)) else ""
         built = build_page(ub.session, user_id=user.id, book_id=book_id, device=device,
                            has_header=bool(raw_id), cursor=cursor, limit=limit,
-                           reader_format=reader_format)
+                           reader_format=reader_format, document=document, epub_path=epub_path)
     except (RuntimeError, SQLAlchemyError):
         ub.session.rollback()
         log.exception("CrossPoint clippings pull database write failed: user=%s book=%s",

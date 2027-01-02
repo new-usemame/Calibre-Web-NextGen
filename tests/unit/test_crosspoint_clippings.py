@@ -11,7 +11,7 @@ contract the firmware checks (src/clippings/ClippingSync.cpp at 42d58da):
   - one item per page, ``revision > cursor``, a cursor that only grows, and
     integer ``deleted``;
   - a tombstone is never undone, and a clipping goes back only to the reader
-    that made it.
+    that made it, and to those it is shared with (#3494).
 
 Requests go through the real KOReader sync blueprint, real accounts and
 devices, and a real library EPUB; ``koreader_library_world`` builds them.
@@ -888,3 +888,106 @@ def test_another_account_cannot_read_delete_or_overwrite_a_clipping(world, devic
     mine = world.client.get(URL + "?format=reader", headers=alice).get_json()["items"]
     assert [(c["deleted"], c["text"]) for c in mine] == [(0, item()["text"])]
     assert "So we beat" not in world.client.get("/kosync/syncs/annotations/%d" % BOOK, headers=bob).get_data(as_text=True)
+
+
+# -- highlights shared by the person's other devices (#3494) ------------------
+
+@pytest.fixture
+def sharing(world):
+    """A reader and a browser that share, and one highlight of the browser's:
+    the "never forget" of the third paragraph."""
+    from cps.services.koreader_position import file_digest
+    path = str(world.book_file(BOOK, "EPUB"))
+    _write_epub(path, _REPEATS, between=_BETWEEN)
+    world.reader, world.web = device(world), device(world, "Web reader")
+    world.web.kind = "webreader"
+    world.reader.share_highlights = world.web.share_highlights = True
+    place = "/body/DocFragment[1]/body/p[3]/text()."
+    world.session.add(ub.Annotation(
+        user_id=world.user.id, book_id=BOOK, annotation_id="web-1", source="koreader",
+        origin_device_id=world.web.id, highlighted_text="never forget", hidden=False,
+        position_type="koreader_xpointer", start_xpointer=place + "11", end_xpointer=place + "23"))
+    world.session.commit()
+
+    def pull(cursor=0, limit=50):
+        with world.app.test_request_context():
+            return clippings.build_page(
+                world.session, user_id=world.user.id, book_id=BOOK, device=world.reader, has_header=True,
+                cursor=cursor, limit=limit, reader_format=True, document=file_digest(path), epub_path=path)
+    world.pull = pull
+    return world
+
+
+def test_a_shared_highlight_comes_with_its_place_in_the_text(sharing):
+    wire, = sharing.pull()["items"]
+    start = _visible_offset(2, "never forget")
+    assert (wire["spine"], wire["start_offset"], wire["end_offset"]) == (0, start, start + 12)
+    assert wire["text"] == "never forget" and wire["pages"] > wire["start_page"] > 0
+    assert firmware_decode(wire)
+    # Nothing new: the reader asks from where it was, or from the start again.
+    assert sharing.pull(cursor=wire["revision"])["items"] == []
+    assert sharing.pull()["items"] == [wire]
+
+
+def test_words_that_are_not_at_the_place_are_never_marked(sharing):
+    annotation(sharing, "web-1").highlighted_text = "other words"
+    sharing.session.commit()
+    assert sharing.pull()["items"] == []
+
+
+@pytest.mark.parametrize("which", ["reader", "web"])
+def test_sharing_turned_off_takes_it_back_from_a_reader_that_has_it(sharing, which):
+    from cps.annotations import rename_annotation_device
+    seen = sharing.pull()["cursor"]
+
+    def share(value):
+        rename_annotation_device(getattr(sharing, which).public_id, user_id=sharing.user.id,
+                                 share_highlights=value, session=sharing.session, commit=sharing.session.commit)
+    sharing.reader.cwng_header_seen_at = clippings._now()
+    share(False)
+    after = sharing.pull(cursor=seen)
+    assert [(i["id"], i["deleted"]) for i in after["items"]] == [("web-1", 1)]
+    share(True)
+    assert [(i["id"], i["deleted"]) for i in sharing.pull(cursor=after["cursor"])["items"]] == [("web-1", 0)]
+
+
+def test_a_reader_that_never_had_it_hears_nothing_of_it(sharing):
+    sharing.reader.share_highlights = False
+    sharing.session.commit()
+    assert sharing.pull()["items"] == []
+
+
+def test_deleting_it_goes_both_ways(sharing):
+    seen = sharing.pull()["cursor"]
+    upload(sharing, {"id": "web-1", "deleted": 1}, device_id=sharing.reader.id)
+    row = annotation(sharing, "web-1")
+    assert row.hidden and row.last_editor_device_id == sharing.reader.id
+    assert [i["deleted"] for i in sharing.pull(cursor=seen)["items"]] == [1]
+
+
+def test_a_reader_that_does_not_share_cannot_delete_it(sharing):
+    sharing.reader.share_highlights = False
+    sharing.session.commit()
+    upload(sharing, {"id": "web-1", "deleted": 1}, device_id=sharing.reader.id)
+    assert not annotation(sharing, "web-1").hidden
+
+
+def test_the_reader_is_never_given_more_than_it_can_hold(sharing, monkeypatch):
+    from cps.services import crosspoint_shared
+    monkeypatch.setattr(crosspoint_shared, "MOST", 3)
+    place = "/body/DocFragment[1]/body/p[3]/text()."
+    for number in range(2, 9):
+        sharing.session.add(ub.Annotation(
+            user_id=sharing.user.id, book_id=BOOK, annotation_id="web-%d" % number, source="koreader",
+            origin_device_id=sharing.web.id, highlighted_text="never forget", hidden=False,
+            position_type="koreader_xpointer", start_xpointer=place + "11", end_xpointer=place + "23"))
+    sharing.session.commit()
+    for _sync in range(2):
+        cursor, got = 0, []
+        while True:
+            one = sharing.pull(cursor=cursor, limit=1)
+            got += one["items"]
+            cursor = one["cursor"]
+            if not one["more"]:
+                break
+        assert len({wire["id"] for wire in got}) == len(got) == 3

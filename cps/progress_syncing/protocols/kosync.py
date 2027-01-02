@@ -1621,11 +1621,12 @@ def get_progress(document: str):
                               else POSITION_KIND_LOCATOR),
             "percentage": percentage_decimal,
             "device": progress_record.device,
-            "device_id": progress_record.device_id,
             # Stored as naive UTC: read as local time, a server with TZ set
             # would serve every position hours in the future.
             "timestamp": int(_aware_datetime(progress_record.timestamp).timestamp())
         }
+        if progress_record.device_id is not None:  # some apps fail on a null here
+            response_updates["device_id"] = progress_record.device_id
         if identified and book_id and not own_served:
             observation = effective_observation_time(kosync_place.shared_report(progress_record))
             response_updates["observed_timestamp"] = int(observation.timestamp())

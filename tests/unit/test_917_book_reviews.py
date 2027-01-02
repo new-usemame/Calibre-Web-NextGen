@@ -199,3 +199,25 @@ def test_review_rows_merge_and_purge_without_losing_text(review_client):
     purge_user_book_data(book_id=100, session=session)
     session.commit()
     assert session.query(ub.BookReview).count() == 0
+
+
+def test_reviews_work_in_a_library_cwa_5_has_opened(tmp_path):
+    """CWA 5 has a ``book_review`` table for something else. Its rows are kept, ours is created beside it."""
+    from sqlalchemy import create_engine, inspect, text
+
+    from cps import ub
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'app.db'}")
+    with engine.begin() as connection:
+        connection.execute(text(
+            "CREATE TABLE book_review (id INTEGER PRIMARY KEY, book_id INTEGER NOT NULL UNIQUE, "
+            "book_uuid VARCHAR NOT NULL, added_at VARCHAR NOT NULL, source VARCHAR NOT NULL)"))
+        connection.execute(text("INSERT INTO book_review VALUES (1, 7, 'u', '2027-01-01', 'ingest')"))
+    for _ in range(2):  # a second start leaves everything as it is
+        ub.set_aside_cwa5_book_review(engine)
+        ub.Base.metadata.create_all(engine)
+    assert "user_id" in {column["name"] for column in inspect(engine).get_columns("book_review")}
+    with engine.begin() as connection:
+        assert connection.execute(text("SELECT book_id FROM cwa5_book_review")).fetchall() == [(7,)]
+    assert not inspect(engine).has_table("cwa5_book_review_2")
+    engine.dispose()

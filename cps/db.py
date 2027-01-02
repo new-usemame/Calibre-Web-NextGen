@@ -1647,7 +1647,9 @@ class CalibreDB:
             shared_library = nsm or desktop_compat
             if db_writable and (not shared_library or is_koreader_sync_enabled()):
                 ensure_calibre_db_tables(conn)
-            if db_writable and not shared_library:
+            # Without this record every edit unloads the book from the Kobos that
+            # hold it, so a shared library that syncs with Kobos gets it too.
+            if db_writable and (not shared_library or getattr(cls.config, "config_kobo_sync", False)):
                 try:
                     BookMetadataEdit.__table__.create(conn, checkfirst=True)
                     conn.commit()

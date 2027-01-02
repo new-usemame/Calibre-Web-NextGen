@@ -535,14 +535,13 @@ def test_set_cover_records_the_change_so_every_cover_url_rebusts():
             resp = inspect.unwrap(mod.set_cover)(5)
     assert json.loads(resp.get_data())["ok"] is True
     assert book.has_cover == 1
-    marked.assert_called_once_with(book)
+    marked.assert_called_once_with(book, metadata_only=True)
     logged.assert_called_once_with(book, {'cover': True})
     session.commit.assert_called_once()
     thumbs.assert_called_once()
-    # Kobo devices have to be told to re-pull the image, exactly as
-    # cover_picker's apply path does — and after the commit, since this writes
-    # to app.db and the commit above writes to metadata.db.
-    unsync.assert_called_once_with(5, all=True)
+    # The Kobos keep their record of the book; without it, the book would count
+    # as new there and be loaded again just for its picture.
+    unsync.assert_not_called()
 
 
 @pytest.mark.unit

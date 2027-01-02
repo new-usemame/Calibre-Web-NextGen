@@ -781,7 +781,7 @@ def test_live_entitlement_ledger_read_failure_returns_retryable_503(
     )
     retry = sync_harness.sync()
     [delivered] = _entitlements(retry)
-    assert "ChangedEntitlement" in delivered
+    assert "NewEntitlement" in delivered
 
 
 def test_ledger_read_failure_with_failed_logging_backend_still_returns_503(
@@ -2145,9 +2145,9 @@ def test_real_last_modified_bump_under_new_payload_shape_delivers_once(
 
     envelopes = _entitlements(changed)
     assert len(envelopes) == 1
-    assert "ChangedEntitlement" in envelopes[0]
+    assert "NewEntitlement" in envelopes[0]
     assert (
-        envelopes[0]["ChangedEntitlement"]["BookEntitlement"]["LastModified"]
+        envelopes[0]["NewEntitlement"]["BookEntitlement"]["LastModified"]
         == "2026-08-28T12:01:00Z"
     )
     assert _entitlements(stable) == []
@@ -4005,7 +4005,7 @@ def test_unsync_scopes_ledger_to_current_user_and_all_mode_clears_everyone(
     assert sync_harness.session.query(ub.KoboSyncedBooks).count() == 0
 
 
-def test_real_last_modified_bump_still_emits_changed_entitlement(
+def test_real_last_modified_bump_is_still_delivered(
     sync_harness, monkeypatch,
 ):
     """Per-device replay suppression must not mask a real library change."""
@@ -4024,9 +4024,9 @@ def test_real_last_modified_bump_still_emits_changed_entitlement(
 
     envelopes = _entitlements(changed)
     assert len(envelopes) == 1
-    assert "ChangedEntitlement" in envelopes[0]
+    assert "NewEntitlement" in envelopes[0]
     assert (
-        envelopes[0]["ChangedEntitlement"]["BookEntitlement"]["LastModified"]
+        envelopes[0]["NewEntitlement"]["BookEntitlement"]["LastModified"]
         == "2026-08-28T12:01:00Z"
     )
 
@@ -5811,7 +5811,7 @@ def test_v4_1_43_held_books_stay_silent_when_a_sync_reselects_them(
     )
 
 
-def test_v4_1_43_book_edited_after_the_upgrade_is_still_delivered_as_changed(
+def test_v4_1_43_book_edited_after_the_upgrade_is_still_delivered(
     sync_harness, monkeypatch,
 ):
     """Keeping the ledger must not swallow a real edit.
@@ -5819,7 +5819,7 @@ def test_v4_1_43_book_edited_after_the_upgrade_is_still_delivered_as_changed(
     The upgrade vouches for a kept row only while its book is unchanged.  An
     edit after the upgrade moves the book's change basis, so the row no longer
     qualifies for the silent re-fingerprint, and the edit reaches the reader
-    once, as ChangedEntitlement, with no other book.  Fails if kept rows are
+    once, with no other book.  Fails if kept rows are
     trusted whatever the book's clock says.
     """
     from cps import kobo
@@ -5840,12 +5840,12 @@ def test_v4_1_43_book_edited_after_the_upgrade_is_still_delivered_as_changed(
 
     changed = sync_harness.sync(upgrade.headers[sync_harness.token_header])
     envelopes = _entitlements(changed)
-    assert _entitlement_ids(changed, kind="ChangedEntitlement") == [
+    assert _entitlement_ids(changed, kind="NewEntitlement") == [
         str(edited.uuid),
     ], envelopes
     assert len(envelopes) == 1, envelopes
     assert (
-        envelopes[0]["ChangedEntitlement"]["BookMetadata"]["Title"]
+        envelopes[0]["NewEntitlement"]["BookMetadata"]["Title"]
         == edited.title
     )
     assert _entitlements(sync_harness.sync(

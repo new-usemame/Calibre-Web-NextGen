@@ -1205,7 +1205,7 @@ def table_xchange_author_title():
                     log.error("Swapping title and author of book %s failed: %s", edited_books_id, rename_error)
                     return json.dumps({'success': False})
             if modify_date:
-                helper.mark_book_modified(book)
+                helper.mark_book_modified(book, metadata_only=True)
             try:
                 with helper.files_follow_rollback(book):
                     calibre_db.session.commit()
@@ -1393,10 +1393,9 @@ def do_edit_book(book_id, upload_formats=None):
 
         # Stage 3: Commit all changes to the database.
         if modify_date:
-            if not upload_formats and cover_stage is None and book.has_cover == previous_cover_metadata[0]:
-                helper.mark_book_modified(book, metadata_only=True)
-            else:
-                helper.mark_book_modified(book)
+            # A replaced file has to reach a Kobo that holds the book; a new cover or
+            # title reaches it without the book being unloaded there.
+            helper.mark_book_modified(book, metadata_only=not upload_formats)
 
         # Hold the process-shared metadata.db write lock for the
         # duration of the commit. Coordinates with the ingest_processor
@@ -1433,12 +1432,15 @@ def do_edit_book(book_id, upload_formats=None):
             refresh_cover_thumbnail_after_commit = True
 
         if refresh_cover_thumbnail_after_commit:
-            try:
-                from . import kobo_sync_status
-                kobo_sync_status.remove_synced_book(book.id, all=True)
-            except Exception as ex:
-                log.error_or_exception("Failed to invalidate Kobo cover state for book %s: %s",
-                                       book.id, ex)
+            # Without a replaced file the Kobos keep their record of this book:
+            # cleared, the book would count as new there and be loaded again.
+            if upload_formats:
+                try:
+                    from . import kobo_sync_status
+                    kobo_sync_status.remove_synced_book(book.id, all=True)
+                except Exception as ex:
+                    log.error_or_exception("Failed to invalidate Kobo cover state for book %s: %s",
+                                           book.id, ex)
             try:
                 helper.replace_cover_thumbnail_cache(
                     book.id,

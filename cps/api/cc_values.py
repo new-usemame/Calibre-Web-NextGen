@@ -243,7 +243,7 @@ def _apply_rewrite(col_id, mapping):
             continue
         for book in survivor.books:
             affected[book.id] = book
-            helper.mark_book_modified(book, set_dirty=True)
+            helper.mark_book_modified(book, metadata_only=True)
         survivor.value = new
         calibre_db.session.flush()
         for old in sources:
@@ -283,7 +283,7 @@ def _apply_merge(col_id, from_value, into_row):
         if into_row not in collection:
             collection.append(into_row)
         collection.remove(row)
-        helper.mark_book_modified(book, set_dirty=True)
+        helper.mark_book_modified(book, metadata_only=True)
     if not row.books:
         calibre_db.session.delete(row)
     return affected
@@ -748,7 +748,7 @@ def delete_cc_values(col_id):
                 for book in list(row.books):
                     getattr(book, _relation(col_id).key).remove(row)
                     affected[book.id] = book
-                    helper.mark_book_modified(book, set_dirty=True)
+                    helper.mark_book_modified(book, metadata_only=True)
                 calibre_db.session.delete(row)
                 removed.append(path)
             # The values are gone; their positions go with them. Reconcile would

@@ -129,7 +129,9 @@ def mark_book_modified(book, *, set_dirty=True, unsync=False, metadata_only=Fals
       * ``set_dirty``  → queue CWA metadata write-back (``set_metadata_dirty``).
       * ``unsync``     → drop Kobo synced-book records for all users so every
                          device re-pulls (``remove_synced_book(all=True)``).
-      * ``metadata_only`` → record a metadata edit in the same library transaction.
+      * ``metadata_only`` → the book's file stays as it is (title, tags, cover, ...):
+                         recorded in the same library transaction, so a Kobo that
+                         holds the book takes the change over without unloading it.
 
     The caller still owns the ``calibre_db.session.commit()``. ``kobo_sync_status``
     is imported lazily to keep this module's import graph unchanged.

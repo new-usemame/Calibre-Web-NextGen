@@ -786,13 +786,12 @@ def test_success_order_commit_publish_then_housekeeping(surface, tmp_path, monke
 
     assert result.succeeded is True
     assert result.events.index("commit") < result.events.index("publish")
-    for event in ({"kobo", "thumb"} if surface != "ingest" else {"enforce", "thumb"}):
+    for event in ({"thumb"} if surface != "ingest" else {"enforce", "thumb"}):
         assert result.events.index("publish") < result.events.index(event)
     assert result.cover.read_bytes() == _jpeg_bytes()
     assert not list(result.cover.parent.glob(".cover.jpg.cwng-*.stage"))
     if surface == "classic":
-        assert result.mark_calls == [((), {})]
-        assert result.events.index("publish") < result.events.index("kobo")
+        assert result.mark_calls == [((), {"metadata_only": True})]
 
 
 @pytest.mark.parametrize("surface", ["classic", "picker", "api", "ingest"])

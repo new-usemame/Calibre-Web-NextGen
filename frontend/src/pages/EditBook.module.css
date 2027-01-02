@@ -260,6 +260,7 @@
   display: grid; grid-template-columns: auto minmax(80px, 120px) 1fr; align-items: center;
   gap: var(--sp-2); padding: 4px 2px; font-size: var(--fs-sm); cursor: pointer;
 }
+.applyAll { border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 4px; }
 .applyRow input { accent-color: var(--accent); }
 .applyLabel { color: var(--text); font-weight: 500; }
 .applyPreview { color: var(--text-muted); font-size: var(--fs-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

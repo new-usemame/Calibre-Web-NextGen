@@ -379,7 +379,7 @@ def test_kepub_metadata_values_are_read_from_the_exported_opf(
         "<dc:date>2026-08-15</dc:date>"
         "<meta name=\"calibre:series\" content=\"New Series\"/>"
         "<meta name=\"calibre:series_index\" content=\"7\"/>"
-        "<meta name=\"calibre:rating\" content=\"4.0\"/>"
+        "<meta name=\"calibre:rating\" content=\"8\"/>"
         "</metadata>"
         "</package>",
         encoding="utf-8",
@@ -398,6 +398,7 @@ def test_kepub_metadata_values_are_read_from_the_exported_opf(
     assert _option_value(cmd, "--authors") == "First Author & Second Author"
     assert _option_value(cmd, "--title") == "New Title"
     assert _option_value(cmd, "--date") == "2026-08-15"
+    # The OPF counts to 10, ebook-meta to 5 and refuses anything above (#3496).
     assert _option_value(cmd, "--rating") == "4.0"
 
 

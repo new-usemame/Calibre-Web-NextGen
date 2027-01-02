@@ -22,6 +22,7 @@ import type { MetadataUpdate, MetaResult, MetaSearchResponse, EditableCustomColu
 import { formatAuthors } from '../lib/authors';
 import { coverSizeLabel, isLowRes, useCoverSize } from '../lib/coverSize';
 import { groupTags, mergeTags } from '../lib/mergeTags';
+import { fieldsLeftOut, rememberFields } from '../lib/fetchFields';
 import {
   customValuesForForm, isMultilineCustomColumn,
 } from '../lib/customColumnMultiline';
@@ -802,11 +803,24 @@ function ResultRow({ r, onApply, onEditions }:
     setShowDetails(false);
   }, [r]);
 
-  const toggle = (k: ApplyKey) => setSel((s) => {
-    const n = new Set(s);
-    if (n.has(k)) n.delete(k); else n.add(k);
-    return n;
-  });
+  // Every result opens with the fields chosen last time.
+  const open = () => {
+    if (!expanded) {
+      const out = fieldsLeftOut();
+      setSel(new Set(fields.map((f) => f.key).filter((k) => !out.has(k))));
+    }
+    setExpanded(!expanded);
+  };
+  const choose = (keys: ApplyKey[], on: boolean) => {
+    const n = new Set(sel);
+    for (const k of keys) if (on) n.add(k); else n.delete(k);
+    setSel(n);
+    rememberFields(keys, on);
+  };
+  const all = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (all.current) all.current.indeterminate = sel.size > 0 && sel.size < fields.length;
+  }, [expanded, sel.size, fields.length]);
 
   return (
     <li className={styles.metaResult}>
@@ -834,7 +848,7 @@ function ResultRow({ r, onApply, onEditions }:
             aria-label={t('View all details')} title={t('View all details')}>
             <MoreHorizontal size={16} />
           </Button>
-          <Button type="button" variant="ghost" onClick={() => setExpanded((v) => !v)}>
+          <Button type="button" variant="ghost" onClick={open}>
             {expanded ? t('Hide fields') : t('Choose fields')}
           </Button>
         </div>
@@ -842,10 +856,15 @@ function ResultRow({ r, onApply, onEditions }:
       {showDetails && <ResultDetails r={r} onClose={() => setShowDetails(false)} />}
       {expanded && (
         <div className={styles.applyPanel}>
+          <label className={`${styles.applyRow} ${styles.applyAll}`}>
+            <input ref={all} type="checkbox" checked={sel.size === fields.length}
+              onChange={(e) => choose(fields.map((f) => f.key), e.target.checked)} />
+            <span className={styles.applyLabel}>{t('Select all')}</span>
+          </label>
           {fields.map((f) => (
             <Fragment key={f.key}>
               <label className={styles.applyRow}>
-                <input type="checkbox" checked={sel.has(f.key)} onChange={() => toggle(f.key)} />
+                <input type="checkbox" checked={sel.has(f.key)} onChange={(e) => choose([f.key], e.target.checked)} />
                 <span className={styles.applyLabel}>{t(f.label)}</span>
                 {!(f.key === 'tags' && sel.has('tags')) && (
                   <span className={styles.applyPreview}>{f.key === 'cover' ? t('(replace cover)') : f.preview(r)}</span>

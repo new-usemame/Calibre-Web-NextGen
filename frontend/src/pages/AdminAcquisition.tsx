@@ -32,7 +32,7 @@ import { useT } from '../lib/i18n';
 import { useAnnouncer } from '../lib/a11y/announcer';
 import { SpinnerCentered } from '../components/Spinner';
 import { SectionError } from '../components/SectionError';
-import { REQUESTED_BOOKS } from '../components/BookWishes';
+import { REQUESTED_BOOKS, useFewRequests } from '../components/BookWishes';
 import { PasswordInput } from '../components/PasswordInput';
 import { PageLayout } from '../components/PageLayout';
 import { PAGE_ICONS } from '../lib/pageIcons';
@@ -156,6 +156,7 @@ export function AdminAcquisition() {
     queryKey: REQUESTED_BOOKS, queryFn: getRequestedBooks, enabled, refetchInterval: enabled ? 10000 : false,
   });
   const requestedRows = requested.data?.wishes ?? [];
+  const fewRequested = useFewRequests(requestedRows);
 
   const refresh = (...keys: string[]) => {
     for (const key of keys) void queryClient.invalidateQueries({ queryKey: ['acquisition', 'admin', key] });
@@ -539,7 +540,7 @@ export function AdminAcquisition() {
             message={t('The approval queue could not be loaded, so requests may be waiting unseen.')}
             onRetry={() => void requested.refetch()} retrying={requested.isFetching} />}
           <ul className={styles.grants} role="list">
-            {requestedRows.map((wish) => (
+            {fewRequested.shown.map((wish) => (
               <li key={wish.id} className={styles.grantRow}>
                 <span className={styles.queueName}>
                   {wish.title}
@@ -559,6 +560,8 @@ export function AdminAcquisition() {
                 </span>
               </li>
             ))}
+            {fewRequested.more > 0 && <li><button type="button" className={styles.secondary} onClick={fewRequested.showAll}>
+              {t('Show all {n}', { n: fewRequested.more })}</button></li>}
           </ul>
         </section>
       )}

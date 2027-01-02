@@ -7277,7 +7277,7 @@ msgstr ""
 #: cps/templates/shelf_edit.html cps/templates/tasks.html
 #: cps/templates/user_edit.html
 msgid "Cancel"
-msgstr "Abbruch"
+msgstr "Abbrechen"
 
 #: cps/spa_strings.py
 msgid "Cancel editing"
@@ -13758,7 +13758,7 @@ msgstr "Alle in {items} anzeigen"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Show all {n}"
-msgstr ""
+msgstr "Alle {n} zeigen"
 
 #: cps/spa_strings.py
 msgid "Show annotations assigned to this device"

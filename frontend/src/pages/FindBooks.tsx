@@ -304,8 +304,8 @@ export function FindBooks() {
     isEmpty: jobRows.length === 0 && wishRows.length === 0,
   });
 
-  // An author's page links to the requests, which load after the page does.
-  const requestsReady = jobs.data !== undefined && wishes.data !== undefined;
+  // An author's page links to the requests. They stand below the catalog, so that has to be there first.
+  const requestsReady = jobs.data !== undefined && wishes.data !== undefined && bootstrap.data !== undefined && !catalog.isLoading;
   useEffect(() => {
     if (!requestsReady || window.location.hash !== '#acquisition-activity') return;
     const list = document.getElementById('acquisition-activity');

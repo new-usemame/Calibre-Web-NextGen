@@ -355,7 +355,10 @@ class Book:
                 with operation(timeout=60):
                     target = library_target(self.calibre_library)
                     result = subprocess.run(
-                        calibredb_command(["calibredb", "export", "--to-dir", export_dir, self.book_id] + target.args, target),
+                        # The default export name contains the title and every author,
+                        # which can exceed the filesystem's filename limit (#3501).
+                        # Only the exported .opf is needed, and it is found by extension.
+                        calibredb_command(["calibredb", "export", "--to-dir", export_dir, "--template", "{id}", self.book_id] + target.args, target),
                         env=self.calibre_env, check=False, capture_output=True, text=True, timeout=60,
                         input=target.stdin
                     )

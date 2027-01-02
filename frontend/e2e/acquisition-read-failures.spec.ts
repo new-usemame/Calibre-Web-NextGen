@@ -40,7 +40,7 @@ interface Reply { status?: number; body?: unknown; delayMs?: number }
 async function intercept(page: Page, replies: Record<string, Reply>): Promise<void> {
   await page.route(`**${V1}/**`, async (route: Route) => {
     const { pathname } = new URL(route.request().url());
-    const reply = replies[pathname];
+    const reply = replies[pathname] ?? (pathname.endsWith('/acquisition/wishes') ? { body: { wishes: [] } } : undefined);
     if (!reply) return route.fallback();
     if (reply.delayMs) await new Promise((resolve) => setTimeout(resolve, reply.delayMs));
     const status = reply.status ?? 200;

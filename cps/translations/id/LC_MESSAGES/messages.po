@@ -19883,9 +19883,8 @@ msgid "This Field is Required"
 msgstr "Isian Ini Diperlukan"
 
 #: cps/templates/book_table.html cps/templates/cover_flag_repair.html
-#, fuzzy
 msgid "Select all"
-msgstr "Buat Rak"
+msgstr "Pilih semua"
 
 #: cps/templates/book_table.html
 msgid "Clear all"

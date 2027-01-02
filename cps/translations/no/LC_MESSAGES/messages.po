@@ -19907,9 +19907,8 @@ msgid "This Field is Required"
 msgstr "Dette feltet er obligatorisk"
 
 #: cps/templates/book_table.html cps/templates/cover_flag_repair.html
-#, fuzzy
 msgid "Select all"
-msgstr "Lag en hylle"
+msgstr "Velg alle"
 
 #: cps/templates/book_table.html
 msgid "Clear all"

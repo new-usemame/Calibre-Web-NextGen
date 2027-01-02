@@ -209,6 +209,7 @@ export function FindBooks() {
   const leaveWish = () => {
     wishShown.current = null;
     setPicked(null); setSearchAll(false); setTrail([]); setRequestError(null);
+    window.scrollTo(0, 0);
     navigate(wish?.user_id !== undefined && wish.user_id !== me?.id ? '/admin/acquisition' : '/find-books');
   };
   const askFor = useAskForBook();
@@ -231,7 +232,7 @@ export function FindBooks() {
         void queryClient.invalidateQueries({ queryKey: WISHES });
         void queryClient.invalidateQueries({ queryKey: REQUESTED_BOOKS });
         void queryClient.invalidateQueries({ queryKey: ['me'] });
-        announce(t('“{title}” is on its way.', { title: wish.title }), { show: true });
+        announce(t('“{title}” is on its way.', { title: wish.title }), { show: 'next page' });
         leaveWish();
         return;
       }
@@ -287,8 +288,9 @@ export function FindBooks() {
   const personalLibrary = me?.library_mode === 'personal_library';
   const searchCapability = catalog.data?.searches?.[0];
 
-  const jobRows = jobs.data?.jobs ?? [];
   const wishRows = wishes.data?.wishes ?? [];
+  // A file that failed is part of its request, which is open again.
+  const jobRows = (jobs.data?.jobs ?? []).filter((job) => !wishRows.some((row) => row.state === 'open' && row.job_id === job.id));
   // "You have asked for nothing" and "we could not find out what you asked
   // for" are different sentences, and only the first one is reassuring.
   //
@@ -375,6 +377,9 @@ export function FindBooks() {
 
   // What was searched for, or the book whose files are on screen.
   const lookedFor = searchAll ? allQuery : current?.query ?? (current?.filesFrom ? current.title : '');
+
+  const nothingFound = !searchAll && !!catalog.data && !catalog.data.searching?.length
+    && (catalogListingIsEmpty(catalog.data) || (askOnly && listsFiles(catalog.data)));
 
   const layout = {
     title: t('Find books'), icon: PAGE_ICONS.findBooks,
@@ -666,8 +671,8 @@ export function FindBooks() {
           </div>}
 
           {!wish && lookedFor && !(searchAll ? false : catalog.isLoading) && (
-            <AskForBook key={lookedFor} title={lookedFor} author={!searchAll && current?.filesFrom ? formatAuthors(catalog.data?.authors ?? []) : ''}
-              canAcquire={canAcquire} startOpen={askOnly && !searchAll && !!catalog.data && listsFiles(catalog.data)} />
+            <AskForBook key={`${lookedFor}-${nothingFound}`} title={lookedFor} author={!searchAll && current?.filesFrom ? formatAuthors(catalog.data?.authors ?? []) : ''}
+              canAcquire={canAcquire} startOpen={nothingFound} />
           )}
         </>
       )}
@@ -1014,7 +1019,7 @@ function PublicationCard({ connectionId, publication, choosing, askOnly, onAsk, 
       </div>
       {!isBook && description}
 
-      {publication.already_requested && (
+      {publication.already_requested && !choosing && (
         <p className={styles.muted}>{t('Someone here has already asked for this book.')}</p>
       )}
 
@@ -1032,12 +1037,12 @@ function PublicationCard({ connectionId, publication, choosing, askOnly, onAsk, 
                 ? <Download size={15} aria-hidden="true" focusable={false} />
                 : <Send size={15} aria-hidden="true" focusable={false} />}
               <span>
-                {choosing ? t('Use this file') : canAcquire
+                {choosing ? ['NZB', 'Torrent'].includes(offer.format) ? t('Use this file') : t('Use {format}', { format: offer.label || offer.format }) : canAcquire
                   ? ['NZB', 'Torrent'].includes(offer.format) ? t('Download release')
                     : fileOffers.length > 1 ? t('Add {format} to library', { format: offer.format }) : t('Add to library')
                   : ['NZB', 'Torrent'].includes(offer.format) ? t('Request release') : t('Request {format}', { format: offer.format })}
                 {/* Two files of one format: the catalog's own name tells them apart. */}
-                {offer.label && fileOffers.filter((other) => other.format === offer.format).length > 1
+                {!choosing && offer.label && fileOffers.filter((other) => other.format === offer.format).length > 1
                   && <small className={styles.offerLabel}>{offer.label}</small>}
               </span>
             </button>

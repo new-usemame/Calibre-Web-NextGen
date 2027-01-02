@@ -88,6 +88,7 @@ def test_order_for_reader_and_reopen_after_failure(api, already_requested):
         assert conn.exec_driver_sql('SELECT approved_by FROM acquisition_job').scalar_one() == 1
         conn.exec_driver_sql("UPDATE acquisition_job SET state='failed'")
     assert client.get(WISHES).json['wishes'][0]['state'] == 'open'
+    assert client.get(WISHES).json['wishes'][0]['job_id'] == job.id
     # Picking the file that failed tries it again instead of answering with the old failure.
     actor.id = 1
     assert client.post(path, json=dict(body, idempotency_key='once more')).json['state'] == 'queued'
@@ -149,7 +150,7 @@ def test_search_and_waiting(api, library, monkeypatch):
     assert waiting() == 1
     wishes.look_again()
     wishes.look_again()
-    assert len(calls) == 3 and (2, source.id, 'search', 'Lost Book A Smith') in calls
+    assert len(calls) == 3 and (2, source.id, 'search', 'Lost Book') in calls
     found = client.get(WISHES).json['wishes'][0]
     assert found['found'] == waiting() == 1
     with repo.engine.begin() as conn:

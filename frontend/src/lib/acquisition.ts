@@ -46,6 +46,8 @@ export interface BookWish {
   /** The book, when it came into the library another way and this account may see it. */
   book_id: number | null;
   created_at: number;
+  /** In an open one: the file picked last, which failed. */
+  job_id: string | null;
   /** When the sources were last searched for it, and how many results fitted. */
   searched_at: number | null;
   found: number;

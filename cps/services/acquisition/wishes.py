@@ -35,7 +35,7 @@ def _reopen(conn):
              "(SELECT id FROM acquisition_job WHERE state IN ('failed','cancelled','rejected'))")
     # An update takes the write lock even when it changes nothing, and pages ask every few seconds.
     if conn.exec_driver_sql('SELECT 1' + ended + ' LIMIT 1').first():
-        conn.exec_driver_sql("UPDATE acquisition_wish SET state='open',job_id=NULL,updated_at=? "
+        conn.exec_driver_sql("UPDATE acquisition_wish SET state='open',updated_at=? "
                              'WHERE id IN (SELECT id' + ended + ')', (time.time(),))
 
 
@@ -250,7 +250,8 @@ def _notice_arrivals(engine):
 
 
 def _search(repo, wish, source):
-    query = (wish.title + ' ' + wish.author).strip()[:500]
+    # Many catalogs, ours too, look for the whole phrase in the title.
+    query = (wish.title if source.adapter == 'opds' else wish.title + ' ' + wish.author).strip()[:500]
     service = {'opds': CatalogService, 'newznab': IndexerService, 'shelfmark': ShelfmarkService}[source.adapter](repo)
     selection = None
     if source.adapter == 'opds':

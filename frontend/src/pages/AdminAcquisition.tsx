@@ -546,7 +546,7 @@ export function AdminAcquisition() {
                   {wish.author && <span className={styles.queueRequester}>{wish.author}</span>}
                   <span className={styles.queueRequester}>
                     {[wish.requested_by ? t('Requested by {name}', { name: wish.requested_by }) : t('Requested by a removed account'),
-                      wish.searched_at !== null && (wish.found ? t('Files found: {count}', { count: wish.found }) : t('Not found yet'))]
+                      wish.job_id ? t('The last file failed') : wish.searched_at !== null && (wish.found ? t('Files found: {count}', { count: wish.found }) : t('Not found yet'))]
                       .filter(Boolean).join(' · ')}
                   </span>
                 </span>

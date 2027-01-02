@@ -11,6 +11,7 @@
  *   announce(t('Login failed.'), { assertive: true });  // interrupts
  *   announce(t('Saved.'), { show: true });       // also on screen
  *
+ * `show: 'next page'` keeps it through the change of page that follows.
  * Use `show` when nothing else on the page tells a sighted reader what happened,
  * above all when an action failed.
  *
@@ -30,12 +31,12 @@ import {
   type ReactNode,
 } from 'react';
 
-export type AnnounceFn = (message: string, opts?: { assertive?: boolean; show?: boolean }) => void;
+export type AnnounceFn = (message: string, opts?: { assertive?: boolean; show?: boolean | 'next page' }) => void;
 
-interface Shown { text: string; error: boolean }
+interface Shown { text: string; error: boolean; next?: boolean }
 
-const NoticeContext = createContext<{ shown: Shown | null; close: () => void }>({
-  shown: null, close: () => {},
+const NoticeContext = createContext<{ shown: Shown | null; close: () => void; leave: () => void }>({
+  shown: null, close: () => {}, leave: () => {},
 });
 
 const AnnouncerContext = createContext<AnnounceFn>(() => {});
@@ -59,17 +60,19 @@ export function AnnouncerProvider({ children }: { children: ReactNode }) {
     timer.current = window.setTimeout(() => set(message), 60);
     if (opts?.show) {
       window.clearTimeout(shownTimer.current);
-      setShown({ text: message, error: !!opts.assertive });
+      setShown({ text: message, error: !!opts.assertive, next: opts.show === 'next page' });
       // A failure stays until it is closed: it can name books to look at.
       if (!opts.assertive) shownTimer.current = window.setTimeout(() => setShown(null), 8000);
     }
   }, []);
 
   const close = useCallback(() => setShown(null), []);
+  // Decided in the update: the new page can render before the message made with it is there.
+  const leave = useCallback(() => setShown((now) => (now?.next ? { ...now, next: false } : null)), []);
 
   return (
     <AnnouncerContext.Provider value={announce}>
-      <NoticeContext.Provider value={{ shown, close }}>{children}</NoticeContext.Provider>
+      <NoticeContext.Provider value={{ shown, close, leave }}>{children}</NoticeContext.Provider>
       {/* Two regions: polite waits for a pause, assertive interrupts. Both
           aria-atomic so the full message is read, not just the diff. */}
       <div aria-live="polite" aria-atomic="true" className="sr-only">
@@ -91,15 +94,15 @@ export function useAnnouncer(): AnnounceFn {
  *  translated tree, unlike the provider. */
 export function Notice() {
   const t = useT();
-  const { shown, close } = useContext(NoticeContext);
+  const { shown, close, leave } = useContext(NoticeContext);
   const [location] = useLocation();
   // It is about the page it appeared on.
   const page = useRef(location);
   useEffect(() => {
     if (page.current === location) return;
     page.current = location;
-    close();
-  }, [location, close]);
+    leave();
+  }, [location, leave]);
   if (!shown) return null;
   return (
     <div className={`${styles.notice} ${shown.error ? styles.error : ''}`} data-testid="notice">

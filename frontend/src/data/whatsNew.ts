@@ -56,6 +56,37 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.134',
+    date: '2027-01-02',
+    items: [
+      {
+        title: 'Deleting a highlight tells you where it stays',
+        body: 'The question names the e-reader that keeps it, or says that the e-readers sharing your highlights delete it too. It always told you to delete it on the e-reader yourself, also when you didn\'t have to. Thanks to @nioc for pointing it out.',
+        category: 'Reading',
+      },
+      {
+        title: 'The German National Library fills in descriptions again',
+        body: 'Its links to the publishers\' texts have a new address, so fetched books came without one. Thanks to @fit4purpose for finding the cause.',
+        category: 'Library',
+      },
+      {
+        title: 'The German National Library finds many more books by title',
+        body: 'A title with a dash, or a title together with its author, found nothing, so books without an ISBN stayed empty on import. The book itself now also comes before the study guides about it, and its title no longer ends in ": Roman".',
+        category: 'Library',
+      },
+      {
+        title: 'The German National Library gives the publisher without its city',
+        body: ', so a book gets "FISCHER E-Books" like from every other source, not "Frankfurt am Main ; FISCHER E-Books".',
+        category: 'Library',
+      },
+      {
+        title: 'CrossPoint and CrossInk readers show highlights from your other devices',
+        body: 'Tick Share my highlights under Account → Devices for the reader and for the device the highlight was made on (web reader, Kobo or KOReader). They arrive with the reader\'s next clipping sync, and deleting one removes it on both sides. The reader has to send the custom header X-CWNG-Device-ID, and its book has to be the one from your library. Thanks to @iroQuai for asking and testing.',
+        category: 'Sync',
+      },
+    ],
+  },
+  {
     version: 'v4.1.133',
     date: '2027-01-02',
     items: [

@@ -16,6 +16,24 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.134] - 2027-01-02
+
+### Added
+
+- **CrossPoint and CrossInk readers show highlights from your other devices.** Tick **Share my highlights** under **Account → Devices** for the reader and for the device the highlight was made on (web reader, Kobo or KOReader). They arrive with the reader's next clipping sync, and deleting one removes it on both sides. The reader has to send the custom header `X-CWNG-Device-ID`, and its book has to be the one from your library (#3494). Thanks to @iroQuai for asking and testing.
+
+### Changed
+
+- **Deleting a highlight tells you where it stays.** The question names the e-reader that keeps it, or says that the e-readers sharing your highlights delete it too. It always told you to delete it on the e-reader yourself, also when you didn't have to (#3438). Thanks to @nioc for pointing it out.
+
+- **The German National Library gives the publisher without its city**, so a book gets "FISCHER E-Books" like from every other source, not "Frankfurt am Main ; FISCHER E-Books".
+
+### Fixed
+
+- **The German National Library fills in descriptions again.** Its links to the publishers' texts have a new address, so fetched books came without one (#3491). Thanks to @fit4purpose for finding the cause.
+
+- **The German National Library finds many more books by title.** A title with a dash, or a title together with its author, found nothing, so books without an ISBN stayed empty on import. The book itself now also comes before the study guides about it, and its title no longer ends in ": Roman" (#3491).
+
 ## [v4.1.133] - 2027-01-02
 
 ### Added

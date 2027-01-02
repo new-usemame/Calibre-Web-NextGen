@@ -981,7 +981,7 @@ def kobo_subtitle_columns(cdb=None):
 
 
 def _is_valid_kobo_subtitle_column(column_id):
-    current = getattr(config, "config_kobo_subtitle_column", 0) or 0
+    current = getattr(config, "config_kobo_subtitle_cc", 0) or 0
     return column_id in (0, current) or any(column.id == column_id for column in kobo_subtitle_columns())
 
 
@@ -3591,7 +3591,7 @@ def save_library_location(to_save, db_change, db_valid):
             config.config_allowed_column_value = ""
             config.config_read_column = 0
             config.config_page_count_column = 0
-            config.config_kobo_subtitle_column = 0
+            config.config_kobo_subtitle_cc = 0
         _config_string(to_save, "config_calibre_dir")
         calibre_db.update_config(config)
     calibre_db.update_config(config)
@@ -3670,8 +3670,8 @@ def _configuration_update_helper(changes=None):
     server_error = _content_server_settings_error(to_save) if checks_server else None
     if server_error:
         return _configuration_result(server_error)
-    if "config_kobo_subtitle_column" in to_save:
-        subtitle_column = str(to_save["config_kobo_subtitle_column"])
+    if "config_kobo_subtitle_cc" in to_save:
+        subtitle_column = str(to_save["config_kobo_subtitle_cc"])
         if not subtitle_column.isdecimal() or not _is_valid_kobo_subtitle_column(int(subtitle_column)):
             return _configuration_result(_("Invalid Kobo subtitle column"))
     prev_hardcover_sync = config.hardcover_sync_enabled()
@@ -3730,9 +3730,9 @@ def _configuration_update_helper(changes=None):
         _config_string(to_save, "config_kobo_cover_padding_aspect")
         _config_string(to_save, "config_kobo_cover_padding_fill_mode")
         _config_string(to_save, "config_kobo_cover_padding_color")
-        _config_int(to_save, "config_kobo_subtitle_column")
-        config.set_from_dictionary(to_save, "config_kobo_subtitle_before")
-        config.set_from_dictionary(to_save, "config_kobo_subtitle_after")
+        _config_int(to_save, "config_kobo_subtitle_cc")
+        config.set_from_dictionary(to_save, "config_kobo_subtitle_prefix")
+        config.set_from_dictionary(to_save, "config_kobo_subtitle_suffix")
 
         # Default-on coupling: when the user first enables Kobo sync, auto-
         # enable cover padding too (the padding section was hidden in the

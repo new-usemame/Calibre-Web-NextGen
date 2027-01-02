@@ -304,6 +304,14 @@ export function FindBooks() {
     isEmpty: jobRows.length === 0 && wishRows.length === 0,
   });
 
+  // An author's page links to the requests, which load after the page does.
+  const requestsReady = jobs.data !== undefined && wishes.data !== undefined;
+  useEffect(() => {
+    if (!requestsReady || window.location.hash !== '#acquisition-activity') return;
+    const list = document.getElementById('acquisition-activity');
+    list?.scrollIntoView({ block: 'start' }); list?.focus({ preventScroll: true });
+  }, [requestsReady]);
+
   // The browse listing gets the same treatment as every other read on this
   // page. It had been deciding for itself, which is why a refresh that failed
   // behind a perfectly good page of results stacked a full "The catalog could

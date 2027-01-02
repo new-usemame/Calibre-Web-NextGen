@@ -62,7 +62,7 @@ export function MissingByAuthor({ authorId }: { authorId: string }) {
         ) : !books.length ? <p className={styles.hint} role="status">{t('You have every book Open Library lists.')}</p> : (
           <>
             <p className={styles.hint}>{t('CWNG looks for requested books every day.')}{' '}
-              {books.length > left.length && <Link href="/find-books">{t('See your requests')}</Link>}</p>
+              {books.length > left.length && <Link href="/find-books#acquisition-activity">{t('See your requests')}</Link>}</p>
             <ul className={styles.grid} role="list">
               {books.map((book) => (
                 <li key={book.work}>

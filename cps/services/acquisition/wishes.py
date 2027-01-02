@@ -53,25 +53,59 @@ def listing(owner=None):
         return [_public(row) for row in rows]
 
 
+def wish_key(title, author):
+    return '|'.join(''.join(_words(s)) for s in (title, author))
+
+
 def ask(owner, title=None, author='', connection_id=None):
-    if (not all(isinstance(s, str) and len(s.strip()) <= 512 for s in (title, author))
-            or not title.strip() or connection_id is not None and
-            (not isinstance(connection_id, str) or not connection_id.strip() or len(connection_id) > 36)):
+    if connection_id is not None and (
+            not isinstance(connection_id, str) or not connection_id.strip() or len(connection_id) > 36):
         raise admission.AdmissionError('invalid_request')
-    title, author = title.strip(), author.strip()
-    key = '|'.join(''.join(_words(s)) for s in (title, author))
+    rows, created = _store(owner, [(title, author)], connection_id)
+    return rows[0], 201 if created else 200
+
+
+def ask_many(owner, books):
+    if (not isinstance(books, list) or not 1 <= len(books) <= 40
+            or any(not isinstance(b, dict) or set(b) != {'title', 'author'} for b in books)):
+        raise admission.AdmissionError('invalid_request')
+    return _store(owner, [(b['title'], b['author']) for b in books], None)[0]
+
+
+def _under_way(owner):
+    return select(W).where(W.c.user_id == owner, (W.c.state == 'open') | (W.c.state == 'ordered') & text(
+        "job_id IN (SELECT id FROM acquisition_job WHERE state!='imported')"))
+
+
+def asked(owner):
+    """What this person waits for, as keys of wish_key()."""
+    with runtime.open_database(ub.app_DB_path) as engine, engine.connect() as conn:
+        return {row.key for row in conn.execute(_under_way(owner)).mappings()}
+
+
+def _store(owner, books, connection_id):
+    for title, author in books:
+        if not all(isinstance(s, str) and len(s.strip()) <= 512 for s in (title, author)) or not title.strip():
+            raise admission.AdmissionError('invalid_request')
+    keys = [wish_key(*book) for book in books]
     with runtime.open_database(ub.app_DB_path) as engine, engine.begin() as conn:
+        _serialize_write(conn)
         _reopen(conn)
-        rows = conn.execute(select(W).where(W.c.user_id == owner, W.c.state == 'open')).mappings().all()
-        for row in rows:
-            if row.key == key:
-                return _public(row), 200
-        if len(rows) >= 100:
-            raise Conflict()
-        identifier = str(uuid.uuid4())
-        conn.execute(W.insert().values(id=identifier, user_id=owner, title=title, author=author,
-                                       key=key, connection_id=connection_id))
-        return _public(conn.execute(select(W).where(W.c.id == identifier)).mappings().one()), 201
+        active = _under_way(owner)
+        rows = conn.execute(active).mappings().all()
+        existing = {row.key: _public(row) for row in rows}
+        new = {}
+        for key, (title, author) in zip(keys, books):
+            if key not in existing and key not in new:
+                new[key] = dict(user_id=owner, title=title.strip(), author=author.strip(),
+                                key=key, connection_id=connection_id)
+        if new:
+            if sum(row.state == 'open' for row in rows) + len(new) > 100:
+                raise Conflict()
+            conn.execute(W.insert(), list(new.values()))
+            for row in conn.execute(active.where(W.c.key.in_(new))).mappings():
+                existing[row.key] = _public(row)
+        return [existing[key] for key in keys], bool(new)
 
 
 def close(identifier, owner=None):

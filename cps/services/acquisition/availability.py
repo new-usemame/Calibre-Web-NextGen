@@ -13,7 +13,7 @@ from ... import config, constants, ub
 from . import admission, runtime
 
 
-def run_private_blocking(operation):
+def run_private_blocking(operation, *, timeout=None):
     # gevent's threadpool reports uncaught worker exceptions to stderr before
     # a waiting request can sanitize them. Keep errors as private return values
     # inside the worker; route error handling remains on the request thread.
@@ -23,7 +23,7 @@ def run_private_blocking(operation):
             return True,operation()
         except Exception as error:
             return False,error
-    successful,value=run_blocking(invoke)
+    successful,value=run_blocking(invoke) if timeout is None else run_blocking(invoke, timeout=timeout)
     if not successful:
         raise value from None
     return value

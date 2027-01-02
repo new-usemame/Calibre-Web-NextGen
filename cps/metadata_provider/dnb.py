@@ -156,7 +156,7 @@ class DNB(Metadata):
                     try:
                         book_data = self._parse_marc21_record(record)
                         if book_data:
-                            books.setdefault(book_data['idn'] or id(book_data), book_data)
+                            books.setdefault(book_data.get('idn') or id(book_data), book_data)
                     except Exception as exc:
                         last_error = exc
 
@@ -184,12 +184,12 @@ class DNB(Metadata):
         is the same, and with a description before without."""
         def words(text):
             return set(re.findall(r"\w+", (self._remove_sorting_characters(text) or "").casefold()))
-        asked, names = words(query), words(" ".join(book['authors']))
+        asked, names = words(query), words(" ".join(book.get('authors') or ()))
         if not names & asked:
             names = set()
         # "Der Vorleser : Roman" is as good as "Der Vorleser".
         same = max(len(asked & found) / (len(asked | found) or 1) for found in (
-            words(title) | names for title in (book['title'], (book['title'] or "").split(" : ")[0])))
+            words(title) | names for title in (book.get('title'), (book.get('title') or "").split(" : ")[0])))
         return bool(names) and words(book['authors'][0]) <= asked, same, bool(book.get('blurb_urls'))
 
     def _create_query_variations(self, idn=None, isbn=None, authors=None, title=None):
@@ -271,7 +271,6 @@ class DNB(Metadata):
             'subjects_gnd': [],
             'subjects_non_gnd': [],
             'publisher_name': None,
-            'publisher_location': None,
         }
 
         # Skip audio/video content
@@ -398,14 +397,6 @@ class DNB(Metadata):
     def _extract_publisher_info(self, record, book, ns):
         """Extract publisher information from MARC21 field 264"""
         for field in record.xpath("./marc21:datafield[@tag='264']", namespaces=ns):
-            # Publisher location (subfield a)
-            if not book['publisher_location']:
-                location_parts = []
-                for i in field.xpath("./marc21:subfield[@code='a']", namespaces=ns):
-                    location_parts.append(i.text.strip())
-                if location_parts:
-                    book['publisher_location'] = ' '.join(location_parts).strip('[]')
-
             # Publisher name (subfield b)
             if not book['publisher_name']:
                 try:
@@ -482,7 +473,7 @@ class DNB(Metadata):
 
     def _fetch_comments(self, book):
         """The publisher's text from the first of the record's links that has one."""
-        for url in book['blurb_urls']:
+        for url in book.get('blurb_urls') or ():
             try:
                 response = requests.get(url, headers={'User-Agent': constants.USER_AGENT}, timeout=15)
                 response.raise_for_status()
@@ -596,13 +587,9 @@ class DNB(Metadata):
         cover_url = self._get_validated_cover_url(book_data, generic_cover)
         # log.info(cover_url)
 
-        # Build publisher string
-        publisher_parts = []
-        if book_data.get('publisher_location'):
-            publisher_parts.append(book_data['publisher_location'])
-        if book_data.get('publisher_name'):
-            publisher_parts.append(self._remove_sorting_characters(book_data['publisher_name']))
-        publisher = " ; ".join(publisher_parts) if publisher_parts else ""
+        # Without the city, which no other source gives: "FISCHER E-Books", not
+        # "Frankfurt am Main ; FISCHER E-Books".
+        publisher = self._remove_sorting_characters(book_data.get('publisher_name')) or ""
 
         # Select subjects based on configuration
         tags = []

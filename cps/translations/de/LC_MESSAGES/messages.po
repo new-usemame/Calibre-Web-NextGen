@@ -26476,6 +26476,21 @@ msgstr "Ausgewählte Regale für OPDS freigeben"
 msgid "Show Read/Unread Section"
 msgstr "Zeige Gelesen/Ungelesen-Abschnitt"
 
+msgid "This can’t be undone."
+msgstr "Das lässt sich nicht rückgängig machen."
+
+msgid "It stays on {devices} until you delete it there too."
+msgstr "Auf {devices} bleibt sie, bis Sie sie dort auch löschen."
+
+msgid "{n} of them stay on {devices} until you delete them there too."
+msgstr "{n} davon bleiben auf {devices}, bis Sie sie dort auch löschen."
+
+msgid "Your e-readers that share highlights delete it too."
+msgstr "Ihre E-Reader, die Hervorhebungen teilen, löschen sie auch."
+
+msgid "Your e-readers that share highlights delete them too."
+msgstr "Ihre E-Reader, die Hervorhebungen teilen, löschen sie auch."
+
 #~ msgid ""
 #~ "Devices with this on open each book where you last stopped on any of "
 #~ "them. Turn it off for a device someone else reads on."

@@ -59,3 +59,30 @@ def test_a_page_bookmark_is_not_a_highlight(world, monkeypatch):  # noqa: F811
         "words": False, "dogear": True, "before types": True, "koreader page": True, "koreader words": False}
     text = browser.get("/api/v1/annotations?format=markdown").get_data(as_text=True)
     assert text.count("> Bookmark") == 3 and text.count("> Bookmark in Chapter 6") == 1
+
+
+def test_the_question_names_the_ereader_a_highlight_stays_on(world):  # noqa: F811
+    def device(kind, name, share):
+        row = ub.Device(user_id=world.alice.id, kind=kind, display_name=name, share_highlights=share)
+        world.session.add(row)
+        world.session.flush()
+        return row
+    web, clara, libra = device("webreader", "Web reader", True), device("kobo", "Clara", True), device("kobo", "Libra", False)
+    for name, origin, source in (("web", web, "webreader"), ("clara", clara, "kobo"), ("libra", libra, "kobo"),
+                                 ("old", None, "koreader")):
+        row = highlight(world, world.alice, 1, name)
+        row.source, row.highlighted_text, row.origin_device_id = source, "words", origin.id if origin else None
+    world.session.commit()
+    browser = world.browser("alice")
+
+    def ask(*names):
+        answer = browser.post("/api/v1/annotations/staying", json={
+            "items": [{"book_id": 1, "annotation_id": name} for name in names]}).get_json()
+        return answer["staying"], answer["devices"], answer["shared"]
+    assert ask("web") == ask("clara") == (0, [], True)
+    assert ask("web", "libra") == (1, ["Libra"], True)
+    assert ask("libra", "old") == (2, ["KOReader", "Libra"], False)
+    web.share_highlights = False        # then nothing deleted here reaches an e-reader
+    world.session.commit()
+    assert ask("web") == (0, [], False)
+    assert ask("clara", "web") == (1, ["Clara"], False)

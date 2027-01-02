@@ -27087,6 +27087,21 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
 
+msgid "This can’t be undone."
+msgstr "Cette action est définitive."
+
+msgid "It stays on {devices} until you delete it there too."
+msgstr "Il reste sur {devices} jusqu’à ce que vous l’y supprimiez aussi."
+
+msgid "{n} of them stay on {devices} until you delete them there too."
+msgstr "{n} d’entre eux restent sur {devices} jusqu’à ce que vous les y supprimiez aussi."
+
+msgid "Your e-readers that share highlights delete it too."
+msgstr "Vos liseuses qui partagent les surlignages le suppriment aussi."
+
+msgid "Your e-readers that share highlights delete them too."
+msgstr "Vos liseuses qui partagent les surlignages les suppriment aussi."
+
 #~ msgid ""
 #~ "A rename, merge or delete on the Tags page adds a rule here only when "
 #~ "“Also add a rule” is ticked. Every edit made there is listed in History, "

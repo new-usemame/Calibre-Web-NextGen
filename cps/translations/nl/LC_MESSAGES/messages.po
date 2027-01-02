@@ -26657,6 +26657,21 @@ msgstr "Geselecteerde boekenplanken via OPDS tonen"
 msgid "Show Read/Unread Section"
 msgstr "Sectie Gelezen/Ongelezen tonen"
 
+msgid "This can’t be undone."
+msgstr "Dit kan niet ongedaan worden gemaakt."
+
+msgid "It stays on {devices} until you delete it there too."
+msgstr "Op {devices} blijft deze staan tot je hem daar ook verwijdert."
+
+msgid "{n} of them stay on {devices} until you delete them there too."
+msgstr "{n} ervan blijven op {devices} staan tot je ze daar ook verwijdert."
+
+msgid "Your e-readers that share highlights delete it too."
+msgstr "Je e-readers die markeringen delen, verwijderen hem ook."
+
+msgid "Your e-readers that share highlights delete them too."
+msgstr "Je e-readers die markeringen delen, verwijderen ze ook."
+
 #~ msgid ""
 #~ "A rename, merge or delete on the Tags page adds a rule here only when "
 #~ "“Also add a rule” is ticked. Every edit made there is listed in History, "

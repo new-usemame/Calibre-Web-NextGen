@@ -20005,9 +20005,8 @@ msgid "This Field is Required"
 msgstr "To polje je obvezno"
 
 #: cps/templates/book_table.html cps/templates/cover_flag_repair.html
-#, fuzzy
 msgid "Select all"
-msgstr "Ustvari polico"
+msgstr "Izberi vse"
 
 #: cps/templates/book_table.html
 msgid "Clear all"

@@ -19845,9 +19845,8 @@ msgid "This Field is Required"
 msgstr "Đây là trường bắt buộc"
 
 #: cps/templates/book_table.html cps/templates/cover_flag_repair.html
-#, fuzzy
 msgid "Select all"
-msgstr "Tạo một giá sách"
+msgstr "Chọn tất cả"
 
 #: cps/templates/book_table.html
 msgid "Clear all"

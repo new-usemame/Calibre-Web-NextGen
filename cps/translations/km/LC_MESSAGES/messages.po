@@ -19806,9 +19806,8 @@ msgid "This Field is Required"
 msgstr ""
 
 #: cps/templates/book_table.html cps/templates/cover_flag_repair.html
-#, fuzzy
 msgid "Select all"
-msgstr "បង្កើតធ្នើ"
+msgstr "ជ្រើសរើសទាំងអស់"
 
 #: cps/templates/book_table.html
 msgid "Clear all"

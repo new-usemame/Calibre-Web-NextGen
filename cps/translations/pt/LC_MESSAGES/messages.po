@@ -24334,7 +24334,7 @@ msgstr "Livros a manter:"
 
 #: cps/templates/duplicates.html
 msgid "Books to delete:"
-msgstr ""Livros a eliminar:"
+msgstr "Livros a eliminar:"
 
 #: cps/templates/duplicates.html
 msgid "Executing..."
@@ -25645,7 +25645,7 @@ msgstr "Inicia sessão sozinho dentro de segundos. Podes fechar esta página."
 
 #: cps/templates/remote_login_confirm.html
 msgid "The device was turned away"
-msgstr "O dispositivo foi recusad"
+msgstr "O dispositivo foi recusado"
 
 #: cps/templates/remote_login_confirm.html
 msgid "It was not signed in. You can close this page."

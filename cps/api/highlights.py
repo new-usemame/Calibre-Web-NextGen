@@ -161,13 +161,15 @@ def staying_highlights():
         if row.id in goes:
             shared = shared or bool(sharing)
             continue
+        if row.source == "crosspoint":      # its reader follows a delete, shared or not
+            continue
         device = devices.get(row.origin_device_id)
         if device is not None:
             if device.kind == "webreader" or not device.active:
                 continue
             name = device.display_name
         else:       # from before the device was noted
-            name = {"kobo": "Kobo", "koreader": "KOReader", "crosspoint": "CrossPoint"}.get(row.source)
+            name = {"kobo": "Kobo", "koreader": "KOReader"}.get(row.source)
             if name is None:
                 continue
         staying += 1

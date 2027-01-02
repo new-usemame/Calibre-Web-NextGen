@@ -1,0 +1,2 @@
+### Added
+- **CrossPoint and CrossInk readers show highlights from your other devices.** Tick **Share my highlights** under **Account → Devices** for the reader and for the device the highlight was made on (web reader, Kobo or KOReader). They arrive with the reader's next clipping sync, and deleting one removes it on both sides. The reader has to send the custom header `X-CWNG-Device-ID`, and its book has to be the one from your library (#3494). Thanks to @iroQuai for asking and testing.

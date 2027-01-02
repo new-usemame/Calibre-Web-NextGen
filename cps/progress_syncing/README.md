@@ -438,7 +438,7 @@ when this table and the served routes disagree.
 | `GET` | `/kosync/export` | All of the user's reading progress as JSON, with titles, authors and identifiers. Percentages are 0-100, not 0-1. |
 | `GET` | `/kosync/syncs/annotations/<document>` | Highlights and notes for a book, server to device. |
 | `PUT` | `/kosync/syncs/annotations` | Highlights and notes the device made, changed or deleted. |
-| `GET` | `/kosync/api/v1/clippings/<document>` | CrossPoint clippings for a book, paged by revision. Uses the device header to select its own and shared clippings. |
+| `GET` | `/kosync/api/v1/clippings/<document>` | CrossPoint clippings for a book, paged by revision. Uses the device header to select its own clippings, those of no device and, with Share my highlights, those of the account's other sharing devices. |
 | `PUT` | `/kosync/api/v1/clippings/<document>` | Uploads CrossPoint clippings and deletion tombstones. A supplied device header must register successfully. |
 | `GET` | `/kosync/api/v1/bookmarks/<document>` | CrossPoint bookmarks for a book, including removed ones, paged by revision (`cursor`) or by time (`since`). |
 | `PUT` | `/kosync/api/v1/bookmarks/<document>` | Uploads up to 50 CrossPoint bookmarks and removals. A bookmark sent again after its removal is back. |

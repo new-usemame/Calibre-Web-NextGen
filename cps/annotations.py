@@ -902,6 +902,9 @@ def rename_annotation_device(public_id, *, user_id, label=_DEVICE_SETTING_UNSET,
     if align_percent is not _DEVICE_SETTING_UNSET:
         device.align_percent = align_percent
     if share_highlights is not _DEVICE_SETTING_UNSET:
+        if bool(device.share_highlights) != share_highlights:
+            from .services import crosspoint_shared
+            crosspoint_shared.renew(session, device.user_id)
         device.share_highlights = share_highlights
     if book_scope is not _DEVICE_SETTING_UNSET:
         device.book_scope = (None if book_scope["mode"] == "unset"

@@ -85,6 +85,7 @@ async function openFindBooks(
     },
     [`${V1}/acquisition/catalog`]: CATALOG,
     [`${V1}/acquisition/jobs`]: { jobs: [] },
+    [`${V1}/acquisition/wishes`]: { wishes: [] },
   };
   await page.route(`**${V1}/**`, async (route: Route) => {
     const { pathname } = new URL(route.request().url());

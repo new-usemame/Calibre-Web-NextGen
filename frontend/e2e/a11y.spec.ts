@@ -209,6 +209,12 @@ test('find books: no critical/serious a11y violations', async ({ page }) => {
     // Terminal states only: a job still in flight keeps the page polling, and
     // `networkidle` would never settle for axe. These also render the richest
     // row content — a state pill, a receipt link and a retry.
+    [`${ACQ_V1}/acquisition/wishes`]: {
+      wishes: [
+        { id: 'w1', title: 'Persuasion', author: 'Jane Austen', state: 'open', found: 2, searched_at: 1, created_at: 1, job_id: null, book_id: null },
+        { id: 'w2', title: 'Sanditon', author: '', state: 'open', found: 0, searched_at: 1, created_at: 1, job_id: null, book_id: null },
+      ],
+    },
     [`${ACQ_V1}/acquisition/jobs`]: {
       jobs: [
         {
@@ -246,6 +252,10 @@ test('admin book sources: no critical/serious a11y violations', async ({ page })
         { id: 1, name: 'admin', access: false, auto_approve: false },
         { id: 496, name: 'vlreader', access: true, auto_approve: false },
       ],
+    },
+    [`${ACQ_V1}/admin/acquisition/wishes`]: {
+      wishes: [{ id: 'w1', title: 'Persuasion', author: 'Jane Austen', state: 'open', found: 2, searched_at: 1, created_at: 1,
+        job_id: null, book_id: null, user_id: 496, requested_by: 'vlreader' }],
     },
     [`${ACQ_V1}/admin/acquisition/jobs`]: {
       jobs: [{

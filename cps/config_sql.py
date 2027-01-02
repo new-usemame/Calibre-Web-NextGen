@@ -222,6 +222,9 @@ class _Settings(_Base):
     config_kobo_cover_padding_aspect = Column(String, default="kobo_libra_color")
     config_kobo_cover_padding_fill_mode = Column(String, default="edge_mirror")
     config_kobo_cover_padding_color = Column(String, default="")
+    config_kobo_subtitle_column = Column(Integer, default=0)
+    config_kobo_subtitle_before = Column(String, default="")
+    config_kobo_subtitle_after = Column(String, default="")
     config_kobo_prefer_kepub = Column(Boolean, default=True)
     # Issue #1925 replay protection. Hardware proved byte-stable payloads alone
     # still de-download books after a sync hiccup or USB eject, so suppression

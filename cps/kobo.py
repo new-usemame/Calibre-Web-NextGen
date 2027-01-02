@@ -10,7 +10,8 @@ import base64
 from collections import Counter
 import hashlib
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
+import math
 import os
 import re
 import secrets
@@ -4251,25 +4252,101 @@ def get_series(book):
     return book.series[0].name
 
 
+_KOBO_SUBTITLE_EXCLUDED_DATATYPES = tuple(db.cc_exceptions) + ("bool", "comments")
+
+
+def _format_subtitle_value(value, datatype=None):
+    if value is None or isinstance(value, bool):
+        return ""
+    if datatype == "rating":
+        try:
+            value = float(value) / 2
+        except (TypeError, ValueError):
+            return ""
+    elif datatype in ("int", "float") and isinstance(value, str):
+        try:
+            value = float(value.strip())
+        except ValueError:
+            return ""
+    if isinstance(value, int):
+        return "" if value == 0 else str(value)
+    if isinstance(value, float):
+        if not math.isfinite(value) or value == 0:
+            return ""
+        if value.is_integer():
+            return str(int(value))
+        return str(value)
+    if isinstance(value, (datetime, date)):
+        if value.year <= 101:
+            return ""
+        return f"{value.year:04d}-{value.month:02d}-{value.day:02d}"
+    if datatype == "datetime" and isinstance(value, str):
+        text_val = value.strip()
+        if not text_val or text_val.startswith("0101-01-01"):
+            return ""
+        return text_val[:10] if re.match(r"^\d{4}-\d{2}-\d{2}\b", text_val) else text_val
+    text_val = str(value)
+    return text_val if text_val.strip() else ""
+
+
 def get_subtitle(book):
     # Backport of janeczku PR #3358 (@dotknott): surface a per-book
-    # Subtitle in Kobo sync metadata when the Calibre library has a
-    # custom column labeled "subtitle". The upstream patch had three
-    # null-handling bugs (.all()[0] IndexError when no column exists,
-    # unreachable else branch, TypeError on None custom_column attr);
-    # rewritten here for correct empty-result handling end-to-end.
-    col = (calibre_db.session.query(db.CustomColumns)
+    # Subtitle in Kobo sync metadata. With no column configured, fall back to
+    # a custom column labeled "subtitle". With a column configured (#3498),
+    # format its value and wrap it with the configured prefix and suffix.
+    try:
+        chosen = int(getattr(config, "config_kobo_subtitle_column", 0) or 0)
+    except (TypeError, ValueError):
+        chosen = 0
+    session = calibre_db.session
+    if session is None:
+        return ""
+    sentinel = object()
+    col = sentinel
+    cache_key = (chosen, id(session))
+    if has_request_context():
+        cached = g.get("_kobo_subtitle_column")
+        if cached is not None and cached[0] == cache_key:
+            col = cached[1]
+    if col is sentinel:
+        try:
+            if chosen:
+                col = (session.query(db.CustomColumns)
+                       .filter(db.CustomColumns.mark_for_delete == 0)
+                       .filter(db.CustomColumns.datatype.notin_(_KOBO_SUBTITLE_EXCLUDED_DATATYPES))
+                       .filter(db.CustomColumns.id == chosen)
+                       .first())
+            else:
+                col = (session.query(db.CustomColumns)
                        .filter(db.CustomColumns.mark_for_delete == 0)
                        .filter(db.CustomColumns.datatype.notin_(db.cc_exceptions))
                        .filter(db.CustomColumns.label == 'subtitle')
                        .first())
+        except SQLAlchemyError:
+            col = None
+        if has_request_context():
+            g._kobo_subtitle_column = (cache_key, col)
     if col is None:
         return ""
-    column_attr = getattr(book, 'custom_column_' + str(col.id), None)
+    try:
+        column_attr = getattr(book, 'custom_column_' + str(col.id), None)
+    except SQLAlchemyError:
+        return ""
     if not column_attr:
         return ""
-    value = getattr(column_attr[0], 'value', None)
-    return value or ""
+    if not chosen:
+        value = getattr(column_attr[0], 'value', None)
+        return value or ""
+    datatype = getattr(col, 'datatype', None)
+    parts = [
+        formatted for entry in column_attr
+        if (formatted := _format_subtitle_value(getattr(entry, 'value', None), datatype))
+    ]
+    if not parts:
+        return ""
+    before = getattr(config, "config_kobo_subtitle_before", "") or ""
+    after = getattr(config, "config_kobo_subtitle_after", "") or ""
+    return f"{before}{', '.join(parts)}{after}"
 
 
 def get_seriesindex(book):

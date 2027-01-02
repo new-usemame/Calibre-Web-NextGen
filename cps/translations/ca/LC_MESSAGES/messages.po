@@ -13714,6 +13714,10 @@ msgstr "Mostra els detalls del dispositiu"
 msgid "Show e-reader previews on each candidate"
 msgstr "Mostra la vista prèvia al lector electrònic de cada opció"
 
+#: cps/spa_strings.py
+msgid "Show every cover at the same size"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "Show every value again"
 msgstr ""

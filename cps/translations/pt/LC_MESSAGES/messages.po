@@ -14027,6 +14027,10 @@ msgstr "Mostrar detalhes do dispositivo"
 msgid "Show e-reader previews on each candidate"
 msgstr "Mostrar pré-visualizações para e-reader em cada candidato"
 
+#: cps/spa_strings.py
+msgid "Show every cover at the same size"
+msgstr "Mostrar todas as capas do mesmo tamanho"
+
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "Show every value again"
 msgstr "Mostrar novamente todos os valores"
@@ -26909,9 +26913,6 @@ msgstr "Expor estantes selecionadas no OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Mostrar secção Lidos/Por ler"
-
-msgid "Show every cover at the same size"
-msgstr "Mostrar todas as capas do mesmo tamanho"
 
 #~ msgid ""
 #~ "A rename, merge or delete on the Tags page adds a rule here only when "

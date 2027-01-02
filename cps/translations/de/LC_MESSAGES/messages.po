@@ -13899,6 +13899,10 @@ msgstr "Gerätedetails anzeigen"
 msgid "Show e-reader previews on each candidate"
 msgstr "E-Reader-Vorschauen für jeden Kandidaten anzeigen"
 
+#: cps/spa_strings.py
+msgid "Show every cover at the same size"
+msgstr "Alle Cover gleich groß zeigen"
+
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "Show every value again"
 msgstr "Alle Werte wieder anzeigen"
@@ -26646,9 +26650,6 @@ msgstr "Ausgewählte Regale für OPDS freigeben"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Zeige Gelesen/Ungelesen-Abschnitt"
-
-msgid "Show every cover at the same size"
-msgstr "Alle Cover gleich groß zeigen"
 
 #~ msgid ""
 #~ "Devices with this on open each book where you last stopped on any of "

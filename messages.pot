@@ -7,7 +7,7 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: Calibre-Web Automated dev\n"
+"Project-Id-Version: Calibre-Web Automated v5.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/crocodilestick/Calibre-Web-"
 "Automated\n"
 "POT-Creation-Date: 2026-07-17 21:21-0400\n"
@@ -13128,6 +13128,10 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Show e-reader previews on each candidate"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Show every cover at the same size"
 msgstr ""
 
 #: cps/spa_strings.py cps/templates/cc_value_editor.html

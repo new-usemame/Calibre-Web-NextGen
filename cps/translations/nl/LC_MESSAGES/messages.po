@@ -14009,6 +14009,10 @@ msgstr "Apparaatgegevens tonen"
 msgid "Show e-reader previews on each candidate"
 msgstr "E-reader-voorvertoningen tonen bij elke kandidaat"
 
+#: cps/spa_strings.py
+msgid "Show every cover at the same size"
+msgstr "Alle omslagen even groot tonen"
+
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "Show every value again"
 msgstr "Alle waarden weer tonen"
@@ -26824,9 +26828,6 @@ msgstr "Geselecteerde boekenplanken via OPDS tonen"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Sectie Gelezen/Ongelezen tonen"
-
-msgid "Show every cover at the same size"
-msgstr "Alle omslagen even groot tonen"
 
 #~ msgid ""
 #~ "A rename, merge or delete on the Tags page adds a rule here only when "

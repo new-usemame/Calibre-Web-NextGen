@@ -14198,6 +14198,10 @@ msgstr "Afficher les détails de l’appareil"
 msgid "Show e-reader previews on each candidate"
 msgstr "Afficher un aperçu liseuse sur chaque proposition"
 
+#: cps/spa_strings.py
+msgid "Show every cover at the same size"
+msgstr "Afficher toutes les couvertures à la même taille"
+
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "Show every value again"
 msgstr "Afficher de nouveau toutes les valeurs"
@@ -27256,9 +27260,6 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
-
-msgid "Show every cover at the same size"
-msgstr "Afficher toutes les couvertures à la même taille"
 
 #~ msgid ""
 #~ "A rename, merge or delete on the Tags page adds a rule here only when "

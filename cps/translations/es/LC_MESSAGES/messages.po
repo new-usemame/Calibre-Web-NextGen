@@ -13526,6 +13526,10 @@ msgstr "Mostrar detalles del dispositivo"
 msgid "Show e-reader previews on each candidate"
 msgstr "Mostrar vistas previas en eReader en cada candidato"
 
+#: cps/spa_strings.py
+msgid "Show every cover at the same size"
+msgstr "Mostrar todas las portadas del mismo tamaño"
+
 #: cps/spa_strings.py cps/templates/cc_value_editor.html
 msgid "Show every value again"
 msgstr ""
@@ -25884,9 +25888,6 @@ msgstr "Exponer las estanterías seleccionadas en OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Mostrar Selección Leidos/No Leidos"
-
-msgid "Show every cover at the same size"
-msgstr "Mostrar todas las portadas del mismo tamaño"
 
 #~ msgid ""
 #~ "You are not allowed to access localhost or the local network for cover "

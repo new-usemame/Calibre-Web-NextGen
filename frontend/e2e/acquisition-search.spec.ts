@@ -25,6 +25,8 @@ async function fixture(page: Page, ids = ['a', 'b', 'browse', 'broken', 'empty',
             if (id === 'empty' && query)
                 body = { ...catalog(id), searches: [] };
         }
+        else if (u.pathname.endsWith('/wishes'))
+            body = { wishes: [] };
         else if (u.pathname.endsWith('/jobs') && route.request().method() === 'POST') {
             jobs.push(route.request().postDataJSON());
             body = { id: 'job', state: 'awaiting_approval', title: 'edition' };

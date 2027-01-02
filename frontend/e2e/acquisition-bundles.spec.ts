@@ -30,6 +30,7 @@ async function fixture(page: Page, options: { paused?:boolean; readError?:boolea
     }
     if (u.pathname.endsWith('/jobs') && selected && options.jobsErrorAfterSelection) return route.fulfill({status:502,json:{error:{code:'source_unavailable'}}});
     if (u.pathname.endsWith('/jobs')) return route.fulfill({json:{jobs:[{...parent,...(options.selectedCancelled?{state:'cancelled'}:{}),...(selected?{state:'imported',result:{book_ids:[1],disposition:'imported'}}:{})}]}});
+    if (u.pathname.endsWith('/wishes')) return route.fulfill({json:{wishes:[]}});
     if (u.pathname.endsWith('/acquisition')) return route.fulfill({json:{connections:[],can_acquire:true,runtime:{available:!options.paused,reasons:options.paused?['ingest_service_unavailable']:[]}}});
     return route.fallback();
   });

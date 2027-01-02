@@ -18,6 +18,7 @@ test(`publication summaries open details explicitly before a supported request (
     const url = new URL(route.request().url()); let result: unknown;
     if (url.pathname.endsWith('/catalog')) { reads.push(url.searchParams.get('selection') || 'root'); result = shape(url.searchParams.get('selection') === 'owned-detail'); }
     else if (url.pathname.endsWith('/jobs') && route.request().method() === 'POST') { writes.push(route.request().postDataJSON()); result = { id: 'request', title: book.title, state: 'imported', result: { book_ids: [1], disposition: 'imported' } }; }
+    else if (url.pathname.endsWith('/wishes')) result = { wishes: [] };
     else if (url.pathname.endsWith('/jobs')) result = { jobs: writes.length ? [{ id: 'request', title: book.title, state: 'imported', result: { book_ids: [1], disposition: 'imported' } }] : [] };
     else result = { connections: [{ id: 'source', label: 'Owned OPDS', adapter: 'opds', enabled: true, revision: 1 }], can_acquire: true, runtime: { available: true, reasons: [] } };
     await route.fulfill({ json: result });

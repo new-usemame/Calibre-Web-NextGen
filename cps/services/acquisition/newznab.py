@@ -59,7 +59,7 @@ def connection_config(value):
 NZB_DOCTYPE = re.compile(rb"""<!DOCTYPE\s+NZB(?:\s+(?:PUBLIC\s+(?:"[^"<>]*"|'[^'<>]*')|SYSTEM)\s+(?:"[^"<>]*"|'[^'<>]*'))?\s*>""")
 
 
-def xml_document(raw, *, nzb=False):
+def xml_document(raw, *, nzb=False, allow_errors=()):
     if not isinstance(raw, bytes) or len(raw) > 2 * 1024 * 1024:
         raise IndexerError('invalid_indexer_response')
     check = raw.replace(b'\x00', b'').upper()
@@ -73,6 +73,8 @@ def xml_document(raw, *, nzb=False):
         raise IndexerError('invalid_indexer_response') from None
     if root.tag == 'error':
         code = root.get('code')
+        if code in allow_errors:
+            return root
         raise IndexerError('needs_auth' if code in ('100', '101', '102') else
             'source_busy' if code in ('500', '910') else 'indexer_error')
     return root
@@ -207,3 +209,18 @@ class IndexerService:
             result['pagination'].append({'title': 'Next', 'relations': ['next'], 'selection': following})
         page.save()
         return result
+
+    def newest(self, connection_id):
+        config = self.repository.connection_config(connection_id).config
+        caps = parse_caps(self._document(config, t='caps').body, config['category'])
+        document = self._document(config, limits=SEARCH_LIMITS, t=caps['mode'], cat=config['category'], limit='100')
+        root = xml_document(document.body, allow_errors=('200', '201', '202', '203'))
+        if root.tag == 'error':
+            return []
+        if root.tag != 'rss':
+            raise IndexerError('invalid_indexer_response')
+        return [{
+            'title': (item.findtext('title') or '')[:512],
+            'authors': [value[:512] for node in item if node.tag.split('}')[-1] == 'attr'
+                        and node.get('name') == 'author' and (value := (node.get('value') or '').strip())],
+        } for item in root.findall('./channel/item')[:100]]

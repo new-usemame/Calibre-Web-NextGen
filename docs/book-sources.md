@@ -227,7 +227,7 @@ Changing the endpoint to a different origin requires explicitly re-entering the 
 Under a search on **Find books**, **Not in the list?** asks for a book by title and author. CWNG looks for it in every switched-on source once a day. **Your requests** then shows one of these:
 
 - **Found**: a source has it. **Choose a file** opens the search for that book.
-- **Not found yet**: CWNG looks again every day.
+- **Not found yet**: CWNG looks again every day. New uploads on Newznab and Torznab indexers are noticed within about an hour.
 - **In your library**: the book came in another way, for example through the import folder.
 
 To choose the files yourself, tick **People request a book, you choose the file** under **Admin → Book sources**. People who need approval then see **Request this book** instead of a list of files. Their requests stand at the top of that page; **Choose a file** searches for the book, and the file you pick is added for the person who asked. If the download fails, the request is open again.

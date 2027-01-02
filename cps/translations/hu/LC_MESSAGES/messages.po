@@ -930,6 +930,10 @@ msgstr ""
 "előtt."
 
 #: cps/admin.py
+msgid "Invalid Kobo subtitle column"
+msgstr ""
+
+#: cps/admin.py
 msgid "Keyfile Location is not Valid, Please Enter Correct Path"
 msgstr "A kulcsfájl helye nem érvényes, kérlek, add meg a helyes elérési utat"
 
@@ -1747,9 +1751,10 @@ msgstr "Profilkép sikeresen frissítve."
 msgid "Calibre-Web NextGen Profile Picture Management (WIP)"
 msgstr "Calibre-Web NextGen profilképkezelés (WIP)"
 
-#: cps/api/admin_display.py cps/db.py cps/spa_strings.py
-#: cps/templates/config_edit.html cps/templates/config_view_edit.html
-#: cps/templates/email_edit.html cps/templates/tag_tree.html cps/web.py
+#: cps/api/admin_display.py cps/api/admin_server.py cps/db.py
+#: cps/spa_strings.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/email_edit.html
+#: cps/templates/tag_tree.html cps/web.py
 msgid "None"
 msgstr "Nincs"
 
@@ -13893,6 +13898,10 @@ msgstr "Több megjelenítése"
 msgid "Show more books"
 msgstr "Több könyv megjelenítése"
 
+#: cps/spa_strings.py
+msgid "Show my rating"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "Show my rating and review on book pages"
 msgstr "Saját értékelés és vélemény megjelenítése a könyvoldalakon"
@@ -13913,6 +13922,10 @@ msgstr "Jelszó megjelenítése"
 #: cps/spa_strings.py
 msgid "Show permissions"
 msgstr "Engedélyek megjelenítése"
+
+#: cps/spa_strings.py
+msgid "Show series"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Show shelf drag handles"
@@ -19282,6 +19295,24 @@ msgid "Only used when fill style is 'Solid: custom color'. Format: #RRGGBB."
 msgstr ""
 "Csak akkor használatos, ha a kitöltési stílus 'Egyszínű: egyéni szín'. "
 "Formátum: #RRGGBB."
+
+#: cps/api/admin_server.py
+msgid "Subtitle on the Kobo"
+msgstr ""
+
+#: cps/api/admin_server.py
+msgid ""
+"The Kobo shows this under the title. With a column for page counts and the "
+"text “pages” after it, a book shows “320 pages”."
+msgstr ""
+
+#: cps/api/admin_server.py
+msgid "Text before it"
+msgstr ""
+
+#: cps/api/admin_server.py
+msgid "Text after it"
+msgstr ""
 
 #: cps/api/admin_server.py
 msgid "Calibre Content Server"

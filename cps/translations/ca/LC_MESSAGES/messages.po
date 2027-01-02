@@ -920,6 +920,10 @@ msgstr ""
 "contingut Calibre."
 
 #: cps/admin.py
+msgid "Invalid Kobo subtitle column"
+msgstr ""
+
+#: cps/admin.py
 msgid "Keyfile Location is not Valid, Please Enter Correct Path"
 msgstr ""
 "La ubicació del fitxer de claus no és vàlida. Introduïu el camí correcte."
@@ -1744,9 +1748,10 @@ msgstr "La foto de perfil s'ha actualitzat correctament."
 msgid "Calibre-Web NextGen Profile Picture Management (WIP)"
 msgstr "Gestió de fotos de perfil de Calibre-Web NextGen (en desenvolupament)"
 
-#: cps/api/admin_display.py cps/db.py cps/spa_strings.py
-#: cps/templates/config_edit.html cps/templates/config_view_edit.html
-#: cps/templates/email_edit.html cps/templates/tag_tree.html cps/web.py
+#: cps/api/admin_display.py cps/api/admin_server.py cps/db.py
+#: cps/spa_strings.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/email_edit.html
+#: cps/templates/tag_tree.html cps/web.py
 msgid "None"
 msgstr "Cap"
 
@@ -13640,6 +13645,10 @@ msgstr "Mostra'n més"
 msgid "Show more books"
 msgstr ""
 
+#: cps/spa_strings.py
+msgid "Show my rating"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "Show my rating and review on book pages"
 msgstr ""
@@ -13659,6 +13668,10 @@ msgstr "Mostra la contrasenya"
 
 #: cps/spa_strings.py
 msgid "Show permissions"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Show series"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -18875,6 +18888,24 @@ msgid "Only used when fill style is 'Solid: custom color'. Format: #RRGGBB."
 msgstr ""
 "Només es fa servir quan el tipus de farciment és «Color uniforme: "
 "personalitzat». Format: #RRGGBB."
+
+#: cps/api/admin_server.py
+msgid "Subtitle on the Kobo"
+msgstr ""
+
+#: cps/api/admin_server.py
+msgid ""
+"The Kobo shows this under the title. With a column for page counts and the "
+"text “pages” after it, a book shows “320 pages”."
+msgstr ""
+
+#: cps/api/admin_server.py
+msgid "Text before it"
+msgstr ""
+
+#: cps/api/admin_server.py
+msgid "Text after it"
+msgstr ""
 
 #: cps/api/admin_server.py
 msgid "Calibre Content Server"

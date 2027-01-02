@@ -941,6 +941,10 @@ msgstr ""
 "conteúdo do Calibre."
 
 #: cps/admin.py
+msgid "Invalid Kobo subtitle column"
+msgstr "Coluna de subtítulo do Kobo inválida"
+
+#: cps/admin.py
 msgid "Keyfile Location is not Valid, Please Enter Correct Path"
 msgstr ""
 "Localização do ficheiro de chaves não é válida. Por favor, digite o caminho "
@@ -1773,9 +1777,10 @@ msgstr "Fotografia de perfil atualizada com sucesso."
 msgid "Calibre-Web NextGen Profile Picture Management (WIP)"
 msgstr "Gerir foto de perfil no Calibre-Web NextGen (em desenvolvimento)"
 
-#: cps/api/admin_display.py cps/db.py cps/spa_strings.py
-#: cps/templates/config_edit.html cps/templates/config_view_edit.html
-#: cps/templates/email_edit.html cps/templates/tag_tree.html cps/web.py
+#: cps/api/admin_display.py cps/api/admin_server.py cps/db.py
+#: cps/spa_strings.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/email_edit.html
+#: cps/templates/tag_tree.html cps/web.py
 msgid "None"
 msgstr "Nenhum"
 
@@ -13946,6 +13951,10 @@ msgstr "Mostrar mais"
 msgid "Show more books"
 msgstr "Mostrar mais livros"
 
+#: cps/spa_strings.py
+msgid "Show my rating"
+msgstr "Mostrar a minha pontuação"
+
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "Show my rating and review on book pages"
 msgstr "Mostrar a minha pontuação e crítica nas páginas dos livros"
@@ -13966,6 +13975,10 @@ msgstr "Mostrar palavra-passe"
 #: cps/spa_strings.py
 msgid "Show permissions"
 msgstr "Mostrar permissões"
+
+#: cps/spa_strings.py
+msgid "Show series"
+msgstr "Mostrar a série"
 
 #: cps/spa_strings.py
 msgid "Show shelf drag handles"
@@ -19367,6 +19380,26 @@ msgid "Only used when fill style is 'Solid: custom color'. Format: #RRGGBB."
 msgstr ""
 "Usado apenas quando o estilo de preenchimento é 'Sólido: cor personalizada'. "
 "Formato: #RRGGBB."
+
+#: cps/api/admin_server.py
+msgid "Subtitle on the Kobo"
+msgstr "Subtítulo no Kobo"
+
+#: cps/api/admin_server.py
+msgid ""
+"The Kobo shows this under the title. With a column for page counts and the "
+"text “pages” after it, a book shows “320 pages”."
+msgstr ""
+"O Kobo mostra isto por baixo do título. Com uma coluna para o número de "
+"páginas e o texto “páginas” depois, um livro mostra “320 páginas”."
+
+#: cps/api/admin_server.py
+msgid "Text before it"
+msgstr "Texto antes"
+
+#: cps/api/admin_server.py
+msgid "Text after it"
+msgstr "Texto depois"
 
 #: cps/api/admin_server.py
 msgid "Calibre Content Server"
@@ -27414,24 +27447,3 @@ msgstr "Mostrar secção Lidos/Por ler"
 #~ msgstr ""
 #~ "Os livros devem primeiro ser arquivados e o dispositivo deve ser "
 #~ "sincronizado antes que um livro possa ser apagado com segurança."
-
-msgid "Show series"
-msgstr "Mostrar a série"
-
-msgid "Show my rating"
-msgstr "Mostrar a minha pontuação"
-
-msgid "Subtitle on the Kobo"
-msgstr "Subtítulo no Kobo"
-
-msgid "Text before it"
-msgstr "Texto antes"
-
-msgid "Text after it"
-msgstr "Texto depois"
-
-msgid "The Kobo shows this under the title. With a column for page counts and the text “pages” after it, a book shows “320 pages”."
-msgstr "O Kobo mostra isto por baixo do título. Com uma coluna para o número de páginas e o texto “páginas” depois, um livro mostra “320 páginas”."
-
-msgid "Invalid Kobo subtitle column"
-msgstr "Coluna de subtítulo do Kobo inválida"

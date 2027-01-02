@@ -866,6 +866,10 @@ msgid "Disable split library mode before enabling the Calibre content server."
 msgstr ""
 
 #: cps/admin.py
+msgid "Invalid Kobo subtitle column"
+msgstr ""
+
+#: cps/admin.py
 msgid "Keyfile Location is not Valid, Please Enter Correct Path"
 msgstr "Nøkkelfilplasseringen er ikke gyldig. Angi riktig bane"
 
@@ -1648,9 +1652,10 @@ msgstr "{} brukere ble slettet"
 msgid "Calibre-Web NextGen Profile Picture Management (WIP)"
 msgstr ""
 
-#: cps/api/admin_display.py cps/db.py cps/spa_strings.py
-#: cps/templates/config_edit.html cps/templates/config_view_edit.html
-#: cps/templates/email_edit.html cps/templates/tag_tree.html cps/web.py
+#: cps/api/admin_display.py cps/api/admin_server.py cps/db.py
+#: cps/spa_strings.py cps/templates/config_edit.html
+#: cps/templates/config_view_edit.html cps/templates/email_edit.html
+#: cps/templates/tag_tree.html cps/web.py
 msgid "None"
 msgstr "Ingen"
 
@@ -13159,6 +13164,10 @@ msgstr ""
 msgid "Show more books"
 msgstr ""
 
+#: cps/spa_strings.py
+msgid "Show my rating"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/user_edit.html
 msgid "Show my rating and review on book pages"
 msgstr ""
@@ -13178,6 +13187,10 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Show permissions"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Show series"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -18027,6 +18040,24 @@ msgstr ""
 
 #: cps/api/admin_server.py cps/templates/config_edit.html
 msgid "Only used when fill style is 'Solid: custom color'. Format: #RRGGBB."
+msgstr ""
+
+#: cps/api/admin_server.py
+msgid "Subtitle on the Kobo"
+msgstr ""
+
+#: cps/api/admin_server.py
+msgid ""
+"The Kobo shows this under the title. With a column for page counts and the "
+"text “pages” after it, a book shows “320 pages”."
+msgstr ""
+
+#: cps/api/admin_server.py
+msgid "Text before it"
+msgstr ""
+
+#: cps/api/admin_server.py
+msgid "Text after it"
 msgstr ""
 
 #: cps/api/admin_server.py

@@ -929,10 +929,16 @@ jobs:
           PY
           docker cp /tmp/shelf-drag-fixture.epub cwn-e2e:/tmp/shelf-drag-fixture.epub
           for number in $(seq 1 13); do
-            added=$(docker exec cwn-e2e calibredb add /tmp/shelf-drag-fixture.epub \
-              --title "Shelf drag fixture $number" --authors "CWA Shelf Drag Suite" --duplicates \
-              --with-library /calibre-library | tee /dev/stderr \
-              | sed -n 's/.*Added book ids: *\([0-9]*\).*/\1/p')
+            # The running server writes to the library too, and calibredb gives up at once
+            # when it finds the database locked.
+            for attempt in 1 2 3 4; do
+              added=$(docker exec cwn-e2e calibredb add /tmp/shelf-drag-fixture.epub \
+                --title "Shelf drag fixture $number" --authors "CWA Shelf Drag Suite" --duplicates \
+                --with-library /calibre-library | tee /dev/stderr \
+                | sed -n 's/.*Added book ids: *\([0-9]*\).*/\1/p')
+              [ -n "$added" ] && break
+              sleep $((attempt * 3))
+            done
             [ -n "$added" ] || { echo "::error::shelf-drag fixture $number was not added"; exit 1; }
             # Keep the established reader/RTL/PDF fixtures first in newest sort.
             docker exec cwn-e2e calibredb set_metadata \

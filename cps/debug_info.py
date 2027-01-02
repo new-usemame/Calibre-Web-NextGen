@@ -150,6 +150,7 @@ _SAFE_SETTINGS = frozenset({
     "config_kobo_kepub_package_repair_version",
     "config_kobo_prefer_kepub",
     "config_kobo_proxy",
+    "config_kobo_subtitle_column",
     "config_kobo_sync",
     "config_kobo_sync_magic_shelves",
     "config_ldap_authentication",

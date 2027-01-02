@@ -32,7 +32,7 @@ from flask_babel import get_locale, format_time, format_timedelta, LazyString
 from sqlalchemy import and_
 from sqlalchemy.orm.attributes import flag_modified
 from sqlalchemy.orm import selectinload
-from sqlalchemy.exc import IntegrityError, OperationalError, InvalidRequestError
+from sqlalchemy.exc import IntegrityError, OperationalError, InvalidRequestError, SQLAlchemyError
 from sqlalchemy.sql.expression import func, or_, text
 
 from .unicode_collation import locale_sort_key
@@ -958,6 +958,31 @@ def _view_configuration_draft(form):
     if hasattr(config, 'config_sortable_custom_columns'):
         draft.config_sortable_custom_columns = ','.join(form.getlist('config_sortable_custom_columns'))
     return draft
+
+
+KOBO_SUBTITLE_EXCLUDED_DATATYPES = tuple(db.cc_exceptions) + ("bool", "comments")
+
+
+def kobo_subtitle_columns(cdb=None):
+    """The library's custom columns offered for the Kobo subtitle setting."""
+    cdb = calibre_db if cdb is None else cdb
+    if cdb.session is None:
+        return []
+    try:
+        return (cdb.session.query(db.CustomColumns)
+                .filter(db.CustomColumns.mark_for_delete == 0)
+                .filter(db.CustomColumns.datatype.notin_(KOBO_SUBTITLE_EXCLUDED_DATATYPES))
+                .order_by(db.CustomColumns.name)
+                .all())
+    except SQLAlchemyError as ex:
+        cdb.session.rollback()
+        log.warning("Custom columns could not be read for the Kobo subtitle setting: %s", ex)
+        return []
+
+
+def _is_valid_kobo_subtitle_column(column_id):
+    current = getattr(config, "config_kobo_subtitle_column", 0) or 0
+    return column_id in (0, current) or any(column.id == column_id for column in kobo_subtitle_columns())
 
 
 def custom_column_choices():
@@ -3566,6 +3591,7 @@ def save_library_location(to_save, db_change, db_valid):
             config.config_allowed_column_value = ""
             config.config_read_column = 0
             config.config_page_count_column = 0
+            config.config_kobo_subtitle_column = 0
         _config_string(to_save, "config_calibre_dir")
         calibre_db.update_config(config)
     calibre_db.update_config(config)
@@ -3644,6 +3670,10 @@ def _configuration_update_helper(changes=None):
     server_error = _content_server_settings_error(to_save) if checks_server else None
     if server_error:
         return _configuration_result(server_error)
+    if "config_kobo_subtitle_column" in to_save:
+        subtitle_column = str(to_save["config_kobo_subtitle_column"])
+        if not subtitle_column.isdecimal() or not _is_valid_kobo_subtitle_column(int(subtitle_column)):
+            return _configuration_result(_("Invalid Kobo subtitle column"))
     prev_hardcover_sync = config.hardcover_sync_enabled()
     prev_kobo_prefer_kepub = bool(config.config_kobo_prefer_kepub)
     queue_kepub_backfill = False
@@ -3700,6 +3730,9 @@ def _configuration_update_helper(changes=None):
         _config_string(to_save, "config_kobo_cover_padding_aspect")
         _config_string(to_save, "config_kobo_cover_padding_fill_mode")
         _config_string(to_save, "config_kobo_cover_padding_color")
+        _config_int(to_save, "config_kobo_subtitle_column")
+        config.set_from_dictionary(to_save, "config_kobo_subtitle_before")
+        config.set_from_dictionary(to_save, "config_kobo_subtitle_after")
 
         # Default-on coupling: when the user first enables Kobo sync, auto-
         # enable cover padding too (the padding section was hidden in the

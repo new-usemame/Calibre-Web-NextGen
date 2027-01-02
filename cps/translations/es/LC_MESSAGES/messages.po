@@ -9165,7 +9165,7 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Find books"
-msgstr ""
+msgstr "Buscar libros"
 
 #: cps/spa_strings.py
 msgid "Find books is unavailable"
@@ -12427,7 +12427,7 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Request this book"
-msgstr ""
+msgstr "Solicitar este libro"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -12441,7 +12441,7 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Requested"
-msgstr ""
+msgstr "Solicitado"
 
 #: cps/spa_strings.py
 msgid "Requested by a removed account"
@@ -12450,7 +12450,7 @@ msgstr ""
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Requested by {name}"
-msgstr ""
+msgstr "Solicitado por {name}"
 
 #: cps/spa_strings.py
 msgid "Requested. An administrator has to approve it."
@@ -13014,7 +13014,7 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "See your requests"
-msgstr ""
+msgstr "Ver tus solicitudes"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -13426,7 +13426,7 @@ msgstr "Mostrar menos etiquetas"
 
 #: cps/spa_strings.py
 msgid "Show files"
-msgstr ""
+msgstr "Mostrar archivos"
 
 #: cps/spa_strings.py
 msgid "Show hidden books"
@@ -15510,7 +15510,7 @@ msgstr "Esperando a que un Kobo o KOReader se sincronice con esta cuenta."
 
 #: cps/spa_strings.py
 msgid "Waiting for approval"
-msgstr ""
+msgstr "A la espera de aprobación"
 
 #: cps/spa_strings.py
 msgid "Waiting for device details"
@@ -15867,7 +15867,7 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Your requests"
-msgstr ""
+msgstr "Tus solicitudes"
 
 #: cps/spa_strings.py
 msgid "Your requests could not be loaded. They have not been lost."

@@ -29,6 +29,7 @@
 .card h3 { margin: 0 0 var(--sp-2); font-size: var(--fs-sm); font-weight: var(--fw-semi); }
 
 .switchRow { display: flex; align-items: flex-start; gap: var(--sp-2); font-size: var(--fs-sm); }
+.switchRow + .switchRow { margin-top: var(--sp-3); }
 .switchRow > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .switchLabel { font-weight: var(--fw-medium); }
 
@@ -96,6 +97,8 @@
   display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0;
   font-size: var(--fs-sm); font-weight: var(--fw-medium); overflow-wrap: anywhere;
 }
+.hint + .grants { margin-top: var(--sp-3); }
+.queueActions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .queueRequester { color: var(--text-muted); font-weight: var(--fw-normal); }
 
 .primary, .secondary {
@@ -116,8 +119,8 @@
   .fields { grid-template-columns: 1fr; }
   .connection, .grantRow { align-items: flex-start; }
   .grantRow { flex-direction: column; }
-  .connectionActions { width: 100%; }
+  .connectionActions, .queueActions { width: 100%; }
   .primary, .secondary { width: 100%; }
-  .connectionActions .secondary { width: auto; flex: 1 1 auto; }
+  .connectionActions .secondary, .queueActions > * { width: auto; flex: 1 1 0; }
 }
 .fileWarning { margin: 0 0 var(--sp-3); overflow-wrap: anywhere; }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Link } from 'wouter';
+import { Link, useLocation, useSearch } from 'wouter';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, BookOpen, Check, ChevronLeft, ChevronRight, Download, FolderOpen, RefreshCw, Search, Send, X } from 'lucide-react';
+import { AlertTriangle, BookOpen, ChevronLeft, ChevronRight, Download, FolderOpen, RefreshCw, Search, Send, X } from 'lucide-react';
 import {
   ACQUISITION_CANCELLABLE_STATES,
   cancelAcquisitionJob,
@@ -10,6 +10,7 @@ import {
   acquisitionCoverUrl,
   getAcquisitionCatalog,
   getAcquisitionJobs,
+  orderForWish,
   isAcquisitionPending,
   retryAcquisitionJob,
   type AcquisitionCatalog,
@@ -38,6 +39,7 @@ import { EmptyState } from '../components/EmptyState';
 import { SectionError } from '../components/SectionError';
 import { Spinner, SpinnerCentered } from '../components/Spinner';
 import { AcquisitionBundleChoices } from '../components/AcquisitionBundleChoices';
+import { Asked, AskForBook, REQUESTED_BOOKS, useAskForBook, useBookWishes, useWishToFill, WishRows, WISHES } from '../components/BookWishes';
 import { PageLayout } from '../components/PageLayout';
 import { PAGE_ICONS } from '../lib/pageIcons';
 import styles from './FindBooks.module.css';
@@ -107,7 +109,8 @@ export function FindBooks() {
 
   const [searchAll, setSearchAll] = useState(false);
   // A new book picked from the strip, and whether all catalogs were shown before.
-  const [picked, setPicked] = useState<(NewBook & { cameFromAll: boolean }) | null>(null);
+  const [picked, setPicked] = useState<{ title: string; author: string; cameFromAll: boolean } | null>(null);
+  const [allQuery, setAllQuery] = useState('');
   const [connectionId, setConnectionId] = useState<string | null>(null);
   const [trail, setTrail] = useState<Step[]>([]);
   const [draftQuery, setDraftQuery] = useState('');
@@ -191,19 +194,48 @@ export function FindBooks() {
     },
   });
 
+  const [, navigate] = useLocation();
+  const wishId = new URLSearchParams(useSearch()).get('wish');
+  const askOnly = !!bootstrap.data?.book_requests;
+  const wishes = useBookWishes();
+  const { wish, missing: wishGone } = useWishToFill(wishId, !!bootstrap.data?.can_acquire);
+  const wishShown = useRef<string | null>(null);
+  useEffect(() => {
+    // A file is to be picked for this one: search for it everywhere, once.
+    if (!wish || !connections.length || wishShown.current === wish.id) return;
+    wishShown.current = wish.id;
+    setTrail([]); setPicked({ title: wish.title, author: wish.author, cameFromAll: false }); setSearchAll(true);
+  }, [wish, connections]);
+  const leaveWish = () => {
+    wishShown.current = null;
+    setPicked(null); setSearchAll(false); setTrail([]); setRequestError(null);
+    navigate(wish?.user_id !== undefined && wish.user_id !== me?.id ? '/admin/acquisition' : '/find-books');
+  };
+  const askFor = useAskForBook();
+
   const invalidateJobs = () => { void queryClient.invalidateQueries({ queryKey: ['acquisition', 'jobs'] }); };
 
   const request = useMutation({
-    mutationFn: (variables: { offerId: string; format: string; identity: string; connectionId: string }) => createAcquisitionJob({
-      connection_id: variables.connectionId,
-      offer_id: variables.offerId,
-      idempotency_key: keyFor(variables.offerId),
-      add_to_my_library: addToMyLibrary,
-    }),
+    mutationFn: (variables: { offerId: string; format: string; identity: string; connectionId: string }) => {
+      const offer = {
+        connection_id: variables.connectionId,
+        offer_id: variables.offerId,
+        idempotency_key: keyFor(variables.offerId),
+      };
+      return wish ? orderForWish(wish.id, offer) : createAcquisitionJob({ ...offer, add_to_my_library: addToMyLibrary });
+    },
     onSuccess: (job, { identity }) => {
       setRequestError(null);
-      setAsked((old) => new Set(old).add(identity));
       invalidateJobs();
+      if (wish) {
+        void queryClient.invalidateQueries({ queryKey: WISHES });
+        void queryClient.invalidateQueries({ queryKey: REQUESTED_BOOKS });
+        void queryClient.invalidateQueries({ queryKey: ['me'] });
+        announce(t('“{title}” is on its way.', { title: wish.title }), { show: true });
+        leaveWish();
+        return;
+      }
+      setAsked((old) => new Set(old).add(identity));
       announce(job.state === 'awaiting_approval'
         ? t('Requested. An administrator has to approve it.')
         : t('Added to your activity.'));
@@ -256,6 +288,7 @@ export function FindBooks() {
   const searchCapability = catalog.data?.searches?.[0];
 
   const jobRows = jobs.data?.jobs ?? [];
+  const wishRows = wishes.data?.wishes ?? [];
   // "You have asked for nothing" and "we could not find out what you asked
   // for" are different sentences, and only the first one is reassuring.
   //
@@ -263,10 +296,10 @@ export function FindBooks() {
   // `status: 'error'` on a background failure while keeping the previous
   // `data`, so `isSuccess` goes false with a perfectly good list still in hand.
   const jobsView = acquisitionSectionView({
-    isLoading: jobs.isLoading,
-    isError: jobs.isError,
-    hasData: jobs.data !== undefined,
-    isEmpty: jobRows.length === 0,
+    isLoading: jobs.isLoading || wishes.isLoading,
+    isError: jobs.isError || wishes.isError,
+    hasData: jobs.data !== undefined && wishes.data !== undefined,
+    isEmpty: jobRows.length === 0 && wishRows.length === 0,
   });
 
   // The browse listing gets the same treatment as every other read on this
@@ -339,6 +372,9 @@ export function FindBooks() {
       setSearchAll(true);
     }
   };
+
+  // What was searched for, or the book whose files are on screen.
+  const lookedFor = searchAll ? allQuery : current?.query ?? (current?.filesFrom ? current.title : '');
 
   const layout = {
     title: t('Find books'), icon: PAGE_ICONS.findBooks,
@@ -431,7 +467,18 @@ export function FindBooks() {
         />
       ) : (
         <>
-          <div className={styles.controls}>
+          {wish && (
+            <div className={styles.choosing}>
+              <p>
+                <strong>{t('Choose a file for “{title}”', { title: wish.title })}</strong>
+                {wish.requested_by && wish.user_id !== me?.id && <span>{t('Requested by {name}', { name: wish.requested_by })}</span>}
+              </p>
+              <button type="button" className={styles.secondary} onClick={leaveWish}>
+                <ChevronLeft size={14} aria-hidden="true" focusable={false} /> <span>{t('Back')}</span>
+              </button>
+            </div>
+          )}
+          {!(wish && searchAll) && <div className={styles.controls}>
             {connections.length > 1 && (
               <label className={styles.field}>
                 <span>{t('Catalog')}</span>
@@ -476,7 +523,7 @@ export function FindBooks() {
               disabled={bootstrap.isFetching} onClick={() => void bootstrap.refetch()}>
               <RefreshCw size={16} aria-hidden="true" focusable={false} />
             </button>
-          </div>
+          </div>}
 
           {!searchAll && current?.filesFrom && (
             <button type="button" className={`${styles.secondary} ${styles.back}`} onClick={() => {
@@ -506,7 +553,9 @@ export function FindBooks() {
             </nav>
           )}
 
-          {personalLibrary && (
+          {wishGone && <p className={styles.muted} role="status">{t('That request is no longer waiting.')}</p>}
+
+          {personalLibrary && !wish && !askOnly && (
             <label className={styles.checkbox}>
               <input
                 type="checkbox"
@@ -518,17 +567,17 @@ export function FindBooks() {
           )}
 
           {requestError && <p className={styles.error} role="alert">{requestError}</p>}
-          {picked && searchAll && (
+          {picked && searchAll && !wish && (
             <button type="button" className={`${styles.secondary} ${styles.back}`} onClick={() => { setSearchAll(picked.cameFromAll); setPicked(null); }}>
               <ChevronLeft size={14} aria-hidden="true" focusable={false} /> <span>{t('Back to new books')}</span>
             </button>
           )}
           {/* Keep shared results mounted while a reader looks at one book's files. */}
           {(searchAll || current?.filesFrom === 'all') && <div hidden={!searchAll}>
-            <AcquisitionSearch key={`${me?.id}-${picked ? 'picked' : ''}`} connections={connections} ask={picked}
+            <AcquisitionSearch key={`${me?.id}-${wish?.id ?? (picked ? 'picked' : '')}`} connections={connections} ask={picked} onSearch={setAllQuery}
               onBrowse={(id) => { setPicked(null); setConnectionId(id); setTrail([]); setSearchAll(false); }}
               renderCatalog={(result, query, again) => <CatalogView connectionId={result.connection.id} catalog={result.catalog!} query={query}
-                onAgain={again}
+                onAgain={again} choosing={!!wish} askOnly={askOnly} onAsk={askFor.mutate}
                 canAcquire={canAcquire} asked={asked} requestsPaused={!runtime?.available}
                 pendingOffer={request.isPending ? request.variables?.offerId : undefined}
                 onOpen={(nav) => {
@@ -602,6 +651,9 @@ export function FindBooks() {
                 query={current?.filesFrom ? current.title : current?.query}
                 onAgain={() => void catalog.refetch()}
                 again={catalog.isFetching && !catalog.data.searching?.length}
+                choosing={!!wish}
+                askOnly={askOnly}
+                onAsk={askFor.mutate}
                 canAcquire={canAcquire}
                 asked={asked}
                 requestsPaused={!runtime?.available}
@@ -612,6 +664,11 @@ export function FindBooks() {
             </>
           )}
           </div>}
+
+          {!wish && lookedFor && !(searchAll ? false : catalog.isLoading) && (
+            <AskForBook key={lookedFor} title={lookedFor} author={!searchAll && current?.filesFrom ? formatAuthors(catalog.data?.authors ?? []) : ''}
+              canAcquire={canAcquire} startOpen={askOnly && !searchAll && !!catalog.data && listsFiles(catalog.data)} />
+          )}
         </>
       )}
 
@@ -629,8 +686,8 @@ export function FindBooks() {
             <button
               type="button"
               className={styles.secondary}
-              onClick={() => void jobs.refetch()}
-              disabled={jobs.isFetching}
+              onClick={() => { void jobs.refetch(); void wishes.refetch(); }}
+              disabled={jobs.isFetching || wishes.isFetching}
             >
               <RefreshCw size={14} aria-hidden="true" focusable={false} />
               <span>{t('Try again')}</span>
@@ -642,6 +699,7 @@ export function FindBooks() {
           <p className={styles.muted}>{t('Nothing requested yet.')}</p>
         ) : jobsView.body === 'ready' ? (
           <ul className={styles.jobs} role="list">
+            <WishRows wishes={wishRows} canAcquire={canAcquire} />
             {jobRows.map((job) => {
               const state = jobStateText(job);
               const finished = job.state === 'imported';
@@ -713,6 +771,12 @@ export function FindBooks() {
   );
 }
 
+type Ask = ReturnType<typeof useAskForBook>['mutate'];
+
+/** Results that are single files with their own names, not books. */
+const listsFiles = (catalog: AcquisitionCatalog) =>
+  !!catalog.searched || ['newznab', 'torznab', 'prowlarr', 'jackett'].includes(catalog.protocol);
+
 /** A cover from the catalog, or a plain tile of the same size where there is none. */
 function CatalogCover({ connectionId, cover, icon: Icon }: {
   connectionId: string; cover?: string | null; icon: typeof BookOpen;
@@ -728,7 +792,7 @@ function CatalogCover({ connectionId, cover, icon: Icon }: {
   );
 }
 
-function CatalogView({ connectionId, catalog, query, onAgain, again, canAcquire, asked, requestsPaused, pendingOffer, onOpen, onRequest }: {
+function CatalogView({ connectionId, catalog, query, onAgain, again, choosing, askOnly, onAsk, canAcquire, asked, requestsPaused, pendingOffer, onOpen, onRequest }: {
   connectionId: string;
   catalog: AcquisitionCatalog;
   /** The search term this page answers, when it answers one. */
@@ -737,6 +801,11 @@ function CatalogView({ connectionId, catalog, query, onAgain, again, canAcquire,
   onAgain: () => void;
   /** That is happening now. */
   again?: boolean;
+  /** The file picked is for a request that is already there. */
+  choosing?: boolean;
+  /** Books are asked for here; their files stay out of sight. */
+  askOnly?: boolean;
+  onAsk: Ask;
   canAcquire: boolean;
   /** The identities of the offers asked for since this page was opened. */
   asked: ReadonlySet<string>;
@@ -746,7 +815,7 @@ function CatalogView({ connectionId, catalog, query, onAgain, again, canAcquire,
   onRequest: (offerId: string, format: string, identity: string) => void;
 }) {
   const t = useT();
-  const manual = catalog.manual;
+  const manual = askOnly ? undefined : catalog.manual;
   const manualSearch = manual && (
     <button type="button" className={`${styles.navChip} ${styles.back}`} onClick={() => onOpen(manual)}>
       {t('Not listed? Search all files for these words')}
@@ -756,6 +825,7 @@ function CatalogView({ connectionId, catalog, query, onAgain, again, canAcquire,
     { title: '', publications: catalog.publications, navigation: catalog.navigation },
     ...catalog.groups,
   ].filter((section) => section.publications.length || section.navigation.length);
+  if (askOnly && listsFiles(catalog)) return <p className={styles.muted}>{t('This source lists files, not books.')}</p>;
 
   return (
     <>
@@ -833,6 +903,9 @@ function CatalogView({ connectionId, catalog, query, onAgain, again, canAcquire,
                   key={publication.identity}
                   connectionId={connectionId}
                   publication={publication}
+                  choosing={choosing}
+                  askOnly={askOnly}
+                  onAsk={onAsk}
                   canAcquire={canAcquire}
                   asked={asked}
                   requestsPaused={requestsPaused}
@@ -881,9 +954,12 @@ function SearchProgress({ catalog, onAgain, again }: { catalog: AcquisitionCatal
   );
 }
 
-function PublicationCard({ connectionId, publication, canAcquire, asked, requestsPaused, pendingOffer, onOpen, onRequest }: {
+function PublicationCard({ connectionId, publication, choosing, askOnly, onAsk, canAcquire, asked, requestsPaused, pendingOffer, onOpen, onRequest }: {
   connectionId: string;
   publication: AcquisitionPublication;
+  choosing?: boolean;
+  askOnly?: boolean;
+  onAsk: Ask;
   canAcquire: boolean;
   /** The identities of the offers asked for since this page was opened. */
   asked: ReadonlySet<string>;
@@ -900,7 +976,8 @@ function PublicationCard({ connectionId, publication, canAcquire, asked, request
   // commas in them.
   const authors = formatAuthors(publication.authors);
   // A book whose files are one step away: everything fits beside its cover.
-  const isBook = publication.navigation.some((nav) => nav.relations.includes('releases'));
+  const [requested, setRequested] = useState(false);
+  const isBook = askOnly || publication.navigation.some((nav) => nav.relations.includes('releases'));
   const description = publication.description && <p className={styles.description}>{publication.description}</p>;
   const fileOffers = publication.offers.filter((offer) => !['NZB', 'Torrent'].includes(offer.format));
   const related = (
@@ -927,7 +1004,12 @@ function PublicationCard({ connectionId, publication, canAcquire, asked, request
           {publication.languages.length > 0 && (
             <p className={styles.muted}>{publication.languages.map((code) => languageName(code, locale)).join(', ')}</p>
           )}
-          {isBook && <>{description}{related}</>}
+          {isBook && <>{description}{!askOnly ? related : requested ? <Asked /> : (
+            <button type="button" className={styles.primary}
+              onClick={() => onAsk({ title: publication.title, author: authors, connection_id: connectionId }, { onSuccess: () => setRequested(true) })}>
+              <Send size={15} aria-hidden="true" focusable={false} /> {t('Request this book')}
+            </button>
+          )}</>}
         </div>
       </div>
       {!isBook && description}
@@ -946,11 +1028,11 @@ function PublicationCard({ connectionId, publication, canAcquire, asked, request
               disabled={requestsPaused || pendingOffer === offer.offer_id}
               onClick={() => onRequest(offer.offer_id, offer.format, offer.identity)}
             >
-              {canAcquire
+              {canAcquire && !choosing
                 ? <Download size={15} aria-hidden="true" focusable={false} />
                 : <Send size={15} aria-hidden="true" focusable={false} />}
               <span>
-                {canAcquire
+                {choosing ? t('Use this file') : canAcquire
                   ? ['NZB', 'Torrent'].includes(offer.format) ? t('Download release')
                     : fileOffers.length > 1 ? t('Add {format} to library', { format: offer.format }) : t('Add to library')
                   : ['NZB', 'Torrent'].includes(offer.format) ? t('Request release') : t('Request {format}', { format: offer.format })}
@@ -960,18 +1042,10 @@ function PublicationCard({ connectionId, publication, canAcquire, asked, request
               </span>
             </button>
           ))}
-          {publication.offers.some((offer) => asked.has(offer.identity)) && (
-            <p className={styles.asked}>
-              <Check size={15} aria-hidden="true" focusable={false} /> {t('Requested')}{' '}
-              <button type="button" onClick={() => {
-                const list = document.getElementById('acquisition-activity');
-                list?.scrollIntoView({ block: 'start' }); list?.focus({ preventScroll: true });
-              }}>{t('See your requests')}</button>
-            </p>
-          )}
+          {publication.offers.some((offer) => asked.has(offer.identity)) && <Asked />}
           {requestsPaused && <p className={styles.muted}>{t('Books cannot be added right now. This page checks again by itself.')}</p>}
         </div>
-      ) : (publication.unavailable_reason || publication.navigation.length === 0) ? (
+      ) : !askOnly && (publication.unavailable_reason || publication.navigation.length === 0) ? (
         // Buy / borrow / preview / templated links are deliberately not offered
         // here: they are not a complete file this server can import.
         <p className={styles.muted}>{publication.unavailable_reason === 'untrusted_release_origin'

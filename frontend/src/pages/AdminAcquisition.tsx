@@ -14,7 +14,9 @@ import {
   getAcquisitionSettings,
   probeAcquisitionConnection,
   setAcquisitionConnectionEnabled,
-  setAcquisitionEnabled,
+  setAcquisitionSettings,
+  getRequestedBooks,
+  declineBookWish,
   type AcquisitionConnectionInput,
   type AcquisitionProbe,
 } from '../lib/acquisition';
@@ -30,6 +32,7 @@ import { useT } from '../lib/i18n';
 import { useAnnouncer } from '../lib/a11y/announcer';
 import { SpinnerCentered } from '../components/Spinner';
 import { SectionError } from '../components/SectionError';
+import { REQUESTED_BOOKS } from '../components/BookWishes';
 import { PasswordInput } from '../components/PasswordInput';
 import { PageLayout } from '../components/PageLayout';
 import { PAGE_ICONS } from '../lib/pageIcons';
@@ -93,7 +96,7 @@ function endpointExample(adapter: string, preset?: string) {
 /** Where a failed action's message belongs. Each one is rendered beside the
  *  control that caused it: a message at the top of the page for a switch far
  *  down it is a message the administrator does not connect to what they did. */
-type ActionScope = 'feature' | 'connection' | 'grant' | 'queue';
+type ActionScope = 'feature' | 'connection' | 'grant' | 'queue' | 'books';
 
 export function AdminAcquisition() {
   const t = useT();
@@ -149,20 +152,25 @@ export function AdminAcquisition() {
     refetchInterval: enabled ? 10000 : false,
   });
 
+  const requested = useQuery({
+    queryKey: REQUESTED_BOOKS, queryFn: getRequestedBooks, enabled, refetchInterval: enabled ? 10000 : false,
+  });
+  const requestedRows = requested.data?.wishes ?? [];
+
   const refresh = (...keys: string[]) => {
     for (const key of keys) void queryClient.invalidateQueries({ queryKey: ['acquisition', 'admin', key] });
   };
 
   const toggleFeature = useMutation({
-    mutationFn: setAcquisitionEnabled,
-    onSuccess: (state) => {
+    mutationFn: setAcquisitionSettings,
+    onSuccess: (state, change) => {
       succeeded('feature');
       queryClient.setQueryData(['acquisition', 'admin', 'settings'], state);
       refresh('grants', 'queue', 'connections');
       // The nav gate and the user page both read /me and the user bootstrap.
       void queryClient.invalidateQueries({ queryKey: ['me'] });
       void queryClient.invalidateQueries({ queryKey: ['acquisition', 'bootstrap'] });
-      announce(state.enabled ? t('Book sources are on.') : t('Book sources are off.'));
+      announce(change.enabled === undefined ? t('Saved.') : state.enabled ? t('Book sources are on.') : t('Book sources are off.'));
     },
     onError: (error) => {
       failed('feature', errorCode(error) === 'needs_review'
@@ -206,7 +214,7 @@ export function AdminAcquisition() {
   // Free books in one press: the catalog, its test and the feature itself.
   const addGutenberg = useMutation({
     mutationFn: async () => {
-      if (!enabled && !settings.data?.enabled_managed) await toggleFeature.mutateAsync(true);
+      if (!enabled && !settings.data?.enabled_managed) await toggleFeature.mutateAsync({ enabled: true });
       return createAcquisitionConnection(GUTENBERG.label, {
         endpoint: GUTENBERG.endpoint, auth_kind: 'none', username: '', secret: '',
         allow_private_network: false, allow_mobi: false,
@@ -286,6 +294,13 @@ export function AdminAcquisition() {
     mutationFn: rejectAcquisitionJob,
     onSuccess: () => { succeeded('queue'); refresh('queue'); void queryClient.invalidateQueries({ queryKey: ['me'] }); announce(t('Request rejected.')); },
     onError: () => { failed('queue', t('The request could not be rejected. It may have already moved on.')); refresh('queue'); },
+  });
+
+  const decline = useMutation({
+    mutationFn: declineBookWish,
+    onSuccess: () => { succeeded('books'); void queryClient.invalidateQueries({ queryKey: ['me'] }); announce(t('Request rejected.')); },
+    onError: () => failed('books', t('The request could not be rejected. It may have already moved on.')),
+    onSettled: () => refresh('wishes'),
   });
 
   const toggleConnection = useMutation({
@@ -515,6 +530,39 @@ export function AdminAcquisition() {
         </section>
       )}
 
+      {enabled && (requestedRows.length > 0 || requested.isError || actionErrors.books) && (
+        <section className={styles.card} aria-labelledby={`${formId}-books`}>
+          <h2 id={`${formId}-books`}>{t('Requested books')}</h2>
+          <p className={styles.hint}>{t('CWNG looks for these books every day.')}</p>
+          {actionErrors.books && <p className={styles.bad} role="alert">{actionErrors.books}</p>}
+          {requested.isError && <SectionError
+            message={t('The approval queue could not be loaded, so requests may be waiting unseen.')}
+            onRetry={() => void requested.refetch()} retrying={requested.isFetching} />}
+          <ul className={styles.grants} role="list">
+            {requestedRows.map((wish) => (
+              <li key={wish.id} className={styles.grantRow}>
+                <span className={styles.queueName}>
+                  {wish.title}
+                  {wish.author && <span className={styles.queueRequester}>{wish.author}</span>}
+                  <span className={styles.queueRequester}>
+                    {[wish.requested_by ? t('Requested by {name}', { name: wish.requested_by }) : t('Requested by a removed account'),
+                      wish.searched_at !== null && (wish.found ? t('Files found: {count}', { count: wish.found }) : t('Not found yet'))]
+                      .filter(Boolean).join(' · ')}
+                  </span>
+                </span>
+                <span className={styles.queueActions}>
+                  <Link href={`/find-books?wish=${wish.id}`} className={wish.searched_at && !wish.found ? styles.secondary : styles.primary}>
+                    {wish.searched_at && !wish.found ? t('Search now') : t('Choose a file')}
+                  </Link>
+                  <button type="button" className={styles.secondary} disabled={isRowPending(decline.isPending, decline.variables, wish.id)}
+                    onClick={() => decline.mutate(wish.id)}>{t('Reject')}</button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {migration === 'needs_review' && (
         <div className={styles.notice} role="status">
           <AlertTriangle size={16} aria-hidden="true" focusable={false} />
@@ -535,13 +583,26 @@ export function AdminAcquisition() {
             type="checkbox"
             checked={enabled}
             disabled={settings.data?.enabled_managed || migration !== 'ready' || toggleFeature.isPending}
-            onChange={(event) => toggleFeature.mutate(event.target.checked)}
+            onChange={(event) => toggleFeature.mutate({ enabled: event.target.checked })}
           />
           <span>
             <span className={styles.switchLabel}>{t('Allow requests from book sources')}</span>
             <span className={styles.hint}>{settings.data?.enabled_managed ? t('Set in the config file') : t('Off by default. Nothing is fetched and no permission changes until you turn this on.')}</span>
           </span>
         </label>
+
+        {enabled && <label className={styles.switchRow}>
+          <input
+            type="checkbox"
+            checked={!!settings.data?.book_requests}
+            disabled={toggleFeature.isPending}
+            onChange={(event) => toggleFeature.mutate({ book_requests: event.target.checked })}
+          />
+          <span>
+            <span className={styles.switchLabel}>{t('People request a book, you choose the file')}</span>
+            <span className={styles.hint}>{t('For everyone who needs approval. They no longer see the files a source has for a book.')}</span>
+          </span>
+        </label>}
 
         {actionErrors.feature && <p className={styles.bad} role="alert">{actionErrors.feature}</p>}
 

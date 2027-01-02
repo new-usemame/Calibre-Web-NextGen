@@ -25737,6 +25737,99 @@ msgstr "Exponer las estanterías seleccionadas en OPDS"
 msgid "Show Read/Unread Section"
 msgstr "Mostrar Selección Leidos/No Leidos"
 
+msgid "CWNG can look for this book every day. When a source has it, you see it under “Your requests”."
+msgstr "CWNG puede buscar este libro cada día. Cuando una fuente lo tenga, lo verás en «Tus solicitudes»."
+
+msgid "CWNG looks again every day."
+msgstr "CWNG vuelve a buscar cada día."
+
+msgid "CWNG looks for these books every day."
+msgstr "CWNG busca estos libros cada día."
+
+msgid "Choose a file"
+msgstr "Elegir un archivo"
+
+msgid "Choose a file for “{title}”"
+msgstr "Elige un archivo para «{title}»"
+
+msgid "Files found: {count}"
+msgstr "Archivos encontrados: {count}"
+
+msgid "For everyone who needs approval. They no longer see the files a source has for a book."
+msgstr "Para quienes necesitan aprobación. Ya no ven los archivos que una fuente tiene de un libro."
+
+msgid "Found"
+msgstr "Encontrado"
+
+msgid "Look for it every day"
+msgstr "Buscarlo cada día"
+
+msgid "Looking for it"
+msgstr "Buscándolo"
+
+msgid "Not found yet"
+msgstr "Aún no encontrado"
+
+msgid "Not in the list?"
+msgstr "¿No está en la lista?"
+
+msgid "People request a book, you choose the file"
+msgstr "Los demás solicitan un libro y tú eliges el archivo"
+
+msgid "Requested books"
+msgstr "Libros solicitados"
+
+msgid "Say which book you want. An administrator sees your request, and CWNG looks for the book every day."
+msgstr "Di qué libro quieres. Un administrador ve tu solicitud y CWNG busca el libro cada día."
+
+msgid "Search now"
+msgstr "Buscar ahora"
+
+msgid "This source lists files, not books."
+msgstr "Esta fuente muestra archivos, no libros."
+
+msgid "Use this file"
+msgstr "Usar este archivo"
+
+msgid "You have 100 open requests. Cancel one first."
+msgstr "Tienes 100 solicitudes abiertas. Cancela una primero."
+
+msgid "“{title}” is on its way."
+msgstr "«{title}» está en camino."
+
+msgid "Use {format}"
+msgstr "Usar {format}"
+
+msgid "The last file failed"
+msgstr "El último archivo falló"
+
+msgid "Request all {count}"
+msgstr "Solicitar los {count}"
+
+msgid "Open Library knows what else this author has written. Only the author’s name is sent there."
+msgstr "Open Library sabe qué más ha escrito esta persona. Solo se envía su nombre."
+
+msgid "Show missing books"
+msgstr "Mostrar los libros que faltan"
+
+msgid "Asking Open Library…"
+msgstr "Consultando Open Library…"
+
+msgid "Open Library didn’t answer."
+msgstr "Open Library no respondió."
+
+msgid "You have every book Open Library lists."
+msgstr "Tienes todos los libros que conoce Open Library."
+
+msgid "CWNG looks for requested books every day."
+msgstr "CWNG busca cada día los libros solicitados."
+
+msgid "Request {title}"
+msgstr "Solicitar {title}"
+
+msgid "Request"
+msgstr "Solicitar"
+
 #~ msgid ""
 #~ "You are not allowed to access localhost or the local network for cover "
 #~ "uploads"

@@ -26765,6 +26765,99 @@ msgstr "Expor estantes selecionadas no OPDS"
 msgid "Show Read/Unread Section"
 msgstr "Mostrar secção Lidos/Por ler"
 
+msgid "CWNG can look for this book every day. When a source has it, you see it under “Your requests”."
+msgstr "O CWNG pode procurar este livro todos os dias. Quando uma fonte o tiver, aparece em “Os teus pedidos”."
+
+msgid "CWNG looks again every day."
+msgstr "O CWNG volta a procurar todos os dias."
+
+msgid "CWNG looks for these books every day."
+msgstr "O CWNG procura estes livros todos os dias."
+
+msgid "Choose a file"
+msgstr "Escolher um ficheiro"
+
+msgid "Choose a file for “{title}”"
+msgstr "Escolhe um ficheiro para “{title}”"
+
+msgid "Files found: {count}"
+msgstr "Ficheiros encontrados: {count}"
+
+msgid "For everyone who needs approval. They no longer see the files a source has for a book."
+msgstr "Para todos os que precisam de aprovação. Deixam de ver os ficheiros que uma fonte tem de um livro."
+
+msgid "Found"
+msgstr "Encontrado"
+
+msgid "Look for it every day"
+msgstr "Procurar todos os dias"
+
+msgid "Looking for it"
+msgstr "À procura"
+
+msgid "Not found yet"
+msgstr "Ainda não encontrado"
+
+msgid "Not in the list?"
+msgstr "Não está na lista?"
+
+msgid "People request a book, you choose the file"
+msgstr "As pessoas pedem um livro e tu escolhes o ficheiro"
+
+msgid "Requested books"
+msgstr "Livros pedidos"
+
+msgid "Say which book you want. An administrator sees your request, and CWNG looks for the book every day."
+msgstr "Diz que livro queres. Um administrador vê o teu pedido e o CWNG procura o livro todos os dias."
+
+msgid "Search now"
+msgstr "Procurar agora"
+
+msgid "This source lists files, not books."
+msgstr "Esta fonte lista ficheiros, não livros."
+
+msgid "Use this file"
+msgstr "Usar este ficheiro"
+
+msgid "You have 100 open requests. Cancel one first."
+msgstr "Tens 100 pedidos em aberto. Cancela um primeiro."
+
+msgid "“{title}” is on its way."
+msgstr "“{title}” está a caminho."
+
+msgid "Use {format}"
+msgstr "Usar {format}"
+
+msgid "The last file failed"
+msgstr "O último ficheiro falhou"
+
+msgid "Request all {count}"
+msgstr "Pedir os {count}"
+
+msgid "Open Library knows what else this author has written. Only the author’s name is sent there."
+msgstr "A Open Library sabe o que mais esta pessoa escreveu. Só é enviado o nome."
+
+msgid "Show missing books"
+msgstr "Mostrar os livros em falta"
+
+msgid "Asking Open Library…"
+msgstr "A consultar a Open Library…"
+
+msgid "Open Library didn’t answer."
+msgstr "A Open Library não respondeu."
+
+msgid "You have every book Open Library lists."
+msgstr "Tens todos os livros que a Open Library conhece."
+
+msgid "CWNG looks for requested books every day."
+msgstr "O CWNG procura todos os dias os livros pedidos."
+
+msgid "Request {title}"
+msgstr "Pedir {title}"
+
+msgid "Request"
+msgstr "Pedir"
+
 #~ msgid ""
 #~ "A rename, merge or delete on the Tags page adds a rule here only when "
 #~ "“Also add a rule” is ticked. Every edit made there is listed in History, "

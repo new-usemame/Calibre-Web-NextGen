@@ -26679,6 +26679,99 @@ msgstr "Geselecteerde boekenplanken via OPDS tonen"
 msgid "Show Read/Unread Section"
 msgstr "Sectie Gelezen/Ongelezen tonen"
 
+msgid "CWNG can look for this book every day. When a source has it, you see it under “Your requests”."
+msgstr "CWNG kan elke dag naar dit boek zoeken. Zodra een bron het heeft, zie je het onder ‘Je aanvragen’."
+
+msgid "CWNG looks again every day."
+msgstr "CWNG zoekt elke dag opnieuw."
+
+msgid "CWNG looks for these books every day."
+msgstr "CWNG zoekt elke dag naar deze boeken."
+
+msgid "Choose a file"
+msgstr "Kies een bestand"
+
+msgid "Choose a file for “{title}”"
+msgstr "Kies een bestand voor ‘{title}’"
+
+msgid "Files found: {count}"
+msgstr "Gevonden bestanden: {count}"
+
+msgid "For everyone who needs approval. They no longer see the files a source has for a book."
+msgstr "Voor iedereen die goedkeuring nodig heeft. Zij zien niet meer welke bestanden een bron van een boek heeft."
+
+msgid "Found"
+msgstr "Gevonden"
+
+msgid "Look for it every day"
+msgstr "Elke dag zoeken"
+
+msgid "Looking for it"
+msgstr "Wordt gezocht"
+
+msgid "Not found yet"
+msgstr "Nog niet gevonden"
+
+msgid "Not in the list?"
+msgstr "Staat het er niet bij?"
+
+msgid "People request a book, you choose the file"
+msgstr "Anderen vragen een boek aan, jij kiest het bestand"
+
+msgid "Requested books"
+msgstr "Aangevraagde boeken"
+
+msgid "Say which book you want. An administrator sees your request, and CWNG looks for the book every day."
+msgstr "Zeg welk boek je wilt. Een beheerder ziet je aanvraag en CWNG zoekt elke dag naar het boek."
+
+msgid "Search now"
+msgstr "Nu zoeken"
+
+msgid "This source lists files, not books."
+msgstr "Deze bron toont bestanden, geen boeken."
+
+msgid "Use this file"
+msgstr "Dit bestand gebruiken"
+
+msgid "You have 100 open requests. Cancel one first."
+msgstr "Je hebt 100 open aanvragen. Annuleer er eerst een."
+
+msgid "“{title}” is on its way."
+msgstr "‘{title}’ is onderweg."
+
+msgid "Use {format}"
+msgstr "{format} gebruiken"
+
+msgid "The last file failed"
+msgstr "Het laatste bestand is mislukt"
+
+msgid "Request all {count}"
+msgstr "Alle {count} aanvragen"
+
+msgid "Open Library knows what else this author has written. Only the author’s name is sent there."
+msgstr "Open Library weet wat deze auteur nog meer heeft geschreven. Alleen de naam wordt verstuurd."
+
+msgid "Show missing books"
+msgstr "Ontbrekende boeken tonen"
+
+msgid "Asking Open Library…"
+msgstr "Open Library wordt gevraagd…"
+
+msgid "Open Library didn’t answer."
+msgstr "Open Library gaf geen antwoord."
+
+msgid "You have every book Open Library lists."
+msgstr "Je hebt alle boeken die Open Library kent."
+
+msgid "CWNG looks for requested books every day."
+msgstr "CWNG zoekt elke dag naar aangevraagde boeken."
+
+msgid "Request {title}"
+msgstr "{title} aanvragen"
+
+msgid "Request"
+msgstr "Aanvragen"
+
 #~ msgid ""
 #~ "A rename, merge or delete on the Tags page adds a rule here only when "
 #~ "“Also add a rule” is ticked. Every edit made there is listed in History, "

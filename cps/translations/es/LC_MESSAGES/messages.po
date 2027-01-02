@@ -3712,7 +3712,7 @@ msgstr "Novedad: tu propia biblioteca"
 
 #: cps/spa_strings.py cps/templates/index.html
 msgid "Not in your library"
-msgstr "No está en tu biblioteca"
+msgstr "No están en tu biblioteca"
 
 #: cps/spa_strings.py cps/templates/detail.html
 msgid ""

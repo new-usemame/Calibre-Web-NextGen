@@ -3892,7 +3892,7 @@ msgstr "Nouveau : votre propre bibliothèque"
 
 #: cps/spa_strings.py cps/templates/index.html
 msgid "Not in your library"
-msgstr "Pas dans votre bibliothèque"
+msgstr "Absents de votre bibliothèque"
 
 #: cps/spa_strings.py cps/templates/detail.html
 msgid ""

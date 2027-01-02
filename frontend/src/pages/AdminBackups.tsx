@@ -44,7 +44,9 @@ export function AdminBackups() {
   }
   if (!data) return <PageLayout {...layout}><SpinnerCentered size={40} /></PageLayout>;
 
-  const megabytes = (bytes: number) => t('{n} MB', { n: new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(bytes / 1048576) });
+  const megabytes = (bytes: number) => (bytes < 1073741824
+    ? t('{n} MB', { n: new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(bytes / 1048576) })
+    : new Intl.NumberFormat(locale, { style: 'unit', unit: 'gigabyte', maximumFractionDigits: 1 }).format(bytes / 1073741824));
   const when = (iso: string | null) => (iso ? formatDateTime(iso) : '');
   const act = async (at: string, work: () => Promise<string>) => {
     setBusy(at);

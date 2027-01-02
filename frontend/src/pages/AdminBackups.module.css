@@ -8,7 +8,11 @@
 }
 .field { display: flex; flex-direction: column; gap: var(--sp-1); max-width: 28rem; }
 .field label { font-weight: 600; font-size: var(--fs-sm); }
-.field input { width: 100%; }
+.field input {
+  width: 100%; padding-block: var(--sp-2); background: var(--surface-3); color: var(--text);
+  border: 1px solid var(--border); border-radius: var(--r-md); font: inherit;
+}
+.field input:focus { border-color: var(--accent); }
 .hint { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); }
 .check { display: flex; align-items: flex-start; gap: var(--sp-2); font-size: var(--fs-sm); }
 .check input { width: 16px; height: 16px; flex: none; margin-top: 2px; }

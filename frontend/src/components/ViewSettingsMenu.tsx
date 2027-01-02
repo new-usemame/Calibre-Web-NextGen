@@ -7,7 +7,8 @@ import type { CatalogPaging } from '../lib/catalogPaging';
 import { useT } from '../lib/i18n';
 import type { CardDisplay } from '../lib/useCardDisplay';
 import { useTouchInput } from '../lib/useMediaQuery';
-import { useMe } from '../lib/queries';
+import { useMe, useUpdateNamedPreferences } from '../lib/queries';
+import { useAnnouncer } from '../lib/a11y/announcer';
 import styles from '../pages/Catalog.module.css';
 
 /** The gear on every page with a book grid (#2475): what the cards show, the
@@ -188,9 +189,35 @@ export function CardDisplayToggles({ display }: { display: CardDisplay }) {
       hidden={display.readingTagsHidden} setHidden={display.setReadingTagsHidden} saving={display.readingTagsSaving} />
     <Toggle testId="show-shelf-tags" label={t('Show shelf tags')}
       hidden={display.shelfTagsHidden} setHidden={display.setShelfTagsHidden} saving={display.shelfTagsSaving} />
+    <AccountCardToggles />
     {shelfDragAvailable && !touchInput && (
       <Toggle testId="show-shelf-drag-handles" label={t('Show shelf drag handles')}
         hidden={display.dragHandlesHidden} setHidden={display.setDragHandlesHidden} saving={display.dragHandlesSaving} />
+    )}
+  </>;
+}
+
+/** What belongs to the account and not to one browser, so a guest doesn't get them (#657, #3490). */
+function AccountCardToggles() {
+  const t = useT();
+  const announce = useAnnouncer();
+  const { data: me } = useMe();
+  const update = useUpdateNamedPreferences();
+  if (!me || me.role.anonymous) return null;
+  const save = (preferences: Record<string, boolean>) => update.mutate(preferences, {
+    onError: () => announce(t('Could not save.'), { assertive: true }),
+  });
+  return <>
+    <Toggle testId="show-series" label={t('Show series')} saving={update.isPending}
+      hidden={me.preferences?.series_on_cards_hidden === true}
+      setHidden={(hidden) => save({ series_on_cards_hidden: hidden })} />
+    <Toggle testId="show-library-rating" label={t('Show library rating')} saving={update.isPending}
+      hidden={me.preferences?.show_library_rating === false}
+      setHidden={(hidden) => save({ show_library_rating: !hidden })} />
+    {me.preferences?.show_personal_rating_and_review !== false && (
+      <Toggle testId="show-own-rating" label={t('Show my rating')} saving={update.isPending}
+        hidden={me.preferences?.own_rating_in_lists_hidden === true}
+        setHidden={(hidden) => save({ own_rating_in_lists_hidden: hidden })} />
     )}
   </>;
 }

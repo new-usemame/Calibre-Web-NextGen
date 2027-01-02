@@ -15,6 +15,8 @@ NAMED_BOOLEAN_PREFERENCE_PATHS = {
     "show_hidden_books": ("preferences", "show_hidden_books"),
     "card_actions_hidden": ("preferences", "card_actions_hidden"),
     "reading_tags_hidden": ("preferences", "reading_tags_hidden"),
+    "series_on_cards_hidden": ("preferences", "series_on_cards_hidden"),
+    "own_rating_in_lists_hidden": ("preferences", "own_rating_in_lists_hidden"),
     # The original import name helps diagnose filenames on a detail page, but
     # is noisy in previews. Missing means the historical visible behavior.
     "show_original_filename": ("preferences", "show_original_filename"),

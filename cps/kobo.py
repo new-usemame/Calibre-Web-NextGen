@@ -4304,10 +4304,10 @@ def _format_subtitle_value(value, datatype=None):
 
 def _subtitle_mark():
     """Names the subtitle setting in a sync token; empty while none is chosen."""
-    column = getattr(config, "config_kobo_subtitle_column", 0) or 0
+    column = getattr(config, "config_kobo_subtitle_cc", 0) or 0
     if not column:
         return ""
-    words = [getattr(config, "config_kobo_subtitle_" + side, "") or "" for side in ("before", "after")]
+    words = [getattr(config, "config_kobo_subtitle_" + side, "") or "" for side in ("prefix", "suffix")]
     return hashlib.sha256(json.dumps([column, *words]).encode("utf-8")).hexdigest()[:12]
 
 
@@ -4317,7 +4317,7 @@ def get_subtitle(book):
     # a custom column labeled "subtitle". With a column configured (#3498),
     # format its value and wrap it with the configured prefix and suffix.
     try:
-        chosen = int(getattr(config, "config_kobo_subtitle_column", 0) or 0)
+        chosen = int(getattr(config, "config_kobo_subtitle_cc", 0) or 0)
     except (TypeError, ValueError):
         chosen = 0
     session = calibre_db.session
@@ -4366,9 +4366,14 @@ def get_subtitle(book):
     ]
     if not parts:
         return ""
-    before = getattr(config, "config_kobo_subtitle_before", "") or ""
-    after = getattr(config, "config_kobo_subtitle_after", "") or ""
-    return f"{before}{', '.join(parts)}{after}"
+    before = getattr(config, "config_kobo_subtitle_prefix", "") or ""
+    after = getattr(config, "config_kobo_subtitle_suffix", "") or ""
+    # "pages" gives "320 pages" and "(" gives "(320": a space only where words meet.
+    if before and not before[-1].isspace() and before[-1] not in "([{#/-–“„«\"'$€£":
+        before += " "
+    if after and not after[0].isspace() and after[0] not in ")]}/-–”»\"'.,;:!?%°":
+        after = " " + after
+    return f"{before}{', '.join(parts)}{after}".strip()
 
 
 def get_seriesindex(book):

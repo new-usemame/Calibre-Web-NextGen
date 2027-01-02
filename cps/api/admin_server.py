@@ -37,7 +37,7 @@ def _kobo_section():
     on = [["config_kobo_sync", True]]
     padded = on + [["config_kobo_cover_padding_enabled", True]]
     subtitle_columns = kobo_subtitle_columns()
-    subtitle_on = on + [["config_kobo_subtitle_column", [str(column.id) for column in subtitle_columns]]]
+    subtitle_on = on + [["config_kobo_subtitle_cc", [str(column.id) for column in subtitle_columns]]]
     return {"key": "kobo", "title": "Kobo", "fields": [
         _bool("config_kobo_sync", _("Enable Kobo sync"), restart=True),
         _bool("config_kobo_two_way_annotation_sync", _("Allow Kobo highlight restore"),
@@ -76,12 +76,12 @@ def _kobo_section():
         _text("config_kobo_cover_padding_color", _("Custom border color (hex)"),
               _("Only used when fill style is 'Solid: custom color'. Format: #RRGGBB."),
               when=padded + [["config_kobo_cover_padding_fill_mode", "manual"]], placeholder="#1a1a1a"),
-        _choice("config_kobo_subtitle_column", _("Subtitle on the Kobo"),
+        _choice("config_kobo_subtitle_cc", _("Subtitle on the Kobo"),
                 [(0, _("None"))] + [(column.id, column.name) for column in subtitle_columns],
-                _("The Kobo shows this under the title. With a column for page counts and the text “ pages” after it, a book shows “320 pages”."),
-                value=getattr(config, "config_kobo_subtitle_column", 0) or 0, when=on),
-        _text("config_kobo_subtitle_before", _("Text before it"), when=subtitle_on),
-        _text("config_kobo_subtitle_after", _("Text after it"), when=subtitle_on),
+                _("The Kobo shows this under the title. With a column for page counts and the text “pages” after it, a book shows “320 pages”."),
+                value=getattr(config, "config_kobo_subtitle_cc", 0) or 0, when=on),
+        _text("config_kobo_subtitle_prefix", _("Text before it"), when=subtitle_on),
+        _text("config_kobo_subtitle_suffix", _("Text after it"), when=subtitle_on),
     ]}
 
 

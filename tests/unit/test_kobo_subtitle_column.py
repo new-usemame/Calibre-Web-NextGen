@@ -40,9 +40,9 @@ def world(monkeypatch, tmp_path):
     for mod in (kobo, admin):
         monkeypatch.setattr(mod, "calibre_db", world.cdb)
     world.set_subtitle = lambda col, before="", after="": (
-        monkeypatch.setattr(kobo.config, "config_kobo_subtitle_column", col, raising=False),
-        monkeypatch.setattr(kobo.config, "config_kobo_subtitle_before", before, raising=False),
-        monkeypatch.setattr(kobo.config, "config_kobo_subtitle_after", after, raising=False),
+        monkeypatch.setattr(kobo.config, "config_kobo_subtitle_cc", col, raising=False),
+        monkeypatch.setattr(kobo.config, "config_kobo_subtitle_prefix", before, raising=False),
+        monkeypatch.setattr(kobo.config, "config_kobo_subtitle_suffix", after, raising=False),
     )
     world.set_subtitle(0)
     yield world
@@ -64,6 +64,10 @@ def _set_cc(world, column_id, value):
 def test_number_tags_and_date_with_words(world):
     world.set_subtitle(PAGES, "Length: ", " páginas")
     assert kobo.get_subtitle(_set_cc(world, PAGES, 320)) == "Length: 320 páginas"
+    world.set_subtitle(PAGES, "Length:", "páginas")
+    assert kobo.get_subtitle(_set_cc(world, PAGES, 320)) == "Length: 320 páginas"
+    world.set_subtitle(PAGES, "(", ")")
+    assert kobo.get_subtitle(_set_cc(world, PAGES, 320)) == "(320)"
     _set_cc(world, TAGS, "Sci-Fi")
     world.set_subtitle(TAGS)
     assert kobo.get_subtitle(_set_cc(world, TAGS, "Classic")) == "Sci-Fi, Classic"
@@ -116,14 +120,14 @@ def test_leading_space_in_text_after_survives_saving(world, monkeypatch):
     browser = world.browser("admin")
     sections = browser.get("/api/v1/admin/server").get_json()["sections"]
     fields = {f["key"]: f for s in sections if s["key"] == "kobo" for f in s["fields"]}
-    offered = {opt["value"] for opt in fields["config_kobo_subtitle_column"]["options"]}
+    offered = {opt["value"] for opt in fields["config_kobo_subtitle_cc"]["options"]}
     assert str(PAGES) in offered and str(FLAG) not in offered and str(NOTES) not in offered
     resp = browser.post("/api/v1/admin/server", json={"values": {
-        "config_kobo_subtitle_column": str(PAGES),
-        "config_kobo_subtitle_before": " (",
-        "config_kobo_subtitle_after": " pages",
+        "config_kobo_subtitle_cc": str(PAGES),
+        "config_kobo_subtitle_prefix": " (",
+        "config_kobo_subtitle_suffix": " pages",
     }})
     assert resp.status_code == 200
-    assert (cfg.config_kobo_subtitle_column, cfg.config_kobo_subtitle_before, cfg.config_kobo_subtitle_after) == (
+    assert (cfg.config_kobo_subtitle_cc, cfg.config_kobo_subtitle_prefix, cfg.config_kobo_subtitle_suffix) == (
         PAGES, " (", " pages"
     )

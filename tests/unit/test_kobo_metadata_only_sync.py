@@ -326,8 +326,8 @@ def test_another_subtitle_setting_reaches_held_books_once_without_unloading(meta
     harness, cursor = metadata_sync
     subtitle = ["320 pages"]
     monkeypatch.setattr(kobo, "get_subtitle", lambda book: subtitle[0])
-    monkeypatch.setattr(kobo.config, "config_kobo_subtitle_column", 7, raising=False)
-    monkeypatch.setattr(kobo.config, "config_kobo_subtitle_after", " pages", raising=False)
+    monkeypatch.setattr(kobo.config, "config_kobo_subtitle_cc", 7, raising=False)
+    monkeypatch.setattr(kobo.config, "config_kobo_subtitle_suffix", " pages", raising=False)
     response = harness.sync(cursor)
     [metadata], full = _deliveries(response.get_json())
     assert full == [] and metadata["Subtitle"] == "320 pages"

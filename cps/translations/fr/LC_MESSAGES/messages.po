@@ -28731,8 +28731,8 @@ msgstr "Texte avant"
 msgid "Text after it"
 msgstr "Texte après"
 
-msgid "The Kobo shows this under the title. With a column for page counts and the text “ pages” after it, a book shows “320 pages”."
-msgstr "La Kobo l’affiche sous le titre. Avec une colonne pour le nombre de pages et le texte « pages » après, précédé d’une espace, un livre affiche « 320 pages »."
+msgid "The Kobo shows this under the title. With a column for page counts and the text “pages” after it, a book shows “320 pages”."
+msgstr "La Kobo l’affiche sous le titre. Avec une colonne pour le nombre de pages et le texte « pages » après, un livre affiche « 320 pages »."
 
 msgid "Invalid Kobo subtitle column"
 msgstr "Colonne de sous-titre Kobo non valide"

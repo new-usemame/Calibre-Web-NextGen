@@ -26498,6 +26498,99 @@ msgstr "Ausgewählte Regale für OPDS freigeben"
 msgid "Show Read/Unread Section"
 msgstr "Zeige Gelesen/Ungelesen-Abschnitt"
 
+msgid "CWNG can look for this book every day. When a source has it, you see it under “Your requests”."
+msgstr "CWNG kann jeden Tag nach diesem Buch suchen. Sobald eine Quelle es hat, sehen Sie es unter „Ihre Anfragen“."
+
+msgid "CWNG looks again every day."
+msgstr "CWNG sucht jeden Tag erneut."
+
+msgid "CWNG looks for these books every day."
+msgstr "CWNG sucht jeden Tag nach diesen Büchern."
+
+msgid "Choose a file"
+msgstr "Datei auswählen"
+
+msgid "Choose a file for “{title}”"
+msgstr "Datei für „{title}“ auswählen"
+
+msgid "Files found: {count}"
+msgstr "Gefundene Dateien: {count}"
+
+msgid "For everyone who needs approval. They no longer see the files a source has for a book."
+msgstr "Gilt für alle, die eine Genehmigung brauchen. Sie sehen nicht mehr, welche Dateien eine Quelle zu einem Buch hat."
+
+msgid "Found"
+msgstr "Gefunden"
+
+msgid "Look for it every day"
+msgstr "Jeden Tag danach suchen"
+
+msgid "Looking for it"
+msgstr "Wird gesucht"
+
+msgid "Not found yet"
+msgstr "Noch nicht gefunden"
+
+msgid "Not in the list?"
+msgstr "Nicht dabei?"
+
+msgid "People request a book, you choose the file"
+msgstr "Andere fragen ein Buch an, Sie wählen die Datei"
+
+msgid "Requested books"
+msgstr "Angefragte Bücher"
+
+msgid "Say which book you want. An administrator sees your request, and CWNG looks for the book every day."
+msgstr "Sagen Sie, welches Buch Sie möchten. Ein Administrator sieht Ihre Anfrage, und CWNG sucht jeden Tag nach dem Buch."
+
+msgid "Search now"
+msgstr "Jetzt suchen"
+
+msgid "This source lists files, not books."
+msgstr "Diese Quelle listet Dateien auf, keine Bücher."
+
+msgid "Use this file"
+msgstr "Diese Datei nehmen"
+
+msgid "You have 100 open requests. Cancel one first."
+msgstr "Sie haben 100 offene Anfragen. Brechen Sie zuerst eine ab."
+
+msgid "“{title}” is on its way."
+msgstr "„{title}“ ist unterwegs."
+
+msgid "Use {format}"
+msgstr "{format} nehmen"
+
+msgid "The last file failed"
+msgstr "Die letzte Datei ist fehlgeschlagen"
+
+msgid "Request all {count}"
+msgstr "Alle {count} anfragen"
+
+msgid "Open Library knows what else this author has written. Only the author’s name is sent there."
+msgstr "Open Library weiß, was diese Person noch geschrieben hat. Dorthin geht nur ihr Name."
+
+msgid "Show missing books"
+msgstr "Fehlende Bücher zeigen"
+
+msgid "Asking Open Library…"
+msgstr "Open Library wird gefragt …"
+
+msgid "Open Library didn’t answer."
+msgstr "Open Library hat nicht geantwortet."
+
+msgid "You have every book Open Library lists."
+msgstr "Sie haben alle Bücher, die Open Library kennt."
+
+msgid "CWNG looks for requested books every day."
+msgstr "Nach angefragten Büchern sucht CWNG jeden Tag."
+
+msgid "Request {title}"
+msgstr "{title} anfragen"
+
+msgid "Request"
+msgstr "Anfragen"
+
 #~ msgid ""
 #~ "Devices with this on open each book where you last stopped on any of "
 #~ "them. Turn it off for a device someone else reads on."

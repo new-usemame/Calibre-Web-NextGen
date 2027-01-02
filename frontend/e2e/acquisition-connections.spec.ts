@@ -113,7 +113,8 @@ test('changing an indexer server asks for credential reentry and preserves the f
     }
     const body = path.endsWith('/connections/source') ? { ...source, config: { endpoint: 'http://prowlarr:9696/1/api', auth_kind: 'none', category: '7020', client_id: 'client', preset: 'prowlarr', has_secret: true } }
       : path.endsWith('/connections') ? { connections: [client, source] }
-        : path.endsWith('/users') ? { users: [] } : path.endsWith('/jobs') ? { jobs: [] } : settings;
+        : path.endsWith('/users') ? { users: [] } : path.endsWith('/jobs') ? { jobs: [] }
+          : path.endsWith('/probe') ? { title: '', protocol: 'newznab', search_advertised: true } : settings;
     await route.fulfill({ contentType: 'application/json', body: JSON.stringify(body) });
   });
   await page.goto('/app/admin/acquisition');

@@ -6,9 +6,13 @@
 from an app.db that Calibre-Web-Automated 5.0 has used.
 
 CWA 5 keeps those in tables of its own (``reader_annotation``, ``reader_review``,
-``kosync_app_password``). This runs once on startup after CWNG's tables exist,
-inside a single transaction, reading CWA 5's tables without modifying or dropping
-them so switching back remains possible.
+``kosync_app_password``). This runs on startup after CWNG's tables exist, inside a
+single transaction, reading CWA 5's tables without modifying or dropping them so
+switching back remains possible. The mark keeps the time: whoever goes back to CWA
+and returns gets what was written there since, and nothing they deleted here.
+
+``kobo_annotation_sync`` is where every CWA notes which highlights it has posted to
+Hardcover. Our own migration renames it once; a later one comes from using CWA again.
 """
 
 from __future__ import annotations
@@ -36,7 +40,9 @@ from .services.kobo_annotation_capture import (
 log = logger.create()
 
 DONE = "cwa5_carried_over"
-_SOURCE_TABLES = frozenset(("reader_annotation", "reader_review", "kosync_app_password"))
+# The column that says when a row was last written.
+_SOURCE_TABLES = {"reader_annotation": "updated", "reader_review": "updated",
+                  "kosync_app_password": "created", "kobo_annotation_sync": "last_synced"}
 # Werkzeug's check_password_hash rejects any hash without '$', so no password matches.
 _UNMATCHABLE_PASSWORD_HASH = "!"
 _NEXTGEN_BOOKMARK_RE = re.compile(r"^nextgen-bookmark-(\d+)$")
@@ -73,20 +79,17 @@ def _ro_uri(path):
 def _probe(app_db):
     """Cheap check before opening SQLAlchemy or metadata.db.
 
-    Returns ``(present_cwa5_tables, config_calibre_dir)`` or ``None`` when
-    there is nothing to carry over (already done or not a CWA 5 database).
+    Returns ``(time of the last carry-over or "", config_calibre_dir)`` or ``None``
+    when there is nothing to carry over.
     """
     if not app_db or str(app_db) == ":memory:" or not os.path.isfile(app_db):
         return None
     with closing(sqlite3.connect(_ro_uri(app_db), uri=True, timeout=30)) as con:
-        names = {
-            row[0] for row in con.execute(
-                "SELECT name FROM sqlite_master WHERE type = 'table' "
-                "AND name IN ('cwa5_carried_over', 'reader_annotation', "
-                "'reader_review', 'kosync_app_password')"
-            )
-        }
-        if DONE in names or not (names & _SOURCE_TABLES):
+        names = {row[0] for row in con.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+        since = con.execute(f"SELECT max(at) FROM {DONE}").fetchone()[0] or "" if DONE in names else ""
+        if not any(con.execute(f'SELECT 1 FROM "{table}" WHERE ? = \'\' OR "{written}" > ? LIMIT 1',
+                               (since, since)).fetchone()
+                   for table, written in _SOURCE_TABLES.items() if table in names):
             return None
         calibre_dir = None
         if con.execute(
@@ -96,7 +99,7 @@ def _probe(app_db):
             if "config_calibre_dir" in cols:
                 row = con.execute("SELECT config_calibre_dir FROM settings LIMIT 1").fetchone()
                 calibre_dir = row[0] if row else None
-        return names & _SOURCE_TABLES, calibre_dir
+        return since, calibre_dir
 
 
 def _books(library_dir, config_calibre_dir):
@@ -131,12 +134,35 @@ def _columns(conn, table):
     return {row[1] for row in conn.execute(text(f'PRAGMA table_info("{table}")'))}
 
 
-def _annotation_exists(session, user_id, book_id, annotation_id):
-    return session.query(ub.Annotation.id).filter(
+def _rows(conn, table, since, order="id"):
+    """What CWA has written in this table since the last time, as dicts."""
+    written = _SOURCE_TABLES[table]
+    return [dict(row) for row in conn.execute(text(
+        f'SELECT * FROM "{table}" WHERE :since = \'\' OR "{written}" > :since ORDER BY "{order}"'),
+        {"since": since}).mappings()]
+
+
+def _ours(session, user_id, book_id, annotation_id):
+    return session.query(ub.Annotation).filter(
         ub.Annotation.user_id == user_id,
         ub.Annotation.book_id == book_id,
         ub.Annotation.annotation_id == annotation_id,
-    ).first() is not None
+    ).first()
+
+
+def _edited_there(ann, row):
+    """A highlight of ours whose note or colour was changed in CWA takes the change."""
+    updated = _parse_dt(row.get("updated"))
+    ours = ann.server_modified_at or ann.last_synced or ann.created_at
+    if ann.hidden or updated is None or (ours is not None and updated <= ours.replace(tzinfo=None)):
+        return 0
+    note = row.get("note") or None
+    color = to_storage_color(row.get("color")) or ann.highlight_color
+    if (note, color) == (ann.note_text or None, ann.highlight_color):
+        return 0
+    ann.note_text, ann.highlight_color, ann.server_modified_at = note, color, updated
+    ann.content_revision = (ann.content_revision or 0) + 1
+    return 1
 
 
 def _copy_kobo_annotation(session, row, user_id, book_id, books, seen, now):
@@ -168,7 +194,10 @@ def _copy_kobo_annotation(session, row, user_id, book_id, books, seen, now):
     annotation_id = source_id or payload_id or client_id or f"cwa5-{row['id']}"
 
     key = (user_id, book_id, annotation_id)
-    if key in seen or _annotation_exists(session, user_id, book_id, annotation_id):
+    if key in seen:
+        return 0
+    known = _ours(session, user_id, book_id, annotation_id)
+    if known is not None and known.hidden:
         return 0
 
     created_at = _parse_dt(row.get("created")) or now
@@ -181,7 +210,7 @@ def _copy_kobo_annotation(session, row, user_id, book_id, books, seen, now):
         ann = annotation_sync._upsert_annotation(session, upsert_payload, book, user)
         if ann is None:
             return 0
-        if row.get("created"):
+        if known is None and row.get("created"):
             ann.created_at = created_at
         if raw_record is not None and raw_record.annotation_id == ann.annotation_id:
             if annotation_sync._store_raw_materialization(session, ann, raw_record) is False:
@@ -189,6 +218,8 @@ def _copy_kobo_annotation(session, row, user_id, book_id, books, seen, now):
         seen.add(key)
         return 1
 
+    if known is not None:
+        return _edited_there(known, row)
     # Missing or unreadable device_data: keep the words so nothing is lost.
     updated_at = _parse_dt(row.get("updated")) or created_at
     cfi = (row.get("cfi") or "").strip()
@@ -244,8 +275,11 @@ def _copy_bookmark(session, row, user_id, book_id, cfi, client_id, seen, now):
 def _copy_other_annotation(session, row, user_id, book_id, source, kind, cfi, client_id, seen, now):
     annotation_id = client_id or f"cwa5-{row['id']}"
     key = (user_id, book_id, annotation_id)
-    if key in seen or _annotation_exists(session, user_id, book_id, annotation_id):
+    if key in seen:
         return 0
+    known = _ours(session, user_id, book_id, annotation_id)
+    if known is not None:
+        return _edited_there(known, row)
 
     pos0 = (row.get("pos0") or "").strip()
     pos1 = (row.get("pos1") or "").strip()
@@ -313,11 +347,11 @@ def _copy_other_annotation(session, row, user_id, book_id, source, kind, cfi, cl
     return 1
 
 
-def _annotations(session, conn, books):
+def _annotations(session, conn, books, since):
     cols = _columns(conn, "reader_annotation")
     if not {"id", "user_id", "book_id"} <= cols:
         return 0, 0
-    rows = conn.execute(text("SELECT * FROM reader_annotation ORDER BY id")).mappings().all()
+    rows = _rows(conn, "reader_annotation", since)
     if not rows:
         return 0, 0
     now = _now()
@@ -326,8 +360,7 @@ def _annotations(session, conn, books):
     bookmarks = 0
     seen_annotations = set()
     seen_bookmarks = set()
-    for raw_row in rows:
-        row = dict(raw_row)
+    for row in rows:
         if row.get("deleted") not in (None, ""):
             continue
         user_id = row.get("user_id")
@@ -371,11 +404,46 @@ def _user_rating_sharing(conn):
     return sharing
 
 
-def _reviews(session, conn, books):
+def _posted_to_hardcover(session, conn, books, since):
+    """What CWA has posted already, or Hardcover gets it a second time. CWA 4 keeps
+    a Kobo's highlights only here."""
+    if not {"user_id", "annotation_id", "book_id", "last_synced"} <= _columns(conn, "kobo_annotation_sync"):
+        return 0
+    now = _now()
+    users = {row[0] for row in conn.execute(text("SELECT id FROM user"))}
+    added = 0
+    for row in _rows(conn, "kobo_annotation_sync", since):
+        if row["user_id"] not in users or row["book_id"] not in books or not row["annotation_id"]:
+            continue
+        ann = _ours(session, row["user_id"], row["book_id"], row["annotation_id"])
+        when = _parse_dt(row.get("last_synced")) or now
+        if ann is None:
+            if not (row.get("highlighted_text") or row.get("note_text")):
+                continue
+            ann = ub.Annotation(
+                user_id=row["user_id"], book_id=row["book_id"], annotation_id=row["annotation_id"],
+                source="kobo", annotation_type="highlight",
+                highlighted_text=row.get("highlighted_text"), note_text=row.get("note_text"),
+                highlight_color=to_storage_color(row.get("highlight_color")), hidden=False,
+                created_at=_parse_dt(row.get("created_at")) or when, server_modified_at=when, last_synced=when,
+            )
+            session.add(ann)
+            session.flush()
+            added += 1
+        if row.get("synced_to_hardcover") and row.get("hardcover_journal_id") and session.query(
+                ub.AnnotationSyncTarget.id).filter(ub.AnnotationSyncTarget.annotation_id == ann.id,
+                                                   ub.AnnotationSyncTarget.target == "hardcover").first() is None:
+            session.add(ub.AnnotationSyncTarget(
+                annotation_id=ann.id, target="hardcover", target_record_id=str(row["hardcover_journal_id"]),
+                status="synced", last_attempt=when, last_synced=when))
+    return added
+
+
+def _reviews(session, conn, books, since):
     cols = _columns(conn, "reader_review")
     if not {"user_id", "book_id", "book_uuid"} <= cols:
         return 0, 0
-    rows = conn.execute(text("SELECT * FROM reader_review")).mappings().all()
+    rows = _rows(conn, "reader_review", since, "user_id")
     if not rows:
         return 0, 0
     sharing = _user_rating_sharing(conn)
@@ -384,8 +452,7 @@ def _reviews(session, conn, books):
     reviews_count = 0
     seen_ratings = set()
     seen_reviews = set()
-    for raw_row in rows:
-        row = dict(raw_row)
+    for row in rows:
         user_id = row.get("user_id")
         book_id = row.get("book_id")
         book_uuid = row.get("book_uuid")
@@ -431,18 +498,17 @@ def _reviews(session, conn, books):
     return ratings_count, reviews_count
 
 
-def _app_passwords(session, conn):
+def _app_passwords(session, conn, since):
     cols = _columns(conn, "kosync_app_password")
     if not {"user_id", "key_hash"} <= cols:
         return 0
-    rows = conn.execute(text("SELECT * FROM kosync_app_password ORDER BY id")).mappings().all()
+    rows = _rows(conn, "kosync_app_password", since)
     if not rows:
         return 0
     now = _now()
     count = 0
     seen = set()
-    for raw_row in rows:
-        row = dict(raw_row)
+    for row in rows:
         user_id = row.get("user_id")
         key_hash = (row.get("key_hash") or "").strip().lower()
         if not user_id or not key_hash:
@@ -468,31 +534,32 @@ def _app_passwords(session, conn):
     return count
 
 
-def _copy(session, conn, books):
-    highlights, bookmarks = _annotations(session, conn, books)
-    ratings, reviews = _reviews(session, conn, books)
-    passwords = _app_passwords(session, conn)
+def _copy(session, conn, books, since):
+    highlights, bookmarks = _annotations(session, conn, books, since)
+    highlights += _posted_to_hardcover(session, conn, books, since)
+    ratings, reviews = _reviews(session, conn, books, since)
+    passwords = _app_passwords(session, conn, since)
     return highlights, bookmarks, ratings, reviews, passwords
 
 
 def carry_over(app_db, *, library_dir=None):
     """Copy CWA 5's highlights, bookmarks, reviews and KOReader app passwords
-    into CWNG's tables, once. Never raises: without it CWNG still starts."""
+    into CWNG's tables. Never raises: without it CWNG still starts."""
     try:
         found = _probe(app_db)
         if found is None:
             return
-        _tables, config_calibre_dir = found
+        since, config_calibre_dir = found
         books = _books(library_dir, config_calibre_dir)
         if books is None:
             log.warning(
-                "This app.db comes from Calibre-Web-Automated 5. Its highlights, "
+                "This app.db has been used by Calibre-Web-Automated. Its highlights, "
                 "bookmarks, reviews and passwords will be carried over once the "
                 "Calibre library can be read."
             )
             return
         log.info(
-            "This app.db comes from Calibre-Web-Automated 5: carrying over "
+            "This app.db has been used by Calibre-Web-Automated: carrying over "
             "highlights, bookmarks, reviews and KOReader app passwords"
         )
         # isolation_level=None keeps CREATE TABLE inside our BEGIN IMMEDIATE
@@ -507,16 +574,12 @@ def carry_over(app_db, *, library_dir=None):
                 conn = session.connection()
                 conn.exec_driver_sql("BEGIN IMMEDIATE")
                 try:
-                    if _has_table(conn, DONE):
-                        conn.exec_driver_sql("ROLLBACK")
-                        return
                     highlights, bookmarks, ratings, reviews, passwords = _copy(
-                        session, conn, books,
+                        session, conn, books, since,
                     )
-                    conn.exec_driver_sql(f"CREATE TABLE {DONE} (at TEXT NOT NULL)")
-                    conn.exec_driver_sql(
-                        f"INSERT INTO {DONE} VALUES (?)", (_now().isoformat(),)
-                    )
+                    conn.exec_driver_sql(f"CREATE TABLE IF NOT EXISTS {DONE} (at TEXT NOT NULL)")
+                    conn.exec_driver_sql(f"DELETE FROM {DONE}")
+                    conn.exec_driver_sql(f"INSERT INTO {DONE} VALUES (?)", (str(_now()),))
                     session.flush()
                     conn.exec_driver_sql("COMMIT")
                 except Exception:

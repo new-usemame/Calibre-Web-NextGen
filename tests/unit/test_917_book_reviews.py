@@ -220,4 +220,16 @@ def test_reviews_work_in_a_library_cwa_5_has_opened(tmp_path):
     with engine.begin() as connection:
         assert connection.execute(text("SELECT book_id FROM cwa5_book_review")).fetchall() == [(7,)]
     assert not inspect(engine).has_table("cwa5_book_review_2")
+    # Back to CWA 5, which puts ours aside with its indexes, and here again. Without its name
+    # back the server didn't start: "index ix_book_review_user_id already exists".
+    with engine.begin() as connection:
+        connection.execute(text("INSERT INTO book_review (user_id, book_id, text, created_at, updated_at) "
+                                "VALUES (1, 7, 'Good', '2027-01-01', '2027-01-01')"))
+        connection.execute(text("ALTER TABLE book_review RENAME TO nextgen_book_review"))
+        connection.execute(text("CREATE TABLE book_review (id INTEGER PRIMARY KEY, book_id INTEGER, book_uuid VARCHAR)"))
+    ub.set_aside_cwa5_book_review(engine)
+    ub.Base.metadata.create_all(engine)
+    with engine.begin() as connection:
+        assert connection.execute(text("SELECT text FROM book_review")).scalars().all() == ["Good"]
+    assert inspect(engine).has_table("cwa5_book_review_2") and not inspect(engine).has_table("nextgen_book_review")
     engine.dispose()

@@ -6086,6 +6086,15 @@ def migrate_annotation_decouple_source_target(engine, _session):
         log.info("[annotation-decouple-migration] fresh install; nothing to migrate")
         return
 
+    if "annotation" in tables:
+        with engine.connect() as conn:
+            used = conn.execute(text("SELECT 1 FROM annotation LIMIT 1")).fetchone()
+        if used:
+            # Ours has been in use, so this was done long ago and CWA has been here since:
+            # it makes its table anew. from_cwa5 reads it; CWA needs it when it returns.
+            log.info("[annotation-decouple-migration] kobo_annotation_sync is Calibre-Web-Automated's; left alone")
+            return
+
     log.info("[annotation-decouple-migration] starting")
     try:
         with engine.begin() as conn:
@@ -6096,18 +6105,8 @@ def migrate_annotation_decouple_source_target(engine, _session):
             # Drop the empty ORM-created annotation placeholder so RENAME
             # below has a clean target. The placeholder has zero rows
             # because add_missing_tables only just created it this boot.
-            if "annotation" in inspector.get_table_names():
-                placeholder_count = conn.execute(text(
-                    "SELECT COUNT(*) FROM annotation"
-                )).scalar()
-                if placeholder_count == 0:
-                    conn.execute(text("DROP TABLE annotation"))
-                else:
-                    raise RuntimeError(
-                        "[annotation-decouple-migration] both kobo_annotation_sync "
-                        f"and annotation tables exist + annotation has "
-                        f"{placeholder_count} rows; manual investigation required"
-                    )
+            if "annotation" in tables:
+                conn.execute(text("DROP TABLE annotation"))
             _migrate_step5_rename_table(conn)
             _migrate_step6_rename_indexes(conn)
             _migrate_step7_drop_old_columns(conn)
@@ -6827,20 +6826,30 @@ def set_aside_cwa5_book_review(engine):
     """Free the name ``book_review`` in a library that Calibre-Web-Automated 5 has opened.
 
     Its table of that name lists new books waiting for a check, so ours was never
-    created and every review failed. The rows are kept under another name.
+    created and every review failed. The rows are kept under another name. Where we
+    were here before it, it has renamed ours to ``nextgen_book_review``, indexes
+    included, and we couldn't start; that one gets its name back.
     """
     inspector = inspect(engine)
-    if not inspector.has_table("book_review"):
-        return
-    if "user_id" in {column["name"] for column in inspector.get_columns("book_review")}:
-        return
-    kept = "cwa5_book_review"
-    number = 2
-    while inspector.has_table(kept):
-        kept, number = f"cwa5_book_review_{number}", number + 1
+    columns = {name: {column["name"] for column in inspector.get_columns(name)}
+               for name in ("book_review", "nextgen_book_review") if inspector.has_table(name)}
     with engine.begin() as connection:
-        connection.execute(text(f"ALTER TABLE book_review RENAME TO {kept}"))
-    log.info("Kept Calibre-Web-Automated's list of new books to check as %s", kept)
+        if "book_review" in columns and "user_id" not in columns["book_review"]:
+            kept = "cwa5_book_review"
+            number = 2
+            while inspector.has_table(kept):
+                kept, number = f"cwa5_book_review_{number}", number + 1
+            connection.execute(text(f"ALTER TABLE book_review RENAME TO {kept}"))
+            log.info("Kept Calibre-Web-Automated's list of new books to check as %s", kept)
+            del columns["book_review"]
+        if "user_id" in columns.get("nextgen_book_review", ()):
+            if "book_review" in columns:  # an interrupted start has made an empty one
+                connection.execute(text(
+                    "INSERT OR REPLACE INTO nextgen_book_review (user_id, book_id, text, created_at, updated_at) "
+                    "SELECT user_id, book_id, text, created_at, updated_at FROM book_review"))
+                connection.execute(text("DROP TABLE book_review"))
+            connection.execute(text("ALTER TABLE nextgen_book_review RENAME TO book_review"))
+            log.info("Took back the reviews that Calibre-Web-Automated had set aside")
 
 
 def init_db(app_db_path):

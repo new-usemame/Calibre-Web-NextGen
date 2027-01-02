@@ -64,10 +64,11 @@ def _set_cc(world, column_id, value):
 def test_number_tags_and_date_with_words(world):
     world.set_subtitle(PAGES, "Length: ", " páginas")
     assert kobo.get_subtitle(_set_cc(world, PAGES, 320)) == "Length: 320 páginas"
+    book = world.session.get(db.Books, 1)
     world.set_subtitle(PAGES, "Length:", "páginas")
-    assert kobo.get_subtitle(_set_cc(world, PAGES, 320)) == "Length: 320 páginas"
+    assert kobo.get_subtitle(book) == "Length: 320 páginas"
     world.set_subtitle(PAGES, "(", ")")
-    assert kobo.get_subtitle(_set_cc(world, PAGES, 320)) == "(320)"
+    assert kobo.get_subtitle(book) == "(320)"
     _set_cc(world, TAGS, "Sci-Fi")
     world.set_subtitle(TAGS)
     assert kobo.get_subtitle(_set_cc(world, TAGS, "Classic")) == "Sci-Fi, Classic"

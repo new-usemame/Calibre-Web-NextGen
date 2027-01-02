@@ -383,6 +383,7 @@ consume_ingest_events() {
                         process_retry_queue busy-only < /dev/null
                         next_retry=$((SECONDS + interval))
                 fi
+                sweep_created_directories < /dev/null
                 fragment=""
                 if IFS= read -r -d "$delimiter" -t "$interval" fragment; then
                         line="${pending}${fragment}"
@@ -1000,7 +1001,9 @@ ingest_directory_sweep() {
                 # file with no temp suffix. If it is still growing, skip it --
                 # the watcher is already live by now, so its close_write will
                 # bring it in complete rather than us importing half a book.
-                is_settled_file "$candidate" || wait_for_stable_file "$candidate" || {
+                # In a folder that was just created, two equal sizes in a row can
+                # also be a copy that stalled: only what rested for a minute counts.
+                is_settled_file "$candidate" || { [ "$event" != "CREATED" ] && wait_for_stable_file "$candidate"; } || {
                         echo "[cwa-ingest-service] $label: still being written, leaving to the watcher: $candidate"
                         continue
                 }
@@ -1031,6 +1034,37 @@ record_acquisition_failure() {
                 echo "[cwa-ingest-service] ERROR: could not record acquisition failure for $filepath" >&2
 }
 
+# Sweep a folder below the watch folder, never one that a link put elsewhere.
+sweep_watched_directory() {
+        local directory="${1%/}" event="$2" label="$3" root_path directory_path
+        [ -d "$directory" ] && [ ! -L "$directory" ] || return 0
+        root_path=$(cd -P -- "$WATCH_FOLDER" && pwd -P) || return 0
+        directory_path=$(cd -P -- "$directory" && pwd -P) || return 0
+        case "$directory_path" in
+                "$root_path"/*) ingest_directory_sweep "$directory" "$event" "$label" ;;
+        esac
+}
+
+# A folder copied in is announced before inotifywait watches inside it. A book
+# that is complete by then is never announced: with small folders that is more
+# than half of them, and they stayed until the next restart. So look into every
+# new folder once, after a minute. Whatever is still being written then gets its
+# close_write, because the folder has long been watched.
+CREATED_DIRECTORIES=()
+CREATED_DIRECTORY_WAIT=$(non_negative_integer_or_default "${CWA_INGEST_CREATED_DIRECTORY_WAIT:-65}" 65)
+
+sweep_created_directories() {
+        local entry waiting=() due=()
+        [ "${#CREATED_DIRECTORIES[@]}" -gt 0 ] || return 0
+        for entry in "${CREATED_DIRECTORIES[@]}"; do
+                if [ "$SECONDS" -ge "${entry%% *}" ]; then due+=("${entry#* }"); else waiting+=("$entry"); fi
+        done
+        CREATED_DIRECTORIES=("${waiting[@]}")
+        for entry in "${due[@]}"; do
+                sweep_watched_directory "$entry" "CREATED" "New folder"
+        done
+}
+
 handle_event() {
         local filepath="$1"
         local events="${2:-}"
@@ -1038,17 +1072,13 @@ handle_event() {
 
         # An atomic directory move supplies a single MOVED_TO,ISDIR event,
         # not one event per child. Sweep only that subtree with the same
-        # stability and filtering rules as startup. A bare directory CREATE
-        # must not sweep files that are still being copied into it.
+        # stability and filtering rules as startup. Into a directory that was
+        # created, files are still being copied: it gets its look later.
         if [[ ",$events," == *",ISDIR,"* ]]; then
                 if [[ ",$events," == *",MOVED_TO,"* ]]; then
-                        local directory="${filepath%/}" root_path directory_path
-                        [ -d "$directory" ] && [ ! -L "$directory" ] || return 0
-                        root_path=$(cd -P -- "$WATCH_FOLDER" && pwd -P) || return 0
-                        directory_path=$(cd -P -- "$directory" && pwd -P) || return 0
-                        case "$directory_path" in
-                                "$root_path"/*) ingest_directory_sweep "$directory" "MOVED_TO" "Moved directory sweep" ;;
-                        esac
+                        sweep_watched_directory "$filepath" "MOVED_TO" "Moved directory sweep"
+                elif [[ ",$events," == *",CREATE,"* ]]; then
+                        CREATED_DIRECTORIES+=("$((SECONDS + CREATED_DIRECTORY_WAIT)) ${filepath%/}")
                 fi
                 return 0
         fi

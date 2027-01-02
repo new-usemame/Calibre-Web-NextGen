@@ -16,6 +16,48 @@ is for things you can see or feel when running the app.
 
 ## [Unreleased]
 
+## [v4.1.132] - 2027-01-01
+
+### Added
+
+- **Back up your configuration from the new UI.** Admin → Backups makes a zip of the databases (`app.db`, `cwa.db`, `metadata.db`) and the small settings files beside them, lists every backup with Download and Delete, and leaves the books out. A passphrase is optional: with one, the encryption keys (including the one for Book sources), Google files and Calibre plugins are included, locked with it; without one they are left out (#2957).
+
+- **Fetch metadata remembers which fields you want.** Untick everything except the description once, and every result in this browser opens that way. "Select all" ticks or unticks them all (#3489).
+
+- **Publisher clean-up rules also run on new books and fetched metadata.** A book that arrives with "Penguin Books Ltd" gets the name your rule gives it, whether it is imported, fetched, picked in the editor or read from the file again. Publishers have their own "New books and fetched metadata" choice in Metadata clean-up. It is on for everyone who has publisher rules, and "Do nothing" switches it off (#2438).
+
+- **Publishers in Metadata clean-up, and rename on the Publishers page.** Publishers get their own tab in Metadata clean-up: a rule renames a publisher or drops it (one name or none, since a book has one publisher), with the same preview, apply and undo as tags. The Publishers page can now rename a publisher, and merge it into an existing one on a name clash, for every book at once. There is no delete there, since that would leave books with no publisher. Admins get the same "Also add a rule in Metadata clean-up" box as on the Tags page, and every edit there is listed in the clean-up page's History with Undo.
+
+### Fixed
+
+- **Books in a folder you copy into the ingest folder are no longer left lying there.** Small folders were often complete before anything looked inside, and their books waited for the next restart. Now every new folder gets a second look after a minute (#3492).
+
+- **Books in a folder you move into the ingest folder are imported right away.** Before, they waited there until the next restart (#3492).
+
+- **Books rated 3 stars or more get their new title, author and cover in the KEPUB too.** The rating stopped the whole update of the file, and books with fewer stars got double the stars in it. A book that was skipped is brought up to date the next time you save a change to it. Files that can't be updated now show as failed in the history (#3496).
+
+- **Changing a book's cover no longer unloads the book from your Kobo.** At the next sync the new cover appears, and the book keeps its download, your page and your highlights. Before, the Kobo unloaded the book and still showed the old cover.
+
+- **Renaming or merging tags, authors, series, publishers and custom columns no longer unloads the affected books from your Kobo** either.
+
+- **Changed titles and covers on a Kobo also show without Wi-Fi.** The Kobo now stores the new cover during the sync.
+
+- **All of this works for libraries on a network share too** (`NETWORK_SHARE_MODE`), where every edit used to unload the book. With Kobo sync on, a small table is added to the library for it.
+
+- **Undo in Metadata clean-up is much faster on large changes.** Undoing a rename that touched about 5,000 books took four minutes and now takes under half a minute. Applying the clean-up rules is faster in the same way.
+
+- **Renaming a tag to one that exists with an accent offers the merge.** Renaming to "Éditions" when "Éditions" was already there was refused without a way to merge the two.
+
+- **"Reload metadata from disk" finds the series of EPUB 3 books.** Calibre and
+  other editors write it differently in EPUB 3, and the series and its number
+  were left as they were in the library.
+
+- **Renaming, merging or deleting a tag or publisher is quicker when many books have it.** The books were read back one by one afterwards. They are now read a hundred at a time.
+
+- **Reviews work in a library that Calibre-Web-Automated 5.0 has opened.** Both apps used the same table name for different things, so after switching, reviews failed with an error. 5.0's own list is kept under another name.
+
+- **Reading progress without a device ID no longer trips up apps that sync like KOReader.** The ID is now left out of the answer when there is none.
+
 ## [v4.1.131] - 2026-12-31
 
 ### Added

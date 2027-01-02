@@ -252,6 +252,7 @@ def _acquire_lock_or_exit():
 
 class Book:
     def __init__(self, book_dir: str, file_path: str):
+        self.written = True  # False once its file kept the old metadata
         self.book_dir: str = book_dir
         self.file_path: str = file_path
 
@@ -1032,7 +1033,12 @@ class Enforcer:
                             cmd += ['--title', title]
                         rating = calibre_values.get('calibre:rating', '')
                         if rating:
-                            cmd += ['--rating', rating]
+                            # The OPF holds 0 to 10, ebook-meta takes 0.5 to 5
+                            # stars and refuses the whole command above that.
+                            try:
+                                cmd += ['--rating', str(float(rating) / 2)]
+                            except ValueError:
+                                pass
                     if cmd is not None and Path(book.cover_path).exists():
                         cmd += ['--cover', book.cover_path]
                 else:
@@ -1138,6 +1144,7 @@ class Enforcer:
                     # change with them (#1711).
                     self._restat_format_size_after_modification(book.book_id, book.file_format, file)
 
+                book.written = write_completed
                 book_objects.append(book)
 
             self._reset_book_dir_ownership(book_dir)
@@ -1252,7 +1259,10 @@ class Enforcer:
                     if book_objects:
                         book_dicts = []
                         for book in book_objects:
-                            book_dicts.append(book.export_as_dict())
+                            if book.written:
+                                book_dicts.append(book.export_as_dict())
+                            else:
+                                successful_enforcements -= 1
                         self.db.enforce_add_entry_from_all(book_dicts)
                 except Exception as e:
                     print(f"[cover-metadata-enforcer]: ERROR: {book_dir}")
@@ -1335,6 +1345,17 @@ class Enforcer:
             return current_log_path
         return latest_path
 
+
+    def record_enforcement(self, book_objects: list, log_info: dict) -> None:
+        """Write one history row per file, telling the files that kept their old metadata apart."""
+        for book in book_objects:
+            book.log_info = log_info
+            book.log_info['file_path'] = book.file_path
+            if book.written:
+                self.db.enforce_add_entry_from_log(book.log_info)
+            else:
+                self.record_failed_enforcement(
+                    log_info, f"the {book.file_format} file could not be updated, see the warning above")
 
     def record_failed_enforcement(self, log_info: dict, error: Exception | str) -> None:
         """Record a failed enforcement attempt so admins can see it in stats."""
@@ -1420,10 +1441,7 @@ class Enforcer:
                 try:
                     book_objects = self.enforce_cover(book_dir)
                     if book_objects:
-                        for book in book_objects:
-                            book.log_info = log_info
-                            book.log_info['file_path'] = book.file_path
-                            self.db.enforce_add_entry_from_log(book.log_info)
+                        self.record_enforcement(book_objects, log_info)
                     else:
                         self.record_failed_enforcement(log_info, "No supported files or enforcement failed")
                 except Exception as e:
@@ -1495,7 +1513,8 @@ def main():
             if book_objects:
                 book_dicts = []
                 for book in book_objects:
-                    book_dicts.append(book.export_as_dict())
+                    if book.written:
+                        book_dicts.append(book.export_as_dict())
                 enforcer.db.enforce_add_entry_from_dir(book_dicts)
         else:
             print(f"[cover-metadata-enforcer]: ERROR: '{args.dir}' is not a valid directory")
@@ -1530,10 +1549,7 @@ def main():
                     enforcer.record_failed_enforcement(log_info, "No supported files or enforcement failed")
                     enforcer.delete_log()
                     sys.exit(1)
-                for book in book_objects:
-                    book.log_info = log_info
-                    book.log_info['file_path'] = book.file_path
-                    enforcer.db.enforce_add_entry_from_log(book.log_info)
+                enforcer.record_enforcement(book_objects, log_info)
                 enforcer.delete_log()
                 enforcer.check_for_other_logs(processed_book_ids={str(log_info.get('book_id', '')).strip()})
             except Exception as e:

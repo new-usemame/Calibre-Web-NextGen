@@ -6823,6 +6823,26 @@ def _track_search_settings_file(engine):
         return connection
 
 
+def set_aside_cwa5_book_review(engine):
+    """Free the name ``book_review`` in a library that Calibre-Web-Automated 5 has opened.
+
+    Its table of that name lists new books waiting for a check, so ours was never
+    created and every review failed. The rows are kept under another name.
+    """
+    inspector = inspect(engine)
+    if not inspector.has_table("book_review"):
+        return
+    if "user_id" in {column["name"] for column in inspector.get_columns("book_review")}:
+        return
+    kept = "cwa5_book_review"
+    number = 2
+    while inspector.has_table(kept):
+        kept, number = f"cwa5_book_review_{number}", number + 1
+    with engine.begin() as connection:
+        connection.execute(text(f"ALTER TABLE book_review RENAME TO {kept}"))
+    log.info("Kept Calibre-Web-Automated's list of new books to check as %s", kept)
+
+
 def init_db(app_db_path):
     # Open session for database connection
     global session
@@ -6845,6 +6865,7 @@ def init_db(app_db_path):
     # bit9 meant legacy Store access or the current Global Library capability.
     migrate_acquisition_schema(engine, Base.metadata)
     if database_exists:
+        set_aside_cwa5_book_review(engine)
         Base.metadata.create_all(engine)
         migrate_Database(session)
         clean_database(session)

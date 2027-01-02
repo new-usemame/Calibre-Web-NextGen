@@ -392,7 +392,7 @@ function FieldPanel({ field }: { field: Field }) {
                   {value.covered && <Check size={14} aria-label={t('Covered by a rule')} className={styles.covered} />}
                   {value.name}
                 </span>
-                <span className={styles.valueCount}>{t('{n} books', { n: value.count })}</span>
+                <span className={styles.valueCount}>{value.count === 1 ? t('{count} book', { count: 1 }) : t('{n} books', { n: value.count })}</span>
                 {!value.covered && (
                   <button type="button" className={styles.linkButton} onClick={() => setPrefill(value.name)}>
                     {t('Add rule')}
@@ -486,7 +486,7 @@ function FieldPanel({ field }: { field: Field }) {
                   <span className={styles.historyCounts}>
                     {[
                       item.applied_at ? formatDateTime(item.applied_at, NUMERIC_DATE_TIME) : `#${item.id}`,
-                      t('{n} books', { n: item.books ?? 0 }),
+                      item.books === 1 ? t('{count} book', { count: 1 }) : t('{n} books', { n: item.books ?? 0 }),
                       ...Object.entries(item.counts).filter(([key]) => key !== item.status).map(([key, n]) => `${t(key)} ${n}`),
                     ].join(' · ')}
                   </span>

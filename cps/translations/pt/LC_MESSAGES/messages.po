@@ -5416,9 +5416,10 @@ msgid ""
 "Publishers page, adds a rule here only when “Also add a rule” is ticked. "
 "Every edit made there is listed in History, where it can be undone."
 msgstr ""
-"Uma renomeação, união ou eliminação na página Etiquetas, ou uma renomeação ou união na "
-"página Editoras, adiciona uma regra aqui apenas quando “Também adicionar uma regra” está assinalado. "
-"Cada edição feita aí é listada no Histórico, onde pode ser anulada."
+"Uma renomeação, união ou eliminação na página Etiquetas, ou uma renomeação "
+"ou união na página Editoras, adiciona uma regra aqui apenas quando “Também "
+"adicionar uma regra” está assinalado. Cada edição feita aí é listada no "
+"Histórico, onde pode ser anulada."
 
 #: cps/spa_strings.py
 msgid "Also add a rule in Metadata clean-up"
@@ -6308,17 +6309,17 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
+"A new publisher is only kept if a rule names it or a book in the library "
+"already has it."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
 "A new tag is only kept if a rule names it or a book in the library already "
 "has it."
 msgstr ""
 "Uma etiqueta nova só é mantida se uma regra a indicar ou se um livro da "
 "biblioteca já a tiver."
-
-#: cps/spa_strings.py
-msgid ""
-"A new publisher is only kept if a rule names it or a book in the library "
-"already has it."
-msgstr ""
 
 #: cps/spa_strings.py
 msgid "A note about the book, not tied to a passage"
@@ -6335,6 +6336,10 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "A phone or computer, with ntfy"
 msgstr "Um telemóvel ou computador, com ntfy"
+
+#: cps/spa_strings.py
+msgid "A publisher no rule covers is kept."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -6740,7 +6745,9 @@ msgstr "Qualquer tag"
 
 #: cps/spa_strings.py
 msgid "Anyone who knows this address can read along, so keep it hard to guess."
-msgstr "Qualquer pessoa que conheça este endereço pode acompanhar, por isso mantém-no difícil de adivinhar."
+msgstr ""
+"Qualquer pessoa que conheça este endereço pode acompanhar, por isso mantém-"
+"no difícil de adivinhar."
 
 #: cps/spa_strings.py
 msgid "App password"
@@ -7135,7 +7142,9 @@ msgstr "Livros aguardar autorização"
 
 #: cps/spa_strings.py
 msgid "Books cannot be added right now. This page checks again by itself."
-msgstr "De momento não é possível adicionar livros. Esta página volta a verificar automaticamente."
+msgstr ""
+"De momento não é possível adicionar livros. Esta página volta a verificar "
+"automaticamente."
 
 #: cps/spa_strings.py
 msgid "Books finished"
@@ -10254,8 +10263,8 @@ msgid ""
 "It is tested as soon as you save it. A new one is switched on when the test "
 "passes."
 msgstr ""
-"É testado assim que o guardas. Uma nova configuração é ativada quando o teste "
-"passa."
+"É testado assim que o guardas. Uma nova configuração é ativada quando o "
+"teste passa."
 
 #: cps/spa_strings.py
 msgid "It may have moved, or it might still live in the classic interface."
@@ -10539,7 +10548,8 @@ msgid ""
 "People who had search results open have to search again."
 msgstr ""
 "Deixa a credencial em branco para a manter. Ao guardar, a ligação é testada "
-"novamente. Quem tinha resultados de pesquisa abertos terá de pesquisar de novo."
+"novamente. Quem tinha resultados de pesquisa abertos terá de pesquisar de "
+"novo."
 
 #: cps/spa_strings.py
 msgid "Leave them out"
@@ -10597,7 +10607,8 @@ msgid ""
 "client, and request them. A requested book is added to this library."
 msgstr ""
 "Permite que encontrem livros num catálogo, ou através de um indexador e de "
-"um cliente de descargas, e que os peçam. Os livros pedidos são adicionados a esta biblioteca."
+"um cliente de descargas, e que os peçam. Os livros pedidos são adicionados a "
+"esta biblioteca."
 
 #: cps/spa_strings.py
 msgid "Lettering"
@@ -11227,17 +11238,17 @@ msgstr "Livros novos e metadados obtidos"
 
 #: cps/spa_strings.py
 msgid ""
+"New books and fetched metadata keep their publisher. The rules only run from "
+"this page."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
 "New books and fetched metadata keep their tags. The rules only run from this "
 "page."
 msgstr ""
 "Os livros novos e os metadados obtidos mantêm as respetivas etiquetas. As "
 "regras só são executadas a partir desta página."
-
-#: cps/spa_strings.py
-msgid ""
-"New books and fetched metadata keep their publisher. The rules only run from "
-"this page."
-msgstr ""
 
 #: cps/spa_strings.py
 msgid "New books are no longer added to your library."
@@ -11880,8 +11891,8 @@ msgid ""
 "the result."
 msgstr ""
 "Uma vez por semana, este servidor pergunta ao openlibrary.org o que há de "
-"novo. Envia apenas os nomes dos teus autores e mais nada. Todos os que "
-"podem usar esta página veem o resultado."
+"novo. Envia apenas os nomes dos teus autores e mais nada. Todos os que podem "
+"usar esta página veem o resultado."
 
 #: cps/spa_strings.py cps/templates/read.html
 msgid "One column"
@@ -11960,7 +11971,8 @@ msgstr "Abrir Destaques"
 
 #: cps/spa_strings.py
 msgid "Open Library couldn't be reached. It will be tried again tomorrow."
-msgstr "Não foi possível contactar a Open Library. Será tentado novamente amanhã."
+msgstr ""
+"Não foi possível contactar a Open Library. Será tentado novamente amanhã."
 
 #: cps/spa_strings.py
 msgid ""
@@ -13505,6 +13517,11 @@ msgstr ""
 msgid "Select a value to see the books assigned to it."
 msgstr "Seleciona um valor para veres os livros atribuídos a ele."
 
+#: cps/spa_strings.py cps/templates/book_table.html
+#: cps/templates/cover_flag_repair.html
+msgid "Select all"
+msgstr "Selecionar tudo"
+
 #: cps/spa_strings.py
 msgid "Select all books"
 msgstr "Selecionar todos os livros"
@@ -14439,10 +14456,6 @@ msgid "Tags no rule covers are kept."
 msgstr "As etiquetas não abrangidas por nenhuma regra são mantidas."
 
 #: cps/spa_strings.py
-msgid "A publisher no rule covers is kept."
-msgstr ""
-
-#: cps/spa_strings.py
 msgid "Tags — exclude"
 msgstr "Etiquetas — excluir"
 
@@ -14645,8 +14658,8 @@ msgid ""
 "The SHELFMARK_API_KEY set on Shelfmark’s container. Leave it empty if your "
 "Shelfmark has no sign-in."
 msgstr ""
-"A SHELFMARK_API_KEY definida no contentor do Shelfmark. Deixa em branco se "
-"o teu Shelfmark não tiver início de sessão."
+"A SHELFMARK_API_KEY definida no contentor do Shelfmark. Deixa em branco se o "
+"teu Shelfmark não tiver início de sessão."
 
 #: cps/spa_strings.py
 msgid "The acquisition database could not be opened."
@@ -16328,9 +16341,10 @@ msgid ""
 "and apps can still use their passwords. If the proxy ever stops working, "
 "start the server with CWNG_ALLOW_PASSWORD_SIGN_IN=1 to get back in."
 msgstr ""
-"Com o início de sessão por palavra-passe desligado, todos entram através do teu proxy. Os e-readers "
-"e as aplicações continuam a poder usar as respetivas palavras-passe. Se o proxy deixar de funcionar, "
-"inicia o servidor com CWNG_ALLOW_PASSWORD_SIGN_IN=1 para voltares a entrar."
+"Com o início de sessão por palavra-passe desligado, todos entram através do "
+"teu proxy. Os e-readers e as aplicações continuam a poder usar as respetivas "
+"palavras-passe. Se o proxy deixar de funcionar, inicia o servidor com "
+"CWNG_ALLOW_PASSWORD_SIGN_IN=1 para voltares a entrar."
 
 #: cps/spa_strings.py
 msgid ""
@@ -19210,7 +19224,9 @@ msgstr ""
 
 #: cps/api/admin_display.py
 msgid "“No approval needed” only works together with “can browse and request”."
-msgstr "“Sem necessidade de aprovação” só funciona em conjunto com “pode navegar e pedir”."
+msgstr ""
+"“Sem necessidade de aprovação” só funciona em conjunto com “pode navegar e "
+"pedir”."
 
 #: cps/api/admin_hardcover.py
 msgid "Hardcover match not found"
@@ -19548,7 +19564,8 @@ msgid ""
 "width. Uploads and picker choices are always accepted."
 msgstr ""
 "Largura mínima em píxeis para capas obtidas com metadados. Usa 0 para "
-"qualquer largura. Os carregamentos e as escolhas do seletor são sempre aceites."
+"qualquer largura. Os carregamentos e as escolhas do seletor são sempre "
+"aceites."
 
 #: cps/api/admin_server.py cps/templates/config_edit.html
 msgid "Default cover design"
@@ -20021,7 +20038,8 @@ msgstr "visible tem de ser um booleano"
 
 #: cps/api/notifications.py
 msgid "An admin has to allow notifications for readers first."
-msgstr "Um administrador tem de permitir primeiro as notificações para leitores."
+msgstr ""
+"Um administrador tem de permitir primeiro as notificações para leitores."
 
 #: cps/api/notifications.py
 msgid "Enter a web address, such as https://ntfy.sh/my-books."
@@ -21303,10 +21321,6 @@ msgstr "O texto da crítica excede os 10000 caracteres"
 #: cps/templates/book_table.html cps/templates/user_table.html
 msgid "This Field is Required"
 msgstr "Este campo é obrigatório"
-
-#: cps/templates/book_table.html cps/templates/cover_flag_repair.html
-msgid "Select all"
-msgstr "Selecionar tudo"
 
 #: cps/templates/book_table.html
 msgid "Clear all"
@@ -24441,13 +24455,15 @@ msgstr "Os livros selecionados foram unidos com sucesso!"
 msgid ""
 "An error occurred while merging books. Check browser console for details."
 msgstr ""
-"Ocorreu um erro ao fundir os livros. Verifica a consola do navegador para mais detalhes."
+"Ocorreu um erro ao fundir os livros. Verifica a consola do navegador para "
+"mais detalhes."
 
 #: cps/templates/duplicates.html
 msgid ""
 "An error occurred while deleting books. Check browser console for details."
 msgstr ""
-"Ocorreu um erro ao eliminar os livros. Verifica a consola do navegador para mais detalhes."
+"Ocorreu um erro ao eliminar os livros. Verifica a consola do navegador para "
+"mais detalhes."
 
 #: cps/templates/duplicates.html
 msgid "Unknown error occurred"
@@ -24488,7 +24504,9 @@ msgstr "Análise de duplicados bloqueada"
 
 #: cps/templates/duplicates.html
 msgid "Import is in progress. Run a full duplicate scan after ingest finishes."
-msgstr "Está uma importação em curso. Executa uma análise completa de duplicados quando a ingestão terminar."
+msgstr ""
+"Está uma importação em curso. Executa uma análise completa de duplicados "
+"quando a ingestão terminar."
 
 #: cps/templates/duplicates.html
 msgid "Duplicate Books Found"
@@ -24497,7 +24515,8 @@ msgstr "Livros duplicados encontrados"
 #: cps/templates/duplicates.html
 #, python-format
 msgid "Duplicate groups found: %(count)s. Refresh the page to review them."
-msgstr "Grupos de duplicados encontrados: %(count)s. Atualiza a página para os rever."
+msgstr ""
+"Grupos de duplicados encontrados: %(count)s. Atualiza a página para os rever."
 
 #: cps/templates/duplicates.html
 msgid "Refresh Page"
@@ -24525,7 +24544,9 @@ msgstr "A executar..."
 
 #: cps/templates/duplicates.html
 msgid "Failed to execute resolution. Check browser console for details."
-msgstr "Falha ao executar a resolução. Verifica a consola do navegador para mais detalhes."
+msgstr ""
+"Falha ao executar a resolução. Verifica a consola do navegador para mais "
+"detalhes."
 
 #: cps/templates/duplicates.html
 msgid "Errors occurred:"
@@ -25164,7 +25185,8 @@ msgid ""
 msgstr ""
 "A sincronização de progresso nativa do KOReader e os e-readers com "
 "sincronização KOReader integrada, como o CrossPoint, também podem partilhar "
-"o teu ponto de leitura através do CWNG. Num mesmo e-reader, usa ou isto ou o plugin."
+"o teu ponto de leitura através do CWNG. Num mesmo e-reader, usa ou isto ou o "
+"plugin."
 
 #: cps/templates/kosync_plugin.html
 msgid ""
@@ -25182,7 +25204,9 @@ msgstr "Introduz isto como servidor de sincronização:"
 
 #: cps/templates/kosync_plugin.html
 msgid "Sign in with your CWNG username and an app password."
-msgstr "Inicia sessão com o teu nome de utilizador do CWNG e uma palavra-passe de aplicação."
+msgstr ""
+"Inicia sessão com o teu nome de utilizador do CWNG e uma palavra-passe de "
+"aplicação."
 
 #: cps/templates/kosync_plugin.html
 msgid "Make one on your account page."
@@ -25787,7 +25811,8 @@ msgstr "Um dispositivo que usa %(name)s quer iniciar sessão como %(account)s."
 #: cps/templates/remote_login_confirm.html
 #, python-format
 msgid "A device of an unknown kind wants to sign in as %(account)s."
-msgstr "Um dispositivo de um tipo desconhecido quer iniciar sessão como %(account)s."
+msgstr ""
+"Um dispositivo de um tipo desconhecido quer iniciar sessão como %(account)s."
 
 #: cps/templates/remote_login_confirm.html
 msgid "Only go on if the device in front of you shows this code:"

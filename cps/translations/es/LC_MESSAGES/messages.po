@@ -9941,6 +9941,11 @@ msgid "It refused the message. Check the access token."
 msgstr ""
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "It stays on {devices} until you delete it there too."
+msgstr "Permanece en {devices} hasta que lo elimines también allí."
+
+#: cps/spa_strings.py
 msgid "It's mine"
 msgstr ""
 
@@ -14722,6 +14727,10 @@ msgid ""
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "This can’t be undone."
+msgstr "Esto no se puede deshacer."
+
+#: cps/spa_strings.py
 msgid ""
 "This can’t be undone. Highlights made on an e-reader can stay on that e-"
 "reader until you delete them there too."
@@ -15810,6 +15819,14 @@ msgid ""
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Your e-readers that share highlights delete it too."
+msgstr "Tus lectores que comparten subrayados también lo eliminan."
+
+#: cps/spa_strings.py
+msgid "Your e-readers that share highlights delete them too."
+msgstr "Tus lectores que comparten subrayados también los eliminan."
+
+#: cps/spa_strings.py
 msgid ""
 "Your library can't be reached right now. You can read these, and your place "
 "is saved to your account once it can."
@@ -16446,6 +16463,12 @@ msgstr ""
 #, python-brace-format
 msgid "{n} more in the global library"
 msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} of them stay on {devices} until you delete them there too."
+msgstr ""
+"{n} de ellos permanecen en {devices} hasta que los elimines también allí."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -25713,21 +25736,6 @@ msgstr "Exponer las estanterías seleccionadas en OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Mostrar Selección Leidos/No Leidos"
-
-msgid "This can’t be undone."
-msgstr "Esto no se puede deshacer."
-
-msgid "It stays on {devices} until you delete it there too."
-msgstr "Permanece en {devices} hasta que lo elimines también allí."
-
-msgid "{n} of them stay on {devices} until you delete them there too."
-msgstr "{n} de ellos permanecen en {devices} hasta que los elimines también allí."
-
-msgid "Your e-readers that share highlights delete it too."
-msgstr "Tus lectores que comparten subrayados también lo eliminan."
-
-msgid "Your e-readers that share highlights delete them too."
-msgstr "Tus lectores que comparten subrayados también los eliminan."
 
 #~ msgid ""
 #~ "You are not allowed to access localhost or the local network for cover "

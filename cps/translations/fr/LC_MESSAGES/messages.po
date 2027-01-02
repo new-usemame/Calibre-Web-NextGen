@@ -10418,6 +10418,11 @@ msgid "It refused the message. Check the access token."
 msgstr "Le message a été refusé. Vérifiez le jeton d’accès."
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "It stays on {devices} until you delete it there too."
+msgstr "Il reste sur {devices} jusqu’à ce que vous l’y supprimiez aussi."
+
+#: cps/spa_strings.py
 msgid "It's mine"
 msgstr "C’est le mien"
 
@@ -15534,6 +15539,10 @@ msgstr ""
 "autorisé à télécharger."
 
 #: cps/spa_strings.py
+msgid "This can’t be undone."
+msgstr "Cette action est définitive."
+
+#: cps/spa_strings.py
 msgid ""
 "This can’t be undone. Highlights made on an e-reader can stay on that e-"
 "reader until you delete them there too."
@@ -16745,6 +16754,14 @@ msgstr ""
 "effet."
 
 #: cps/spa_strings.py
+msgid "Your e-readers that share highlights delete it too."
+msgstr "Vos liseuses qui partagent les surlignages le suppriment aussi."
+
+#: cps/spa_strings.py
+msgid "Your e-readers that share highlights delete them too."
+msgstr "Vos liseuses qui partagent les surlignages les suppriment aussi."
+
+#: cps/spa_strings.py
 msgid ""
 "Your library can't be reached right now. You can read these, and your place "
 "is saved to your account once it can."
@@ -17416,6 +17433,13 @@ msgstr "{n} autres se trouvent dans des livres hors de votre bibliothèque."
 #, python-brace-format
 msgid "{n} more in the global library"
 msgstr "{n} autres dans la bibliothèque globale"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} of them stay on {devices} until you delete them there too."
+msgstr ""
+"{n} d’entre eux restent sur {devices} jusqu’à ce que vous les y supprimiez "
+"aussi."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -27086,21 +27110,6 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
-
-msgid "This can’t be undone."
-msgstr "Cette action est définitive."
-
-msgid "It stays on {devices} until you delete it there too."
-msgstr "Il reste sur {devices} jusqu’à ce que vous l’y supprimiez aussi."
-
-msgid "{n} of them stay on {devices} until you delete them there too."
-msgstr "{n} d’entre eux restent sur {devices} jusqu’à ce que vous les y supprimiez aussi."
-
-msgid "Your e-readers that share highlights delete it too."
-msgstr "Vos liseuses qui partagent les surlignages le suppriment aussi."
-
-msgid "Your e-readers that share highlights delete them too."
-msgstr "Vos liseuses qui partagent les surlignages les suppriment aussi."
 
 #~ msgid ""
 #~ "A rename, merge or delete on the Tags page adds a rule here only when "

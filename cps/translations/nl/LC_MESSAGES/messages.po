@@ -10264,6 +10264,11 @@ msgid "It refused the message. Check the access token."
 msgstr "Het bericht is geweigerd. Controleer het toegangstoken."
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "It stays on {devices} until you delete it there too."
+msgstr "Op {devices} blijft deze staan tot je hem daar ook verwijdert."
+
+#: cps/spa_strings.py
 msgid "It's mine"
 msgstr "Dit is van mij"
 
@@ -15337,6 +15342,10 @@ msgstr ""
 "mag downloaden."
 
 #: cps/spa_strings.py
+msgid "This can’t be undone."
+msgstr "Dit kan niet ongedaan worden gemaakt."
+
+#: cps/spa_strings.py
 msgid ""
 "This can’t be undone. Highlights made on an e-reader can stay on that e-"
 "reader until you delete them there too."
@@ -16534,6 +16543,14 @@ msgstr ""
 "te laten worden."
 
 #: cps/spa_strings.py
+msgid "Your e-readers that share highlights delete it too."
+msgstr "Je e-readers die markeringen delen, verwijderen hem ook."
+
+#: cps/spa_strings.py
+msgid "Your e-readers that share highlights delete them too."
+msgstr "Je e-readers die markeringen delen, verwijderen ze ook."
+
+#: cps/spa_strings.py
 msgid ""
 "Your library can't be reached right now. You can read these, and your place "
 "is saved to your account once it can."
@@ -17202,6 +17219,11 @@ msgstr "Nog {n} staan in boeken buiten je bibliotheek."
 #, python-brace-format
 msgid "{n} more in the global library"
 msgstr "Nog {n} in de globale bibliotheek"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} of them stay on {devices} until you delete them there too."
+msgstr "{n} ervan blijven op {devices} staan tot je ze daar ook verwijdert."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -26656,21 +26678,6 @@ msgstr "Geselecteerde boekenplanken via OPDS tonen"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Sectie Gelezen/Ongelezen tonen"
-
-msgid "This can’t be undone."
-msgstr "Dit kan niet ongedaan worden gemaakt."
-
-msgid "It stays on {devices} until you delete it there too."
-msgstr "Op {devices} blijft deze staan tot je hem daar ook verwijdert."
-
-msgid "{n} of them stay on {devices} until you delete them there too."
-msgstr "{n} ervan blijven op {devices} staan tot je ze daar ook verwijdert."
-
-msgid "Your e-readers that share highlights delete it too."
-msgstr "Je e-readers die markeringen delen, verwijderen hem ook."
-
-msgid "Your e-readers that share highlights delete them too."
-msgstr "Je e-readers die markeringen delen, verwijderen ze ook."
 
 #~ msgid ""
 #~ "A rename, merge or delete on the Tags page adds a rule here only when "

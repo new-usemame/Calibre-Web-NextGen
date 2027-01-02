@@ -9771,6 +9771,11 @@ msgid "It refused the message. Check the access token."
 msgstr ""
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "It stays on {devices} until you delete it there too."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "It's mine"
 msgstr "这是我的"
 
@@ -14606,6 +14611,10 @@ msgstr ""
 "Edge，并以具有下载权限的账户登录。"
 
 #: cps/spa_strings.py
+msgid "This can’t be undone."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid ""
 "This can’t be undone. Highlights made on an e-reader can stay on that e-"
 "reader until you delete them there too."
@@ -15716,6 +15725,14 @@ msgstr ""
 "仅同步书架，使其生效。"
 
 #: cps/spa_strings.py
+msgid "Your e-readers that share highlights delete it too."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Your e-readers that share highlights delete them too."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid ""
 "Your library can't be reached right now. You can read these, and your place "
 "is saved to your account once it can."
@@ -16357,6 +16374,11 @@ msgstr "另有 {n} 条位于您书库之外的书中。"
 #, python-brace-format
 msgid "{n} more in the global library"
 msgstr "全局书库中还有 {n} 本"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} of them stay on {devices} until you delete them there too."
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format

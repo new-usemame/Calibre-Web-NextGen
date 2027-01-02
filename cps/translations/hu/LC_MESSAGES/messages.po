@@ -10224,6 +10224,11 @@ msgid "It refused the message. Check the access token."
 msgstr "Elutasította az üzenetet. Ellenőrizze a hozzáférési tokent."
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "It stays on {devices} until you delete it there too."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "It's mine"
 msgstr "Az enyém"
 
@@ -15294,6 +15299,10 @@ msgstr ""
 "bejelentkezve."
 
 #: cps/spa_strings.py
+msgid "This can’t be undone."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid ""
 "This can’t be undone. Highlights made on an e-reader can stay on that e-"
 "reader until you delete them there too."
@@ -16479,6 +16488,14 @@ msgstr ""
 "válts polconkénti szinkronizálásra a fiókodban."
 
 #: cps/spa_strings.py
+msgid "Your e-readers that share highlights delete it too."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Your e-readers that share highlights delete them too."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid ""
 "Your library can't be reached right now. You can read these, and your place "
 "is saved to your account once it can."
@@ -17138,6 +17155,11 @@ msgstr "Még {n} a könyvtárán kívüli könyvekben van."
 #, python-brace-format
 msgid "{n} more in the global library"
 msgstr "Még {n} a globális könyvtárban"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} of them stay on {devices} until you delete them there too."
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format

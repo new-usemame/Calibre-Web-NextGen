@@ -6871,6 +6871,8 @@ def init_db(app_db_path):
         clean_database(session)
         purge_orphaned_accounts(session)
         remove_guest_read_marks(session)
+        from . import from_cwa5
+        from_cwa5.carry_over(app_db_path)
     else:
         Base.metadata.create_all(engine)
         migrate_hardcover_match_queue_dedup(engine, session)

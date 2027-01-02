@@ -5862,6 +5862,12 @@ msgid ""
 msgstr ""
 
 #: cps/spa_strings.py
+msgid ""
+"A backup always holds the password hashes and device tokens of your users. "
+"Keep it somewhere private."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "A book I asked for arrives"
 msgstr ""
 
@@ -5893,6 +5899,11 @@ msgid ""
 msgstr ""
 "在书籍编辑器中被你主动移除封面的书籍也会出现在这里。所以请只选择你想恢复封面"
 "的书籍。"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "A database failed its check when this backup was made: {names}"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -6573,6 +6584,10 @@ msgstr "备份每本书的详细信息"
 #: cps/spa_strings.py
 msgid "Background"
 msgstr "背景"
+
+#: cps/spa_strings.py
+msgid "Backups"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Band"
@@ -7539,6 +7554,10 @@ msgid "Could not load the accounts."
 msgstr "无法加载账户。"
 
 #: cps/spa_strings.py
+msgid "Could not load the backups."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Could not load the device board."
 msgstr "无法加载设备面板。"
 
@@ -8131,6 +8150,10 @@ msgid ""
 "Delete this Kobo sync URL? The current URL will stop working on every paired "
 "Kobo."
 msgstr "删除此 Kobo 同步网址吗？当前网址将在所有已配对的 Kobo 上失效。"
+
+#: cps/spa_strings.py
+msgid "Delete this backup? It cannot be brought back."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
@@ -9149,6 +9172,11 @@ msgstr "在 {folder} 中找到"
 msgid "Found {count} available books."
 msgstr "找到 {count} 本可用书籍。"
 
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Free space: {size}"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/annotations_import.html
 msgid "From Calibre"
 msgstr "来自 Calibre"
@@ -9649,6 +9677,16 @@ msgid "Include nested folders"
 msgstr "包含嵌套文件夹"
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Include the reader fonts ({size})"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Include the saved copies of highlights and notes ({size})"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Included"
 msgstr "已包含"
 
@@ -9804,6 +9842,14 @@ msgstr "每组保留一本书，并根据你选择的策略删除其他副本。
 #: cps/spa_strings.py
 msgid "Key file path"
 msgstr "密钥文件路径"
+
+#: cps/spa_strings.py
+msgid "Key files included, locked with a passphrase"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Key files left out"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Key path"
@@ -10254,6 +10300,10 @@ msgid "Mail is not configured yet. Enter an SMTP server and save."
 msgstr "邮件服务尚未配置。请输入 SMTP 服务配置并保存。"
 
 #: cps/spa_strings.py
+msgid "Make a backup"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Make a picture to share"
 msgstr "制作分享图片"
 
@@ -10276,6 +10326,10 @@ msgstr "重新生成封面缩略图"
 #: cps/spa_strings.py
 msgid "Make this my default library view"
 msgstr "设为我的默认书库视图"
+
+#: cps/spa_strings.py
+msgid "Making the backup…"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Manage admin role from OAuth group"
@@ -11015,6 +11069,11 @@ msgid "Not found: {formats}"
 msgstr "未找到：{formats}"
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Not in this backup: {names}"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Not in this library"
 msgstr "不在此书库中"
 
@@ -11513,6 +11572,10 @@ msgstr "使用代码配对"
 #: cps/spa_strings.py
 msgid "Partially seeded books"
 msgstr "同步数据部分初始化的书籍"
+
+#: cps/spa_strings.py
+msgid "Passphrase (optional)"
+msgstr ""
 
 #: cps/spa_strings.py cps/templates/admin.html cps/templates/login.html
 #: cps/templates/user_edit.html
@@ -12586,6 +12649,12 @@ msgstr "已保存。服务器正在重启…"
 #: cps/spa_strings.py
 msgid "Saved. Type a new one to replace it."
 msgstr "已保存。输入新值即可替换。"
+
+#: cps/spa_strings.py
+msgid ""
+"Saves the databases and settings: users, shelves, reading progress, devices "
+"and the library details. The books themselves are not in it."
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -13840,7 +13909,7 @@ msgstr "该目录已不存在。"
 msgid "That choice expired. Refresh the page and pick the file again."
 msgstr "该选择已过期。请刷新页面并重新选择文件。"
 
-#: cps/api/admin_logs.py cps/spa_strings.py
+#: cps/api/admin_backup.py cps/api/admin_logs.py cps/spa_strings.py
 msgid "That did not work. Check the log."
 msgstr "操作失败。请查看日志。"
 
@@ -13953,6 +14022,10 @@ msgstr "无法加载可用书籍。请重试。"
 #: cps/spa_strings.py
 msgid "The background scheduler is not running."
 msgstr "后台调度器未运行。"
+
+#: cps/spa_strings.py
+msgid "The backup is ready."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "The book could not be kept on this device."
@@ -14385,6 +14458,10 @@ msgid "The transfer did not complete."
 msgstr "传输未完成。"
 
 #: cps/spa_strings.py
+msgid "There are no backups yet."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "There are no books on this device yet. Send one from any book page."
 msgstr "此设备上还没有书籍。请从任意图书页面发送一本。"
 
@@ -14598,6 +14675,10 @@ msgstr "此电子阅读器不可用或属于其他账户。"
 #: cps/spa_strings.py
 msgid "This feature is currently disabled at server level."
 msgstr "此功能目前在服务器层级已禁用。"
+
+#: cps/spa_strings.py
+msgid "This file is not a readable backup."
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "This format opens in the full-screen reader."
@@ -15153,6 +15234,11 @@ msgstr "使用 ISBN {isbn}"
 msgid "Use a JPEG or PNG image up to 10 MiB."
 msgstr "请使用不超过 10 MiB 的 JPEG 或 PNG 图片。"
 
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Use at least {n} characters."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/broadcast_email.html
 msgid "Use current announcement banner text"
 msgstr "使用目前公告横幅文本"
@@ -15249,6 +15335,11 @@ msgstr "未找到该值"
 #: cps/spa_strings.py
 msgid "Values in your library"
 msgstr "书库中的值"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Version {version}"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Versions"
@@ -15414,6 +15505,15 @@ msgstr "宽度（像素）"
 
 #: cps/spa_strings.py
 msgid ""
+"With a passphrase the backup also holds the encryption keys, the Google "
+"files and the Calibre plugins, locked with it. Without one they are left "
+"out: saved email passwords have to be entered again after a restore, and "
+"Book sources cannot open its saved connections without their key. There is "
+"no way to recover a forgotten passphrase."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
 "With automatic start on, the login page goes straight to the provider. Add ?"
 "local=1 to the login URL to reach the password form, which keeps working as "
 "long as standard password login is left enabled."
@@ -15445,6 +15545,14 @@ msgid ""
 msgstr ""
 "使用您自己的 API 密钥可将阅读进度发送到 Hardcover 账户，并在 Hardcover 上查询"
 "书籍。"
+
+#: cps/spa_strings.py
+msgid "Without reader fonts"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Without saved highlights"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Write a note"
@@ -15557,6 +15665,10 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Your administrator has disabled sharing your own shelves."
 msgstr "管理员已禁止分享自己的书架。"
+
+#: cps/spa_strings.py
+msgid "Your backups"
+msgstr ""
 
 #: cps/spa_strings.py
 msgid "Your browser cannot play this audio format."
@@ -16140,6 +16252,11 @@ msgstr "{name} 再次看到全局书库。"
 #, python-brace-format
 msgid "{name}, {n} highlights and notes"
 msgstr "{name}，{n} 条高亮和笔记"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} MB"
+msgstr ""
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -17636,6 +17753,10 @@ msgstr "当禁用时，如果您选择的语言的翻译不完整，您将不再
 msgid "Check the value of “%(name)s”"
 msgstr "检查“%(name)s”的值"
 
+#: cps/api/admin_backup.py
+msgid "The backup could not be made. Check the log."
+msgstr ""
+
 #: cps/api/admin_display.py cps/templates/config_view_edit.html
 #: cps/templates/user_edit.html
 msgid "Admin User"
@@ -18886,6 +19007,48 @@ msgstr "此书在您的书库中，但尚未下载到此设备。"
 #: cps/progress_syncing/protocols/kosync_library.py
 msgid "Connect to Wi-Fi and open it from your library: it downloads by itself."
 msgstr "连接 Wi-Fi 并从书库中打开此书，即会自动下载。"
+
+#: cps/services/config_backup.py
+msgid "The key files and plugins are too large to encrypt."
+msgstr ""
+
+#: cps/services/config_backup.py
+msgid "That passphrase does not open this backup."
+msgstr ""
+
+#: cps/services/config_backup.py
+msgid "A backup is already being made."
+msgstr ""
+
+#: cps/services/config_backup.py
+#, python-format
+msgid "The backup folder cannot be used: %(error)s"
+msgstr ""
+
+#: cps/services/config_backup.py
+#, python-format
+msgid "The passphrase needs %(min)d to %(max)d characters."
+msgstr ""
+
+#: cps/services/config_backup.py
+msgid "A backup was made in this second already. Try again."
+msgstr ""
+
+#: cps/services/config_backup.py
+#, python-format
+msgid ""
+"There is not enough free space for a backup (%(need)d MB needed, %(free)d MB "
+"free)."
+msgstr ""
+
+#: cps/services/config_backup.py
+msgid "That backup does not exist."
+msgstr ""
+
+#: cps/services/config_backup.py
+#, python-format
+msgid "The backup could not be deleted: %(error)s"
+msgstr ""
 
 #: cps/services/ereader_scope.py
 #, python-format

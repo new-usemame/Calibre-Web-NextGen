@@ -6316,6 +6316,14 @@ msgstr ""
 "les détails en JSON, avec un appel par livre."
 
 #: cps/spa_strings.py
+msgid ""
+"A backup always holds the password hashes and device tokens of your users. "
+"Keep it somewhere private."
+msgstr ""
+"Une sauvegarde contient toujours les empreintes des mots de passe et les "
+"jetons d’appareil de vos utilisateurs. Conservez-la dans un endroit privé."
+
+#: cps/spa_strings.py
 msgid "A book I asked for arrives"
 msgstr "Un livre que j’ai demandé arrive"
 
@@ -6349,6 +6357,13 @@ msgstr ""
 "Une couverture supprimée volontairement dans l’éditeur de livre apparaît "
 "aussi de cette façon. Sélectionnez uniquement les livres dont vous voulez "
 "retrouver la couverture."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "A database failed its check when this backup was made: {names}"
+msgstr ""
+"Une base de données n’a pas réussi la vérification lors de cette "
+"sauvegarde : {names}"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -7073,6 +7088,10 @@ msgstr "Sauvegarder les informations de chaque livre"
 #: cps/spa_strings.py
 msgid "Background"
 msgstr "Arrière-plan"
+
+#: cps/spa_strings.py
+msgid "Backups"
+msgstr "Sauvegardes"
 
 #: cps/spa_strings.py
 msgid "Band"
@@ -8073,6 +8092,10 @@ msgid "Could not load the accounts."
 msgstr "Impossible de charger les comptes."
 
 #: cps/spa_strings.py
+msgid "Could not load the backups."
+msgstr "Impossible de charger les sauvegardes."
+
+#: cps/spa_strings.py
 msgid "Could not load the device board."
 msgstr "Impossible de charger le tableau des appareils."
 
@@ -8681,6 +8704,10 @@ msgid ""
 msgstr ""
 "Supprimer cette URL de synchronisation Kobo ? L’URL actuelle cessera de "
 "fonctionner sur toutes les liseuses Kobo associées."
+
+#: cps/spa_strings.py
+msgid "Delete this backup? It cannot be brought back."
+msgstr "Supprimer cette sauvegarde ? Elle ne pourra pas être récupérée."
 
 #: cps/spa_strings.py
 msgid ""
@@ -9753,6 +9780,11 @@ msgstr "Trouvé dans {folder}"
 msgid "Found {count} available books."
 msgstr "{count} livres disponibles trouvés."
 
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Free space: {size}"
+msgstr "Espace libre : {size}"
+
 #: cps/spa_strings.py cps/templates/annotations_import.html
 msgid "From Calibre"
 msgstr "Depuis Calibre"
@@ -10282,6 +10314,16 @@ msgid "Include nested folders"
 msgstr "Inclure les dossiers imbriqués"
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Include the reader fonts ({size})"
+msgstr "Inclure les polices de la liseuse ({size})"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Include the saved copies of highlights and notes ({size})"
+msgstr "Inclure les copies enregistrées des surlignages et des notes ({size})"
+
+#: cps/spa_strings.py
 msgid "Included"
 msgstr "Inclus"
 
@@ -10449,6 +10491,14 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Key file path"
 msgstr "Chemin du fichier de clé"
+
+#: cps/spa_strings.py
+msgid "Key files included, locked with a passphrase"
+msgstr "Fichiers de clés inclus, protégés par une phrase secrète"
+
+#: cps/spa_strings.py
+msgid "Key files left out"
+msgstr "Fichiers de clés non inclus"
 
 #: cps/spa_strings.py
 msgid "Key path"
@@ -10917,6 +10967,10 @@ msgstr ""
 "enregistrez."
 
 #: cps/spa_strings.py
+msgid "Make a backup"
+msgstr "Créer une sauvegarde"
+
+#: cps/spa_strings.py
 msgid "Make a picture to share"
 msgstr "Créer une image à partager"
 
@@ -10939,6 +10993,10 @@ msgstr "Refaire les vignettes des couvertures"
 #: cps/spa_strings.py
 msgid "Make this my default library view"
 msgstr "Définir comme ma vue de bibliothèque par défaut"
+
+#: cps/spa_strings.py
+msgid "Making the backup…"
+msgstr "Création de la sauvegarde…"
 
 #: cps/spa_strings.py
 msgid "Manage admin role from OAuth group"
@@ -11718,6 +11776,11 @@ msgid "Not found: {formats}"
 msgstr "Introuvable : {formats}"
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Not in this backup: {names}"
+msgstr "Absent de cette sauvegarde : {names}"
+
+#: cps/spa_strings.py
 msgid "Not in this library"
 msgstr "Absent de cette bibliothèque"
 
@@ -12244,6 +12307,10 @@ msgstr "Associer avec un code"
 #: cps/spa_strings.py
 msgid "Partially seeded books"
 msgstr "Livres partiellement initialisés"
+
+#: cps/spa_strings.py
+msgid "Passphrase (optional)"
+msgstr "Phrase secrète (facultative)"
 
 #: cps/spa_strings.py cps/templates/admin.html cps/templates/login.html
 #: cps/templates/user_edit.html
@@ -13367,6 +13434,15 @@ msgstr "Enregistré. Le serveur redémarre…"
 #: cps/spa_strings.py
 msgid "Saved. Type a new one to replace it."
 msgstr "Enregistré. Saisissez-en un nouveau pour le remplacer."
+
+#: cps/spa_strings.py
+msgid ""
+"Saves the databases and settings: users, shelves, reading progress, devices "
+"and the library details. The books themselves are not in it."
+msgstr ""
+"Enregistre les bases de données et les réglages : utilisateurs, étagères, "
+"progression de lecture, appareils et détails de la bibliothèque. Les livres "
+"eux-mêmes n’y sont pas inclus."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -14676,7 +14752,7 @@ msgid "That choice expired. Refresh the page and pick the file again."
 msgstr ""
 "Ce choix a expiré. Actualisez la page et sélectionnez à nouveau le fichier."
 
-#: cps/api/admin_logs.py cps/spa_strings.py
+#: cps/api/admin_backup.py cps/api/admin_logs.py cps/spa_strings.py
 msgid "That did not work. Check the log."
 msgstr "Cela n’a pas fonctionné. Consultez le journal."
 
@@ -14797,6 +14873,10 @@ msgstr "Les livres disponibles n’ont pas pu être chargés. Réessayez."
 #: cps/spa_strings.py
 msgid "The background scheduler is not running."
 msgstr "Le planificateur en arrière-plan n'est pas en cours d'exécution."
+
+#: cps/spa_strings.py
+msgid "The backup is ready."
+msgstr "La sauvegarde est prête."
 
 #: cps/spa_strings.py
 msgid "The book could not be kept on this device."
@@ -15287,6 +15367,10 @@ msgid "The transfer did not complete."
 msgstr "Le transfert ne s'est pas terminé."
 
 #: cps/spa_strings.py
+msgid "There are no backups yet."
+msgstr "Il n’y a pas encore de sauvegarde."
+
+#: cps/spa_strings.py
 msgid "There are no books on this device yet. Send one from any book page."
 msgstr ""
 "Cet appareil ne contient encore aucun livre. Vous pouvez en envoyer un "
@@ -15531,6 +15615,10 @@ msgstr "Cette liseuse est indisponible ou appartient à un autre compte."
 #: cps/spa_strings.py
 msgid "This feature is currently disabled at server level."
 msgstr "Cette fonctionnalité est actuellement désactivée au niveau du serveur."
+
+#: cps/spa_strings.py
+msgid "This file is not a readable backup."
+msgstr "Ce fichier n’est pas une sauvegarde lisible."
 
 #: cps/spa_strings.py
 msgid "This format opens in the full-screen reader."
@@ -16129,6 +16217,11 @@ msgstr "Utiliser l’ISBN {isbn}"
 msgid "Use a JPEG or PNG image up to 10 MiB."
 msgstr "Utilisez une image JPEG ou PNG de 10 Mio maximum."
 
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Use at least {n} characters."
+msgstr "Utilisez au moins {n} caractères."
+
 #: cps/spa_strings.py cps/templates/broadcast_email.html
 msgid "Use current announcement banner text"
 msgstr "Utiliser le texte actuel de la bannière d’annonce"
@@ -16232,6 +16325,11 @@ msgstr "Valeur introuvable"
 #: cps/spa_strings.py
 msgid "Values in your library"
 msgstr "Valeurs de votre bibliothèque"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Version {version}"
+msgstr "Version {version}"
 
 #: cps/spa_strings.py
 msgid "Versions"
@@ -16411,6 +16509,21 @@ msgstr "Largeur (px)"
 
 #: cps/spa_strings.py
 msgid ""
+"With a passphrase the backup also holds the encryption keys, the Google "
+"files and the Calibre plugins, locked with it. Without one they are left "
+"out: saved email passwords have to be entered again after a restore, and "
+"Book sources cannot open its saved connections without their key. There is "
+"no way to recover a forgotten passphrase."
+msgstr ""
+"Avec une phrase secrète, la sauvegarde contient aussi les clés de "
+"chiffrement, les fichiers Google et les extensions Calibre, protégés par "
+"cette phrase. Sans elle, ils sont exclus : les mots de passe de messagerie "
+"enregistrés devront être saisis à nouveau après une restauration, et Sources "
+"de livres ne pourra pas ouvrir ses connexions enregistrées sans leur clé. "
+"Une phrase secrète oubliée ne peut pas être récupérée."
+
+#: cps/spa_strings.py
+msgid ""
 "With automatic start on, the login page goes straight to the provider. Add ?"
 "local=1 to the login URL to reach the password form, which keeps working as "
 "long as standard password login is left enabled."
@@ -16446,6 +16559,14 @@ msgid ""
 msgstr ""
 "Avec votre propre clé API, votre progression de lecture est envoyée à votre "
 "compte Hardcover et vous pouvez y rechercher des livres."
+
+#: cps/spa_strings.py
+msgid "Without reader fonts"
+msgstr "Sans les polices de la liseuse"
+
+#: cps/spa_strings.py
+msgid "Without saved highlights"
+msgstr "Sans les surlignages enregistrés"
 
 #: cps/spa_strings.py
 msgid "Write a note"
@@ -16569,6 +16690,10 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Your administrator has disabled sharing your own shelves."
 msgstr "Votre administrateur a désactivé le partage de vos propres étagères."
+
+#: cps/spa_strings.py
+msgid "Your backups"
+msgstr "Vos sauvegardes"
 
 #: cps/spa_strings.py
 msgid "Your browser cannot play this audio format."
@@ -17182,6 +17307,11 @@ msgstr "{name} voit à nouveau la bibliothèque globale."
 #, python-brace-format
 msgid "{name}, {n} highlights and notes"
 msgstr "{name}, {n} surlignages et notes"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} MB"
+msgstr "{n} Mo"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -18832,6 +18962,10 @@ msgstr ""
 msgid "Check the value of “%(name)s”"
 msgstr "Vérifiez la valeur de « %(name)s »"
 
+#: cps/api/admin_backup.py
+msgid "The backup could not be made. Check the log."
+msgstr "La sauvegarde n’a pas pu être créée. Consultez le journal."
+
 #: cps/api/admin_display.py cps/templates/config_view_edit.html
 #: cps/templates/user_edit.html
 msgid "Admin User"
@@ -20213,6 +20347,52 @@ msgid "Connect to Wi-Fi and open it from your library: it downloads by itself."
 msgstr ""
 "Connectez-vous au Wi-Fi et ouvrez-le depuis votre bibliothèque : il se "
 "télécharge tout seul."
+
+#: cps/services/config_backup.py
+msgid "The key files and plugins are too large to encrypt."
+msgstr ""
+"Les fichiers de clés et les extensions sont trop volumineux pour être "
+"chiffrés."
+
+#: cps/services/config_backup.py
+msgid "That passphrase does not open this backup."
+msgstr "Cette phrase secrète n’ouvre pas cette sauvegarde."
+
+#: cps/services/config_backup.py
+msgid "A backup is already being made."
+msgstr "Une sauvegarde est déjà en cours de création."
+
+#: cps/services/config_backup.py
+#, python-format
+msgid "The backup folder cannot be used: %(error)s"
+msgstr "Le dossier de sauvegarde est inutilisable : %(error)s"
+
+#: cps/services/config_backup.py
+#, python-format
+msgid "The passphrase needs %(min)d to %(max)d characters."
+msgstr "La phrase secrète doit comporter de %(min)d à %(max)d caractères."
+
+#: cps/services/config_backup.py
+msgid "A backup was made in this second already. Try again."
+msgstr "Une sauvegarde a déjà été créée à cette seconde. Réessayez."
+
+#: cps/services/config_backup.py
+#, python-format
+msgid ""
+"There is not enough free space for a backup (%(need)d MB needed, %(free)d MB "
+"free)."
+msgstr ""
+"Il n’y a pas assez d’espace libre pour une sauvegarde (%(need)d Mo "
+"nécessaires, %(free)d Mo libres)."
+
+#: cps/services/config_backup.py
+msgid "That backup does not exist."
+msgstr "Cette sauvegarde n’existe pas."
+
+#: cps/services/config_backup.py
+#, python-format
+msgid "The backup could not be deleted: %(error)s"
+msgstr "La sauvegarde n’a pas pu être supprimée : %(error)s"
 
 #: cps/services/ereader_scope.py
 #, python-format
@@ -26872,150 +27052,6 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
-
-#: cps/spa_strings.py
-msgid "A backup always holds the password hashes and device tokens of your users. Keep it somewhere private."
-msgstr "Une sauvegarde contient toujours les empreintes des mots de passe et les jetons d’appareil de vos utilisateurs. Conservez-la dans un endroit privé."
-
-#: cps/spa_strings.py
-msgid "A database failed its check when this backup was made: {names}"
-msgstr "Une base de données n’a pas réussi la vérification lors de cette sauvegarde : {names}"
-
-#: cps/spa_strings.py
-msgid "Backups"
-msgstr "Sauvegardes"
-
-#: cps/spa_strings.py
-msgid "Could not load the backups."
-msgstr "Impossible de charger les sauvegardes."
-
-#: cps/spa_strings.py
-msgid "Delete this backup? It cannot be brought back."
-msgstr "Supprimer cette sauvegarde ? Elle ne pourra pas être récupérée."
-
-#: cps/spa_strings.py
-msgid "Free space: {size}"
-msgstr "Espace libre : {size}"
-
-#: cps/spa_strings.py
-msgid "Include the reader fonts ({size})"
-msgstr "Inclure les polices de la liseuse ({size})"
-
-#: cps/spa_strings.py
-msgid "Include the saved copies of highlights and notes ({size})"
-msgstr "Inclure les copies enregistrées des surlignages et des notes ({size})"
-
-#: cps/spa_strings.py
-msgid "Key files included, locked with a passphrase"
-msgstr "Fichiers de clés inclus, protégés par une phrase secrète"
-
-#: cps/spa_strings.py
-msgid "Key files left out"
-msgstr "Fichiers de clés non inclus"
-
-#: cps/spa_strings.py
-msgid "Make a backup"
-msgstr "Créer une sauvegarde"
-
-#: cps/spa_strings.py
-msgid "Making the backup…"
-msgstr "Création de la sauvegarde…"
-
-#: cps/spa_strings.py
-msgid "Not in this backup: {names}"
-msgstr "Absent de cette sauvegarde : {names}"
-
-#: cps/spa_strings.py
-msgid "Passphrase (optional)"
-msgstr "Phrase secrète (facultative)"
-
-#: cps/spa_strings.py
-msgid "Saves the databases and settings: users, shelves, reading progress, devices and the library details. The books themselves are not in it."
-msgstr "Enregistre les bases de données et les réglages : utilisateurs, étagères, progression de lecture, appareils et détails de la bibliothèque. Les livres eux-mêmes n’y sont pas inclus."
-
-#: cps/spa_strings.py
-msgid "The backup is ready."
-msgstr "La sauvegarde est prête."
-
-#: cps/spa_strings.py
-msgid "There are no backups yet."
-msgstr "Il n’y a pas encore de sauvegarde."
-
-#: cps/spa_strings.py
-msgid "This file is not a readable backup."
-msgstr "Ce fichier n’est pas une sauvegarde lisible."
-
-#: cps/spa_strings.py
-msgid "Use at least {n} characters."
-msgstr "Utilisez au moins {n} caractères."
-
-#: cps/spa_strings.py
-msgid "Version {version}"
-msgstr "Version {version}"
-
-#: cps/spa_strings.py
-msgid "With a passphrase the backup also holds the encryption keys, the Google files and the Calibre plugins, locked with it. Without one they are left out: saved email passwords have to be entered again after a restore, and Book sources cannot open its saved connections without their key. There is no way to recover a forgotten passphrase."
-msgstr "Avec une phrase secrète, la sauvegarde contient aussi les clés de chiffrement, les fichiers Google et les extensions Calibre, protégés par cette phrase. Sans elle, ils sont exclus : les mots de passe de messagerie enregistrés devront être saisis à nouveau après une restauration, et Sources de livres ne pourra pas ouvrir ses connexions enregistrées sans leur clé. Une phrase secrète oubliée ne peut pas être récupérée."
-
-#: cps/spa_strings.py
-msgid "Without reader fonts"
-msgstr "Sans les polices de la liseuse"
-
-#: cps/spa_strings.py
-msgid "Without saved highlights"
-msgstr "Sans les surlignages enregistrés"
-
-#: cps/spa_strings.py
-msgid "Your backups"
-msgstr "Vos sauvegardes"
-
-#: cps/spa_strings.py
-msgid "{n} MB"
-msgstr "{n} Mo"
-
-#: cps/services/config_backup.py
-msgid "A backup is already being made."
-msgstr "Une sauvegarde est déjà en cours de création."
-
-#: cps/services/config_backup.py
-msgid "The key files and plugins are too large to encrypt."
-msgstr "Les fichiers de clés et les extensions sont trop volumineux pour être chiffrés."
-
-#: cps/services/config_backup.py
-msgid "That passphrase does not open this backup."
-msgstr "Cette phrase secrète n’ouvre pas cette sauvegarde."
-
-#: cps/services/config_backup.py
-#, python-format
-msgid "The passphrase needs %(min)d to %(max)d characters."
-msgstr "La phrase secrète doit comporter de %(min)d à %(max)d caractères."
-
-#: cps/services/config_backup.py
-#, python-format
-msgid "The backup folder cannot be used: %(error)s"
-msgstr "Le dossier de sauvegarde est inutilisable : %(error)s"
-
-#: cps/services/config_backup.py
-msgid "A backup was made in this second already. Try again."
-msgstr "Une sauvegarde a déjà été créée à cette seconde. Réessayez."
-
-#: cps/services/config_backup.py
-#, python-format
-msgid "The backup could not be deleted: %(error)s"
-msgstr "La sauvegarde n’a pas pu être supprimée : %(error)s"
-
-#: cps/services/config_backup.py
-msgid "That backup does not exist."
-msgstr "Cette sauvegarde n’existe pas."
-
-#: cps/services/config_backup.py
-#, python-format
-msgid "There is not enough free space for a backup (%(need)d MB needed, %(free)d MB free)."
-msgstr "Il n’y a pas assez d’espace libre pour une sauvegarde (%(need)d Mo nécessaires, %(free)d Mo libres)."
-
-#: cps/api/admin_backup.py
-msgid "The backup could not be made. Check the log."
-msgstr "La sauvegarde n’a pas pu être créée. Consultez le journal."
 
 #~ msgid ""
 #~ "A rename, merge or delete on the Tags page adds a rule here only when "

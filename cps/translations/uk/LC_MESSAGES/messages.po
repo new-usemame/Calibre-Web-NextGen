@@ -5850,6 +5850,12 @@ msgid ""
 msgstr ""
 
 #: cps/spa_strings.py
+msgid ""
+"A backup always holds the password hashes and device tokens of your users. "
+"Keep it somewhere private."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "A book I asked for arrives"
 msgstr ""
 
@@ -5876,6 +5882,11 @@ msgstr ""
 msgid ""
 "A cover that was removed on purpose in the book editor also looks like this. "
 "Select only the books whose cover you want back."
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "A database failed its check when this backup was made: {names}"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -6547,6 +6558,10 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Background"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Backups"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -7496,6 +7511,10 @@ msgid "Could not load the accounts."
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Could not load the backups."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Could not load the device board."
 msgstr ""
 
@@ -8083,6 +8102,10 @@ msgstr ""
 msgid ""
 "Delete this Kobo sync URL? The current URL will stop working on every paired "
 "Kobo."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Delete this backup? It cannot be brought back."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -9082,6 +9105,11 @@ msgstr ""
 msgid "Found {count} available books."
 msgstr ""
 
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Free space: {size}"
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/annotations_import.html
 msgid "From Calibre"
 msgstr ""
@@ -9572,6 +9600,16 @@ msgid "Include nested folders"
 msgstr ""
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Include the reader fonts ({size})"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Include the saved copies of highlights and notes ({size})"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Included"
 msgstr ""
 
@@ -9726,6 +9764,14 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Key file path"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Key files included, locked with a passphrase"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Key files left out"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -10161,6 +10207,10 @@ msgid "Mail is not configured yet. Enter an SMTP server and save."
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "Make a backup"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Make a picture to share"
 msgstr ""
 
@@ -10182,6 +10232,10 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Make this my default library view"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Making the backup…"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -10912,6 +10966,11 @@ msgid "Not found: {formats}"
 msgstr ""
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Not in this backup: {names}"
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "Not in this library"
 msgstr ""
 
@@ -11385,6 +11444,10 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Partially seeded books"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Passphrase (optional)"
 msgstr ""
 
 #: cps/spa_strings.py cps/templates/admin.html cps/templates/login.html
@@ -12446,6 +12509,12 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Saved. Type a new one to replace it."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
+"Saves the databases and settings: users, shelves, reading progress, devices "
+"and the library details. The books themselves are not in it."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -13677,7 +13746,7 @@ msgstr ""
 msgid "That choice expired. Refresh the page and pick the file again."
 msgstr ""
 
-#: cps/api/admin_logs.py cps/spa_strings.py
+#: cps/api/admin_backup.py cps/api/admin_logs.py cps/spa_strings.py
 msgid "That did not work. Check the log."
 msgstr ""
 
@@ -13785,6 +13854,10 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "The background scheduler is not running."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "The backup is ready."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -14198,6 +14271,10 @@ msgid "The transfer did not complete."
 msgstr ""
 
 #: cps/spa_strings.py
+msgid "There are no backups yet."
+msgstr ""
+
+#: cps/spa_strings.py
 msgid "There are no books on this device yet. Send one from any book page."
 msgstr ""
 
@@ -14394,6 +14471,10 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "This feature is currently disabled at server level."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "This file is not a readable backup."
 msgstr ""
 
 #: cps/spa_strings.py
@@ -14932,6 +15013,11 @@ msgstr ""
 msgid "Use a JPEG or PNG image up to 10 MiB."
 msgstr ""
 
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Use at least {n} characters."
+msgstr ""
+
 #: cps/spa_strings.py cps/templates/broadcast_email.html
 msgid "Use current announcement banner text"
 msgstr ""
@@ -15027,6 +15113,11 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Values in your library"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Version {version}"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -15184,6 +15275,15 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid ""
+"With a passphrase the backup also holds the encryption keys, the Google "
+"files and the Calibre plugins, locked with it. Without one they are left "
+"out: saved email passwords have to be entered again after a restore, and "
+"Book sources cannot open its saved connections without their key. There is "
+"no way to recover a forgotten passphrase."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid ""
 "With automatic start on, the login page goes straight to the provider. Add ?"
 "local=1 to the login URL to reach the password form, which keeps working as "
 "long as standard password login is left enabled."
@@ -15206,6 +15306,14 @@ msgstr ""
 msgid ""
 "With your own API key, your reading progress goes to your Hardcover account, "
 "and you can look up books there."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Without reader fonts"
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Without saved highlights"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -15307,6 +15415,10 @@ msgstr ""
 
 #: cps/spa_strings.py
 msgid "Your administrator has disabled sharing your own shelves."
+msgstr ""
+
+#: cps/spa_strings.py
+msgid "Your backups"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -15882,6 +15994,11 @@ msgstr ""
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "{name}, {n} highlights and notes"
+msgstr ""
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} MB"
 msgstr ""
 
 #: cps/spa_strings.py
@@ -17327,6 +17444,10 @@ msgstr ""
 msgid "Check the value of “%(name)s”"
 msgstr ""
 
+#: cps/api/admin_backup.py
+msgid "The backup could not be made. Check the log."
+msgstr ""
+
 #: cps/api/admin_display.py cps/templates/config_view_edit.html
 #: cps/templates/user_edit.html
 msgid "Admin User"
@@ -18545,6 +18666,48 @@ msgstr ""
 
 #: cps/progress_syncing/protocols/kosync_library.py
 msgid "Connect to Wi-Fi and open it from your library: it downloads by itself."
+msgstr ""
+
+#: cps/services/config_backup.py
+msgid "The key files and plugins are too large to encrypt."
+msgstr ""
+
+#: cps/services/config_backup.py
+msgid "That passphrase does not open this backup."
+msgstr ""
+
+#: cps/services/config_backup.py
+msgid "A backup is already being made."
+msgstr ""
+
+#: cps/services/config_backup.py
+#, python-format
+msgid "The backup folder cannot be used: %(error)s"
+msgstr ""
+
+#: cps/services/config_backup.py
+#, python-format
+msgid "The passphrase needs %(min)d to %(max)d characters."
+msgstr ""
+
+#: cps/services/config_backup.py
+msgid "A backup was made in this second already. Try again."
+msgstr ""
+
+#: cps/services/config_backup.py
+#, python-format
+msgid ""
+"There is not enough free space for a backup (%(need)d MB needed, %(free)d MB "
+"free)."
+msgstr ""
+
+#: cps/services/config_backup.py
+msgid "That backup does not exist."
+msgstr ""
+
+#: cps/services/config_backup.py
+#, python-format
+msgid "The backup could not be deleted: %(error)s"
 msgstr ""
 
 #: cps/services/ereader_scope.py

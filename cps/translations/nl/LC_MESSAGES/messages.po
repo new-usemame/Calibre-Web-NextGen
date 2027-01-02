@@ -6190,6 +6190,14 @@ msgstr ""
 "gegevens als JSON, met één aanroep per boek."
 
 #: cps/spa_strings.py
+msgid ""
+"A backup always holds the password hashes and device tokens of your users. "
+"Keep it somewhere private."
+msgstr ""
+"Een back-up bevat altijd de wachtwoordhashes en apparaattokens van je "
+"gebruikers. Bewaar hem op een privéplek."
+
+#: cps/spa_strings.py
 msgid "A book I asked for arrives"
 msgstr "Een boek dat ik heb aangevraagd is er"
 
@@ -6222,6 +6230,13 @@ msgid ""
 msgstr ""
 "Een omslag die bewust in de boekeditor is verwijderd ziet er ook zo uit. "
 "Selecteer alleen de boeken waarvan het omslag terug moet komen."
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "A database failed its check when this backup was made: {names}"
+msgstr ""
+"Een database slaagde niet voor de controle toen deze back-up werd gemaakt: "
+"{names}"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -6944,6 +6959,10 @@ msgstr "De gegevens van elk boek opslaan"
 #: cps/spa_strings.py
 msgid "Background"
 msgstr "Achtergrond"
+
+#: cps/spa_strings.py
+msgid "Backups"
+msgstr "Back-ups"
 
 #: cps/spa_strings.py
 msgid "Band"
@@ -7943,6 +7962,10 @@ msgid "Could not load the accounts."
 msgstr "Kan de accounts niet laden."
 
 #: cps/spa_strings.py
+msgid "Could not load the backups."
+msgstr "De back-ups konden niet worden geladen."
+
+#: cps/spa_strings.py
 msgid "Could not load the device board."
 msgstr "Kan het apparaatoverzicht niet laden."
 
@@ -8547,6 +8570,10 @@ msgid ""
 msgstr ""
 "Deze Kobo-synchronisatie-URL verwijderen? De huidige URL werkt daarna niet "
 "meer op gekoppelde Kobo’s."
+
+#: cps/spa_strings.py
+msgid "Delete this backup? It cannot be brought back."
+msgstr "Deze back-up verwijderen? Hij kan niet worden teruggehaald."
 
 #: cps/spa_strings.py
 msgid ""
@@ -9603,6 +9630,11 @@ msgstr "Gevonden in {folder}"
 msgid "Found {count} available books."
 msgstr "{count} beschikbare boeken gevonden."
 
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Free space: {size}"
+msgstr "Vrije ruimte: {size}"
+
 #: cps/spa_strings.py cps/templates/annotations_import.html
 msgid "From Calibre"
 msgstr "Uit Calibre"
@@ -10127,6 +10159,16 @@ msgid "Include nested folders"
 msgstr "Geneste mappen meenemen"
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Include the reader fonts ({size})"
+msgstr "De lettertypen van de lezer opnemen ({size})"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Include the saved copies of highlights and notes ({size})"
+msgstr "De bewaarde kopieën van markeringen en notities opnemen ({size})"
+
+#: cps/spa_strings.py
 msgid "Included"
 msgstr "Inbegrepen"
 
@@ -10295,6 +10337,14 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Key file path"
 msgstr "Pad naar sleutelbestand"
+
+#: cps/spa_strings.py
+msgid "Key files included, locked with a passphrase"
+msgstr "Sleutelbestanden inbegrepen, vergrendeld met een wachtzin"
+
+#: cps/spa_strings.py
+msgid "Key files left out"
+msgstr "Sleutelbestanden niet inbegrepen"
 
 #: cps/spa_strings.py
 msgid "Key path"
@@ -10759,6 +10809,10 @@ msgid "Mail is not configured yet. Enter an SMTP server and save."
 msgstr "E-mail is nog niet ingesteld. Voer een SMTP-server in en sla op."
 
 #: cps/spa_strings.py
+msgid "Make a backup"
+msgstr "Back-up maken"
+
+#: cps/spa_strings.py
 msgid "Make a picture to share"
 msgstr "Een afbeelding maken om te delen"
 
@@ -10781,6 +10835,10 @@ msgstr "De miniaturen van de omslagen opnieuw maken"
 #: cps/spa_strings.py
 msgid "Make this my default library view"
 msgstr "Dit mijn standaard bibliotheekweergave maken"
+
+#: cps/spa_strings.py
+msgid "Making the backup…"
+msgstr "Back-up wordt gemaakt…"
 
 #: cps/spa_strings.py
 msgid "Manage admin role from OAuth group"
@@ -11548,6 +11606,11 @@ msgid "Not found: {formats}"
 msgstr "Niet gevonden: {formats}"
 
 #: cps/spa_strings.py
+#, python-brace-format
+msgid "Not in this backup: {names}"
+msgstr "Niet in deze back-up: {names}"
+
+#: cps/spa_strings.py
 msgid "Not in this library"
 msgstr "Staat niet in deze bibliotheek"
 
@@ -12072,6 +12135,10 @@ msgstr "Koppelen met een code"
 #: cps/spa_strings.py
 msgid "Partially seeded books"
 msgstr "Gedeeltelijk geïnitialiseerde boeken"
+
+#: cps/spa_strings.py
+msgid "Passphrase (optional)"
+msgstr "Wachtzin (optioneel)"
 
 #: cps/spa_strings.py cps/templates/admin.html cps/templates/login.html
 #: cps/templates/user_edit.html
@@ -13182,6 +13249,15 @@ msgstr "Opgeslagen. De server start opnieuw…"
 #: cps/spa_strings.py
 msgid "Saved. Type a new one to replace it."
 msgstr "Opgeslagen. Typ een nieuwe om deze te vervangen."
+
+#: cps/spa_strings.py
+msgid ""
+"Saves the databases and settings: users, shelves, reading progress, devices "
+"and the library details. The books themselves are not in it."
+msgstr ""
+"Slaat de databases en instellingen op: gebruikers, boekenplanken, "
+"leesvoortgang, apparaten en de bibliotheekgegevens. De boeken zelf zitten er "
+"niet in."
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -14482,7 +14558,7 @@ msgstr "Die catalogus bestaat niet meer."
 msgid "That choice expired. Refresh the page and pick the file again."
 msgstr "Die keuze is verlopen. Vernieuw de pagina en kies het bestand opnieuw."
 
-#: cps/api/admin_logs.py cps/spa_strings.py
+#: cps/api/admin_backup.py cps/api/admin_logs.py cps/spa_strings.py
 msgid "That did not work. Check the log."
 msgstr "Dat is niet gelukt. Kijk in het logboek."
 
@@ -14604,6 +14680,10 @@ msgstr "De beschikbare boeken konden niet worden geladen. Probeer het opnieuw."
 #: cps/spa_strings.py
 msgid "The background scheduler is not running."
 msgstr "De achtergrondplanner draait niet."
+
+#: cps/spa_strings.py
+msgid "The backup is ready."
+msgstr "De back-up is klaar."
 
 #: cps/spa_strings.py
 msgid "The book could not be kept on this device."
@@ -15093,6 +15173,10 @@ msgid "The transfer did not complete."
 msgstr "De overdracht is niet voltooid."
 
 #: cps/spa_strings.py
+msgid "There are no backups yet."
+msgstr "Er zijn nog geen back-ups."
+
+#: cps/spa_strings.py
 msgid "There are no books on this device yet. Send one from any book page."
 msgstr ""
 "Er staan nog geen boeken op dit apparaat. Je kunt er een verzenden vanaf de "
@@ -15332,6 +15416,10 @@ msgstr "Deze e-reader is niet beschikbaar of hoort bij een ander account."
 #: cps/spa_strings.py
 msgid "This feature is currently disabled at server level."
 msgstr "Deze functie is momenteel uitgeschakeld op serverniveau."
+
+#: cps/spa_strings.py
+msgid "This file is not a readable backup."
+msgstr "Dit bestand is geen leesbare back-up."
 
 #: cps/spa_strings.py
 msgid "This format opens in the full-screen reader."
@@ -15929,6 +16017,11 @@ msgstr "ISBN {isbn} gebruiken"
 msgid "Use a JPEG or PNG image up to 10 MiB."
 msgstr "Gebruik een JPEG- of PNG-afbeelding van maximaal 10 MiB."
 
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Use at least {n} characters."
+msgstr "Gebruik minstens {n} tekens."
+
 #: cps/spa_strings.py cps/templates/broadcast_email.html
 msgid "Use current announcement banner text"
 msgstr "Tekst van de huidige aankondigingsbanner gebruiken"
@@ -16031,6 +16124,11 @@ msgstr "Waarde niet gevonden"
 #: cps/spa_strings.py
 msgid "Values in your library"
 msgstr "Waarden in je bibliotheek"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "Version {version}"
+msgstr "Versie {version}"
 
 #: cps/spa_strings.py
 msgid "Versions"
@@ -16204,6 +16302,21 @@ msgstr "Breedte (px)"
 
 #: cps/spa_strings.py
 msgid ""
+"With a passphrase the backup also holds the encryption keys, the Google "
+"files and the Calibre plugins, locked with it. Without one they are left "
+"out: saved email passwords have to be entered again after a restore, and "
+"Book sources cannot open its saved connections without their key. There is "
+"no way to recover a forgotten passphrase."
+msgstr ""
+"Met een wachtzin bevat de back-up ook de versleutelingssleutels, de Google-"
+"bestanden en de Calibre-plug-ins, vergrendeld met die wachtzin. Zonder "
+"wachtzin blijven ze weg: opgeslagen e-mailwachtwoorden moeten na een herstel "
+"opnieuw worden ingevoerd en Boekbronnen kan zijn opgeslagen verbindingen "
+"niet openen zonder hun sleutel. Een vergeten wachtzin kan niet worden "
+"hersteld."
+
+#: cps/spa_strings.py
+msgid ""
 "With automatic start on, the login page goes straight to the provider. Add ?"
 "local=1 to the login URL to reach the password form, which keeps working as "
 "long as standard password login is left enabled."
@@ -16239,6 +16352,14 @@ msgid ""
 msgstr ""
 "Met je eigen API-sleutel gaat je leesvoortgang naar je Hardcover-account en "
 "kun je daar boeken opzoeken."
+
+#: cps/spa_strings.py
+msgid "Without reader fonts"
+msgstr "Zonder lettertypen van de lezer"
+
+#: cps/spa_strings.py
+msgid "Without saved highlights"
+msgstr "Zonder bewaarde markeringen"
 
 #: cps/spa_strings.py
 msgid "Write a note"
@@ -16358,6 +16479,10 @@ msgstr ""
 #: cps/spa_strings.py
 msgid "Your administrator has disabled sharing your own shelves."
 msgstr "Je beheerder heeft het delen van eigen planken uitgeschakeld."
+
+#: cps/spa_strings.py
+msgid "Your backups"
+msgstr "Je back-ups"
 
 #: cps/spa_strings.py
 msgid "Your browser cannot play this audio format."
@@ -16968,6 +17093,11 @@ msgstr "{name} ziet weer de globale bibliotheek."
 #, python-brace-format
 msgid "{name}, {n} highlights and notes"
 msgstr "{name}, {n} markeringen en notities"
+
+#: cps/spa_strings.py
+#, python-brace-format
+msgid "{n} MB"
+msgstr "{n} MB"
 
 #: cps/spa_strings.py
 #, python-brace-format
@@ -18578,6 +18708,10 @@ msgstr ""
 msgid "Check the value of “%(name)s”"
 msgstr "Controleer de waarde van ‘%(name)s’"
 
+#: cps/api/admin_backup.py
+msgid "The backup could not be made. Check the log."
+msgstr "De back-up kon niet worden gemaakt. Controleer het logboek."
+
 #: cps/api/admin_display.py cps/templates/config_view_edit.html
 #: cps/templates/user_edit.html
 msgid "Admin User"
@@ -19927,6 +20061,50 @@ msgid "Connect to Wi-Fi and open it from your library: it downloads by itself."
 msgstr ""
 "Maak verbinding met wifi en open het vanuit je bibliotheek: het wordt "
 "vanzelf gedownload."
+
+#: cps/services/config_backup.py
+msgid "The key files and plugins are too large to encrypt."
+msgstr "De sleutelbestanden en plug-ins zijn te groot om te versleutelen."
+
+#: cps/services/config_backup.py
+msgid "That passphrase does not open this backup."
+msgstr "Deze wachtzin opent deze back-up niet."
+
+#: cps/services/config_backup.py
+msgid "A backup is already being made."
+msgstr "Er wordt al een back-up gemaakt."
+
+#: cps/services/config_backup.py
+#, python-format
+msgid "The backup folder cannot be used: %(error)s"
+msgstr "De back-upmap kan niet worden gebruikt: %(error)s"
+
+#: cps/services/config_backup.py
+#, python-format
+msgid "The passphrase needs %(min)d to %(max)d characters."
+msgstr "De wachtzin moet %(min)d tot %(max)d tekens bevatten."
+
+#: cps/services/config_backup.py
+msgid "A backup was made in this second already. Try again."
+msgstr "In deze seconde is al een back-up gemaakt. Probeer het opnieuw."
+
+#: cps/services/config_backup.py
+#, python-format
+msgid ""
+"There is not enough free space for a backup (%(need)d MB needed, %(free)d MB "
+"free)."
+msgstr ""
+"Er is niet genoeg vrije ruimte voor een back-up (%(need)d MB nodig, %(free)d "
+"MB vrij)."
+
+#: cps/services/config_backup.py
+msgid "That backup does not exist."
+msgstr "Die back-up bestaat niet."
+
+#: cps/services/config_backup.py
+#, python-format
+msgid "The backup could not be deleted: %(error)s"
+msgstr "De back-up kon niet worden verwijderd: %(error)s"
 
 #: cps/services/ereader_scope.py
 #, python-format
@@ -26444,150 +26622,6 @@ msgstr "Geselecteerde boekenplanken via OPDS tonen"
 #: cps/templates/user_table.html
 msgid "Show Read/Unread Section"
 msgstr "Sectie Gelezen/Ongelezen tonen"
-
-#: cps/spa_strings.py
-msgid "A backup always holds the password hashes and device tokens of your users. Keep it somewhere private."
-msgstr "Een back-up bevat altijd de wachtwoordhashes en apparaattokens van je gebruikers. Bewaar hem op een privéplek."
-
-#: cps/spa_strings.py
-msgid "A database failed its check when this backup was made: {names}"
-msgstr "Een database slaagde niet voor de controle toen deze back-up werd gemaakt: {names}"
-
-#: cps/spa_strings.py
-msgid "Backups"
-msgstr "Back-ups"
-
-#: cps/spa_strings.py
-msgid "Could not load the backups."
-msgstr "De back-ups konden niet worden geladen."
-
-#: cps/spa_strings.py
-msgid "Delete this backup? It cannot be brought back."
-msgstr "Deze back-up verwijderen? Hij kan niet worden teruggehaald."
-
-#: cps/spa_strings.py
-msgid "Free space: {size}"
-msgstr "Vrije ruimte: {size}"
-
-#: cps/spa_strings.py
-msgid "Include the reader fonts ({size})"
-msgstr "De lettertypen van de lezer opnemen ({size})"
-
-#: cps/spa_strings.py
-msgid "Include the saved copies of highlights and notes ({size})"
-msgstr "De bewaarde kopieën van markeringen en notities opnemen ({size})"
-
-#: cps/spa_strings.py
-msgid "Key files included, locked with a passphrase"
-msgstr "Sleutelbestanden inbegrepen, vergrendeld met een wachtzin"
-
-#: cps/spa_strings.py
-msgid "Key files left out"
-msgstr "Sleutelbestanden niet inbegrepen"
-
-#: cps/spa_strings.py
-msgid "Make a backup"
-msgstr "Back-up maken"
-
-#: cps/spa_strings.py
-msgid "Making the backup…"
-msgstr "Back-up wordt gemaakt…"
-
-#: cps/spa_strings.py
-msgid "Not in this backup: {names}"
-msgstr "Niet in deze back-up: {names}"
-
-#: cps/spa_strings.py
-msgid "Passphrase (optional)"
-msgstr "Wachtzin (optioneel)"
-
-#: cps/spa_strings.py
-msgid "Saves the databases and settings: users, shelves, reading progress, devices and the library details. The books themselves are not in it."
-msgstr "Slaat de databases en instellingen op: gebruikers, boekenplanken, leesvoortgang, apparaten en de bibliotheekgegevens. De boeken zelf zitten er niet in."
-
-#: cps/spa_strings.py
-msgid "The backup is ready."
-msgstr "De back-up is klaar."
-
-#: cps/spa_strings.py
-msgid "There are no backups yet."
-msgstr "Er zijn nog geen back-ups."
-
-#: cps/spa_strings.py
-msgid "This file is not a readable backup."
-msgstr "Dit bestand is geen leesbare back-up."
-
-#: cps/spa_strings.py
-msgid "Use at least {n} characters."
-msgstr "Gebruik minstens {n} tekens."
-
-#: cps/spa_strings.py
-msgid "Version {version}"
-msgstr "Versie {version}"
-
-#: cps/spa_strings.py
-msgid "With a passphrase the backup also holds the encryption keys, the Google files and the Calibre plugins, locked with it. Without one they are left out: saved email passwords have to be entered again after a restore, and Book sources cannot open its saved connections without their key. There is no way to recover a forgotten passphrase."
-msgstr "Met een wachtzin bevat de back-up ook de versleutelingssleutels, de Google-bestanden en de Calibre-plug-ins, vergrendeld met die wachtzin. Zonder wachtzin blijven ze weg: opgeslagen e-mailwachtwoorden moeten na een herstel opnieuw worden ingevoerd en Boekbronnen kan zijn opgeslagen verbindingen niet openen zonder hun sleutel. Een vergeten wachtzin kan niet worden hersteld."
-
-#: cps/spa_strings.py
-msgid "Without reader fonts"
-msgstr "Zonder lettertypen van de lezer"
-
-#: cps/spa_strings.py
-msgid "Without saved highlights"
-msgstr "Zonder bewaarde markeringen"
-
-#: cps/spa_strings.py
-msgid "Your backups"
-msgstr "Je back-ups"
-
-#: cps/spa_strings.py
-msgid "{n} MB"
-msgstr "{n} MB"
-
-#: cps/services/config_backup.py
-msgid "A backup is already being made."
-msgstr "Er wordt al een back-up gemaakt."
-
-#: cps/services/config_backup.py
-msgid "The key files and plugins are too large to encrypt."
-msgstr "De sleutelbestanden en plug-ins zijn te groot om te versleutelen."
-
-#: cps/services/config_backup.py
-msgid "That passphrase does not open this backup."
-msgstr "Deze wachtzin opent deze back-up niet."
-
-#: cps/services/config_backup.py
-#, python-format
-msgid "The passphrase needs %(min)d to %(max)d characters."
-msgstr "De wachtzin moet %(min)d tot %(max)d tekens bevatten."
-
-#: cps/services/config_backup.py
-#, python-format
-msgid "The backup folder cannot be used: %(error)s"
-msgstr "De back-upmap kan niet worden gebruikt: %(error)s"
-
-#: cps/services/config_backup.py
-msgid "A backup was made in this second already. Try again."
-msgstr "In deze seconde is al een back-up gemaakt. Probeer het opnieuw."
-
-#: cps/services/config_backup.py
-#, python-format
-msgid "The backup could not be deleted: %(error)s"
-msgstr "De back-up kon niet worden verwijderd: %(error)s"
-
-#: cps/services/config_backup.py
-msgid "That backup does not exist."
-msgstr "Die back-up bestaat niet."
-
-#: cps/services/config_backup.py
-#, python-format
-msgid "There is not enough free space for a backup (%(need)d MB needed, %(free)d MB free)."
-msgstr "Er is niet genoeg vrije ruimte voor een back-up (%(need)d MB nodig, %(free)d MB vrij)."
-
-#: cps/api/admin_backup.py
-msgid "The backup could not be made. Check the log."
-msgstr "De back-up kon niet worden gemaakt. Controleer het logboek."
 
 #~ msgid ""
 #~ "A rename, merge or delete on the Tags page adds a rule here only when "

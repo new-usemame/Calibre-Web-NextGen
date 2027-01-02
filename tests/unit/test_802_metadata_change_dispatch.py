@@ -24,7 +24,10 @@ to the per-event dispatch that caused the bug.
 """
 
 import io
+import os
 import sys
+import threading
+import time
 import types
 from pathlib import Path
 
@@ -35,7 +38,7 @@ SCRIPTS = REPO_ROOT / "scripts"
 if str(SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SCRIPTS))
 
-from metadata_change_dispatch import ChangeLogDispatcher  # noqa: E402
+from metadata_change_dispatch import ChangeLogDispatcher, run  # noqa: E402
 from tests.fixtures.service_sources import service_source
 
 
@@ -177,3 +180,29 @@ def test_detector_run_script_dispatches_through_debouncer():
     # The bug was invoking the enforcer once per raw event inline; that direct
     # per-event call must be gone from the detector.
     assert "cover_enforcer.py" not in run
+
+
+def test_names_that_arrive_during_a_pass_are_not_left_waiting():
+    """Thirty quick saves, each pass slower than the saves, and nothing after them (#3500)."""
+    read_end, write_end = os.pipe()
+    handled = []
+
+    def slow_pass(filename):
+        handled.append(filename)
+        time.sleep(0.03)
+
+    dispatcher = ChangeLogDispatcher(slow_pass, debounce=0.05, cooldown=1)
+    with os.fdopen(read_end) as stdin:
+        loop = threading.Thread(target=run, args=(stdin, dispatcher), daemon=True)
+        loop.start()
+        sent = [f"20270101000000-{book}.json" for book in range(30)]
+        for name in sent:
+            os.write(write_end, name.encode() + b"\n")
+            time.sleep(0.005)
+        deadline = time.monotonic() + 8
+        while len(handled) < len(sent) and time.monotonic() < deadline:
+            time.sleep(0.05)
+        in_time = list(handled)
+        os.close(write_end)
+        loop.join(5)
+    assert sorted(in_time) == sorted(sent)

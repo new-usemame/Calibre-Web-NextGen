@@ -594,7 +594,7 @@ def pull_clippings(document: str):
     device, _identified, raw_id = request_device(user.id, observe=False)
     try:
         from ...services import crosspoint_shared
-        epub_path = crosspoint_shared.same_text(book_id, document) if (
+        epub_path = crosspoint_shared.same_text(ub.session, device, book_id, document) if (
             device is not None and crosspoint_shared.concerns(ub.session, device, book_id)) else ""
         built = build_page(ub.session, user_id=user.id, book_id=book_id, device=device,
                            has_header=bool(raw_id), cursor=cursor, limit=limit,

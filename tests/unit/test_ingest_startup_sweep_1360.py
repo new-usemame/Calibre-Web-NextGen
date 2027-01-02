@@ -867,3 +867,19 @@ def test_retry_admission_guard_preserves_existing_queue(harness, tmp_path):
     assert outcome.read_text() == 'rejected'
     assert harness.retry_queue.read_bytes() == os.fsencode(ordinary) + b'\n'
     assert newline_path.read_bytes() == b'retained'
+
+
+def test_a_copied_folder_is_looked_into_later_and_only_finished_files_are_taken(harness):
+    """inotifywait watches a new folder a moment too late to see a small book arrive in it."""
+    import shlex
+
+    folder = harness.watch / 'Author' / 'A book'
+    folder.mkdir(parents=True)
+    (folder / 'finished.epub').write_bytes(b'complete')
+    (folder / 'stalled.epub').write_bytes(b'half of it')
+    processed = harness(f"""
+        CREATED_DIRECTORY_WAIT=2
+        is_settled_file() {{ [[ "$1" == *finished.epub ]]; }}
+        {{ printf 'CREATE,ISDIR %s\\0' {shlex.quote(str(harness.watch / 'Author'))}; sleep 1; echo early >> "$PROCESSOR_LOG"; sleep 3; }} | consume_ingest_events ""
+    """)
+    assert processed == ['early', str(folder / 'finished.epub')]

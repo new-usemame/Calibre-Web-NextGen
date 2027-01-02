@@ -35,7 +35,7 @@ from cps.services.kepub_package_normalizer import (
 from cps.tasks.mail import TaskEmail
 from cps import gdriveutils, helper
 from cps.constants import SUPPORTED_CALIBRE_BINARIES
-from cps.services import pdf_scan
+from cps.services import comic_page_order, pdf_scan
 from cps.string_helper import strip_whitespaces
 
 log = logger.create()
@@ -409,6 +409,13 @@ class TaskConvert(CalibreTask):
 
     def _convert_calibre(self, file_path, format_old_ext, format_new_ext, has_cover):
         source = file_path + format_old_ext
+        if format_old_ext.lower() in comic_page_order.COMIC_EXTENSIONS:
+            with comic_page_order.prepared_comic_input(
+                source,
+                temp_parent=get_temp_dir(),
+                rar_executable=getattr(config, "config_rarfile_location", None),
+            ) as prepared_source:
+                return self._run_calibre(prepared_source, file_path, format_new_ext, has_cover)
         if format_old_ext.lower() != '.pdf':
             return self._run_calibre(source, file_path, format_new_ext, has_cover)
         text_copy = os.path.join(get_temp_dir(), "text_" + str(uuid4()) + ".pdf")

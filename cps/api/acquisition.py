@@ -444,7 +444,12 @@ def acquisition_wishes():
             if row['book_id'] and not _visible([row['book_id']]):
                 row['book_id'] = None
         return jsonify(wishes=rows)
-    wish, status = wishes.ask(_owner(), **_json({'title', 'author', 'connection_id'}))
+    body = _json({'title', 'author', 'connection_id', 'books'})
+    if set(body) == {'books'}:
+        return jsonify(wishes=wishes.ask_many(_owner(), body['books'])), 201
+    if 'books' in body:
+        raise admission.AdmissionError('invalid_request')
+    wish, status = wishes.ask(_owner(), **body)
     return jsonify(wish), status
 
 

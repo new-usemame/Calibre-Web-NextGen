@@ -232,6 +232,12 @@ Under a search on **Find books**, **Not in the list?** asks for a book by title 
 
 To choose the files yourself, tick **People request a book, you choose the file** under **Admin → Book sources**. People who need approval then see **Request this book** instead of a list of files. Their requests stand at the top of that page; **Choose a file** searches for the book, and the file you pick is added for the person who asked. If the download fails, the request is open again.
 
+### What you don't have from an author
+
+People who may use book sources find **Not in your library** at the end of an author's page. **Show missing books** asks [Open Library](https://openlibrary.org) which books that author has written, leaves out what the library has, and shows the rest with covers, in the language most of this author's books in your library are in. **Request** asks for one of them, **Request all** for everything on the list.
+
+The server sends Open Library the author's name and nothing else, and only when somebody presses the button. It keeps the answer for a day. The list shows at most 40 books, those with the most editions first. Collections of several books and anthologies with many authors are left out.
+
 ## Requests and existing books
 
 Requests belong to the account that created them. Catalog requests for the same indexer release resolve to one original request per account; explicitly chosen books from that release get their own artifact requests. Separate accounts retain private request histories while reusing the same client download. A rejected or cancelled release remains in that account’s history; another click returns that request rather than bypassing the earlier decision. Repeating the same submission after an uncertain response returns the original request. Accounts cannot use another account's catalog selections or inspect its requests.

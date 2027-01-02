@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Weekly Open Library search for works by authors already on the shelves."""
-from collections import defaultdict
+from collections import OrderedDict, defaultdict
 from datetime import datetime, timedelta, timezone
 import re
 from threading import Lock
@@ -57,28 +57,34 @@ TRIES = 5
 
 
 class Search:
-    def __init__(self):
+    def __init__(self, deadline=None):
+        self.deadline = deadline
         self.next_request = 0
         self.generation = _generation
 
-    def request(self, params):
+    def request(self, params, path="search"):
         # A big library asks hundreds of times, so sit out a short outage (two and a half minutes).
-        for attempt in range(TRIES):
+        tries = 2 if self.deadline else TRIES
+        for attempt in range(tries):
             time.sleep(max(0, self.next_request - time.monotonic()))
-            if self.generation != _generation:
+            if not self.deadline and self.generation != _generation:
                 raise RuntimeError("Lookup disabled")
+            timeout = self.deadline - time.monotonic() if self.deadline else 30
+            if timeout <= 0:
+                raise TimeoutError()
             self.next_request = time.monotonic() + 1
             try:
-                response = requests.get("https://openlibrary.org/search.json", headers=HEADERS,
-                                        timeout=30, params=params, allow_redirects=False)
+                response = requests.get(f"https://openlibrary.org/{path}.json", headers=HEADERS,
+                                        timeout=timeout, params=params, allow_redirects=False)
             except (requests.ConnectionError, requests.Timeout):
-                if attempt == TRIES - 1:
+                if attempt == tries - 1:
                     raise
             else:
-                if response.status_code not in (429, 500, 502, 503, 504) or attempt == TRIES - 1:
+                if response.status_code not in (429, 500, 502, 503, 504) or attempt == tries - 1:
                     response.raise_for_status()
                     return response.json()
-            time.sleep(5 * (attempt + 1) ** 2)
+            if not self.deadline:
+                time.sleep(5 * (attempt + 1) ** 2)
 
     def pages(self, query, fields=FIELDS):
         offset = 0
@@ -118,6 +124,152 @@ def eligible(doc):
         return False
     codes = doc.get("language", [])
     return doc.get("edition_count", 0) > 1 or bool(codes and doc.get("cover_i"))
+
+
+_cache_lock = Lock()
+_searches = OrderedDict()
+_pictures = OrderedDict()
+
+
+def language_code(code):
+    from ..isoLanguages import canonical_lang_code, get
+    code = re.split("[-_]", code or "")[0].lower()
+    try:
+        return code if len(code) == 2 else get(part3=canonical_lang_code(code)).part1
+    except (KeyError, AttributeError):
+        return None
+
+
+OMNIBUS = re.compile(r"\b(trilog\w*|tetralogy|quartet|complete (series|works|novels|stories)|award stories|\d+ books|\d+mx\w*)\b", re.I)
+AND = {"and", "und", "et", "y", "e", "en"}
+
+
+def _clean(title):
+    title = re.sub(r"(?:\s*(?:\([^()]*\)|\[[^\]]*\]|\.|:\s*a novel))+$", "", title.strip(), flags=re.I)
+    title = re.sub(r"\s+", " ", title)
+    return title[:1].upper() + title[1:]
+
+
+def _latin(title):
+    return bool(re.search("[a-z]", normal(title)))
+
+
+def _same_title(title):
+    """"Die Heimkehr" and "Heimkehr" are one book."""
+    return re.sub(r"^(the|an?|der|die|das|le|la|les|l|el|los|las|il|lo|gli|de|het|een|os?|as) (?=.)", "", normal(title))
+
+
+def _works(author, language, deadline):
+    """An author can have several records, and the full one can be under 村上春樹 instead of Haruki Murakami."""
+    search = Search(deadline)
+    people = search.request(dict(q=quote(author), sort="work_count desc", limit=20), "search/authors")["docs"]
+    keys = [person["key"] for person in people if person.get("work_count") and any(
+        same_author(author, name) for name in [person["name"], *(person.get("alternate_names") or [])])][:5]
+    if not keys:
+        return []
+    found = search.request(dict(
+        q=f'author_key:({" OR ".join(keys)})', sort="editions", limit=200, lang=language,
+        fields=FIELDS + ",author_key,editions.language,editions.cover_i"))["docs"]
+    works = []
+    for doc in found:
+        authors = doc.get("author_key", [])
+        # A collection by many people is nobody's missing book.
+        if not (set(authors[:1]) & set(keys) or len(authors) < 4 and set(authors[:2]) & set(keys)) or not eligible(doc):
+            continue
+        codes = {language_code(code) for code in doc.get("language", [])}
+        edition = next(iter(doc.get("editions", {}).get("docs", [])), {})
+        original, translated = _clean(doc["title"]), _clean(edition.get("title", ""))
+        if (doc.get("edition_count", 0) < 2 or OMNIBUS.search(original) or OMNIBUS.search(translated)
+                or f" {normal(author)} " in f" {normal(original)} "):
+            continue
+        local = bool(translated) and not JUNK.search(edition["title"]) and {
+            language_code(code) for code in edition.get("language", [])} == {language}
+        works.append(dict(key=doc["key"], editions=doc["edition_count"], codes=codes, original=original, translated=translated, local=local,
+                          same=normal(original) == normal(translated), year=doc.get("first_publish_year"),
+                          cover=doc.get("cover_i"), edition_cover=edition.get("cover_i")))
+    # Without any work in this language, Open Library doesn't know better.
+    works = [w for w in works if language in w["codes"]] or works
+    solid = [w for w in works if w["editions"] > 2]
+    return solid if len(solid) > 9 else works
+
+
+def _candidates(author, language, deadline):
+    works = _works(author, language, deadline)
+    local = [w for w in works if w["local"]]
+    # Who is mostly published under the original titles writes in this language: then "And Then There Were None", not "Ten Little Indians".
+    native = sum(w["editions"] * (1 if w["same"] else -1) for w in local) > 0
+    script = next((_latin(w["translated"]) for w in local), True)
+    rows = []
+    for w in works:
+        translation = w["local"] and not native and not w["same"]
+        if not w["local"] and _latin(w["original"]) != script:
+            continue
+        cover = w["edition_cover"] if translation or w["same"] else None
+        rows.append((dict(work=w["key"], title=w["translated"] if translation else w["original"], year=w["year"],
+                          cover_id=cover or w["cover"]), w["original"], w["translated"]))
+    return rows
+
+
+def _combined(title, known):
+    words = normal(title).split()
+    starts = {0}
+    for end in range(1, len(words) + 1):
+        if (words[end-1] in AND and end - 1 in starts - {0}
+                or any((start or end < len(words)) and " ".join(words[start:end]) in known for start in starts)):
+            starts.add(end)
+    return len(words) in starts
+
+
+def missing(author, language, titles):
+    language = language_code(language) or "en"
+    key = author, language
+    with _cache_lock:
+        entry = _searches.get(key)
+    if not entry or entry[0] <= time.monotonic():
+        deadline = time.monotonic() + 20
+        rows = _candidates(author, language, deadline)
+        if time.monotonic() >= deadline:
+            raise TimeoutError()
+        entry = time.monotonic() + 86400, rows, set()
+        with _cache_lock:
+            _searches[key] = entry
+            _searches.move_to_end(key)
+            if len(_searches) > 200:
+                _searches.popitem(last=False)
+    _, rows, covers = entry
+    known = {title for title, names in titles.items() if any(same_author(author, n) for n in names)}
+    have = {_same_title(title) for title in known}
+    known.update(normal(t) for _, original, translated in rows for t in (original, translated) if t)
+    books = {}
+    for book, original, translated in rows:
+        if have & {_same_title(t) for t in (original, translated, book["title"]) if t}:
+            continue
+        if _combined(original, known) or _combined(book["title"], known):
+            continue
+        books.setdefault(_same_title(book["title"]), book.copy())
+        if len(books) == 40:
+            break
+    with _cache_lock:
+        covers.update(b["cover_id"] for b in books.values() if b["cover_id"])
+    return list(books.values())
+
+
+def missing_cover(cover_id):
+    with _cache_lock:
+        now = time.monotonic()
+        if not any(now < expires and cover_id in covers for expires, _, covers in _searches.values()):
+            return None
+        if cover_id in _pictures:
+            _pictures.move_to_end(cover_id)
+            return _pictures[cover_id]
+    picture = fetch_cover(cover_id)
+    if picture:
+        with _cache_lock:
+            _pictures[cover_id] = picture
+            size = sum(len(body) for body, _ in _pictures.values())
+            while len(_pictures) > 300 or size > 20 * 1024 * 1024:
+                size -= len(_pictures.popitem(last=False)[1][0])
+    return picture
 
 
 def lookup(authors, languages, titles):

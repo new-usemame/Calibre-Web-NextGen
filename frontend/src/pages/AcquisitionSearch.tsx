@@ -106,7 +106,7 @@ export function AcquisitionSearch({ connections, ask, onBrowse, onSearch, render
       return <section key={source.id} aria-label={source.label} className={styles.activity}>
         <h2>{source.label}</h2>
         {pending.includes(source.id) && !result && <p className={styles.muted}>{t('Searching this catalog…')}</p>}
-        {result?.state === 'failed' && <div className={`${styles.sectionError} ${styles.searchFailure}`} role="alert">
+        {result?.state === 'failed' && <div className={styles.sectionError} role="alert">
           <p>{result.tooSlow
             ? t('This source was still searching after 50 seconds. Try again: it may have the results ready by then.')
             : t('This catalog could not be searched. Results from other catalogs are still available.')}</p>

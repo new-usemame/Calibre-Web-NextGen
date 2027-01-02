@@ -4,7 +4,8 @@
   margin: 0 0 var(--sp-3); padding: var(--sp-3);
   border: 1px solid var(--danger); border-radius: var(--r-md); background: var(--surface-2);
 }
-.sectionError > p { margin: 0; color: var(--danger); font-size: var(--fs-sm); min-width: 0; }
+/* The border says it went wrong; red text was too faint to read in some themes. */
+.sectionError > p { margin: 0; color: var(--text); font-size: var(--fs-sm); min-width: 0; }
 
 .retry {
   display: inline-flex; align-items: center; gap: var(--sp-1); flex: none;

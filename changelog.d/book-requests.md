@@ -4,3 +4,6 @@
 
 ### Changed
 - **An administrator's own requests no longer wait for approval.** On **Find books**, a file an administrator requests is fetched right away.
+
+### Fixed
+- **Error lines on Find books and Book sources are easier to read.** They were dark red on dark grey in some themes.

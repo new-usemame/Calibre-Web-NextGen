@@ -1,4 +1,5 @@
 import { resourceUrl } from '../lib/api';
+import { useMe } from '../lib/queries';
 import styles from './BookCover.module.css';
 
 interface BookCoverProps {
@@ -10,6 +11,7 @@ interface BookCoverProps {
 }
 
 export function BookCover({ coverUrl, title, authors, thumbnail = false }: BookCoverProps) {
+  const sameSize = useMe().data?.preferences?.covers_same_size === true;
   if (coverUrl) {
     return (
       <div className={styles.wrap}>
@@ -17,7 +19,7 @@ export function BookCover({ coverUrl, title, authors, thumbnail = false }: BookC
           src={resourceUrl(coverUrl)}
           alt={title}
           loading="lazy"
-          className={styles.img}
+          className={sameSize ? `${styles.img} ${styles.stretched}` : styles.img}
         />
       </div>
     );

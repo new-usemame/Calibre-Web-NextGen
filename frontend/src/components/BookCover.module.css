@@ -25,6 +25,8 @@
   display: block;
 }
 
+.stretched { object-fit: fill; }
+
 .fallback {
   position: relative;
   width: 100%;

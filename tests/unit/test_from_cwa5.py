@@ -299,6 +299,38 @@ def test_existing_rows_preserved_and_second_start_and_plain_db_are_noops(tmp_pat
         engine.dispose()
 
 
+def test_back_to_cwa_and_here_again_brings_only_what_is_new(tmp_path):
+    app_db, _ = _make_app_db(tmp_path / "twice")
+    row = ("INSERT INTO reader_annotation (id, user_id, book_id, kind, cfi, text, note, color, client_id, created, updated) "
+           "VALUES (?, 1, 1, 'highlight', ?, ?, ?, 'green', ?, ?, ?)")
+    with closing(sqlite3.connect(app_db)) as con:
+        for i, name in ((1, "deleted here"), (2, "stays")):
+            con.execute(row, (i, f"epubcfi(/6/{2 * i}!/4/2)", name, "", None, "2026-12-30 10:00:00", "2026-12-30 10:00:00"))
+        con.commit()
+    from_cwa5.carry_over(str(app_db))
+    with closing(sqlite3.connect(app_db)) as con:
+        con.execute("DELETE FROM annotation WHERE highlighted_text = 'deleted here'")
+        # CWA 5 again: it knows our highlight by our id; one gets a note, one is new, one was posted to Hardcover.
+        con.execute("DELETE FROM reader_annotation WHERE id = 2")
+        con.execute(row, (4, "epubcfi(/6/4!/4/2)", "stays", "added there", "cwa5-2", "2026-12-30 10:00:00", "2099-01-01 10:00:00"))
+        con.execute(row, (5, "epubcfi(/6/8!/4/2)", "new there", "", None, "2099-01-01 10:00:00", "2099-01-01 10:00:00"))
+        con.executescript("""
+            CREATE TABLE kobo_annotation_sync (id INTEGER PRIMARY KEY, user_id INTEGER, annotation_id VARCHAR,
+                book_id INTEGER, synced_to_hardcover BOOLEAN, hardcover_journal_id INTEGER, created_at DATETIME,
+                last_synced DATETIME, highlighted_text VARCHAR, highlight_color VARCHAR, note_text VARCHAR);
+            INSERT INTO kobo_annotation_sync VALUES
+                (1, 1, 'cwa5-2', 1, 1, 77, '2099-01-01 10:00:00', '2099-01-01 10:00:00', 'stays', 'green', ''),
+                (2, 1, 'from-cwa-4', 1, 0, NULL, '2099-01-01 10:00:00', '2099-01-01 10:00:00', 'only here', NULL, NULL);""")
+        con.commit()
+    from_cwa5.carry_over(str(app_db))
+
+    with closing(sqlite3.connect(app_db)) as con:
+        assert con.execute("SELECT highlighted_text, coalesce(note_text, '') FROM annotation ORDER BY id").fetchall() == [
+            ("stays", "added there"), ("new there", ""), ("only here", "")]
+        assert con.execute("SELECT a.annotation_id, t.target_record_id, t.status FROM annotation_sync_target t "
+                           "JOIN annotation a ON a.id = t.annotation_id").fetchall() == [("cwa5-2", "77", "synced")]
+
+
 def test_reviews_and_ratings_respect_book_uuid_and_sharing(tmp_path):
     sharing_vs = json.dumps({"preferences": {"share_book_ratings": True}})
     app_db, _ = _make_app_db(

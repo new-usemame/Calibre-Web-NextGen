@@ -440,9 +440,9 @@ def test_full_migration_handles_orm_created_placeholder(pre_decouple_engine):
     assert row.annotation_id == "a1"
 
 
-def test_full_migration_refuses_when_placeholder_has_rows(pre_decouple_engine):
-    """If both tables exist AND placeholder annotation has rows, refuse +
-    raise rather than silently destroying data. Operator must investigate."""
+def test_cwa_used_in_between_leaves_both_tables_alone(pre_decouple_engine):
+    """Switching to CWA and back: CWA has made its table anew beside our highlights.
+    The server starts, and neither loses a row."""
     from cps.ub import migrate_annotation_decouple_source_target
 
     with pre_decouple_engine.begin() as conn:
@@ -458,8 +458,10 @@ def test_full_migration_refuses_when_placeholder_has_rows(pre_decouple_engine):
             "INSERT INTO annotation (user_id, annotation_id, book_id, source) "
             "VALUES (1, 'rogue', 1, 'kobo')"
         ))
-    with pytest.raises(RuntimeError, match="manual investigation required"):
-        migrate_annotation_decouple_source_target(pre_decouple_engine, None)
+    migrate_annotation_decouple_source_target(pre_decouple_engine, None)
+    with pre_decouple_engine.connect() as conn:
+        assert conn.execute(text("SELECT annotation_id FROM annotation")).scalars().all() == ["rogue"]
+        assert conn.execute(text("SELECT annotation_id FROM kobo_annotation_sync")).scalars().all() == ["legacy"]
 
 
 def test_full_migration_rollback_on_failure(pre_decouple_engine, monkeypatch):

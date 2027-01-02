@@ -42,7 +42,9 @@ export interface BookWish {
   id: string;
   title: string;
   author: string;
-  state: 'open' | 'ordered' | 'declined' | 'withdrawn';
+  state: 'open' | 'ordered' | 'declined' | 'withdrawn' | 'arrived';
+  /** The book, when it came into the library another way and this account may see it. */
+  book_id: number | null;
   created_at: number;
   /** When the sources were last searched for it, and how many results fitted. */
   searched_at: number | null;

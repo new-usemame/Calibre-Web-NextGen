@@ -14,6 +14,7 @@ import re
 import secrets as random_secrets
 import time
 import uuid
+from contextlib import nullcontext
 from dataclasses import dataclass, field
 
 from sqlalchemy import (Boolean, Column, Float, ForeignKey, Integer, LargeBinary,
@@ -498,11 +499,11 @@ class Repository(BundleChoicesMixin):
         """
         return OfferPage(self, _user(owner_id), connection_id, lifetime, expected_revision)
 
-    def _store_offers(self, owner_id, connection_id, offers, *, lifetime, expected_revision):
+    def _store_offers(self, owner_id, connection_id, offers, *, lifetime, expected_revision, transaction=None):
         now = self._now()
         if type(lifetime) not in (int, float) or not math.isfinite(lifetime) or not 0 < lifetime <= 86400:
             raise StorageError("Invalid offer lifetime")
-        with self.engine.begin() as conn:
+        with (nullcontext(transaction) if transaction is not None else self.engine.begin()) as conn:
             _serialize_write(conn)
             # First statement is a write, even when there are no expired rows.
             # SQLite therefore serializes count + insertion across connections;
@@ -527,7 +528,24 @@ class Repository(BundleChoicesMixin):
                          payload, scope=scope, identity=identifier, field_name="offer")))
                 for identifier, payload in offers])
 
-    def create_job(self, owner_id, offer_id, idempotency_key, *, requires_approval=True, add_to_my_library=True, connection_id=None, validate_offer=None):
+    def _direct_job(self, conn, owner, offer, payload):
+        # OPDS files have no release key. Compare the sealed links only within
+        # this owner's requests from the same version of the catalog.
+        jobs, offers = self.tables.jobs, self.tables.offers
+        rows = conn.execute(select(offers).join(jobs, jobs.c.offer_id == offers.c.id).where(
+            jobs.c.owner_id == owner, offers.c.connection_id == offer['connection_id'],
+            offers.c.connection_revision == offer['connection_revision'])).mappings()
+        scope = f"user:{owner}:connection:{offer['connection_id']}:revision:{offer['connection_revision']}"
+        for row in rows:
+            other = json.loads(self.box.open(_sealed(row, 'payload'), scope=scope,
+                                            identity=row['id'], field_name='offer'))
+            if other.get('href') == payload['href'] and other.get('media_type') == payload['media_type']:
+                return conn.execute(select(jobs).where(jobs.c.offer_id == row['id'],
+                    jobs.c.owner_id == owner)).mappings().first()
+
+    def create_job(self, owner_id, offer_id, idempotency_key, *, requires_approval=True,
+                   add_to_my_library=True, connection_id=None, validate_offer=None, transaction=None,
+                   reuse_file=False):
         """Commit local intent before a worker may perform an external effect.
 
         requires_approval must be derived from authenticated permissions by the
@@ -550,13 +568,13 @@ class Repository(BundleChoicesMixin):
                 row = conn.execute(select(table).where(table.c.owner_id == owner_id,
                     table.c.release_key == release_key)).mappings().first()
                 if row is not None:
-                    if row['add_to_my_library'] != bool(add_to_my_library):
+                    if not reuse_file and row['add_to_my_library'] != bool(add_to_my_library):
                         raise Conflict("This release already has a request with different library options")
                     return _job(row)
             return None
 
         try:
-            with self.engine.begin() as conn:
+            with (nullcontext(transaction) if transaction is not None else self.engine.begin()) as conn:
                 _serialize_write(conn)
                 prior = previous(conn)
                 if prior is not None:
@@ -585,6 +603,10 @@ class Repository(BundleChoicesMixin):
                         self.tables.connections.c.revision == payload.get('client_revision'))).mappings().first()
                     if client is None:
                         raise NotFound("Download client is unavailable")
+                elif reuse_file and payload.get('href'):
+                    existing = self._direct_job(conn, owner_id, offer, payload)
+                    if existing:
+                        return _job(existing)
                 title = payload.get("title")
                 title = title[:512] if isinstance(title, str) else None
                 row = dict(id=str(uuid.uuid4()), owner_id=owner_id, offer_id=offer_id, title=title,

@@ -86,7 +86,10 @@ def migrate_acquisition_schema(engine, metadata=None):
         inspector = inspect(conn)
         table_names = inspector.get_table_names()
         # Add nullable external-job state without changing any existing requests.
+        from ...ub import AcquisitionWish
+        AcquisitionWish.__table__.create(conn, checkfirst=True)
         additions = {
+            'settings': {'config_acquisition_book_requests': 'BOOLEAN NOT NULL DEFAULT 0'},
             tables.jobs.name: {'importing_since': 'FLOAT', 'client_id': 'VARCHAR(36)',
                 'client_revision': 'INTEGER', 'external_id': 'VARCHAR(128)',
                 'submission_started': 'FLOAT', 'submission_key': 'VARCHAR(32)', 'submission_invalid': 'BOOLEAN', 'release_key': 'VARCHAR(64)',

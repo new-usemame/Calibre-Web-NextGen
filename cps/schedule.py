@@ -138,7 +138,12 @@ def register_acquisition_task(scheduler=None):
     if not use_APScheduler or not scheduler:
         return
     scheduler.remove_job(ACQUISITION_JOB_ID)
+    scheduler.remove_job('cwng-acquisition-wishes')
     if instance_enabled(ub.app_DB_path):
+        from .services.acquisition.wishes import look_again
+        scheduler.schedule(func=look_again, trigger=IntervalTrigger(minutes=5),
+            name='Search for requested books', job_id='cwng-acquisition-wishes',
+            max_instances=1, coalesce=True)
         scheduler.schedule(func=_drain_acquisition_jobs, trigger=IntervalTrigger(seconds=5),
             name='acquisition import queue', job_id=ACQUISITION_JOB_ID,
             max_instances=1, coalesce=True)

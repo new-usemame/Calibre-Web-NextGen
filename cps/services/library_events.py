@@ -46,6 +46,10 @@ def _arrivals(session, after, until, user_id):
         "JOIN acquisition_job j ON j.id = r.job_id "
         "WHERE r.created_at > :after AND r.created_at <= :until AND j.owner_id = :user ORDER BY r.created_at"),
         {"after": after, "until": until, "user": user_id}).all()
+    rows += [(stamp, json.dumps([book_id]), title) for stamp, book_id, title in session.execute(sa.text(
+        "SELECT updated_at, book_id, title FROM acquisition_wish WHERE state = 'arrived' "
+        "AND updated_at > :after AND updated_at <= :until AND user_id = :user"),
+        {"after": after, "until": until, "user": user_id}).all()]
     return [_event("request_arrived", datetime.fromtimestamp(stamp, timezone.utc), user_id, book_id, subject=title)
             for stamp, ids, title in rows for book_id in (json.loads(ids) or [None])]
 
@@ -56,6 +60,14 @@ def _waiting(session, after, until, user_id):
         "WHERE j.state = 'awaiting_approval' AND j.updated_at > :after AND j.updated_at <= :until "
         "ORDER BY j.updated_at"),
         {"after": after, "until": until}).all()
+    from .acquisition.admission import ORDER_ROLES
+    rows.extend(session.execute(sa.text(
+        "SELECT CASE WHEN w.found_at > :after AND w.found_at <= :until THEN w.found_at ELSE w.created_at END, "
+        "w.title, u.name FROM acquisition_wish w JOIN user u ON u.id=w.user_id "
+        "WHERE w.state='open' AND ((w.created_at > :after AND w.created_at <= :until AND (u.role & :roles)=0) "
+        "OR (w.found_at > :after AND w.found_at <= :until))"),
+        {"after": after, "until": until, "roles": ORDER_ROLES}).all())
+    rows.sort(key=lambda row: row[0])
     return [_event("request_waiting", datetime.fromtimestamp(stamp, timezone.utc), user_id,
                    subject=title, requested_by=person)
             for stamp, title, person in rows]

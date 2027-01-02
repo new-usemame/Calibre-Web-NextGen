@@ -18,7 +18,7 @@ from .storage import Repository, StorageError, define_tables
 
 
 @contextmanager
-def open_repository(app_db_path, *, initialize_key=False, restore_from_file=False):
+def open_database(app_db_path):
     path = Path(app_db_path).absolute()
     if not path.is_file():
         raise StorageError("Acquisition database is unavailable")
@@ -34,6 +34,15 @@ def open_repository(app_db_path, *, initialize_key=False, restore_from_file=Fals
     engine = create_engine("sqlite://", creator=connect, poolclass=NullPool,
                            hide_parameters=True)
     try:
+        yield engine
+    finally:
+        engine.dispose()
+
+
+@contextmanager
+def open_repository(app_db_path, *, initialize_key=False, restore_from_file=False):
+    path = Path(app_db_path).absolute()
+    with open_database(path) as engine:
         tables = define_tables(MetaData())
         with engine.connect() as conn:
             inspector = inspect(conn)
@@ -48,8 +57,6 @@ def open_repository(app_db_path, *, initialize_key=False, restore_from_file=Fals
         create = (initialize_key and not encrypted_rows) or (restore_from_file and not key_path.exists())
         key = load_or_create_key(key_path, allow_create=create)
         yield Repository(engine, tables, SecretBox(key))
-    finally:
-        engine.dispose()
 
 
 @contextmanager

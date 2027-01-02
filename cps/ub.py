@@ -410,6 +410,27 @@ class User(UserBase, Base):
         return value
 
 
+class AcquisitionWish(Base):
+    __tablename__ = 'acquisition_wish'
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    user_id = Column(Integer, ForeignKey('user.id', ondelete='CASCADE'), nullable=False, index=True)
+    title = Column(String(512), nullable=False)
+    author = Column(String(512), nullable=False, default='')
+    key = Column(Text, nullable=False)
+    state = Column(String(16), nullable=False, default='open', index=True)
+    job_id = Column(String(36))
+    connection_id = Column(String(36))
+    # The book that came in by another way, and the newest one in the library at the last look.
+    book_id = Column(Integer)
+    newest_book = Column(Integer)
+    found = Column(Integer, nullable=False, default=0, server_default='0')
+    created_at = Column(Float, nullable=False, default=time.time)
+    updated_at = Column(Float, nullable=False, default=time.time)
+    searched_at = Column(Float)
+    found_at = Column(Float)
+
+
 if oauth_support:
     class OAuth(OAuthConsumerMixin, Base):
         provider_user_id = Column(String(256))

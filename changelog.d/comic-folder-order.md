@@ -1,3 +1,3 @@
 ### Fixed
-
-- **Comics with pages in nested folders keep their page order when converted.** When a CBZ, CBR, or CB7 has images at different folder depths (such as a cover at the root alongside chapter folders), pages are repacked uncompressed into a temporary CBZ in natural path order before `ebook-convert` runs, keeping `ComicInfo.xml` and leaving the original archive untouched.
+- **Comics with chapter folders keep their page order when they are converted.** When pages lie in folders of different depth, such as a cover beside the chapter folders, they used to be mixed up by file name. This works for CBZ, CBR and CB7.
+- **A converted comic gets its first page as its cover** instead of a made-up one.

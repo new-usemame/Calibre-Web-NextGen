@@ -261,7 +261,12 @@ def _deleted_entitlement_change_basis(deleted_at):
 
 
 def _is_metadata_only_edit(book, record, edit, change_basis):
-    if edit is None or not record.change_basis or book.is_archived or edit.book_uuid != book.Books.uuid:
+    if not record.change_basis or book.is_archived:
+        return False
+    if record.change_basis == change_basis:
+        # Nobody edited the book: a setting, such as the subtitle's, describes it differently.
+        return True
+    if edit is None or edit.book_uuid != book.Books.uuid:
         return False
     archive_clock = book.last_modified
     first_basis = _book_entitlement_change_basis(edit.first_modified, archive_clock)
@@ -2310,6 +2315,13 @@ def HandleSyncRequest():
         # detection on the next sync treats the cache as fresh.
         sync_token.magic_shelf_membership_at = datetime.min
 
+    subtitle_mark = _subtitle_mark()
+    if sync_token.subtitle_mark != subtitle_mark:
+        # Go through the books once; those that read the same stay suppressed.
+        sync_token.subtitle_mark = subtitle_mark
+        sync_token.books_last_modified = datetime.min
+        sync_token.books_last_id = -1
+
     new_books_last_modified = books_cursor_datetime(
         sync_token.books_last_modified
     )  # needed for sync selected shelfs only
@@ -2972,6 +2984,7 @@ def HandleSyncRequest():
 
             metadata_only = (
                 not entitlement_is_unchanged and prior_entitlement is not None
+                and prior_entitlement.fingerprint != entitlement_fingerprint
                 and _is_metadata_only_edit(
                     book, prior_entitlement, metadata_edits.get(book.Books.id), entitlement_change_basis,
                 )
@@ -4287,6 +4300,15 @@ def _format_subtitle_value(value, datatype=None):
         return text_val[:10] if re.match(r"^\d{4}-\d{2}-\d{2}\b", text_val) else text_val
     text_val = str(value)
     return text_val if text_val.strip() else ""
+
+
+def _subtitle_mark():
+    """Names the subtitle setting in a sync token; empty while none is chosen."""
+    column = getattr(config, "config_kobo_subtitle_column", 0) or 0
+    if not column:
+        return ""
+    words = [getattr(config, "config_kobo_subtitle_" + side, "") or "" for side in ("before", "after")]
+    return hashlib.sha256(json.dumps([column, *words]).encode("utf-8")).hexdigest()[:12]
 
 
 def get_subtitle(book):

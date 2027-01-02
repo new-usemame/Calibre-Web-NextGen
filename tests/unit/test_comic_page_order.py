@@ -170,6 +170,11 @@ def test_scripts_convert_with_ordered_cbz_and_clean_up_on_failure(monkeypatch, t
     import convert_library
     import ingest_processor
 
+    def first_page(command, **_kw):
+        Path(command[-1]).write_bytes(_page_payloads(Path(command[1]))[0])
+
+    monkeypatch.setattr(comic_page_order.subprocess, "run", first_page)
+
     cbz = tmp_path / "Book.cbz"
     original_bytes = _make_cbz(cbz, _mixed_entries())
     tmp_conv = tmp_path / "conv"
@@ -188,13 +193,14 @@ def test_scripts_convert_with_ordered_cbz_and_clean_up_on_failure(monkeypatch, t
 
     def fail_convert(cmd, **_kw):
         ingest_seen.append((Path(cmd[1]).name, _page_payloads(Path(cmd[1]))))
+        assert Path(cmd[cmd.index("--cover") + 1]).read_bytes() == b"cover"
         raise subprocess.CalledProcessError(1, cmd, stderr="boom")
 
     monkeypatch.setattr(ingest_processor, "_run_converter_streaming", fail_convert)
     ok, _ = nbp.convert_book()
     assert not ok
     assert ingest_seen == [("Book.cbz", [b"cover", b"z-cover", b"ch1-p1", b"ch1-p2", b"ch2-p1", b"ch10-p1"])]
-    assert not list(tmp_conv.glob("comic-order-*"))
+    assert not list(tmp_conv.glob("comic-*"))
 
     # 2. convert_library.convert_to_kepub on failure (intermediate ebook-convert)
     converter = convert_library.LibraryConverter.__new__(convert_library.LibraryConverter)
@@ -208,11 +214,12 @@ def test_scripts_convert_with_ordered_cbz_and_clean_up_on_failure(monkeypatch, t
 
     def fail_stream(args, env=None):
         lib_seen.append((Path(args[1]).name, _page_payloads(Path(args[1]))))
+        assert Path(args[args.index("--cover") + 1]).read_bytes() == b"cover"
         raise subprocess.CalledProcessError(1, args)
 
     monkeypatch.setattr(converter, "_run_streaming", fail_stream)
     ok, _ = converter.convert_to_kepub(str(cbz), ".cbz")
     assert not ok
     assert lib_seen == [("Book.cbz", [b"cover", b"z-cover", b"ch1-p1", b"ch1-p2", b"ch2-p1", b"ch10-p1"])]
-    assert not list(tmp_conv.glob("comic-order-*"))
+    assert not list(tmp_conv.glob("comic-*"))
     assert cbz.read_bytes() == original_bytes

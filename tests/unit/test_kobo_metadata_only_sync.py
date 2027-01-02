@@ -320,3 +320,22 @@ def test_classic_save_with_a_cover_upload_keeps_the_book_loaded(classic_editor, 
     gentle, full = _deliveries(harness.sync(cursor).get_json())
     assert [metadata["Title"] for metadata in gentle] == ["Retitled with cover"]
     assert full == []
+
+
+def test_another_subtitle_setting_reaches_held_books_once_without_unloading(metadata_sync, monkeypatch):
+    harness, cursor = metadata_sync
+    subtitle = ["320 pages"]
+    monkeypatch.setattr(kobo, "get_subtitle", lambda book: subtitle[0])
+    monkeypatch.setattr(kobo.config, "config_kobo_subtitle_column", 7, raising=False)
+    monkeypatch.setattr(kobo.config, "config_kobo_subtitle_after", " pages", raising=False)
+    response = harness.sync(cursor)
+    [metadata], full = _deliveries(response.get_json())
+    assert full == [] and metadata["Subtitle"] == "320 pages"
+    assert harness.session.query(ub.KoboDeviceBookDownload).count() == 0
+    cursor = response.headers["x-kobo-synctoken"]
+    assert _deliveries(harness.sync(cursor).get_json()) == ([], [])
+
+    # A Kobo that lost its token lists every book again.
+    subtitle[0] = "320 pagina's"
+    [metadata], full = _deliveries(harness.sync().get_json())
+    assert full == [] and metadata["Subtitle"] == "320 pagina's"

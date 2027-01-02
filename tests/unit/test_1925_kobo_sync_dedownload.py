@@ -1576,7 +1576,7 @@ def test_same_version_payload_mismatch_delivers_and_restamps(
         if "fingerprint_mismatch_reemitted=1" in summary
     ]
     assert len(mismatch_summaries) == 1
-    assert "entitlements new=0 changed=1 removed=0" in mismatch_summaries[0]
+    assert "entitlements new=1 changed=0 removed=0" in mismatch_summaries[0]
     assert "suppressed_replay=0" in mismatch_summaries[0]
     assert (
         "reemit_reasons=live_fingerprint_mismatch_same_basis:1"

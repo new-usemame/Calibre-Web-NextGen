@@ -107,6 +107,7 @@ class SyncToken:
             "magic_shelf_last_id": {"type": "integer"},
             "magic_shelf_membership_at": {"type": "number"},
             "delivery_epoch": {"type": "string"},
+            "subtitle_mark": {"type": "string"},
         },
     }
 
@@ -122,6 +123,7 @@ class SyncToken:
         magic_shelf_last_id=-1,
         magic_shelf_membership_at=datetime.min,
         delivery_epoch="",
+        subtitle_mark="",
         is_cwng_token=False,
     ):  # nosec
         self.raw_kobo_store_token = raw_kobo_store_token
@@ -137,6 +139,8 @@ class SyncToken:
         # otherwise cursor-identical response distinguishable from its
         # acknowledgment without adding the response payload to the token.
         self.delivery_epoch = delivery_epoch
+        # The Kobo subtitle setting this device's books were last sent with.
+        self.subtitle_mark = subtitle_mark
         # Request provenance only; never serialized. True means from_headers
         # successfully decoded all original CWNG cursor fields. Empty,
         # partial, malformed, and official-store tokens remain False. This is
@@ -263,6 +267,7 @@ class SyncToken:
             magic_shelf_last_id=magic_shelf_last_id,
             magic_shelf_membership_at=magic_shelf_membership_at,
             delivery_epoch=data_json.get("delivery_epoch", ""),
+            subtitle_mark=data_json.get("subtitle_mark", ""),
             is_cwng_token=is_cwng_token,
         )
 
@@ -293,6 +298,8 @@ class SyncToken:
                 "delivery_epoch": self.delivery_epoch,
             },
         }
+        if self.subtitle_mark:
+            token["data"]["subtitle_mark"] = self.subtitle_mark
         # Transport compression (fork #331): the embedded raw_kobo_store_token
         # JWT dominates the size, and base64-of-base64 inflates it another
         # 33%. zlib on the JSON before base64 roughly halves the header and

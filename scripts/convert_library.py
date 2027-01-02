@@ -64,13 +64,14 @@ def print_and_log(string) -> None:
 
 
 @contextmanager
-def _comic_conversion_input(filepath, temp_parent=None):
+def _conversion_input(filepath, temp_parent=None, env=None):
+    """The file to hand to ebook-convert, and the options it needs for a comic."""
     if Path(filepath).suffix.lower() not in (".cbz", ".cbr", ".cb7"):
-        yield str(filepath)
+        yield str(filepath), []
         return
     app_paths.ensure_app_root_on_sys_path()
-    from cps.services.comic_page_order import prepared_comic_input
-    with prepared_comic_input(filepath, temp_parent=temp_parent) as prepared:
+    from cps.services.comic_page_order import comic_conversion
+    with comic_conversion(filepath, temp_parent=temp_parent, env=env) as prepared:
         yield prepared
 
 
@@ -595,8 +596,8 @@ class LibraryConverter:
             else:
                 try: # Convert Book to target format (target is not kepub)
                     target_filepath = f"{self.tmp_conversion_dir}{Path(file).stem}.{self.target_format}"
-                    with _comic_conversion_input(file, temp_parent=self.tmp_conversion_dir) as conv_input:
-                        self._run_streaming(["ebook-convert", conv_input, target_filepath], env=self.calibre_env)
+                    with _conversion_input(file, self.tmp_conversion_dir, self.calibre_env) as (conv_input, options):
+                        self._run_streaming(["ebook-convert", conv_input, target_filepath, *options], env=self.calibre_env)
 
                     if self.cwa_settings['auto_backup_conversions']:
                         self.backup(file, backup_type="converted")
@@ -664,8 +665,8 @@ class LibraryConverter:
             print_and_log(f"\n[convert-library]: ({self.current_book}/{len(self.to_convert)}) *** NOTICE TO USER: Kepubify is limited in that it can only convert from epubs. To get around this, CWA will automatically convert other supported formats to epub using the Calibre's conversion tools & then use Kepubify to produce your desired kepubs. Obviously multi-step conversions aren't ideal so if you notice issues with your converted files, bare in mind starting with epubs will ensure the best possible results***\n")
             try: # Convert book to epub format so it can then be converted to kepub
                 epub_filepath = f"{self.tmp_conversion_dir}{Path(filepath).stem}.epub"
-                with _comic_conversion_input(filepath, temp_parent=self.tmp_conversion_dir) as conv_input:
-                    self._run_streaming(["ebook-convert", conv_input, epub_filepath], env=self.calibre_env)
+                with _conversion_input(filepath, self.tmp_conversion_dir, self.calibre_env) as (conv_input, options):
+                    self._run_streaming(["ebook-convert", conv_input, epub_filepath, *options], env=self.calibre_env)
 
                 if self.cwa_settings['auto_backup_conversions']:
                     self.backup(filepath, backup_type="converted")

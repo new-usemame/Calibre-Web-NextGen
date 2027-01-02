@@ -10,16 +10,18 @@
 import os
 import re
 import datetime
+from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
+from html import escape
 from typing import List, Optional
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
 
 import requests
-from lxml import etree
+from lxml import etree, html as lxml_html
 
-from cps import logger, constants
+from cps import logger, constants, search_trace
 from cps.services.Metadata import MetaRecord, MetaSourceInfo, Metadata
 
 from cps import isoLanguages
@@ -118,9 +120,12 @@ class DNB(Metadata):
         r'^Premium', r'^Horror-Bibliothek$'
     ]
 
-    MAXIMUMRECORDS = 10
+    MAXIMUMRECORDS = 50  # in no useful order: "Der Vorleser" has 284, mostly study guides
+    MAXIMUMRESULTS = 10
     QUERYURL = 'https://services.dnb.de/sru/dnb?version=1.1&maximumRecords=%s&operation=searchRetrieve&recordSchema=MARC21-xml&query=%s'
     COVERURL = 'https://portal.dnb.de/opac/mvb/cover?isbn=%s'
+    # deposit.dnb.de is the older form; no record of 200 had it in January 2027 (#3491).
+    _BLURB_URL = re.compile(r'https?://(services\.dnb\.de/plus/idn/[0-9X]+/blurb/?$|deposit\.dnb\.de/)')
 
     def search(self, query: str, generic_cover: str = "", locale: str = "en") -> Optional[List[MetaRecord]]:
         if not self.active:
@@ -134,31 +139,58 @@ class DNB(Metadata):
         else:
             title = query
 
-        matches = []
+        books = {}
         last_error = None
-        for query_str in self._create_query_variations(idn=idn, isbn=isbn, title=title):
-            try:
-                records = self._execute_query(query_str)
-            except Exception as exc:
-                # A different query variation can still return usable records.
-                last_error = exc
-                continue
-
-            for record in records:
+        with ThreadPoolExecutor(max_workers=5) as pool:
+            # All ways of asking at once: a study guide can have the very words in its
+            # title, so the first answer says little about whether the book is found.
+            for records in [pool.submit(search_trace.carry(self._execute_query), query_str) for query_str in
+                            self._create_query_variations(idn=idn, isbn=isbn, title=title)]:
                 try:
-                    book_data = self._parse_marc21_record(record)
-                    if book_data:
-                        match = self._create_meta_record(book_data, generic_cover)
-                        if match:
-                            matches.append(match)
+                    records = records.result()
                 except Exception as exc:
+                    # A different query variation can still return usable records.
                     last_error = exc
-            if matches:
-                return matches
+                    continue
+                for record in records:
+                    try:
+                        book_data = self._parse_marc21_record(record)
+                        if book_data:
+                            books.setdefault(book_data['idn'] or id(book_data), book_data)
+                    except Exception as exc:
+                        last_error = exc
 
-        if last_error is not None:
+            found = list(books.values())
+            if title:
+                found.sort(key=lambda book: self._closeness(title, book), reverse=True)
+            found = found[:self.MAXIMUMRESULTS]
+            # Each description is a page of its own.
+            list(pool.map(self._fetch_comments, found))
+        matches = []
+        for book_data in found:
+            try:
+                match = self._create_meta_record(book_data, generic_cover)
+                if match:
+                    matches.append(match)
+            except Exception as exc:
+                last_error = exc
+
+        if last_error is not None and not matches:
             raise last_error
         return matches
+
+    def _closeness(self, query, book):
+        """Sorts a record: by the author the query names, by how much of the words
+        is the same, and with a description before without."""
+        def words(text):
+            return set(re.findall(r"\w+", (self._remove_sorting_characters(text) or "").casefold()))
+        asked, names = words(query), words(" ".join(book['authors']))
+        if not names & asked:
+            names = set()
+        # "Der Vorleser : Roman" is as good as "Der Vorleser".
+        same = max(len(asked & found) / (len(asked | found) or 1) for found in (
+            words(title) | names for title in (book['title'], (book['title'] or "").split(" : ")[0])))
+        return bool(names) and words(book['authors'][0]) <= asked, same, bool(book.get('blurb_urls'))
 
     def _create_query_variations(self, idn=None, isbn=None, authors=None, title=None):
         """Create SRU query variations with increasing fuzziness"""
@@ -173,19 +205,14 @@ class DNB(Metadata):
             queries.append(f'num={isbn}')
         else:
             if title:
-                # Basic title search - preserve spaces
                 title_tokens = list(self.get_title_tokens(title, strip_joiners=False))
                 if title_tokens:
-                    query_title = " ".join(title_tokens)
-                    queries.append(f'tit="{query_title}"')
-
-                # German joiner removal for fuzzy matching
-                german_tokens = self._strip_german_joiners(
-                    list(self.get_title_tokens(title, strip_joiners=True))
-                )
-                if german_tokens and german_tokens != title_tokens:
-                    query_title = " ".join(german_tokens)
-                    queries.append(f'tit="{query_title}"')
+                    words = " ".join(title_tokens)
+                    queries.append(f'tit="{words}"')
+                    # That is the exact wording, and a dash in the title is part of it, which
+                    # the words here have lost. And an author among them is in no title (#3491).
+                    queries.append(f'tit all "{words}"')
+                    queries.append(f'WOE all "{words}"')
 
         # Add filters to exclude non-book materials
         filtered_queries = []
@@ -286,8 +313,10 @@ class DNB(Metadata):
         # Extract languages from field 041
         self._extract_languages(record, book, ns)
 
-        # Extract comments from field 856
-        self._extract_comments(record, book, ns)
+        # Links to descriptions, from field 856
+        book['blurb_urls'] = [url for element in record.xpath(
+            "./marc21:datafield[@tag='856']/marc21:subfield[@code='u']", namespaces=ns)
+            if self._BLURB_URL.match(url := (element.text or '').strip())]
 
         # Apply series guessing if enabled
         if self.cfg_guess_series and (not book['series'] or not book['series_index']):
@@ -451,27 +480,32 @@ class DNB(Metadata):
 
         book['languages'] = raw_languages
 
-    def _extract_comments(self, record, book, ns):
-        """Extract comments from MARC21 field 856"""
-        for url_elem in record.xpath("./marc21:datafield[@tag='856']/marc21:subfield[@code='u']", namespaces=ns):
-            url = url_elem.text.strip()
-            if url.startswith("http://deposit.dnb.de/") or url.startswith("https://deposit.dnb.de/"):
-                try:
-                    response = requests.get(url, timeout=15)
-                    response.raise_for_status()
+    def _fetch_comments(self, book):
+        """The publisher's text from the first of the record's links that has one."""
+        for url in book['blurb_urls']:
+            try:
+                response = requests.get(url, headers={'User-Agent': constants.USER_AGENT}, timeout=15)
+                response.raise_for_status()
+                book['comments'] = self._blurb_text(response.text)
+            except Exception as ex:
+                log.debug("DNB description %s: %s", url, ex)
+                continue
+            if book['comments']:
+                break
 
-                    comments_text = response.text
-                    if 'Zugriff derzeit nicht möglich' in comments_text:
-                        continue
-
-                    # Clean up comments
-                    comments_text = re.sub(
-                        r'(\s|<br>|<p>|\n)*Angaben aus der Verlagsmeldung(\s|<br>|<p>|\n)*(<h3>.*?</h3>)*(\s|<br>|<p>|\n)*',
-                        '', comments_text, flags=re.IGNORECASE)
-                    book['comments'] = comments_text
-                    break
-                except Exception:
-                    continue
+    @staticmethod
+    def _blurb_text(page):
+        """The paragraphs of a blurb page as simple HTML, without its source line."""
+        root = lxml_html.fromstring(page)
+        for line_break in root.iter('br', 'p', 'div', 'h3'):
+            line_break.text = '\n' + (line_break.text or '')
+            line_break.tail = '\n' + (line_break.tail or '')
+        lines = [re.sub(r'\s+', ' ', line).strip() for line in (root.text_content() or '').split('\n')]
+        lines = [line for line in lines if line
+                 and not re.match(r'(Quelle/Source:|Angaben aus der Verlagsmeldung)', line, re.IGNORECASE)]
+        if any('Zugriff derzeit nicht möglich' in line for line in lines):
+            return None
+        return ''.join(f'<p>{escape(line, quote=False)}</p>' for line in lines) or None
 
     def _extract_edition(self, record, book, ns):
         """Extract edition from MARC21 field 250"""
@@ -635,6 +669,10 @@ class DNB(Metadata):
             match = re.search(r'^(.+) [/:] [Aa]us dem .+? von(\s\w+)+$', self._remove_sorting_characters(title))
             if match:
                 title = match.group(1)
+            # "Der Vorleser : Roman" says what kind of book it is. No other source and hardly
+            # a library has that in the title, so on import it counted as another book (#3491).
+            title = re.sub(r'(?i)\s+:\s+(?:ein\s+)?(?:\w*roman|\w*thriller|\w*krimi|erzählung(?:en)?|novellen?'
+                           r'|kurzgeschichten|gedichte)$', '', title)
         return title
 
     def _clean_series(self, series, publisher_name):
@@ -669,14 +707,6 @@ class DNB(Metadata):
                 pass
 
         return series
-
-    def _strip_german_joiners(self, wordlist):
-        """Remove German joiners from list of words"""
-        tokens = []
-        for word in wordlist:
-            if word.lower() not in ('ein', 'eine', 'einer', 'der', 'die', 'das', 'und', 'oder'):
-                tokens.append(word)
-        return tokens
 
     def _guess_series_from_title(self, book):
         """Try to extract Series and Series Index from a book's title"""

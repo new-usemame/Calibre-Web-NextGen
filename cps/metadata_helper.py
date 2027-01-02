@@ -277,23 +277,31 @@ def _apply_metadata_to_book(book, metadata, calibre_db_instance, cover_matches=(
                     calibre_db_instance.session.add(comment)
                 updated = True
             
-        # Update publisher - only if enabled in settings
-        if (cwa_settings.get('auto_metadata_update_publisher', True) and 
-            metadata.publisher and metadata.publisher.strip()):
+        # The admin's clean-up rules decide what a source's publisher and tags become (#2438).
+        from cps.services.value_map import map_incoming
+
+        # Update publisher - only if enabled in settings. One a rule drops leaves
+        # the book's publisher alone, like a source that has none.
+        publisher_name = ""
+        if (cwa_settings.get('auto_metadata_update_publisher', True) and
+                metadata.publisher and metadata.publisher.strip()):
+            publisher_name = next(iter(map_incoming(
+                "publishers", [metadata.publisher.strip()], calibre_db_instance.session, cwa_settings)), "")
+        if publisher_name:
             if use_smart_application:
                 if not book.publishers or len(book.publishers) == 0:
-                    publisher = calibre_db_instance.get_publisher_by_name(metadata.publisher.strip())
+                    publisher = calibre_db_instance.get_publisher_by_name(publisher_name)
                     if not publisher:
-                        publisher = db.Publishers(metadata.publisher.strip(), metadata.publisher.strip())
+                        publisher = db.Publishers(publisher_name, publisher_name)
                         calibre_db_instance.session.add(publisher)
                     book.publishers = [publisher]
                     updated = True
             else:
                 # Clear existing publishers and add new one
                 book.publishers.clear()
-                publisher = calibre_db_instance.get_publisher_by_name(metadata.publisher.strip())
+                publisher = calibre_db_instance.get_publisher_by_name(publisher_name)
                 if not publisher:
-                    publisher = db.Publishers(metadata.publisher.strip(), metadata.publisher.strip())
+                    publisher = db.Publishers(publisher_name, publisher_name)
                     calibre_db_instance.session.add(publisher)
                 book.publishers = [publisher]
                 updated = True
@@ -301,8 +309,6 @@ def _apply_metadata_to_book(book, metadata, calibre_db_instance, cover_matches=(
         # Update tags if available and enabled in settings
         if (cwa_settings.get('auto_metadata_update_tags', True) and 
             hasattr(metadata, 'tags') and metadata.tags):
-            # The admin's clean-up rules decide what a source's tags become (#2438).
-            from cps.services.value_map import map_incoming
             for tag_name in map_incoming("tags", metadata.tags, calibre_db_instance.session, cwa_settings):
                 if tag_name and tag_name.strip():
                     tag = calibre_db_instance.get_tag_by_name(tag_name.strip())

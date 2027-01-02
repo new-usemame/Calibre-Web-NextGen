@@ -36,20 +36,24 @@ def test_only_web_links_reach_the_page(url, kept):
     assert _shown(url=url)["url"] == (url if kept else "")
 
 
-def test_tags_are_shown_as_the_clean_up_rules_want_them(monkeypatch):
+def test_tags_and_publisher_are_shown_as_the_clean_up_rules_want_them(monkeypatch):
     # #2438: the editors offer what an automatic fetch would have written.
     from cps import search_metadata
     from cps.services import value_map as vm
 
-    rules = vm.IncomingRules(vm.ValueMap.from_rules(
-        vm.clean_rules("tags", {"General": [], "Sci-Fi": ["Science Fiction"]})[0]))
-    monkeypatch.setattr(vm, "incoming_rules", lambda *_args, **_kw: rules)
+    stored = {"tags": {"General": [], "Sci-Fi": ["Science Fiction"]},
+              "publishers": {"Penguin Books Ltd": ["Penguin"], "Smashwords": []}}
+    monkeypatch.setattr(vm, "incoming_rules", lambda field, *_args, **_kw: vm.IncomingRules(
+        vm.ValueMap.from_rules(vm.clean_rules(field, stored[field])[0])))
     record = MetaRecord(
         id="1", title="Title", authors=["A"], url="https://openlibrary.org/works/OL1W",
         source=MetaSourceInfo(id="openlibrary", description="Open Library", link="https://openlibrary.org/"),
-        tags=["general", "sci-fi", "Dragons"])
-    assert search_metadata._result_for_browser(record, search_metadata._tag_rules())["tags"] == [
-        "Science Fiction", "Dragons"]
+        tags=["general", "sci-fi", "Dragons"], publisher="penguin books ltd")
+    shown = search_metadata._result_for_browser(record, search_metadata._clean_up_rules())
+    assert shown["tags"] == ["Science Fiction", "Dragons"]
+    assert shown["publisher"] == "Penguin"
+    record.publisher = "Smashwords"
+    assert search_metadata._result_for_browser(record, search_metadata._clean_up_rules())["publisher"] == ""
 
 
 def test_results_say_which_tags_the_library_has(monkeypatch, tmp_path):

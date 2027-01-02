@@ -141,4 +141,8 @@ def test_the_choice_for_new_books_is_saved_and_checked(call, monkeypatch):
     for body in ({"mode": "all"}, {}, ["known"]):
         assert call(routes.value_map_new_values, "tags", method="PUT", json=body)[0] == 400
     assert call(routes.value_map_new_values, "tags", method="PUT", json={"mode": "off"}, user=READER)[0] == 403
-    assert list(saved.values()) == ["known"]
+    # Each field has its own choice: leaving out unknown tags keeps new publishers.
+    assert call(routes.value_map_state, "publishers")[1]["new_values"] == "rules"
+    assert call(routes.value_map_new_values, "publishers", method="PUT", json={"mode": "off"})[0] == 200
+    assert call(routes.value_map_state, "tags")[1]["new_values"] == "known"
+    assert saved == {"value_rules_on_new_values": "known", "value_rules_on_new_publishers": "off"}

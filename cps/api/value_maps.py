@@ -113,7 +113,7 @@ def _state(field):
         "changes": changes,
         "history": _history(field),
         "files_rewritten": _files_rewritten(),
-        "new_values": vm.new_values_mode(_settings()),
+        "new_values": vm.new_values_mode(field, _settings()),
     }
 
 
@@ -170,9 +170,10 @@ def value_map_new_values(field):
     mode = payload.get("mode") if isinstance(payload, dict) else None
     if mode not in vm.NEW_VALUES_MODES:
         return _err("invalid_request", "mode must be one of: " + ", ".join(vm.NEW_VALUES_MODES), 400)
-    load_cwa_db().CWA_DB().update_cwa_settings({vm.NEW_VALUES_SETTING: mode})
+    setting = vm.NEW_VALUES_SETTINGS[field]
+    load_cwa_db().CWA_DB().update_cwa_settings({setting: mode})
     # update_cwa_settings only logs a write that failed, so read it back.
-    if _settings().get(vm.NEW_VALUES_SETTING) != mode:
+    if _settings().get(setting) != mode:
         return _err("not_saved", "The setting could not be saved", 500)
     return jsonify({"new_values": mode})
 

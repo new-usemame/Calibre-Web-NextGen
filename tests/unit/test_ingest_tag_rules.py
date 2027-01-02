@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""An import runs the admin's tag rules over the book it added (#2438)."""
+"""An import runs the admin's tag and publisher rules over the book it added (#2438)."""
 import sqlite3
 from contextlib import nullcontext
 
@@ -23,16 +23,23 @@ def importer(tmp_path, monkeypatch, app_db):
             CREATE TABLE books_authors_link (id INTEGER PRIMARY KEY, book INTEGER, author INTEGER);
             CREATE TABLE tags (id INTEGER PRIMARY KEY, name TEXT NOT NULL COLLATE NOCASE, UNIQUE (name));
             CREATE TABLE books_tags_link (id INTEGER PRIMARY KEY, book INTEGER, tag INTEGER, UNIQUE (book, tag));
+            CREATE TABLE publishers (id INTEGER PRIMARY KEY, name TEXT NOT NULL COLLATE NOCASE,
+                                     sort TEXT COLLATE NOCASE, UNIQUE (name));
+            CREATE TABLE books_publishers_link (id INTEGER PRIMARY KEY, book INTEGER, publisher INTEGER, UNIQUE (book));
             CREATE TABLE metadata_dirtied (id INTEGER PRIMARY KEY, book INTEGER, UNIQUE (book));
             INSERT INTO books VALUES (1, 'Old'), (2, 'New');
             INSERT INTO authors VALUES (1, 'Ann Author');
             INSERT INTO books_authors_link VALUES (1, 2, 1);
             INSERT INTO tags VALUES (1, 'General'), (2, 'Sci-Fi');
             INSERT INTO books_tags_link VALUES (1, 1, 1), (2, 2, 1), (3, 2, 2);
+            INSERT INTO publishers VALUES (1, 'Penguin Books Ltd', 'Penguin Books Ltd');
+            INSERT INTO books_publishers_link VALUES (1, 1, 1), (2, 2, 1);
         """)
     app_db.add(ub.MetadataValueRule(field="tags", incoming="General", incoming_key="general", targets=[]))
     app_db.add(ub.MetadataValueRule(field="tags", incoming="Sci-Fi", incoming_key="sci-fi",
                                     targets=["Science Fiction"]))
+    app_db.add(ub.MetadataValueRule(field="publishers", incoming="Penguin Books Ltd",
+                                    incoming_key="penguin books ltd", targets=["Penguin"]))
     app_db.commit()
     monkeypatch.setattr(ip, "_CPS_AVAILABLE", True)
     monkeypatch.setattr(ip, "_ub", ub, raising=False)
@@ -55,21 +62,26 @@ def _tags(processor):
 
 
 def test_only_the_added_book_is_tidied_and_its_file_follows(importer):
-    importer.apply_tag_rules([2])
+    importer.apply_clean_up_rules([2])
     assert _tags(importer) == [(1, "General"), (2, "Science Fiction")]
+    with sqlite3.connect(importer.metadata_db) as con:
+        assert con.execute("SELECT l.book, p.name, p.sort FROM books_publishers_link l JOIN publishers p"
+                           " ON p.id = l.publisher ORDER BY l.book").fetchall() == [
+            (1, "Penguin Books Ltd", "Penguin Books Ltd"), (2, "Penguin", "Penguin")]
+    # Both fields changed, and the file is still written once.
     assert importer.queued == [(2, "New", ["Ann Author"], {"metadata": True})]
 
 
 def test_an_import_that_added_no_book_changes_nothing(importer):
     before = _tags(importer)
-    importer.apply_tag_rules(None)
-    importer.apply_tag_rules([])
+    importer.apply_clean_up_rules(None)
+    importer.apply_clean_up_rules([])
     assert _tags(importer) == before and importer.queued == []
 
 
 def test_rules_that_cannot_be_read_do_not_fail_the_import(importer, monkeypatch, capsys):
     before = _tags(importer)
     monkeypatch.setattr(ub, "session", None)
-    importer.apply_tag_rules([2])
+    importer.apply_clean_up_rules([2])
     assert _tags(importer) == before
     assert "WARN" in capsys.readouterr().out

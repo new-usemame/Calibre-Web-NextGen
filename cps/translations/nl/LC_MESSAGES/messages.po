@@ -5425,6 +5425,30 @@ msgid "Publisher renamed to {name}"
 msgstr "Uitgever hernoemd naar {name}"
 
 #: cps/spa_strings.py
+msgid "Apply the rules and leave out unknown publishers"
+msgstr "Regels toepassen en onbekende uitgevers weglaten"
+
+#: cps/spa_strings.py
+msgid "A publisher no rule covers is kept."
+msgstr "Een uitgever waarvoor geen regel geldt, blijft behouden."
+
+#: cps/spa_strings.py
+msgid ""
+"A new publisher is only kept if a rule names it or a book in the library "
+"already has it."
+msgstr ""
+"Een nieuwe uitgever blijft alleen behouden als een regel deze noemt of een "
+"boek in de bibliotheek deze al heeft."
+
+#: cps/spa_strings.py
+msgid ""
+"New books and fetched metadata keep their publisher. The rules only run from "
+"this page."
+msgstr ""
+"Nieuwe boeken en opgehaalde metadata houden hun uitgever. De regels worden "
+"alleen vanaf deze pagina toegepast."
+
+#: cps/spa_strings.py
 msgid "Publishers page edit"
 msgstr "Wijziging op de pagina Uitgevers"
 

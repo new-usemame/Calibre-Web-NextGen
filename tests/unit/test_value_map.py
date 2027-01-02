@@ -194,13 +194,13 @@ def test_an_imported_books_own_tag_takes_the_rules_spelling(imported, app_db):
 @pytest.mark.parametrize("mode, expected", [
     ("off", ["Dragons"]), ("rules", ["Dragons"]), ("known", [])])
 def test_the_setting_decides_about_a_new_books_unknown_tags(imported, app_db, mode, expected):
-    vm.tidy_new_books(imported, "tags", [3], {vm.NEW_VALUES_SETTING: mode}, app_db)
+    vm.tidy_new_books(imported, "tags", [3], {vm.NEW_VALUES_SETTINGS["tags"]: mode}, app_db)
     assert _names(imported, 3) == expected
 
 
 def test_switched_off_the_rules_leave_new_books_alone(imported, app_db):
     _save(app_db, {"General": []})
-    assert vm.tidy_new_books(imported, "tags", [1], {vm.NEW_VALUES_SETTING: "off"}, app_db) == []
+    assert vm.tidy_new_books(imported, "tags", [1], {vm.NEW_VALUES_SETTINGS["tags"]: "off"}, app_db) == []
     assert _names(imported, 1) == ["Fiction / Thrillers", "General"]
 
 
@@ -212,3 +212,29 @@ def test_rules_reject_ambiguous_spelling_and_accidental_blank_drops(raw):
     """Imports must neither disagree on canonical spelling nor turn blanks into drops."""
     _, errors = vm.clean_rules("tags", raw)
     assert errors
+
+
+@pytest.mark.parametrize("mode, expected", [("off", "Penguin Books Ltd"), ("rules", "Penguin"), ("known", "Penguin")])
+def test_an_imported_book_gets_its_publisher_tidied(imported, app_db, mode, expected):
+    """calibre sorts publishers by their own column, so a new row needs it too."""
+    app_db.add(ub.MetadataValueRule(field="publishers", incoming="Penguin Books Ltd",
+                                    incoming_key="penguin books ltd", targets=["Penguin"]))
+    app_db.commit()
+    imported.execute("INSERT INTO publishers (id, name, sort) VALUES (9, 'Penguin Books Ltd', 'Penguin Books Ltd')")
+    imported.execute("INSERT INTO books_publishers_link (book, publisher) VALUES (3, 9)")
+    # The tags setting says nothing about publishers, and the other way round.
+    settings = {vm.NEW_VALUES_SETTINGS["tags"]: "off", vm.NEW_VALUES_SETTINGS["publishers"]: mode}
+    assert vm.tidy_new_books(imported, "publishers", [3], settings, app_db) == ([] if mode == "off" else [3])
+    assert imported.execute("SELECT p.name, p.sort FROM publishers p JOIN books_publishers_link l"
+                            " ON l.publisher = p.id WHERE l.book = 3").fetchall() == [(expected, expected)]
+    assert vm.tidy_new_books(imported, "tags", [3], settings, app_db) == []
+
+
+def test_unknown_publishers_are_left_out_only_when_asked(imported, app_db):
+    imported.execute("INSERT INTO publishers (id, name, sort) VALUES (9, 'Nobody', 'Nobody')")
+    imported.execute("UPDATE books_publishers_link SET publisher = 1 WHERE book = 2")
+    imported.execute("INSERT INTO books_publishers_link (book, publisher) VALUES (3, 9)")
+    known = {vm.NEW_VALUES_SETTINGS["publishers"]: "known"}
+    assert vm.tidy_new_books(imported, "publishers", [2, 3], {}, app_db) == []
+    assert vm.tidy_new_books(imported, "publishers", [2, 3], known, app_db) == [3]
+    assert imported.execute("SELECT book, publisher FROM books_publishers_link ORDER BY book").fetchall() == [(1, 1), (2, 1)]

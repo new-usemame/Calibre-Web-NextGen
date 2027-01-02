@@ -135,14 +135,15 @@ class ValueMap:
 
 
 # What the rules do to values that arrive by themselves: an import, a metadata
-# fetch, a search in the editor, a file read again. One admin setting (cwa.db).
-NEW_VALUES_SETTING = "value_rules_on_new_values"
+# fetch, a search in the editor, a file read again. One admin setting per field
+# (cwa.db), so leaving out unknown tags does not leave out publishers as well.
+NEW_VALUES_SETTINGS = {"tags": "value_rules_on_new_values", "publishers": "value_rules_on_new_publishers"}
 OFF, RULES, KNOWN = "off", "rules", "known"
 NEW_VALUES_MODES = (OFF, RULES, KNOWN)
 
 
-def new_values_mode(settings):
-    mode = settings.get(NEW_VALUES_SETTING, RULES)
+def new_values_mode(field, settings):
+    mode = settings.get(NEW_VALUES_SETTINGS[field], RULES)
     return mode if mode in NEW_VALUES_MODES else RULES
 
 
@@ -183,7 +184,7 @@ class IncomingRules:
 
 def incoming_rules(field, calibre_session, settings=None, app_session=None):
     """The rules for values arriving from a file or a provider, or None when off."""
-    mode = new_values_mode(_settings() if settings is None else settings)
+    mode = new_values_mode(field, _settings() if settings is None else settings)
     if mode == OFF:
         return None
     if app_session is None:
@@ -231,7 +232,7 @@ def tidy_new_books(connection, field, book_ids, settings, app_session=None):
     A value other books share keeps their spelling; calibre holds one row for
     all of them.
     """
-    mode = new_values_mode(settings)
+    mode = new_values_mode(field, settings)
     if mode == OFF or not book_ids:
         return []
     if app_session is None:
@@ -263,13 +264,17 @@ def tidy_new_books(connection, field, book_ids, settings, app_session=None):
             row = connection.execute(f"SELECT id, name FROM {table} WHERE name = ?", (name,)).fetchone()
             if row is None:
                 value_id = connection.execute(f"INSERT INTO {table} (name) VALUES (?)", (name,)).lastrowid
+                renamed = True
             else:
                 value_id = row[0]
-                if row[1] != name and not connection.execute(
+                renamed = row[1] != name and not connection.execute(
                         f"SELECT 1 FROM {link} WHERE {column} = ? AND book NOT IN ({marks})",
-                        (value_id, *book_ids)).fetchone():
+                        (value_id, *book_ids)).fetchone()
+                if renamed:
                     connection.execute(f"UPDATE {table} SET name = ? WHERE id = ?", (name, value_id))
                     touched = True
+            if renamed and spec.has_sort:
+                connection.execute(f"UPDATE {table} SET sort = name WHERE id = ?", (value_id,))
             if value_id not in wanted:
                 wanted.append(value_id)
         had = [value_id for value_id, _name in rows]

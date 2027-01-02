@@ -506,13 +506,14 @@ def _is_heavy_scan(filepath) -> bool:
 
 
 @_contextmanager
-def _comic_conversion_input(filepath, temp_parent=None):
+def _conversion_input(filepath, temp_parent=None, env=None):
+    """The file to hand to ebook-convert, and the options it needs for a comic."""
     if Path(filepath).suffix.lower() not in (".cbz", ".cbr", ".cb7"):
-        yield str(filepath)
+        yield str(filepath), []
         return
     app_paths.ensure_app_root_on_sys_path()
-    from cps.services.comic_page_order import prepared_comic_input
-    with prepared_comic_input(filepath, temp_parent=temp_parent) as prepared:
+    from cps.services.comic_page_order import comic_conversion
+    with comic_conversion(filepath, temp_parent=temp_parent, env=env) as prepared:
         yield prepared
 
 
@@ -2212,8 +2213,8 @@ class NewBookProcessor:
         target_filepath = f"{self.tmp_conversion_dir}{Path(presented).stem}.{end_format}"
         try:
             t_convert_book_start = time.time()
-            with _comic_conversion_input(input_path, temp_parent=self.tmp_conversion_dir) as conv_input:
-                command = ['ebook-convert', conv_input, target_filepath]
+            with _conversion_input(input_path, self.tmp_conversion_dir, self.calibre_env) as (conv_input, options):
+                command = ['ebook-convert', conv_input, target_filepath, *options]
                 if end_format == "epub" and not self._calibre_may_make_up_cover():
                     command.append('--no-default-epub-cover')
                 _run_converter_streaming(command,

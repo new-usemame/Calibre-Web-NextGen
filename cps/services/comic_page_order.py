@@ -24,6 +24,7 @@ from pathlib import Path
 import posixpath
 import re
 import shutil
+import subprocess
 import tempfile
 import zipfile
 
@@ -281,3 +282,25 @@ def prepared_comic_input(
     finally:
         if temp_dir:
             shutil.rmtree(temp_dir, ignore_errors=True)
+
+
+@contextmanager
+def comic_conversion(source_path, *, temp_parent=None, env=None):
+    """Yield the input for ``ebook-convert`` and the options that make the first page the cover.
+
+    Without them Calibre draws a cover of its own. The first page stays a page too:
+    Calibre offers to drop the first image, but not a promise that it is the cover.
+    """
+    with prepared_comic_input(source_path, temp_parent=temp_parent) as prepared:
+        folder = tempfile.mkdtemp(prefix="comic-cover-", dir=temp_parent)
+        try:
+            cover = os.path.join(folder, "cover.jpg")
+            try:
+                subprocess.run(["ebook-meta", prepared, "--get-cover", cover], env=env, timeout=120,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+            except (OSError, subprocess.SubprocessError):
+                pass
+            found = os.path.isfile(cover) and os.path.getsize(cover) > 0
+            yield prepared, ["--cover", cover] if found else []
+        finally:
+            shutil.rmtree(folder, ignore_errors=True)

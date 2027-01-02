@@ -1,2 +1,2 @@
-.ratings { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.ratings { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-block: 2px 4px; }
 .own { display: inline-flex; align-items: center; gap: 3px; color: var(--text-muted); }

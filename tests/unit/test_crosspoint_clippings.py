@@ -922,7 +922,7 @@ def test_a_shared_highlight_comes_with_its_place_in_the_text(sharing):
     wire, = sharing.pull()["items"]
     start = _visible_offset(2, "never forget")
     assert (wire["spine"], wire["start_offset"], wire["end_offset"]) == (0, start, start + 12)
-    assert wire["text"] == "never forget" and wire["pages"] > wire["start_page"] > 0
+    assert wire["text"] == "never forget" and wire["pages"] > wire["end_page"] > wire["start_page"] >= 0
     assert firmware_decode(wire)
     # Nothing new: the reader asks from where it was, or from the start again.
     assert sharing.pull(cursor=wire["revision"])["items"] == []

@@ -13386,7 +13386,7 @@ msgstr "Mostrar todos los {items}"
 #: cps/spa_strings.py
 #, python-brace-format
 msgid "Show all {n}"
-msgstr ""
+msgstr "Mostrar los {n}"
 
 #: cps/spa_strings.py
 msgid "Show annotations assigned to this device"

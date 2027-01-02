@@ -86,6 +86,18 @@ export function AskForBook({ title, author = '', canAcquire, startOpen }: {
   );
 }
 
+const FEW = 6;
+
+/** A whole author can be requested at once: what somebody can act on comes first, the rest unfolds. */
+export function useFewRequests<T extends BookWish>(wishes: T[]): { shown: T[]; more: number; showAll: () => void } {
+  const [all, setAll] = useState(false);
+  const rank = (wish: T) => wish.state === 'open' ? (wish.found ? 0 : 2) : 1;
+  const sorted = [...wishes].sort((a, b) => rank(a) - rank(b));
+  const few = Math.max(FEW, sorted.filter((wish) => rank(wish) === 0).length);
+  const fold = !all && sorted.length > few + 2;
+  return { shown: fold ? sorted.slice(0, few) : sorted, more: fold ? sorted.length : 0, showAll: () => setAll(true) };
+}
+
 /** The rows of "Your requests" that have no file yet. */
 export function WishRows({ wishes, canAcquire }: { wishes: BookWish[]; canAcquire: boolean }) {
   const t = useT();
@@ -104,7 +116,8 @@ export function WishRows({ wishes, canAcquire }: { wishes: BookWish[]; canAcquir
     if (wish.searched_at) return { label: t('Not found yet'), tone: 'muted', detail: t('CWNG looks again every day.') };
     return canAcquire ? { label: t('Looking for it'), tone: 'active' } : { label: t('Waiting for approval'), tone: 'muted' };
   };
-  return wishes.map((wish) => {
+  const { shown, more, showAll } = useFewRequests(wishes);
+  return <>{shown.map((wish) => {
     const { label, tone, detail } = state(wish);
     return (
       <li key={wish.id} className={styles.job} data-state={wish.state}>
@@ -133,5 +146,6 @@ export function WishRows({ wishes, canAcquire }: { wishes: BookWish[]; canAcquir
         )}
       </li>
     );
-  });
+  })}
+  {more > 0 && <li><button type="button" className={styles.secondary} onClick={showAll}>{t('Show all {n}', { n: more })}</button></li>}</>;
 }

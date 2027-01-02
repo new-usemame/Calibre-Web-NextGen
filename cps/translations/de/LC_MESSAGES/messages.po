@@ -10526,7 +10526,7 @@ msgstr ""
 msgid ""
 "Let people find books in a catalog, or through an indexer and a download "
 "client, and request them. A requested book is added to this library."
-msgstr ""
+msgstr "Lassen Sie andere Bücher in einem Katalog oder über einen Indexer und ein Download-Programm finden und anfragen. Ein angefragtes Buch kommt in diese Bibliothek."
 
 #: cps/spa_strings.py
 msgid "Lettering"

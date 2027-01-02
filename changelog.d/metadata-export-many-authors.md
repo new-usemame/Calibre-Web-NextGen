@@ -1,3 +1,2 @@
 ### Fixed
-
-- **Metadata edits reach books with many authors.** The metadata enforcer exports metadata using the book ID, avoiding filenames that are too long. Reported by @comnam90.
+- **Books with many authors get their metadata and cover written into their files.** The export gave up on file names that were too long. Save an affected book once more to bring its file up to date (#3501). Reported by @comnam90, fixed by @lurui1997.

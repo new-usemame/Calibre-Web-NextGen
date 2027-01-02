@@ -203,6 +203,7 @@ def run(stdin, dispatcher: ChangeLogDispatcher, poll_interval: float = 0.25) -> 
         fd = stdin.fileno()
     except (AttributeError, OSError):
         fd = None
+    partial = b""
 
     while True:
         timeout = dispatcher.next_timeout()
@@ -217,6 +218,17 @@ def run(stdin, dispatcher: ChangeLogDispatcher, poll_interval: float = 0.25) -> 
             if not readable:
                 dispatcher.flush_ready()
                 continue
+            # Not readline(): it would take every waiting line into Python's own
+            # buffer, where select() cannot see them until another one arrives.
+            chunk = os.read(fd, 65536)
+            *lines, partial = (partial + chunk).split(b"\n") if chunk else [partial, b""]
+            for name in lines:
+                dispatcher.observe(os.fsdecode(name).strip())
+            dispatcher.flush_ready()
+            if not chunk:
+                dispatcher.drain()
+                return 0
+            continue
 
         line = stdin.readline()
         if line == "":  # EOF

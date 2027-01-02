@@ -27257,6 +27257,9 @@ msgstr "Exposer les étagères sélectionnées dans OPDS"
 msgid "Show Read/Unread Section"
 msgstr "Afficher la section Lu / Non lu"
 
+msgid "Show every cover at the same size"
+msgstr "Afficher toutes les couvertures à la même taille"
+
 #~ msgid ""
 #~ "A rename, merge or delete on the Tags page adds a rule here only when "
 #~ "“Also add a rule” is ticked. Every edit made there is listed in History, "

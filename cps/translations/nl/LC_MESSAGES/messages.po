@@ -26825,6 +26825,9 @@ msgstr "Geselecteerde boekenplanken via OPDS tonen"
 msgid "Show Read/Unread Section"
 msgstr "Sectie Gelezen/Ongelezen tonen"
 
+msgid "Show every cover at the same size"
+msgstr "Alle omslagen even groot tonen"
+
 #~ msgid ""
 #~ "A rename, merge or delete on the Tags page adds a rule here only when "
 #~ "“Also add a rule” is ticked. Every edit made there is listed in History, "

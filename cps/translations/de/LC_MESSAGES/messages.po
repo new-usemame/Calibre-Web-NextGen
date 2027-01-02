@@ -26647,6 +26647,9 @@ msgstr "Ausgewählte Regale für OPDS freigeben"
 msgid "Show Read/Unread Section"
 msgstr "Zeige Gelesen/Ungelesen-Abschnitt"
 
+msgid "Show every cover at the same size"
+msgstr "Alle Cover gleich groß zeigen"
+
 #~ msgid ""
 #~ "Devices with this on open each book where you last stopped on any of "
 #~ "them. Turn it off for a device someone else reads on."

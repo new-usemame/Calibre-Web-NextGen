@@ -25885,6 +25885,9 @@ msgstr "Exponer las estanterías seleccionadas en OPDS"
 msgid "Show Read/Unread Section"
 msgstr "Mostrar Selección Leidos/No Leidos"
 
+msgid "Show every cover at the same size"
+msgstr "Mostrar todas las portadas del mismo tamaño"
+
 #~ msgid ""
 #~ "You are not allowed to access localhost or the local network for cover "
 #~ "uploads"

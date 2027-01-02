@@ -56,6 +56,37 @@ export interface WhatsNewRelease {
 /** Newest release first. The `whats-new-populate` skill prepends here. */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: 'v4.1.135',
+    date: '2027-01-02',
+    items: [
+      {
+        title: 'Ask for a book without choosing a file',
+        body: 'Under a search on Find books, Not in the list? asks for a book by title and author. CWNG looks for it in all book sources every day and shows it under Your requests when one has it, or when the book came into the library another way. Thanks to @manpreetsnehra for the idea.',
+        category: 'Library',
+      },
+      {
+        title: 'People request a book, the administrator chooses the file',
+        body: 'A new setting under Admin → Book sources, off by default: people who need approval see Request this book instead of a list of files. Their requests stand at the top of that page, with the number of files found, and Choose a file opens the search for that book. The book then goes to the person who asked. Thanks to @mrdynamo for the idea.',
+        category: 'Admin',
+      },
+      {
+        title: 'See which books of an author you don\'t have',
+        body: 'An author\'s page ends with Not in your library: press Show missing books and Open Library\'s list appears with covers, without what you already own. Request one of them, or all at once. Only the author\'s name is sent, and only when you press the button.',
+        category: 'Library',
+      },
+      {
+        title: 'An administrator\'s own requests no longer wait for approval',
+        body: 'On Find books, a file an administrator requests is fetched right away.',
+        category: 'Library',
+      },
+      {
+        title: 'Error lines on Find books and Book sources are easier to read',
+        body: 'They were dark red on dark grey in some themes.',
+        category: 'Library',
+      },
+    ],
+  },
+  {
     version: 'v4.1.134',
     date: '2027-01-02',
     items: [

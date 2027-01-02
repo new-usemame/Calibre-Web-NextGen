@@ -40,6 +40,9 @@ MOST = 160
 # Placing takes time the first time; the rest waits for the reader's next request.
 _SECONDS = 4
 _PAGES = 1001           # a place in the chapter, in thousandths
+# CrossInk looks for the highlight on the page this leads to, then on those around
+# it, nearest first: from a page or so too early it meets the beginning first.
+_EARLY = 800
 _MAX_TEXT_BYTES = 4096
 
 _unplaced = OrderedDict()       # (annotation id, file) -> the revision that had no place
@@ -250,7 +253,7 @@ def _place(row, book, path):
             title = name
     at = lambda offset: min(_PAGES - 1, round(offset / max(1, length) * (_PAGES - 1)))
     return {"spine": spine, "start_offset": start, "end_offset": end, "text": text,
-            "start_page": at(start), "end_page": at(end), "words": min(0xFFFF, max(1, len(text.split()))),
+            "start_page": at(max(0, start - _EARLY)), "end_page": at(end), "words": min(0xFFFF, max(1, len(text.split()))),
             "chapter": _cut(title, 64)} if text else None
 
 

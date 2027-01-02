@@ -82,13 +82,13 @@ Only this route can make or delete a `crosspoint` row. `/kosync/syncs/annotation
 Code: `cps/services/crosspoint_shared.py`. With `Share my highlights` ticked for the reader (it must send `X-CWNG-Device-ID`) and for the device that made a highlight, the pull also serves that highlight. Read in the source of CrossPoint 2.1.0 and CrossInk 2.1.0:
 
 - Both draw a clipping by `spine`, `start_offset` and `end_offset` alone when it has them, whatever the page layout (`clippingContainsWord`, `findClippingSourceRangeOnPage`). `koreader_xpointer.visible_offsets_of_solid_span` computes them in the library EPUB; the words between the two XPointers must be the highlight's own.
-- CrossPoint jumps from its list by the offset. CrossInk looks at the pages around `start_page / pages` of the chapter, so the server sends the place in thousandths (`pages` 1001).
+- CrossPoint jumps from its list by the offset. CrossInk looks at the pages around `start_page / pages` of the chapter, nearest first, so the server sends the place in thousandths (`pages` 1001), 800 characters early: then the beginning is met first, not the end.
 - The reader's file must hold the same text as the library EPUB (`koreader_position.same_text`), or nothing from other devices is sent.
 - Both keep 256 clippings of a book and fail every sync of it beyond that. The server stops giving away others' at 160 in all, so there is room for new ones.
 - CrossInk keeps its cursor; CrossPoint reads from 0 each time. So a change of the sharing choice gives every clipping of the account a new revision, and `given_to` names the readers that got one: only they are sent its removal, because each item costs the reader a request.
 - A reader that shares may delete such a highlight (`koreader_annotations._apply_deletes`). Neither firmware edits a clipping or uploads one it got from the server.
 
-Checked on 2027-01-02 with three books and 45 highlights from the web reader, KOReader and a Kobo, each place recounted with expat, the parser of the firmware.
+Tried in CrossInk 2.1.0 itself (its simulator, 2027-01-02): synced, listed with their chapters, drawn on the right words. Also checked with three books and 45 highlights from the web reader, KOReader and a Kobo, each place recounted with expat, the parser of the firmware.
 
 ## Not done
 

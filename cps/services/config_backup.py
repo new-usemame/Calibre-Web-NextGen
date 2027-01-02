@@ -234,6 +234,15 @@ def _prepare_folder():
     return folder
 
 
+def _clear_leftovers(folder):
+    """Remove what a backup that was cut short left behind: its copies of the
+    databases are not locked. Called with the lock held, so nothing is in use."""
+    for path in folder.glob(".snap-*"):
+        shutil.rmtree(path, ignore_errors=True)
+    for path in folder.glob(".*.part"):
+        path.unlink(missing_ok=True)
+
+
 def free_bytes():
     folder = archives_dir()
     probe = folder if folder.exists() else Path(constants.CONFIG_DIR)
@@ -254,6 +263,7 @@ def create(where, library, *, passphrase=None, fonts=True, annotations=True, now
         raise BackupError("passphrase", _("The passphrase needs %(min)d to %(max)d characters.", min=MIN_PASSPHRASE, max=MAX_PASSPHRASE), 400)
     folder = _prepare_folder()
     with _Lock(folder):
+        _clear_leftovers(folder)
         now = now or datetime.now(timezone.utc)
         stamp = now.strftime("%Y%m%d-%H%M%SZ")
         if any(folder.glob(stamp + "-*.zip")):

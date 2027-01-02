@@ -221,3 +221,17 @@ def test_a_damaged_database_is_still_backed_up_and_flagged(server, monkeypatch):
     entry, path = _make(server)
     assert entry["unhealthy"] == ["app.db", "cwa.db", "metadata.db"]
     assert "databases/app.db" in _members(path)
+
+
+@pytest.mark.unit
+def test_what_a_backup_that_was_cut_short_left_behind_is_removed(server):
+    """A server stopped halfway leaves unlocked copies of the databases."""
+    _entry, kept = _make(server, now=datetime(2026, 1, 1, tzinfo=timezone.utc))
+    folder = config_backup.archives_dir()
+    (folder / ".snap-old").mkdir()
+    (folder / ".snap-old" / "app.db").write_bytes(b"users")
+    (folder / ".abc.part").write_bytes(b"half a zip")
+
+    _entry, made = _make(server)
+
+    assert sorted(path.name for path in folder.iterdir()) == sorted([".lock", kept.name, made.name])

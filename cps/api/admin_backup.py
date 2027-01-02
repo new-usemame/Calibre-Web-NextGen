@@ -5,15 +5,16 @@
 ``cps/services/config_backup.py`` makes and reads the archives; this module is
 the administrator-only door to it. Restoring one is a separate step.
 """
+from functools import partial
 import os
 
-from flask import jsonify, request, send_from_directory
+from flask import copy_current_request_context, jsonify, request, send_from_directory
 from flask_babel import gettext as _
 
 from . import api_v1
 from .. import config, logger, ub
 from ..cwa_db_loader import load_cwa_db
-from ..services import config_backup
+from ..services import config_backup, parallel
 from ..usermanagement import login_required_if_no_ano
 from .admin import _err, _require_admin
 
@@ -67,7 +68,9 @@ def admin_backups():
     if (passphrase is not None and not isinstance(passphrase, str)) or not all(isinstance(v, bool) for v in flags.values()):
         return _err("bad_request", _("That did not work. Check the log."), 400)
     try:
-        entry = config_backup.create(_where(), _library(), passphrase=passphrase, **flags)
+        # Copying and packing a large library takes a while; other people's pages must not wait for it.
+        entry = parallel.run_blocking(copy_current_request_context(partial(
+            config_backup.create, _where(), _library(), passphrase=passphrase, **flags)))
     except config_backup.BackupError as error:
         return _failed(error)
     except Exception:  # noqa: BLE001 - say it failed; the log has the reason

@@ -30,9 +30,15 @@ docker compose pull && docker compose up -d
 
 Your library, settings, users, OAuth tokens and KOReader sync state live in your mounted volumes and carry over. NextGen applies database migrations to those volumes on startup.
 
+Coming from CWA 5, your highlights, notes, bookmarks, ratings, reviews and KOReader sync passwords are copied over at the first start.
+
 Run Docker from a NAS or a web UI instead of a terminal? Follow the step-by-step guide for your platform. Each one covers a fresh install and a switch from CWA, button by button: [Synology](docs/install/synology.md) · [Unraid](docs/install/unraid.md) · [Portainer](docs/install/portainer.md) · [TrueNAS SCALE](docs/install/truenas.md) · [all guides](docs/install/). If your screens don't match, [open an issue](https://github.com/new-usemame/Calibre-Web-NextGen/issues) or [ask on Discord](https://discord.gg/B8NXZmcp32).
 
 ### Returning to CWA
+
+CWA 5.0 or newer can open a library NextGen has used: change the image back, and it copies your highlights and reviews at its first start. You can come back here the same way. Back up your volumes before each change.
+
+For CWA 4, go back to your backups:
 
 Stop NextGen. Restore the pre-switch backups to separate folders, then point your original CWA configuration at those folders and start CWA with the saved image or digest. Keep the NextGen volumes as a copy of your newer data. Books and changes made after the backup will be absent from the restored CWA instance.
 

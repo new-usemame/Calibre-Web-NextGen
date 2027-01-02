@@ -11,6 +11,21 @@ import pathlib
 import re
 import sys
 
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def _isolate_sys_modules():
+    """Restore sys.modules after loading cps.duplicates with lightweight stubs."""
+    saved = sys.modules.copy()
+    yield
+    for name in list(sys.modules):
+        if name not in saved:
+            del sys.modules[name]
+    for name, module in saved.items():
+        if sys.modules.get(name) is not module:
+            sys.modules[name] = module
+
 
 def _install_stub(name, attrs=None):
     module = ModuleType(name)

@@ -90,7 +90,7 @@ def renew(session, user_id) -> None:
         sidecar.sync_revision = next_revision(session, user_id)
 
 
-def same_text(book_id, document) -> str:
+def same_text(session, device, book_id, document) -> str:
     """The library EPUB's path when the reader's file holds the same text, else ``""``."""
     from .. import calibre_db
     from ..annotations import _book_format_path
@@ -101,11 +101,54 @@ def same_text(book_id, document) -> str:
     if not path:
         return ""
     proof = koreader_position.recorded_fingerprint(book_id, document)
-    if run_blocking(lambda: koreader_position.same_text(path, document, proof)):
+    texts = _texts_of_that_name(calibre_db.session, book_id, document)
+    own = [tuple(row) for row in session.query(
+        ub.CrossPointClipping.spine, ub.CrossPointClipping.start_offset, ub.CrossPointClipping.text)
+        .join(ub.CrossPointClipping.annotation).filter(
+            ub.Annotation.user_id == device.user_id, ub.Annotation.book_id == book_id,
+            ub.Annotation.source == SOURCE, ub.Annotation.origin_device_id == device.id,
+            ub.CrossPointClipping.start_offset.isnot(None), ub.CrossPointClipping.deleted.is_(False))
+        .order_by(ub.CrossPointClipping.updated_at.desc()).limit(5)] if texts is not None else []
+    if run_blocking(lambda: koreader_position.same_text(path, document, proof)
+                    or texts is not None and _same_by_name(path, texts, own)):
         return path
     log.info("The CrossPoint reader's file of book %s isn't the library's EPUB, so it gets "
              "no highlights from other devices", book_id)
     return ""
+
+
+def _texts_of_that_name(connection, book_id, document):
+    """The texts the library's EPUBs of this file name have had, or ``None``.
+
+    Both firmwares name a book by its file name unless told otherwise, and that
+    says nothing of what is in the file."""
+    from sqlalchemy import text
+    try:
+        rows = connection.execute(text("""
+            SELECT book, version, checksum, text_fingerprint FROM book_format_checksums
+            WHERE format='EPUB' AND book IN (SELECT book FROM book_format_checksums
+                WHERE checksum=:name AND version='koreader_filename' AND format='EPUB')"""),
+            {"name": document.lower()}).fetchall()
+    except Exception:
+        return None     # missing table or read-only library from before the migration
+    if not any(row[0] == book_id and row[2] == document.lower() for row in rows):
+        return None
+    return {row[3] for row in rows if row[1] == "koreader" and row[3]}
+
+
+def _same_by_name(path, texts, own) -> bool:
+    """Whether a file known by name only may be taken for the library's EPUB: the
+    words of the reader's own clippings are where it says, or it has none yet and
+    the library never had another text of that name."""
+    from . import koreader_xpointer as kx, text_anchor
+    from .epub_fingerprint import text_fingerprint
+    if not own:
+        return texts <= {text_fingerprint(path)}
+    for spine, offset, words in own:
+        found = kx.solid_index_of_visible_offset(path, spine + 1, offset)
+        if found and text_anchor.place_near_solid_index(path, *found, words):
+            return True
+    return False
 
 
 def prepare(session, *, user_id, book_id, device, document, path, room) -> bool:

@@ -991,3 +991,33 @@ def test_the_reader_is_never_given_more_than_it_can_hold(sharing, monkeypatch):
             if not one["more"]:
                 break
         assert len({wire["id"] for wire in got}) == len(got) == 3
+
+
+def test_a_file_known_by_its_name_needs_the_readers_own_words_or_an_unchanged_text(sharing):
+    """Both firmwares name a book by its file name unless told otherwise."""
+    from sqlalchemy import text
+    from cps.services.crosspoint_shared import same_text
+    from cps.services.epub_fingerprint import text_fingerprint
+    path, name = str(sharing.book_file(BOOK, "EPUB")), "f" * 32
+
+    def recorded(checksum, version, proof=None):
+        sharing.session.execute(text(
+            "INSERT INTO book_format_checksums (book, format, checksum, version, created, text_fingerprint) "
+            "VALUES (:b, 'EPUB', :c, :v, '2027-01-02', :p)"), dict(b=BOOK, c=checksum, v=version, p=proof))
+        sharing.session.commit()
+
+    def same():
+        with sharing.app.test_request_context():
+            return same_text(sharing.session, sharing.reader, BOOK, name) == path
+    assert not same()           # a name the library never gave
+    recorded(name, "koreader_filename")
+    recorded("a" * 32, "koreader", text_fingerprint(path))
+    assert same()
+    recorded("b" * 32, "koreader", "another text")
+    assert not same()           # the reader may still hold the one from before
+    start = _visible_offset(2, "never forget")
+    upload(sharing, item(text="never forget", spine=0, start_offset=start, end_offset=start + 12),
+           device_id=sharing.reader.id)
+    assert same()
+    sharing.session.query(ub.CrossPointClipping).update({"text": "words of another book"})
+    assert not same()
